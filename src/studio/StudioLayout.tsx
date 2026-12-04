@@ -33,7 +33,9 @@ export function StudioLayout() {
   const logout = useAuthStore((state) => state.logout);
   const navigate = useNavigate();
   const location = useLocation();
-  const [area, setArea] = useState<StudioArea>("content");
+  const [area, setArea] = useState<StudioArea>(
+    user?.perspective === "admin" ? "admin" : "content",
+  );
   const query = useSidebarSearch((state) => state.query);
   const setQuery = useSidebarSearch((state) => state.setQuery);
   // Live updates: element events from the server refresh the trees.

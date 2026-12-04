@@ -9,6 +9,8 @@ export interface User {
   language: string;
   is_admin: boolean;
   active: boolean;
+  // Default studio area ('content' | 'admin'); admins may switch.
+  perspective?: string;
 }
 
 export interface SessionResponse {
