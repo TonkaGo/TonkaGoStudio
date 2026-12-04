@@ -10,6 +10,7 @@ import { useAuthStore } from "../auth/authStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
+import { WorkflowStatus } from "./WorkflowStatus";
 import { ElementExtras } from "../ElementExtras";
 
 interface Props {
@@ -274,6 +275,7 @@ export function ObjectTab({ objectId }: Props) {
       {notice && <p className="ok">{notice}</p>}
       {detail && published && <p className="ok">veröffentlicht</p>}
       {!isCreate && detail && <ElementExtras kind="object" id={detail.object.id} />}
+      {!isCreate && detail && <WorkflowStatus kind="object" id={detail.object.id} />}
 
       {languages.length > 0 && (
         <div className="language-switcher">
