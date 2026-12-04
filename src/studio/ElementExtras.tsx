@@ -165,6 +165,7 @@ function PropertyList({
   onRemove: (key: string) => Promise<void>;
 }) {
   const [draftKey, setDraftKey] = useState("");
+  const [draftType, setDraftType] = useState("text");
   const [draftData, setDraftData] = useState("");
   const [draftInheritable, setDraftInheritable] = useState(false);
 
@@ -172,8 +173,9 @@ function PropertyList({
     if (!draftKey.trim()) {
       return;
     }
-    void onSave({ key: draftKey.trim(), type: "text", data: draftData, inheritable: draftInheritable, inherited: false }).then(() => {
+    void onSave({ key: draftKey.trim(), type: draftType, data: draftData, inheritable: draftInheritable, inherited: false }).then(() => {
       setDraftKey("");
+      setDraftType("text");
       setDraftData("");
       setDraftInheritable(false);
     });
@@ -210,7 +212,18 @@ function PropertyList({
       ))}
       <div className="extras-property extras-draft">
         <input placeholder="Schlüssel" value={draftKey} onChange={(event) => setDraftKey(event.target.value)} disabled={busy} />
-        <input placeholder="Wert" value={draftData} onChange={(event) => setDraftData(event.target.value)} disabled={busy} />
+        <select value={draftType} onChange={(event) => setDraftType(event.target.value)} disabled={busy} aria-label="Typ">
+          <option value="text">Text</option>
+          <option value="int">Zahl</option>
+          <option value="bool">Ja/Nein</option>
+        </select>
+        <input
+          placeholder="Wert"
+          value={draftData}
+          onChange={(event) => setDraftData(event.target.value)}
+          disabled={busy}
+          type={draftType === "int" ? "number" : draftType === "bool" ? undefined : "text"}
+        />
         <label className="extras-inherit-check">
           <input type="checkbox" checked={draftInheritable} onChange={(event) => setDraftInheritable(event.target.checked)} disabled={busy} />
           vererben

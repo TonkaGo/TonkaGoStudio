@@ -15,7 +15,8 @@ export type TabKind =
   | "document"
   | "asset-grid"
   | "object-grid"
-  | "thumbnails";
+  | "thumbnails"
+  | "recyclebin";
 
 export interface StudioTab {
   key: string;
