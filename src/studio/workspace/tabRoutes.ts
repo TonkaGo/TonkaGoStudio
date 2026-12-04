@@ -36,6 +36,8 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/translations";
     case "thumbnails":
       return "/admin/thumbnails";
+    case "recyclebin":
+      return "/admin/recyclebin";
     default:
       return "/admin";
   }
@@ -83,6 +85,8 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "translations", ref: 0, title: "Übersetzungen" };
     case "thumbnails":
       return { kind: "thumbnails", ref: 0, title: "Thumbnails" };
+    case "recyclebin":
+      return { kind: "recyclebin", ref: 0, title: "Papierkorb" };
     default:
       return { kind: "dashboard", ref: 0, title: "Dashboard" };
   }

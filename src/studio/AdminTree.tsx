@@ -92,6 +92,13 @@ export function AdminTree() {
       >
         Thumbnails
       </button>
+      <button
+        type="button"
+        className="sidebar-action"
+        onClick={() => openTab({ kind: "recyclebin", title: "Papierkorb", ref: 0 })}
+      >
+        Papierkorb
+      </button>
     </div>
   );
 }
