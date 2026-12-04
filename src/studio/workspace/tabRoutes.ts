@@ -38,6 +38,8 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/thumbnails";
     case "recyclebin":
       return "/admin/recyclebin";
+    case "plugin":
+      return String(tab.ref);
     default:
       return "/admin";
   }
@@ -87,6 +89,13 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "thumbnails", ref: 0, title: "Thumbnails" };
     case "recyclebin":
       return { kind: "recyclebin", ref: 0, title: "Papierkorb" };
+    case "plugins":
+      if (second) {
+        const route = `/admin/${rest.join("/")}`;
+        const label = rest.slice(1).join(" / ") || "Plugin";
+        return { kind: "plugin", ref: route, title: label };
+      }
+      return null;
     default:
       return { kind: "dashboard", ref: 0, title: "Dashboard" };
   }

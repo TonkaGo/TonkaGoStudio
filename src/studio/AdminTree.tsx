@@ -8,14 +8,32 @@ import type { Class } from "../api/types";
 import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
 
+interface PluginNavigationItem {
+  key: string;
+  label: string;
+  icon?: string;
+  parent?: string;
+  route: string;
+}
+
+interface PluginRegistration {
+  key: string;
+  name: string;
+  version: string;
+  description?: string;
+  navigation?: PluginNavigationItem[];
+}
+
 export function AdminTree() {
   const [classes, setClasses] = useState<Class[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
+  const [plugins, setPlugins] = useState<PluginRegistration[]>([]);
   const openTab = useOpenTab();
 
   useEffect(() => {
     void api.listClasses().then(setClasses);
     void listLanguages().then(setLanguages);
+    void api.listPlugins().then(setPlugins).catch(() => setPlugins([]));
   }, []);
 
   const sortedClasses = [...classes].sort((a, b) => a.name.localeCompare(b.name));
@@ -99,6 +117,34 @@ export function AdminTree() {
       >
         Papierkorb
       </button>
+      {plugins.length > 0 && (
+        <>
+          <h2>Plugins</h2>
+          {plugins.map((plugin) => (
+            <div key={plugin.key}>
+              {plugin.navigation?.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className="sidebar-action"
+                  onClick={() => openTab({ kind: "plugin", title: item.label, ref: item.route })}
+                >
+                  <Icon name={item.icon || "extension"} /> {item.label}
+                </button>
+              ))}
+              {(!plugin.navigation || plugin.navigation.length === 0) && (
+                <button
+                  type="button"
+                  className="sidebar-action"
+                  onClick={() => openTab({ kind: "plugin", title: plugin.name, ref: `/admin/plugins/${plugin.key}` })}
+                >
+                  <Icon name="extension" /> {plugin.name}
+                </button>
+              )}
+            </div>
+          ))}
+        </>
+      )}
     </div>
   );
 }
