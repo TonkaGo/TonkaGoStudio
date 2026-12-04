@@ -316,6 +316,25 @@ export function DocumentTab({ documentId }: Props) {
                 onSaved={() => setNotice("Link-Ziel gespeichert.")}
               />
             )}
+            {document.type === "email" && (
+              <label className="email-body-editor">
+                Mail-Body
+                <textarea
+                  rows={12}
+                  value={
+                    typeof flatEditables["body"]?.data.text === "string"
+                      ? String(flatEditables["body"].data.text)
+                      : ""
+                  }
+                  onChange={(event) => {
+                    const next = { ...flatEditables };
+                    next["body"] = { name: "body", type: "textarea", data: { text: event.target.value } };
+                    setFlatEditables(next);
+                    setDirty(activeKey, true);
+                  }}
+                />
+              </label>
+            )}
             {isPage && (
               <IframeLayoutEditor
                 areas={areas}
