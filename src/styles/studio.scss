@@ -443,6 +443,20 @@
   }
 }
 
+// Email document body editor.
+.email-body-editor {
+  display: block;
+  margin-top: var(--tonkago-space-3);
+  max-width: 46rem;
+
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: var(--tonkago-space-1);
+    font-family: var(--tonkago-font-mono, monospace);
+  }
+}
+
 // Workflow status card (element tabs).
 .workflow-status {
   .workflow-card {
