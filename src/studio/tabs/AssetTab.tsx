@@ -23,12 +23,13 @@ import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "./messages";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
 import { Icon } from "../ui/Icon";
+import { ElementExtras } from "../ElementExtras";
 
 interface Props {
   assetId: number;
 }
 
-type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen";
+type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | "extras";
 
 export function AssetTab({ assetId }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -150,6 +151,9 @@ export function AssetTab({ assetId }: Props) {
           <button type="button" className={section === "versionen" ? "subnav-active" : ""} onClick={() => setSection("versionen")}>
             Versionen
           </button>
+          <button type="button" className={section === "extras" ? "subnav-active" : ""} onClick={() => setSection("extras")}>
+            Eigenschaften · Tags · Notizen
+          </button>
         </nav>
         <div className="asset-content">
           {section === "vorschau" && (
@@ -237,6 +241,7 @@ export function AssetTab({ assetId }: Props) {
             </div>
           )}
 
+          {section === "extras" && <ElementExtras kind="asset" id={assetId} />}
           {section === "versionen" && (
             <div className="asset-versions">
               <table>

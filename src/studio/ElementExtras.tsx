@@ -1,0 +1,302 @@
+// ElementExtras: the shared properties/tags/notes panel of the three
+// element tabs (documents, assets, objects) — one component, no
+// duplicated feature code (ReferenceCMS-style element side panel).
+import { useCallback, useEffect, useState } from "react";
+
+import {
+  addElementNote,
+  assignElementTag,
+  deleteElementNote,
+  deleteElementProperty,
+  elementExtras,
+  listTags,
+  setElementProperty,
+  unassignElementTag,
+  type ElementKind,
+  type ElementNote,
+  type ElementProperty,
+  type Tag,
+} from "../api/elements";
+import { useAuthStore } from "./auth/authStore";
+import { messageOf } from "./tabs/messages";
+import { Icon } from "./ui/Icon";
+
+interface Props {
+  kind: ElementKind;
+  id: number;
+}
+
+type ExtrasSection = "eigenschaften" | "tags" | "notizen";
+
+export function ElementExtras({ kind, id }: Props) {
+  const csrfToken = useAuthStore((state) => state.csrfToken);
+  const [section, setSection] = useState<ExtrasSection>("eigenschaften");
+  const [properties, setProperties] = useState<ElementProperty[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [allTags, setAllTags] = useState<Tag[]>([]);
+  const [notes, setNotes] = useState<ElementNote[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    void elementExtras(kind, id)
+      .then((snapshot) => {
+        setProperties(snapshot.properties);
+        setTags(snapshot.tags);
+        setNotes(snapshot.notes);
+        setError(null);
+      })
+      .catch((err) => setError(messageOf(err)));
+  }, [kind, id]);
+
+  useEffect(load, [load]);
+
+  const saveProperty = async (property: ElementProperty) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await setElementProperty(csrfToken ?? "", kind, id, property);
+      load();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeProperty = async (key: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteElementProperty(csrfToken ?? "", kind, id, key);
+      load();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleTag = async (tag: Tag, assigned: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (assigned) {
+        await unassignElementTag(csrfToken ?? "", kind, id, tag.id);
+      } else {
+        await assignElementTag(csrfToken ?? "", kind, id, tag.id);
+      }
+      load();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addNote = async (title: string, description: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await addElementNote(csrfToken ?? "", kind, id, { title, description });
+      load();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeNote = async (noteId: number) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteElementNote(csrfToken ?? "", kind, id, noteId);
+      load();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadAllTags = () => {
+    void listTags()
+      .then(setAllTags)
+      .catch(() => setAllTags([]));
+  };
+
+  return (
+    <section className="element-extras">
+      <nav className="extras-subnav">
+        <button type="button" className={section === "eigenschaften" ? "subnav-active" : ""} onClick={() => setSection("eigenschaften")}>
+          Eigenschaften
+        </button>
+        <button type="button" className={section === "tags" ? "subnav-active" : ""} onClick={() => { setSection("tags"); loadAllTags(); }}>
+          Tags
+        </button>
+        <button type="button" className={section === "notizen" ? "subnav-active" : ""} onClick={() => setSection("notizen")}>
+          Notizen
+        </button>
+      </nav>
+      {error && <p role="alert">{error}</p>}
+      {section === "eigenschaften" && (
+        <PropertyList properties={properties} busy={busy} onSave={saveProperty} onRemove={removeProperty} />
+      )}
+      {section === "tags" && (
+        <TagList tags={allTags.length > 0 ? allTags : tags} assigned={tags} busy={busy} onToggle={toggleTag} />
+      )}
+      {section === "notizen" && <NoteList notes={notes} busy={busy} onAdd={addNote} onRemove={removeNote} />}
+    </section>
+  );
+}
+
+// PropertyList shows the resolved properties: inherited ones are
+// read-only (they carry the source path), own ones are editable.
+function PropertyList({
+  properties,
+  busy,
+  onSave,
+  onRemove,
+}: {
+  properties: ElementProperty[];
+  busy: boolean;
+  onSave: (property: ElementProperty) => Promise<void>;
+  onRemove: (key: string) => Promise<void>;
+}) {
+  const [draftKey, setDraftKey] = useState("");
+  const [draftData, setDraftData] = useState("");
+  const [draftInheritable, setDraftInheritable] = useState(false);
+
+  const submitDraft = () => {
+    if (!draftKey.trim()) {
+      return;
+    }
+    void onSave({ key: draftKey.trim(), type: "text", data: draftData, inheritable: draftInheritable, inherited: false }).then(() => {
+      setDraftKey("");
+      setDraftData("");
+      setDraftInheritable(false);
+    });
+  };
+
+  return (
+    <div className="extras-properties">
+      {properties.map((property) => (
+        <div key={property.key} className={`extras-property ${property.inherited ? "extras-inherited" : ""}`}>
+          <span className="extras-key">
+            {property.key}
+            {property.inheritable && <span title="Vererbt an Unterordner">↓</span>}
+            {property.inherited && <span title={`Geerbt von ${property.source_path}`}>↖</span>}
+          </span>
+          {property.inherited ? (
+            <span className="extras-value">{property.data}</span>
+          ) : (
+            <input
+              defaultValue={property.data}
+              onBlur={(event) => {
+                if (event.target.value !== property.data) {
+                  void onSave({ ...property, data: event.target.value });
+                }
+              }}
+              disabled={busy}
+            />
+          )}
+          {!property.inherited && (
+            <button type="button" className="extras-remove" disabled={busy} onClick={() => void onRemove(property.key)} aria-label={`${property.key} entfernen`}>
+              <Icon name="delete" />
+            </button>
+          )}
+        </div>
+      ))}
+      <div className="extras-property extras-draft">
+        <input placeholder="Schlüssel" value={draftKey} onChange={(event) => setDraftKey(event.target.value)} disabled={busy} />
+        <input placeholder="Wert" value={draftData} onChange={(event) => setDraftData(event.target.value)} disabled={busy} />
+        <label className="extras-inherit-check">
+          <input type="checkbox" checked={draftInheritable} onChange={(event) => setDraftInheritable(event.target.checked)} disabled={busy} />
+          vererben
+        </label>
+        <button type="button" className="extras-add" disabled={busy || !draftKey.trim()} onClick={() => void submitDraft()}>
+          <Icon name="add" />
+        </button>
+      </div>
+      {properties.length === 0 && <p className="hint">Noch keine Eigenschaften.</p>}
+    </div>
+  );
+}
+
+// TagList shows the tag tree flattened with the assignment state.
+function TagList({
+  tags,
+  assigned,
+  busy,
+  onToggle,
+}: {
+  tags: Tag[];
+  assigned: Tag[];
+  busy: boolean;
+  onToggle: (tag: Tag, assigned: boolean) => Promise<void>;
+}) {
+  const assignedIDs = new Set(assigned.map((tag) => tag.id));
+  return (
+    <div className="extras-tags">
+      {tags.map((tag) => (
+        <label key={tag.id} className="extras-tag">
+          <input type="checkbox" checked={assignedIDs.has(tag.id)} disabled={busy} onChange={() => void onToggle(tag, assignedIDs.has(tag.id))} />
+          {tag.parent_id ? `↳ ${tag.name}` : tag.name}
+        </label>
+      ))}
+      {tags.length === 0 && <p className="hint">Noch keine Tags (Verwaltung → kann über die API angelegt werden).</p>}
+    </div>
+  );
+}
+
+// NoteList shows the notes with an inline composer.
+function NoteList({
+  notes,
+  busy,
+  onAdd,
+  onRemove,
+}: {
+  notes: ElementNote[];
+  busy: boolean;
+  onAdd: (title: string, description: string) => Promise<void>;
+  onRemove: (noteId: number) => Promise<void>;
+}) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+
+  const submit = () => {
+    if (!title.trim() && !description.trim()) {
+      return;
+    }
+    void onAdd(title.trim() || description.trim().slice(0, 40), description).then(() => {
+      setTitle("");
+      setDescription("");
+    });
+  };
+
+  return (
+    <div className="extras-notes">
+      <div className="extras-note-composer">
+        <input placeholder="Titel" value={title} onChange={(event) => setTitle(event.target.value)} disabled={busy} />
+        <textarea placeholder="Beschreibung" value={description} onChange={(event) => setDescription(event.target.value)} disabled={busy} />
+        <button type="button" disabled={busy || (!title.trim() && !description.trim())} onClick={submit}>
+          Notiz hinzufügen
+        </button>
+      </div>
+      {notes.map((note) => (
+        <div key={note.id} className="extras-note">
+          <div className="extras-note-head">
+            <strong>{note.title || note.type}</strong>
+            <small>{new Date(note.created_at).toLocaleString("de-DE")} · {note.username || "system"}</small>
+            <button type="button" className="extras-remove" disabled={busy} onClick={() => void onRemove(note.id)} aria-label="Notiz löschen">
+              <Icon name="delete" />
+            </button>
+          </div>
+          {note.description && <p>{note.description}</p>}
+        </div>
+      ))}
+      {notes.length === 0 && <p className="hint">Noch keine Notizen.</p>}
+    </div>
+  );
+}

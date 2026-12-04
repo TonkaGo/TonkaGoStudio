@@ -1,0 +1,113 @@
+// Element extras API (properties, tags, notes) shared by documents,
+// assets and objects.
+import { apiFetch, apiJson } from "./client";
+
+export type ElementKind = "document" | "asset" | "object";
+
+export interface ElementProperty {
+  key: string;
+  type: string;
+  data: string;
+  inheritable: boolean;
+  inherited: boolean;
+  source_path?: string;
+}
+
+export interface Tag {
+  id: number;
+  name: string;
+  parent_id: number | null;
+  created_at: string;
+}
+
+export interface ElementNote {
+  id: number;
+  element_kind: ElementKind;
+  element_id: number;
+  type: string;
+  title: string;
+  description: string;
+  username?: string;
+  created_at: string;
+}
+
+export interface ElementExtrasSnapshot {
+  properties: ElementProperty[];
+  tags: Tag[];
+  notes: ElementNote[];
+}
+
+export interface PredefinedProperty {
+  id: number;
+  name: string;
+  key: string;
+  type: string;
+  data: string;
+  description: string;
+  inheritable: boolean;
+  element_types: string[];
+}
+
+const base = "/elements";
+
+export function elementExtras(kind: ElementKind, id: number): Promise<ElementExtrasSnapshot> {
+  return apiJson<ElementExtrasSnapshot>(`${base}/${kind}/${id}/extras`);
+}
+
+export function setElementProperty(
+  csrfToken: string,
+  kind: ElementKind,
+  id: number,
+  property: Partial<ElementProperty>,
+): Promise<void> {
+  return apiFetch(`${base}/${kind}/${id}/properties`, { method: "POST", body: JSON.stringify(property) }, csrfToken).then(
+    () => undefined,
+  );
+}
+
+export function deleteElementProperty(csrfToken: string, kind: ElementKind, id: number, key: string): Promise<void> {
+  return apiFetch(`${base}/${kind}/${id}/properties/${encodeURIComponent(key)}`, { method: "DELETE" }, csrfToken).then(
+    () => undefined,
+  );
+}
+
+export function listTags(): Promise<Tag[]> {
+  return apiJson<Tag[]>("/tags");
+}
+
+export function saveTag(
+  csrfToken: string,
+  tag: { id?: number; name: string; parent_id?: number | null },
+): Promise<Tag> {
+  const path = tag.id ? `/tags/${tag.id}` : "/tags";
+  return apiJson<Tag>(path, { method: tag.id ? "PUT" : "POST", body: JSON.stringify(tag) }, csrfToken);
+}
+
+export function deleteTag(csrfToken: string, id: number): Promise<void> {
+  return apiFetch(`/tags/${id}`, { method: "DELETE" }, csrfToken).then(() => undefined);
+}
+
+export function assignElementTag(csrfToken: string, kind: ElementKind, id: number, tagId: number): Promise<void> {
+  return apiFetch(`${base}/${kind}/${id}/tags/${tagId}`, { method: "POST" }, csrfToken).then(() => undefined);
+}
+
+export function unassignElementTag(csrfToken: string, kind: ElementKind, id: number, tagId: number): Promise<void> {
+  return apiFetch(`${base}/${kind}/${id}/tags/${tagId}`, { method: "DELETE" }, csrfToken).then(() => undefined);
+}
+
+export function addElementNote(
+  csrfToken: string,
+  kind: ElementKind,
+  id: number,
+  note: { title: string; description?: string; type?: string },
+): Promise<ElementNote> {
+  return apiJson<ElementNote>(`${base}/${kind}/${id}/notes`, { method: "POST", body: JSON.stringify(note) }, csrfToken);
+}
+
+export function deleteElementNote(csrfToken: string, kind: ElementKind, id: number, noteId: number): Promise<void> {
+  return apiFetch(`${base}/${kind}/${id}/notes/${noteId}`, { method: "DELETE" }, csrfToken).then(() => undefined);
+}
+
+export function listPredefinedProperties(): Promise<PredefinedProperty[]> {
+  return apiJson<PredefinedProperty[]>("/predefined-properties");
+}

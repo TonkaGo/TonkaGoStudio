@@ -1198,3 +1198,128 @@
     font-size: 0.9rem;
   }
 }
+// --- element extras (properties, tags, notes) ---
+
+.element-extras {
+  margin-top: var(--tonkago-space-4);
+  border-top: 1px solid var(--tonkago-color-border);
+  padding-top: var(--tonkago-space-3);
+}
+
+.extras-subnav {
+  display: flex;
+  gap: var(--tonkago-space-1);
+  margin-bottom: var(--tonkago-space-2);
+}
+
+.extras-properties {
+  max-width: 34rem;
+
+  .extras-property {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    padding: var(--tonkago-space-1) 0;
+
+    .extras-key {
+      min-width: 10rem;
+      color: var(--tonkago-color-text-muted);
+      font-size: 0.9rem;
+    }
+
+    input {
+      flex: 1;
+    }
+  }
+
+  .extras-inherited {
+    opacity: 0.75;
+
+    .extras-value {
+      font-style: italic;
+      color: var(--tonkago-color-text-muted);
+    }
+  }
+
+  .extras-inherit-check {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.85rem;
+    color: var(--tonkago-color-text-muted);
+    white-space: nowrap;
+  }
+
+  .extras-remove {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--tonkago-color-danger);
+    padding: 0.1rem;
+  }
+
+  .extras-add {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--tonkago-color-success);
+    padding: 0.1rem;
+  }
+}
+
+.extras-tags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-1);
+  max-width: 22rem;
+
+  .extras-tag {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    font-size: 0.95rem;
+  }
+}
+
+.extras-notes {
+  max-width: 34rem;
+
+  .extras-note-composer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tonkago-space-2);
+    margin-bottom: var(--tonkago-space-3);
+
+    textarea {
+      min-height: 3rem;
+      resize: vertical;
+    }
+
+    button {
+      align-self: flex-start;
+    }
+  }
+
+  .extras-note {
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+    padding: var(--tonkago-space-2) var(--tonkago-space-3);
+    margin-bottom: var(--tonkago-space-2);
+
+    .extras-note-head {
+      display: flex;
+      align-items: baseline;
+      gap: var(--tonkago-space-3);
+
+      small {
+        color: var(--tonkago-color-text-muted);
+        flex: 1;
+      }
+    }
+
+    p {
+      margin: var(--tonkago-space-1) 0 0;
+      white-space: pre-wrap;
+    }
+  }
+}

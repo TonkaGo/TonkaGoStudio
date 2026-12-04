@@ -16,6 +16,7 @@ import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
 import { Icon } from "../ui/Icon";
+import { ElementExtras } from "../ElementExtras";
 
 // Link target modes of a link document (ReferenceCMS-style): external URL,
 // mailto: address or an internal reference to a document/asset by ID —
@@ -73,7 +74,17 @@ export function DocumentTab({ documentId }: Props) {
   const [flatEditables, setFlatEditables] = useState<Record<string, { name: string; type: string; data: Record<string, unknown> }>>({});
   const [areas, setAreas] = useState<string[]>(["content"]);
   const [brickTypes, setBrickTypes] = useState<BrickTypeView[]>([]);
+  const [pageTemplates, setPageTemplates] = useState<{ name: string; label: string }[]>([]);
 
+  // Selectable page templates come from the active theme (ReferenceCMS
+  // style); the current value stays selectable even when the theme
+  // no longer provides it.
+  useEffect(() => {
+    apiFetch("/document-templates")
+      .then((response) => response.json())
+      .then((body: { name: string; label: string }[]) => setPageTemplates(body ?? []))
+      .catch(() => setPageTemplates([]));
+  }, []);
   // The brick registry lives on disk server-side; the studio reads it
   // through the API (extension labels drive the toolbars).
   useEffect(() => {
@@ -307,6 +318,8 @@ export function DocumentTab({ documentId }: Props) {
         );
       })()}
 
+      <ElementExtras kind="document" id={documentId} />
+
       {isPage && (
         <button type="button" className="settings-toggle" onClick={() => setShowSettings(!showSettings)}>
           <Icon name="settings" /> {showSettings ? "Einstellungen ausblenden" : "Einstellungen einblenden"}
@@ -320,7 +333,16 @@ export function DocumentTab({ documentId }: Props) {
               <h3>Einstellungen</h3>
               <label>
                 Template
-                <input value={settings.template} onChange={(event) => patchSettings({ template: event.target.value })} />
+                <select value={settings.template} onChange={(event) => patchSettings({ template: event.target.value })}>
+                  {pageTemplates.some((template) => template.name === settings.template) ? null : (
+                    <option value={settings.template}>{settings.template || "—"}</option>
+                  )}
+                  {pageTemplates.map((template) => (
+                    <option key={template.name} value={template.name}>
+                      {template.label}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label>
                 Sprache
