@@ -7,7 +7,7 @@ export interface Document {
   parent_id: number | null;
   key: string;
   path: string;
-  type: "page" | "snippet" | "link" | "folder";
+  type: "page" | "snippet" | "link" | "folder" | "email";
   template: string;
   language: string;
   published: boolean;
@@ -17,6 +17,12 @@ export interface Document {
   link_target: string;
   link_document_id: number | null;
   link_asset_id: number | null;
+  // Email documents (ReferenceCMS style): the mail envelope lives in the
+  // settings; the editables are the body.
+  email_subject?: string;
+  email_from?: string;
+  email_to?: string;
+  email_reply_to?: string;
   // child_count comes with the tree list endpoints (0 for single Get).
   child_count?: number;
   updated_at: string;

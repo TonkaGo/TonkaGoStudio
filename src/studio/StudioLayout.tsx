@@ -10,6 +10,7 @@ import { DocumentTree } from "./tree/DocumentTree";
 import { ObjectTree } from "./tree/ObjectTree";
 import { useSidebarSearch } from "./tree/sidebarSearch";
 import { useStudioEvents } from "./useStudioEvents";
+import { NotificationBell } from "./ui/NotificationBell";
 import { UploadProgressModal } from "./UploadProgressModal";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
 import { tabFromPath, useTabLocation } from "./workspace/tabRoutes";
@@ -79,6 +80,7 @@ export function StudioLayout() {
         <span className="studio-user">
           {user.display_name} ({user.username})
         </span>
+        <NotificationBell />
         <button
           type="button"
           onClick={() => {

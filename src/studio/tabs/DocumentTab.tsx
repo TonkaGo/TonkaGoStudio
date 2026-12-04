@@ -30,7 +30,8 @@ interface Props {
 const DEFAULT_TEMPLATE = "site/pages/default.html";
 
 // DocumentSettings is the settings form state of a document tab (SEO,
-// Navigation, Template and the link target of link documents).
+// Navigation, Template, the link target of link documents and the mail
+// envelope of email documents).
 interface DocumentSettings {
   template: string;
   language: string;
@@ -44,6 +45,10 @@ interface DocumentSettings {
   link_target: string;
   link_document_id: number | null;
   link_asset_id: number | null;
+  email_subject: string;
+  email_from: string;
+  email_to: string;
+  email_reply_to: string;
 }
 
 const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
@@ -59,6 +64,10 @@ const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
   link_target: "",
   link_document_id: null,
   link_asset_id: null,
+  email_subject: "",
+  email_from: "",
+  email_to: "",
+  email_reply_to: "",
 });
 
 export function DocumentTab({ documentId }: Props) {
@@ -143,6 +152,10 @@ export function DocumentTab({ documentId }: Props) {
           link_target: loaded.link_target || "",
           link_document_id: loaded.link_document_id ?? null,
           link_asset_id: loaded.link_asset_id ?? null,
+          email_subject: loaded.email_subject ?? "",
+          email_from: loaded.email_from ?? "",
+          email_to: loaded.email_to ?? "",
+          email_reply_to: loaded.email_reply_to ?? "",
         });
         const flats: Record<string, { name: string; type: string; data: Record<string, unknown> }> = {};
         for (const editable of loaded.editables) {
@@ -320,76 +333,109 @@ export function DocumentTab({ documentId }: Props) {
 
       <ElementExtras kind="document" id={documentId} />
 
-      {isPage && (
+      {(isPage || document.type === "email") && (
         <button type="button" className="settings-toggle" onClick={() => setShowSettings(!showSettings)}>
           <Icon name="settings" /> {showSettings ? "Einstellungen ausblenden" : "Einstellungen einblenden"}
         </button>
       )}
 
-      {(isPage || document.type === "link") && (
+      {(isPage || document.type === "link" || document.type === "email") && (
         <div className="document-layout">
           {showSettings && (
             <div className="document-settings">
               <h3>Einstellungen</h3>
-              <label>
-                Template
-                <select value={settings.template} onChange={(event) => patchSettings({ template: event.target.value })}>
-                  {pageTemplates.some((template) => template.name === settings.template) ? null : (
-                    <option value={settings.template}>{settings.template || "—"}</option>
+              {document.type === "email" ? (
+                <>
+                  <label>
+                    Betreff
+                    <input
+                      value={settings.email_subject}
+                      onChange={(event) => patchSettings({ email_subject: event.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Von
+                    <input value={settings.email_from} onChange={(event) => patchSettings({ email_from: event.target.value })} />
+                  </label>
+                  <label>
+                    An
+                    <input value={settings.email_to} onChange={(event) => patchSettings({ email_to: event.target.value })} />
+                  </label>
+                  <label>
+                    Reply-To
+                    <input
+                      value={settings.email_reply_to}
+                      onChange={(event) => patchSettings({ email_reply_to: event.target.value })}
+                    />
+                  </label>
+                  <p className="hint">Der Inhalt unten (Editables) ist der Mail-Body; E-Mails erscheinen nicht öffentlich.</p>
+                </>
+              ) : (
+                <>
+                  <label>
+                    Template
+                    <select value={settings.template} onChange={(event) => patchSettings({ template: event.target.value })}>
+                      {pageTemplates.some((template) => template.name === settings.template) ? null : (
+                        <option value={settings.template}>{settings.template || "—"}</option>
+                      )}
+                      {pageTemplates.map((template) => (
+                        <option key={template.name} value={template.name}>
+                          {template.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Sprache
+                    <input value={settings.language} onChange={(event) => patchSettings({ language: event.target.value })} />
+                  </label>
+                  <label>
+                    SEO-Titel
+                    <input value={settings.seo_title} onChange={(event) => patchSettings({ seo_title: event.target.value })} />
+                  </label>
+                  <label>
+                    SEO-Beschreibung
+                    <input
+                      value={settings.seo_description}
+                      onChange={(event) => patchSettings({ seo_description: event.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Canonical
+                    <input
+                      value={settings.seo_canonical}
+                      onChange={(event) => patchSettings({ seo_canonical: event.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Robots
+                    <input value={settings.seo_robots} onChange={(event) => patchSettings({ seo_robots: event.target.value })} />
+                  </label>
+                  <label>
+                    Navigationsname
+                    <input value={settings.nav_name} onChange={(event) => patchSettings({ nav_name: event.target.value })} />
+                  </label>
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={settings.nav_hidden}
+                      onChange={(event) => patchSettings({ nav_hidden: event.target.checked })}
+                    />
+                    In Navigation verstecken
+                  </label>
+                  {document.type === "link" && (
+                    <p className="hint">Link-Ziel wird im Link-Editor oben gepflegt.</p>
                   )}
-                  {pageTemplates.map((template) => (
-                    <option key={template.name} value={template.name}>
-                      {template.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Sprache
-                <input value={settings.language} onChange={(event) => patchSettings({ language: event.target.value })} />
-              </label>
-              <label>
-                SEO-Titel
-                <input value={settings.seo_title} onChange={(event) => patchSettings({ seo_title: event.target.value })} />
-              </label>
-              <label>
-                SEO-Beschreibung
-                <input
-                  value={settings.seo_description}
-                  onChange={(event) => patchSettings({ seo_description: event.target.value })}
-                />
-              </label>
-              <label>
-                Canonical
-                <input
-                  value={settings.seo_canonical}
-                  onChange={(event) => patchSettings({ seo_canonical: event.target.value })}
-                />
-              </label>
-              <label>
-                Robots
-                <input value={settings.seo_robots} onChange={(event) => patchSettings({ seo_robots: event.target.value })} />
-              </label>
-              <label>
-                Navigationsname
-                <input value={settings.nav_name} onChange={(event) => patchSettings({ nav_name: event.target.value })} />
-              </label>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={settings.nav_hidden}
-                  onChange={(event) => patchSettings({ nav_hidden: event.target.checked })}
-                />
-                In Navigation verstecken
-              </label>
-              {document.type === "link" && (
-                <p className="hint">Link-Ziel wird im Link-Editor oben gepflegt.</p>
+                </>
               )}
               <div className="actions">
                 <button type="button" disabled={busy} onClick={() => void saveSettings()}>
                   Einstellungen speichern
                 </button>
-              </div>
+      {document.type === "email" && (
+        <p className="hint">E-Mail-Dokument: Betreff/Adressen oben, Body als Editables; der Versand läuft über den Mailversand des Projekts.</p>
+      )}
+    </div>
             </div>
           )}
         </div>

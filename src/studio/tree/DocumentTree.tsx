@@ -174,8 +174,17 @@ function DocNode({ document, depth, homeIDs, onReload }: DocNodeProps) {
   if (document.type !== "link") {
     items.push({
       label: "Anlegen",
-      children: (["page", "snippet", "link", "folder"] as const).map((kind) => ({
-        label: kind === "page" ? "Seite" : kind === "snippet" ? "Snippet" : kind === "link" ? "Link" : "Ordner",
+      children: (["page", "snippet", "link", "folder", "email"] as const).map((kind) => ({
+        label:
+          kind === "page"
+            ? "Seite"
+            : kind === "snippet"
+              ? "Snippet"
+              : kind === "link"
+                ? "Link"
+                : kind === "email"
+                  ? "E-Mail"
+                  : "Ordner",
         action: () => setCreateKind(kind),
       })),
     });
@@ -429,6 +438,7 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
     snippet: "Snippet",
     link: "Link",
     folder: "Ordner",
+    email: "E-Mail",
   };
 
   const create = async () => {
@@ -598,8 +608,17 @@ function MainNode({ onReload }: { onReload: () => void }) {
           items={[
             {
               label: "Anlegen",
-              children: (["page", "snippet", "link", "folder"] as const).map((kind) => ({
-                label: kind === "page" ? "Seite" : kind === "snippet" ? "Snippet" : kind === "link" ? "Link" : "Ordner",
+              children: (["page", "snippet", "link", "folder", "email"] as const).map((kind) => ({
+                label:
+                  kind === "page"
+                    ? "Seite"
+                    : kind === "snippet"
+                      ? "Snippet"
+                      : kind === "link"
+                        ? "Link"
+                        : kind === "email"
+                          ? "E-Mail"
+                          : "Ordner",
                 action: () => setCreateRoot(kind),
               })),
             },

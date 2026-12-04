@@ -129,6 +129,8 @@ export function AssetTab({ assetId }: Props) {
 
   const alt = metadata.alt ?? {};
   const isImage = asset.type === "image";
+  const isPDF = asset.mime_type === "application/pdf";
+  const isMedia = asset.mime_type.startsWith("video/") || asset.mime_type.startsWith("audio/");
 
   return (
     <div className="asset-tab">
@@ -160,6 +162,10 @@ export function AssetTab({ assetId }: Props) {
             <div className="asset-preview">
               {isImage ? (
                 <img src={assetContentURL(assetId)} alt={alt.de ?? asset.filename} />
+              ) : isPDF ? (
+                <iframe title={asset.filename} src={assetContentURL(assetId)} className="asset-pdf-preview" />
+              ) : isMedia ? (
+                <video controls src={assetContentURL(assetId)} />
               ) : (
                 <p className="hint">{asset.mime_type}</p>
               )}
