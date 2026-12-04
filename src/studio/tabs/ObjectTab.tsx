@@ -10,6 +10,7 @@ import { useAuthStore } from "../auth/authStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
+import { ElementExtras } from "../ElementExtras";
 
 interface Props {
   objectId: number; // 0 creates a new object
@@ -272,6 +273,7 @@ export function ObjectTab({ objectId }: Props) {
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       {detail && published && <p className="ok">veröffentlicht</p>}
+      {!isCreate && detail && <ElementExtras kind="object" id={detail.object.id} />}
 
       {languages.length > 0 && (
         <div className="language-switcher">
