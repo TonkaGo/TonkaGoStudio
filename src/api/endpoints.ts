@@ -49,6 +49,29 @@ export async function listFieldTypes(): Promise<FieldType[]> {
   return apiJson<FieldType[]>("/fieldtypes");
 }
 
+export interface PluginNavigationItem {
+  key: string;
+  label: string;
+  icon?: string;
+  parent?: string;
+  route: string;
+}
+
+export interface PluginRegistration {
+  key: string;
+  name: string;
+  version: string;
+  description?: string;
+  navigation?: PluginNavigationItem[];
+  routes?: { method: string; path: string }[];
+  class_keys?: string[];
+  brick_keys?: string[];
+}
+
+export async function listPlugins(): Promise<PluginRegistration[]> {
+  return apiJson<PluginRegistration[]>("/plugins");
+}
+
 // --- classes ---
 
 export async function listClasses(): Promise<Class[]> {
