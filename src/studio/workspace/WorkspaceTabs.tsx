@@ -94,7 +94,7 @@ export function WorkspaceTabs() {
   };
 
   return (
-    <div className="workspace">
+    <div className={`workspace${active?.kind === "document" ? " workspace-document" : ""}`}>
       <div className="tabstrip" role="tablist">
         {tabs.map((tab) => (
           <div
@@ -128,7 +128,7 @@ export function WorkspaceTabs() {
           </div>
         ))}
       </div>
-      <div className="tab-content">
+      <div className={`tab-content${active?.kind === "document" ? " tab-content-document" : ""}`}>
         {active?.kind === "dashboard" && <DashboardTab />}
         {active?.kind === "class-list" && (
           <AdminModuleLandingTab
