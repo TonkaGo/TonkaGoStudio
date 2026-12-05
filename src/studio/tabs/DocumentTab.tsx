@@ -20,6 +20,10 @@ import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
 import { Icon } from "../ui/Icon";
 import { ElementExtras } from "../ElementExtras";
+import { ElementSelector } from "../ui/ElementSelector";
+import { useEditLock } from "../useEditLock";
+import { EditLockBanner } from "../EditLockBanner";
+import { WorkflowStatus } from "./WorkflowStatus";
 
 // Link target modes of a link document (Pimcore-style): external URL,
 // mailto: address or an internal reference to a document/asset by ID —
@@ -77,6 +81,7 @@ export function DocumentTab({ documentId }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
   const setDirty = useTabsStore((state) => state.setDirty);
+  const { foreignHolder, takeover } = useEditLock("document", documentId);
 
   const [document, setDocument] = useState<Document | null>(null);
   const [showSettings, setShowSettings] = useState(true);
@@ -287,6 +292,7 @@ export function DocumentTab({ documentId }: Props) {
       <h2>{document.path}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
+      {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       {document.published && <p className="ok">veröffentlicht</p>}
       {(() => {
         const base = import.meta.env.VITE_API_BASE_URL as string | undefined;
@@ -407,6 +413,8 @@ export function DocumentTab({ documentId }: Props) {
       })()}
 
       <ElementExtras kind="document" id={documentId} />
+
+      <WorkflowStatus kind="document" id={documentId} />
 
       {(isPage || document.type === "email") && (
         <button type="button" className="settings-toggle" onClick={() => setShowSettings(!showSettings)}>
@@ -546,6 +554,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
   const [targetPath, setTargetPath] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [selectorOpen, setSelectorOpen] = useState(false);
 
   // Resolve the display name of the internal target (path of the
   // document or filename of the asset).
@@ -642,10 +651,28 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
               <small> — verknüpft über ID #{mode === "document" ? settings.link_document_id : settings.link_asset_id}</small>
             </span>
           ) : (
-            <span className="hint">Seite/Asset hier hineinziehen — gespeichert wird die ID, angezeigt der Pfad.</span>
+            <span className="hint">Seite/Asset hier hineinziehen oder auswählen — gespeichert wird die ID, angezeigt der Pfad.</span>
           )}
+          <button type="button" onClick={() => setSelectorOpen(true)}>
+            {mode === "document" ? "Seite wählen" : "Asset wählen"}
+          </button>
         </div>
       )}
+      <ElementSelector
+        open={selectorOpen}
+        kinds={mode === "document" ? ["document"] : ["asset"]}
+        title={mode === "document" ? "Link-Ziel Seite wählen" : "Link-Ziel Asset wählen"}
+        onClose={() => setSelectorOpen(false)}
+        onPick={(kind, id) => {
+          if (kind === "document") {
+            setMode("document");
+            onPatch({ link_document_id: id, link_asset_id: null, link_target: "" });
+          } else {
+            setMode("asset");
+            onPatch({ link_asset_id: id, link_document_id: null, link_target: "" });
+          }
+        }}
+      />
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button type="button" className="primary" disabled={busy} onClick={() => void save()}>

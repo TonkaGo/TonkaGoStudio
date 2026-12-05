@@ -1653,3 +1653,55 @@
   border-radius: var(--tonkago-radius, 6px);
   margin-bottom: var(--tonkago-space-2, 8px);
 }
+
+// --- Element selector modal ---
+.selector-toolbar {
+  display: flex;
+  gap: var(--tonkago-space-2, 8px);
+  margin-bottom: var(--tonkago-space-2, 8px);
+  align-items: center;
+}
+
+.selector-tree {
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--tonkago-color-border, #d6dbe3);
+  border-radius: var(--tonkago-radius, 6px);
+}
+
+.selector-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--tonkago-space-1, 4px);
+  padding: 3px 8px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted, #f2f4f7);
+  }
+}
+
+.selector-selected {
+  background: var(--tonkago-color-surface-muted, #eef3fb) !important;
+}
+
+.selector-expander {
+  width: 14px;
+  color: var(--tonkago-color-text-muted, #5a6472);
+}
+
+// --- Edit lock banner ---
+.editlock-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2, 8px);
+  padding: var(--tonkago-space-2, 8px) var(--tonkago-space-3, 12px);
+  margin-bottom: var(--tonkago-space-2, 8px);
+  background: #fff6e5;
+  border: 1px solid #f0d9a8;
+  border-radius: var(--tonkago-radius, 6px);
+}

@@ -24,18 +24,22 @@ import { messageOf } from "./messages";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
 import { Icon } from "../ui/Icon";
 import { ElementExtras } from "../ElementExtras";
+import { useEditLock } from "../useEditLock";
+import { EditLockBanner } from "../EditLockBanner";
+import { WorkflowStatus } from "./WorkflowStatus";
 
 interface Props {
   assetId: number;
 }
 
-type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | "extras";
+type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | "extras" | "workflow";
 
 export function AssetTab({ assetId }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
   const setDirty = useTabsStore((state) => state.setDirty);
   const forceClose = useTabsStore((state) => state.forceClose);
+  const { foreignHolder, takeover } = useEditLock("asset", assetId);
 
   const [asset, setAsset] = useState<Asset | null>(null);
   const [versions, setVersions] = useState<AssetVersionRow[]>([]);
@@ -137,6 +141,7 @@ export function AssetTab({ assetId }: Props) {
       <h2>{asset.filename}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
+      {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       <div className="asset-shell">
         <nav className="asset-subnav">
           <button type="button" className={section === "vorschau" ? "subnav-active" : ""} onClick={() => setSection("vorschau")}>
@@ -155,6 +160,9 @@ export function AssetTab({ assetId }: Props) {
           </button>
           <button type="button" className={section === "extras" ? "subnav-active" : ""} onClick={() => setSection("extras")}>
             Eigenschaften · Tags · Notizen
+          </button>
+          <button type="button" className={section === "workflow" ? "subnav-active" : ""} onClick={() => setSection("workflow")}>
+            Workflow
           </button>
         </nav>
         <div className="asset-content">
@@ -248,6 +256,7 @@ export function AssetTab({ assetId }: Props) {
           )}
 
           {section === "extras" && <ElementExtras kind="asset" id={assetId} />}
+          {section === "workflow" && <WorkflowStatus kind="asset" id={assetId} />}
           {section === "versionen" && (
             <div className="asset-versions">
               <table>
