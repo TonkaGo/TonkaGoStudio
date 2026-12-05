@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import * as api from "../../api/endpoints";
+import { listFieldCollections, type FieldCollection } from "../../api/fieldcollections";
 import { listLanguages } from "../../api/languages";
 import type { ClassDefinition, ClassField, ObjectDetail, ObjectNode, Version } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
@@ -48,6 +49,7 @@ export function ObjectTab({ objectId }: Props) {
   const [detail, setDetail] = useState<ObjectDetail | null>(null);
   const [folders, setFolders] = useState<{ id: number; path: string }[]>([]);
   const [classNames, setClassNames] = useState<string[]>([]);
+  const [collections, setCollections] = useState<FieldCollection[]>([]);
   const [languages, setLanguages] = useState<{ code: string; name: string; is_default: boolean }[]>([]);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("");
   const [localizedData, setLocalizedData] = useState<LocalizedData>({});
@@ -62,6 +64,10 @@ export function ObjectTab({ objectId }: Props) {
       .listClasses()
       .then((classes) => setClassNames(classes.map((cls) => cls.name)))
       .catch((err) => setError(messageOf(err)));
+    // Field collections drive the 'fieldcollection' entry editors.
+    void listFieldCollections()
+      .then(setCollections)
+      .catch(() => setCollections([]));
     // Folder list for the parent selector (loaded once; refresh happens
     // when the tab is reopened).
     const collectFolders = async () => {
@@ -346,6 +352,7 @@ export function ObjectTab({ objectId }: Props) {
           <FieldInput
             key={field.name}
             field={field}
+            collections={collections}
             value={
               field.localized
                 ? localizedData[field.name]?.[selectedLanguage] ?? ""
@@ -435,6 +442,11 @@ function flattenData(definition: ClassDefinition | null, data: unknown): Record<
       continue;
     }
     if (Array.isArray(value)) {
+      // Field collections keep their structured shape as JSON.
+      if (field.type === "fieldcollection") {
+        result[field.name] = JSON.stringify(value);
+        continue;
+      }
       result[field.name] = value.map(String).join(", ");
       continue;
     }
@@ -484,6 +496,15 @@ function parseFieldValue(field: ClassField, raw: string): unknown {
       return raw === "true" || raw === "on" || raw === "1";
     case "number":
       return raw === "" ? undefined : Number(raw);
+    case "fieldcollection":
+      if (raw === "") {
+        return [];
+      }
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return [];
+      }
     default:
       return raw;
   }
@@ -493,10 +514,12 @@ function parseFieldValue(field: ClassField, raw: string): unknown {
 function FieldInput({
   field,
   value,
+  collections,
   onChange,
 }: {
   field: ClassField;
   value: string;
+  collections: FieldCollection[];
   onChange: (field: ClassField, value: string) => void;
 }) {
   const id = `field-${field.name}`;
@@ -568,6 +591,26 @@ function FieldInput({
     case "date":
       input = <input type="date" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
       break;
+    case "number":
+      input = <input type="number" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      break;
+    case "fieldcollection": {
+      let entries: { type: string; data: Record<string, unknown> }[] = [];
+      try {
+        entries = value ? (JSON.parse(value) as { type: string; data: Record<string, unknown> }[]) : [];
+      } catch {
+        entries = [];
+      }
+      input = (
+        <CollectionEditor
+          entries={entries}
+          allowedKeys={field.options ?? []}
+          collections={collections}
+          onChange={(next) => onChange(field, JSON.stringify(next))}
+        />
+      );
+      break;
+    }
     default:
       input = <input id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
   }
@@ -577,5 +620,138 @@ function FieldInput({
       {label}
       {input}
     </label>
+  );
+}
+
+// CollectionEditor edits the entries of a fieldcollection field
+// (ReferenceCMS-style): one block per entry with the fields of the
+// referenced collection definition; entries carry {type, data}.
+function CollectionEditor({
+  entries,
+  allowedKeys,
+  collections,
+  onChange,
+}: {
+  entries: { type: string; data: Record<string, unknown> }[];
+  allowedKeys: string[];
+  collections: FieldCollection[];
+  onChange: (next: { type: string; data: Record<string, unknown> }[]) => void;
+}) {
+  const [newKey, setNewKey] = useState(allowedKeys[0] ?? "");
+
+  const patchEntry = (index: number, data: Record<string, unknown>) => {
+    onChange(entries.map((entry, i) => (i === index ? { ...entry, data } : entry)));
+  };
+
+  const removeEntry = (index: number) => {
+    onChange(entries.filter((_, i) => i !== index));
+  };
+
+  const addEntry = () => {
+    if (!newKey) {
+      return;
+    }
+    onChange([...entries, { type: newKey, data: {} }]);
+  };
+
+  const collectionOf = (key: string) => collections.find((candidate) => candidate.key === key);
+
+  return (
+    <div className="collection-editor">
+      {entries.map((entry, index) => {
+        const collection = collectionOf(entry.type);
+        const entryFields = collection?.fields?.fields ?? [];
+        return (
+          <div key={index} className="collection-entry">
+            <div className="collection-entry-head">
+              <strong>{entry.type}</strong>
+              {collection?.title && <span className="tree-hint"> {collection.title}</span>}
+              <button type="button" className="tree-row-action" aria-label="Eintrag entfernen" onClick={() => removeEntry(index)}>
+                ×
+              </button>
+            </div>
+            {entryFields.map((entryField) => {
+              const entryValue = entry.data[entryField.name];
+              const stringValue = entryValue === undefined || entryValue === null ? "" : String(entryValue);
+              const setEntryValue = (next: string) => {
+                patchEntry(index, { ...entry.data, [entryField.name]: next });
+              };
+              const entryId = `entry-${index}-${entryField.name}`;
+              if (entryField.type === "checkbox") {
+                return (
+                  <label key={entryField.name} className="checkbox" htmlFor={entryId}>
+                    <input
+                      id={entryId}
+                      type="checkbox"
+                      checked={stringValue === "true" || stringValue === "1"}
+                      onChange={(event) => setEntryValue(event.target.checked ? "true" : "false")}
+                    />
+                    {entryField.name}
+                    {entryField.required && <span className="required">*</span>}
+                  </label>
+                );
+              }
+              if (entryField.type === "select") {
+                return (
+                  <label key={entryField.name} className="field" htmlFor={entryId}>
+                    {entryField.name}
+                    {entryField.required && <span className="required">*</span>}
+                    <select id={entryId} value={stringValue} onChange={(event) => setEntryValue(event.target.value)}>
+                      <option value="">–</option>
+                      {(entryField.options ?? []).map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              }
+              if (entryField.type === "textarea" || entryField.type === "wysiwyg") {
+                return (
+                  <label key={entryField.name} className="field" htmlFor={entryId}>
+                    {entryField.name}
+                    {entryField.required && <span className="required">*</span>}
+                    <textarea id={entryId} rows={3} value={stringValue} onChange={(event) => setEntryValue(event.target.value)} />
+                  </label>
+                );
+              }
+              return (
+                <label key={entryField.name} className="field" htmlFor={entryId}>
+                  {entryField.name}
+                  {entryField.required && <span className="required">*</span>}
+                  <input
+                    id={entryId}
+                    type={entryField.type === "number" ? "number" : entryField.type === "date" ? "date" : "text"}
+                    value={stringValue}
+                    onChange={(event) => setEntryValue(event.target.value)}
+                  />
+                </label>
+              );
+            })}
+            {entryFields.length === 0 && (
+              <p className="hint">Feldsammlung „{entry.type}" ist nicht (mehr) definiert.</p>
+            )}
+          </div>
+        );
+      })}
+      {allowedKeys.length > 0 && (
+        <div className="collection-add">
+          <select value={newKey} onChange={(event) => setNewKey(event.target.value)}>
+            {allowedKeys.map((key) => (
+              <option key={key} value={key}>
+                {key}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={addEntry}>
+            + Eintrag
+          </button>
+        </div>
+      )}
+      {entries.length === 0 && allowedKeys.length === 0 && (
+        <p className="hint">Keine Feldsammlungen für dieses Feld definiert.</p>
+      )}
+    </div>
   );
 }

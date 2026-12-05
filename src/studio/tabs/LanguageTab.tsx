@@ -2,10 +2,11 @@
 // configured language.
 import { useEffect, useState } from "react";
 
-import { deleteLanguage, updateLanguage, createLanguage, listLanguages, type Language } from "../../api/languages";
+import { deleteLanguage, updateLanguage, createLanguage, listLanguages } from "../../api/languages";
 import { useAuthStore } from "../auth/authStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { useTabsStore } from "../workspace/tabsStore";
+import { notifyTreeChanged } from "../tree/SidebarSection";
 import { messageOf } from "./messages";
 
 interface Props {
@@ -56,18 +57,16 @@ export function LanguageTab({ code }: Props) {
     if (isNew) {
       return;
     }
-    import("../../api/languages").then(({ listLanguages }) =>
-      listLanguages()
-        .then((languages) => {
-          const found = languages.find((candidate) => candidate.code === code);
-          if (found) {
-            setName(found.name);
-            setIsDefault(found.is_default);
-            setActive(found.active);
-          }
-        })
-        .catch((err) => setError(messageOf(err))),
-    );
+    void listLanguages()
+      .then((languages) => {
+        const found = languages.find((candidate) => candidate.code === code);
+        if (found) {
+          setName(found.name);
+          setIsDefault(found.is_default);
+          setActive(found.active);
+        }
+      })
+      .catch((err) => setError(messageOf(err)));
   }, [code, isNew]);
 
   const save = async () => {
@@ -85,11 +84,13 @@ export function LanguageTab({ code }: Props) {
         setNotice(`Sprache „${created.name}“ angelegt.`);
         setDirty(activeKey, false);
         openTab({ kind: "language", title: created.name, ref: created.code });
+        notifyTreeChanged();
         forceClose(activeKey);
       } else {
         await updateLanguage(csrfToken ?? "", target, { name, is_default: isDefault, active });
         setNotice("Sprache gespeichert.");
         setDirty(activeKey, false);
+        notifyTreeChanged();
       }
     } catch (err) {
       setError(messageOf(err));
@@ -104,7 +105,9 @@ export function LanguageTab({ code }: Props) {
     try {
       await deleteLanguage(csrfToken ?? "", target);
       setDirty(activeKey, false);
+      openTab({ kind: "language-list", title: "Sprachen", ref: 0 });
       forceClose(activeKey);
+      notifyTreeChanged();
     } catch (err) {
       setError(messageOf(err));
       setBusy(false);
@@ -152,50 +155,6 @@ export function LanguageTab({ code }: Props) {
         )}
       </div>
       {isDefault && <p className="hint">Die Standardsprache kann nicht gelöscht werden.</p>}
-      <LanguageListOverview current={target} />
     </div>
-  );
-}
-
-function LanguageListOverview({ current }: { current: string }) {
-  const [languages, setLanguages] = useState<Language[]>([]);
-  const openTab = useOpenTab();
-
-  useEffect(() => {
-    void listLanguages().then(setLanguages);
-  }, [current]);
-
-  return (
-    <>
-      <h3>Alle Sprachen</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Name</th>
-            <th>Standard</th>
-            <th>Aktiv</th>
-          </tr>
-        </thead>
-        <tbody>
-          {languages.map((language) => (
-            <tr key={language.code} className={language.code === current ? "row-active" : ""}>
-              <td>
-                <button
-                  type="button"
-                  className="tree-label"
-                  onClick={() => openTab({ kind: "language", title: language.name, ref: language.code })}
-                >
-                  {language.code}
-                </button>
-              </td>
-              <td>{language.name}</td>
-              <td>{language.is_default ? "✓" : ""}</td>
-              <td>{language.active ? "✓" : ""}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
   );
 }

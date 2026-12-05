@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { AssetGridTab } from "../tabs/AssetGridTab";
 import { AssetTab } from "../tabs/AssetTab";
+import { AdminModuleLandingTab } from "../tabs/AdminModuleLandingTab";
 import { ClassTab } from "../tabs/ClassTab";
 import { DocumentTab } from "../tabs/DocumentTab";
 import { DashboardTab } from "../tabs/DashboardTab";
@@ -18,6 +19,7 @@ import { RecycleBinTab } from "../tabs/RecycleBinTab";
 import { RolesTab } from "../tabs/RolesTab";
 import { TagsTab } from "../tabs/TagsTab";
 import { PredefinedPropertiesTab } from "../tabs/PredefinedPropertiesTab";
+import { FieldCollectionsTab } from "../tabs/FieldCollectionsTab";
 import { TranslationsTab } from "../tabs/TranslationsTab";
 import { UsersTab } from "../tabs/UsersTab";
 import { useTabsStore } from "./tabsStore";
@@ -128,16 +130,29 @@ export function WorkspaceTabs() {
       </div>
       <div className="tab-content">
         {active?.kind === "dashboard" && <DashboardTab />}
+        {active?.kind === "class-list" && (
+          <AdminModuleLandingTab
+            title="Klassen"
+            description="Klassen definieren die Felder und Struktur der Objekte."
+          />
+        )}
         {active?.kind === "class" && <ClassTab classId={Number(active.ref)} />}
+        {active?.kind === "language-list" && (
+          <AdminModuleLandingTab
+            title="Sprachen"
+            description="Verwalte die im Studio verfügbaren Sprachen und ihre Standards."
+          />
+        )}
         {active?.kind === "object" && <ObjectTab objectId={Number(active.ref)} />}
         {active?.kind === "language" && <LanguageTab code={String(active.ref)} />}
         {active?.kind === "users" && <UsersTab />}
         {active?.kind === "roles" && <RolesTab />}
         {active?.kind === "tags" && <TagsTab />}
         {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
+        {active?.kind === "fieldcollections" && <FieldCollectionsTab collectionKey={String(active.ref)} />}
         {active?.kind === "settings" && <SettingsTab />}
         {active?.kind === "translations" && <TranslationsTab />}
-        {active?.kind === "thumbnails" && <ThumbnailsTab />}
+        {active?.kind === "thumbnails" && <ThumbnailsTab configRef={active.ref} />}
         {active?.kind === "recyclebin" && <RecycleBinTab />}
         {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
         {active?.kind === "asset-grid" && <AssetGridTab />}

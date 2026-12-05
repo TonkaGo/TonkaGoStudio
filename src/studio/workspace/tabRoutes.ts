@@ -14,8 +14,12 @@ interface TabTarget {
 // pathForTab maps a tab to its admin URL.
 export function pathForTab(tab: { kind: TabKind; ref: number | string }): string {
   switch (tab.kind) {
+    case "class-list":
+      return "/admin/classes";
     case "class":
       return Number(tab.ref) > 0 ? `/admin/classes/${tab.ref}` : "/admin/classes/new";
+    case "language-list":
+      return "/admin/languages";
     case "object":
       return Number(tab.ref) > 0 ? `/admin/objects/${tab.ref}` : "/admin/objects/new";
     case "document":
@@ -36,11 +40,17 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/tags";
     case "predefined-properties":
       return "/admin/predefined-properties";
+    case "fieldcollections":
+      if (String(tab.ref) === "new") return "/admin/fieldcollections/new";
+      if (String(tab.ref)) return `/admin/fieldcollections/${encodeURIComponent(String(tab.ref))}`;
+      return "/admin/fieldcollections";
     case "settings":
       return "/admin/settings";
     case "translations":
       return "/admin/translations";
     case "thumbnails":
+      if (String(tab.ref) === "new") return "/admin/thumbnails/new";
+      if (Number(tab.ref) > 0) return `/admin/thumbnails/${tab.ref}`;
       return "/admin/thumbnails";
     case "recyclebin":
       return "/admin/recyclebin";
@@ -71,7 +81,7 @@ export function tabFromPath(pathname: string): TabTarget | null {
     case "classes":
       if (second === "new") return { kind: "class", ref: 0, title: "Neue Klasse" };
       if (second) return { kind: "class", ref: Number(second), title: `Klasse ${second}` };
-      return { kind: "class", ref: 0, title: "Neue Klasse" };
+      return { kind: "class-list", ref: 0, title: "Klassen" };
     case "documents":
       if (second) return { kind: "document", ref: Number(second), title: `Seite ${second}` };
       return { kind: "document", ref: 0, title: "Neue Seite" };
@@ -84,7 +94,7 @@ export function tabFromPath(pathname: string): TabTarget | null {
     case "languages":
       if (second === "new") return { kind: "language", ref: "", title: "Neue Sprache" };
       if (second) return { kind: "language", ref: second, title: `Sprache ${second}` };
-      return { kind: "language", ref: "", title: "Neue Sprache" };
+      return { kind: "language-list", ref: 0, title: "Sprachen" };
     case "users":
       return { kind: "users", ref: 0, title: "Benutzer" };
     case "roles":
@@ -93,11 +103,17 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "tags", ref: 0, title: "Tags" };
     case "predefined-properties":
       return { kind: "predefined-properties", ref: 0, title: "Vordefinierte Properties" };
+    case "fieldcollections":
+      if (second === "new") return { kind: "fieldcollections", ref: "new", title: "Neue Feldsammlung" };
+      if (second) return { kind: "fieldcollections", ref: decodeURIComponent(second), title: `Feldsammlung ${decodeURIComponent(second)}` };
+      return { kind: "fieldcollections", ref: "", title: "Feldsammlungen" };
     case "settings":
       return { kind: "settings", ref: 0, title: "Systemeinstellungen" };
     case "translations":
       return { kind: "translations", ref: 0, title: "Übersetzungen" };
     case "thumbnails":
+      if (second === "new") return { kind: "thumbnails", ref: "new", title: "Neue Thumbnail-Konfiguration" };
+      if (second) return { kind: "thumbnails", ref: Number(second), title: `Thumbnail ${second}` };
       return { kind: "thumbnails", ref: 0, title: "Thumbnails" };
     case "recyclebin":
       return { kind: "recyclebin", ref: 0, title: "Papierkorb" };

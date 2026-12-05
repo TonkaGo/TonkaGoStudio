@@ -1,9 +1,10 @@
-// Thumbnail configurations tab of the Verwaltungsbereich: sizes, mode,
-// format and quality of the automatic thumbnails.
 import { useEffect, useState } from "react";
 
 import { apiFetch, apiJson } from "../../api/client";
 import { useAuthStore } from "../auth/authStore";
+import { notifyTreeChanged } from "../tree/SidebarSection";
+import { useOpenTab } from "../workspace/tabRoutes";
+import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
 
 interface ThumbnailConfigRow {
@@ -16,21 +17,33 @@ interface ThumbnailConfigRow {
   quality: number;
 }
 
-export function ThumbnailsTab() {
+interface Props {
+  configRef: number | string;
+}
+
+const emptyConfig = (): ThumbnailConfigRow => ({
+  id: 0,
+  name: "",
+  width: 400,
+  height: 300,
+  mode: "focus",
+  format: "jpeg",
+  quality: 82,
+});
+
+export function ThumbnailsTab({ configRef }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const openTab = useOpenTab();
+  const activeKey = useTabsStore((state) => state.activeKey) ?? "";
+  const forceClose = useTabsStore((state) => state.forceClose);
   const [configs, setConfigs] = useState<ThumbnailConfigRow[]>([]);
-  const [draft, setDraft] = useState<ThumbnailConfigRow>({
-    id: 0,
-    name: "",
-    width: 400,
-    height: 300,
-    mode: "focus",
-    format: "jpeg",
-    quality: 82,
-  });
+  const [draft, setDraft] = useState<ThumbnailConfigRow>(emptyConfig);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const isNew = String(configRef) === "new";
+  const selected = configs.find((config) => config.id === Number(configRef));
 
   const load = () => {
     void apiJson<ThumbnailConfigRow[]>("/thumbnails")
@@ -40,6 +53,10 @@ export function ThumbnailsTab() {
 
   useEffect(load, []);
 
+  const patchRow = (id: number, patch: Partial<ThumbnailConfigRow>) => {
+    setConfigs((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  };
+
   const create = async () => {
     setBusy(true);
     setError(null);
@@ -47,8 +64,9 @@ export function ThumbnailsTab() {
     try {
       await apiFetch("/thumbnails", { method: "POST", body: JSON.stringify(draft) }, csrfToken ?? "");
       setNotice(`Konfiguration „${draft.name}“ angelegt.`);
-      setDraft({ ...draft, name: "" });
+      setDraft(emptyConfig());
       load();
+      notifyTreeChanged();
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -56,17 +74,27 @@ export function ThumbnailsTab() {
     }
   };
 
-  const update = async (config: ThumbnailConfigRow) => {
+  const update = async () => {
+    if (!selected) {
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      await apiFetch(`/thumbnails/${config.id}`, {
+      await apiFetch(`/thumbnails/${selected.id}`, {
         method: "PUT",
-        body: JSON.stringify({ width: config.width, height: config.height, mode: config.mode, format: config.format, quality: config.quality }),
+        body: JSON.stringify({
+          width: selected.width,
+          height: selected.height,
+          mode: selected.mode,
+          format: selected.format,
+          quality: selected.quality,
+        }),
       }, csrfToken ?? "");
-      setNotice(`Konfiguration „${config.name}“ gespeichert.`);
+      setNotice(`Konfiguration „${selected.name}“ gespeichert.`);
       load();
+      notifyTreeChanged();
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -74,109 +102,108 @@ export function ThumbnailsTab() {
     }
   };
 
-  const remove = async (config: ThumbnailConfigRow) => {
+  const remove = async () => {
+    if (!selected) {
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await apiFetch(`/thumbnails/${config.id}`, { method: "DELETE" }, csrfToken ?? "");
-      setNotice(`Konfiguration „${config.name}“ gelöscht.`);
-      load();
+      await apiFetch(`/thumbnails/${selected.id}`, { method: "DELETE" }, csrfToken ?? "");
+      notifyTreeChanged();
+      openTab({ kind: "thumbnails", title: "Thumbnails", ref: 0 });
+      forceClose(activeKey);
     } catch (err) {
       setError(messageOf(err));
-    } finally {
       setBusy(false);
     }
   };
 
-  const patchRow = (id: number, patch: Partial<ThumbnailConfigRow>) => {
-    setConfigs((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  const patchDraft = (patch: Partial<ThumbnailConfigRow>) => {
+    setDraft((current) => ({ ...current, ...patch }));
   };
 
   return (
     <div className="thumbnails-tab">
-      <h2>Thumbnail-Einstellungen</h2>
+      <h2>{isNew ? "Neue Thumbnail-Konfiguration" : selected ? selected.name : "Thumbnail-Konfigurationen"}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <p className="hint">
         Modus „focus“ schneidet um den Fokuspunkt des Bildes zu (im Asset-Tab unter „Bild bearbeiten“ setzen),
         „fit“ skaliert einhaltend, „stretch“ verzerrt auf die Zielgröße.
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Breite</th>
-            <th>Höhe</th>
-            <th>Modus</th>
-            <th>Format</th>
-            <th>Qualität</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {configs.map((config) => (
-            <tr key={config.id}>
-              <td>{config.name}</td>
-              <td>
-                <input
-                  type="number"
-                  value={config.width}
-                  style={{ width: "5rem" }}
-                  onChange={(event) => patchRow(config.id, { width: Number(event.target.value) })}
-                />
-              </td>
-              <td>
-                <input
-                  type="number"
-                  value={config.height}
-                  style={{ width: "5rem" }}
-                  onChange={(event) => patchRow(config.id, { height: Number(event.target.value) })}
-                />
-              </td>
-              <td>
-                <select value={config.mode} onChange={(event) => patchRow(config.id, { mode: event.target.value })}>
-                  <option value="focus">focus</option>
-                  <option value="fit">fit</option>
-                  <option value="stretch">stretch</option>
-                </select>
-              </td>
-              <td>
-                <select value={config.format} onChange={(event) => patchRow(config.id, { format: event.target.value })}>
-                  <option value="jpeg">jpeg</option>
-                  <option value="png">png</option>
-                </select>
-              </td>
-              <td>
-                <input
-                  type="number"
-                  value={config.quality}
-                  style={{ width: "4rem" }}
-                  onChange={(event) => patchRow(config.id, { quality: Number(event.target.value) })}
-                />
-              </td>
-              <td>
-                <button type="button" disabled={busy} onClick={() => void update(config)}>
-                  Speichern
-                </button>
-                <button type="button" disabled={busy} onClick={() => void remove(config)}>
-                  Löschen
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <h3>Neue Konfiguration</h3>
-      <div className="user-form">
-        <label>
-          Name
-          <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-        </label>
-        <div className="actions">
-          <button type="button" disabled={busy || !draft.name} onClick={() => void create()}>
-            Anlegen
+      {isNew ? (
+        <ThumbnailConfigForm config={draft} busy={busy} onChange={patchDraft} onSave={() => void create()} />
+      ) : selected ? (
+        <>
+          <ThumbnailConfigForm
+            config={selected}
+            busy={busy}
+            onChange={(patch) => patchRow(selected.id, patch)}
+            onSave={() => void update()}
+            saveLabel="Speichern"
+          />
+          <button type="button" disabled={busy} onClick={() => void remove()}>
+            Löschen
           </button>
-        </div>
+        </>
+      ) : (
+        <p>Wähle links eine Konfiguration aus oder lege eine neue an.</p>
+      )}
+    </div>
+  );
+}
+
+function ThumbnailConfigForm({
+  config,
+  busy,
+  onChange,
+  onSave,
+  saveLabel = "Anlegen",
+}: {
+  config: ThumbnailConfigRow;
+  busy: boolean;
+  onChange: (patch: Partial<ThumbnailConfigRow>) => void;
+  onSave: () => void;
+  saveLabel?: string;
+}) {
+  return (
+    <div className="user-form thumbnail-config-form">
+      <label>
+        Name
+        <input value={config.name} disabled={config.id > 0} onChange={(event) => onChange({ name: event.target.value })} />
+      </label>
+      <label>
+        Breite
+        <input type="number" value={config.width} onChange={(event) => onChange({ width: Number(event.target.value) })} />
+      </label>
+      <label>
+        Höhe
+        <input type="number" value={config.height} onChange={(event) => onChange({ height: Number(event.target.value) })} />
+      </label>
+      <label>
+        Modus
+        <select value={config.mode} onChange={(event) => onChange({ mode: event.target.value })}>
+          <option value="focus">focus</option>
+          <option value="fit">fit</option>
+          <option value="stretch">stretch</option>
+        </select>
+      </label>
+      <label>
+        Format
+        <select value={config.format} onChange={(event) => onChange({ format: event.target.value })}>
+          <option value="jpeg">jpeg</option>
+          <option value="png">png</option>
+        </select>
+      </label>
+      <label>
+        Qualität
+        <input type="number" value={config.quality} onChange={(event) => onChange({ quality: Number(event.target.value) })} />
+      </label>
+      <div className="actions">
+        <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>
+          {busy ? "Speichern …" : saveLabel}
+        </button>
       </div>
     </div>
   );

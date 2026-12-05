@@ -4,29 +4,36 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useAuthStore } from "./auth/authStore";
-import { AdminTree } from "./AdminTree";
+import { AdminModuleSidebar } from "./AdminModuleSidebar";
+import { AdminNavigationMenu } from "./AdminNavigationMenu";
 import { AssetTree } from "./tree/AssetTree";
 import { DocumentTree } from "./tree/DocumentTree";
 import { ObjectTree } from "./tree/ObjectTree";
 import { useSidebarSearch } from "./tree/sidebarSearch";
 import { useStudioEvents } from "./useStudioEvents";
 import { NotificationBell } from "./ui/NotificationBell";
+import { Icon } from "./ui/Icon";
 import { SearchModal } from "./ui/SearchModal";
 import { UploadProgressModal } from "./UploadProgressModal";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
 import { tabFromPath, useTabLocation } from "./workspace/tabRoutes";
-import { type TabKind } from "./workspace/tabsStore";
+import { type TabKind, useTabsStore } from "./workspace/tabsStore";
 
-export type StudioArea = "content" | "admin";
+export type StudioArea = "content" | "admin" | "plugins";
+type ContentSection = "documents" | "assets" | "objects";
 
 // Kinds that live in the Verwaltungsbereich.
 const adminKinds: TabKind[] = [
+  "class-list",
   "class",
+  "language-list",
   "language",
   "users",
   "roles",
   "tags",
   "predefined-properties",
+  "fieldcollections",
+  "recyclebin",
   "settings",
   "translations",
   "thumbnails",
@@ -40,6 +47,9 @@ export function StudioLayout() {
   const [area, setArea] = useState<StudioArea>(
     user?.perspective === "admin" ? "admin" : "content",
   );
+  const [contentSection, setContentSection] = useState<ContentSection>("documents");
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const activeTab = useTabsStore((state) => state.tabs.find((tab) => tab.key === state.activeKey));
   const query = useSidebarSearch((state) => state.query);
   const setQuery = useSidebarSearch((state) => state.setQuery);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -64,8 +74,29 @@ export function StudioLayout() {
     const target = tabFromPath(location.pathname);
     if (target && adminKinds.includes(target.kind)) {
       setArea("admin");
+    } else if (target?.kind === "plugin") {
+      setArea("plugins");
     }
   }, [location.pathname]);
+  useEffect(() => {
+    if (!activeTab) {
+      return;
+    }
+    if (adminKinds.includes(activeTab.kind)) {
+      setArea("admin");
+    } else if (activeTab.kind === "plugin") {
+      setArea("plugins");
+    } else if (activeTab.kind === "document") {
+      setContentSection("documents");
+      setArea("content");
+    } else if (activeTab.kind === "asset" || activeTab.kind === "asset-grid") {
+      setContentSection("assets");
+      setArea("content");
+    } else if (activeTab.kind === "object" || activeTab.kind === "object-grid") {
+      setContentSection("objects");
+      setArea("content");
+    }
+  }, [activeTab?.key]);
 
   if (!user) {
     return null;
@@ -79,30 +110,6 @@ export function StudioLayout() {
           src={`${import.meta.env.BASE_URL}favicon-96x96.png`}
           alt="TonkaGo Studio"
         />
-        <nav className="studio-areas">
-          <button
-            type="button"
-            className={area === "content" ? "area-active" : ""}
-            onClick={() => setArea("content")}
-          >
-            Inhalte
-          </button>
-          <button
-            type="button"
-            className={area === "admin" ? "area-active" : ""}
-            onClick={() => setArea("admin")}
-          >
-            Verwaltung
-          </button>
-        </nav>
-        <button
-          type="button"
-          className="studio-search-button"
-          title="Globale Suche (Strg+K)"
-          onClick={() => setSearchOpen(true)}
-        >
-          🔍 Suche
-        </button>
         <span className="studio-user">
           {user.display_name} ({user.username})
         </span>
@@ -117,27 +124,119 @@ export function StudioLayout() {
         </button>
       </header>
       <div className="studio-body">
-        <aside className="studio-tree">
-          {area === "content" && (
-            <>
-              <input
-                type="search"
-                className="tree-search"
-                placeholder="Suchen …"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
+        <nav className="studio-sidebar-rail" aria-label="Studio-Navigation">
+          <div className="studio-rail-group">
+            <button
+              type="button"
+              className="studio-rail-button"
+              aria-label="Globale Suche"
+              title="Globale Suche (Strg+K)"
+              onClick={() => setSearchOpen(true)}
+            >
+              <Icon name="search" />
+            </button>
+            <button
+              type="button"
+              className={`studio-rail-button ${area === "admin" || adminMenuOpen ? "rail-button-active" : ""}`}
+              aria-label="Systemeinstellungen"
+              title="Verwaltung"
+              aria-pressed={area === "admin"}
+              aria-expanded={adminMenuOpen}
+              aria-controls="admin-navigation-menu"
+              onClick={() => setAdminMenuOpen((open) => !open)}
+            >
+              <Icon name="settings" />
+            </button>
+            <button
+              type="button"
+              className={`studio-rail-button ${area === "plugins" ? "rail-button-active" : ""}`}
+              aria-label="Erweiterungen und Plugins"
+              title="Erweiterungen und Plugins"
+              aria-pressed={area === "plugins"}
+              aria-expanded={adminMenuOpen && area === "plugins"}
+              aria-controls="admin-navigation-menu"
+              onClick={() => {
+                setArea("plugins");
+                setAdminMenuOpen(true);
+              }}
+            >
+              <Icon name="extension" />
+            </button>
+          </div>
+          <div className="studio-rail-group studio-rail-content">
+            <button
+              type="button"
+              className={`studio-rail-button ${area === "content" && contentSection === "documents" ? "rail-button-active" : ""}`}
+              aria-label="Seiten"
+              title="Seiten"
+              aria-pressed={area === "content" && contentSection === "documents"}
+              onClick={() => {
+                setContentSection("documents");
+                setArea("content");
+              }}
+            >
+              <Icon name="description" />
+            </button>
+            <button
+              type="button"
+              className={`studio-rail-button ${area === "content" && contentSection === "assets" ? "rail-button-active" : ""}`}
+              aria-label="Assets"
+              title="Assets"
+              aria-pressed={area === "content" && contentSection === "assets"}
+              onClick={() => {
+                setContentSection("assets");
+                setArea("content");
+              }}
+            >
+              <Icon name="inventory_2" />
+            </button>
+            <button
+              type="button"
+              className={`studio-rail-button ${area === "content" && contentSection === "objects" ? "rail-button-active" : ""}`}
+              aria-label="Objekte"
+              title="Objekte"
+              aria-pressed={area === "content" && contentSection === "objects"}
+              onClick={() => {
+                setContentSection("objects");
+                setArea("content");
+              }}
+            >
+              <Icon name="category" />
+            </button>
+          </div>
+        </nav>
+        {area === "content" && (
+          <aside className="studio-tree">
+            <input
+              type="search"
+              className="tree-search"
+              placeholder="Suchen …"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <div className="studio-tree-panel" hidden={contentSection !== "documents"}>
               <DocumentTree />
+            </div>
+            <div className="studio-tree-panel" hidden={contentSection !== "assets"}>
               <AssetTree />
+            </div>
+            <div className="studio-tree-panel" hidden={contentSection !== "objects"}>
               <ObjectTree />
-            </>
-          )}
-          {area === "admin" && <AdminTree />}
-        </aside>
+            </div>
+          </aside>
+        )}
+        {area === "admin" && activeTab && (
+          <AdminModuleSidebar kind={activeTab.kind} refValue={activeTab.ref} />
+        )}
         <section className="studio-workspace">
           <WorkspaceTabs />
         </section>
       </div>
+      <AdminNavigationMenu
+        open={adminMenuOpen}
+        onClose={() => setAdminMenuOpen(false)}
+        onNavigate={(kind) => setArea(kind === "plugin" ? "plugins" : "admin")}
+      />
       <UploadProgressModal />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
