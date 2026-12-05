@@ -122,6 +122,30 @@ export async function restoreDocumentVersion(csrfToken: string, id: number, vers
   }, csrfToken);
 }
 
+// convertDocument changes the document type (page ↔ snippet ↔ link ↔
+// email; refused for folders, roots, locked and published documents).
+export async function convertDocument(csrfToken: string, id: number, type: string): Promise<Document> {
+  return apiJson<Document>(`/documents/${id}/convert`, {
+    method: "POST",
+    body: JSON.stringify({ type }),
+  }, csrfToken);
+}
+
+// listDocumentTranslations lists the members of the translation group.
+export function listDocumentTranslations(id: number): Promise<Document[]> {
+  return apiJson<Document[]>(`/documents/${id}/translations`);
+}
+
+// linkDocumentTranslation puts the target into the source's group.
+export async function linkDocumentTranslation(csrfToken: string, id: number, targetId: number): Promise<void> {
+  await apiFetch(`/documents/${id}/translations/${targetId}`, { method: "POST" }, csrfToken);
+}
+
+// unlinkDocumentTranslation removes the target from the group.
+export async function unlinkDocumentTranslation(csrfToken: string, id: number, targetId: number): Promise<void> {
+  await apiFetch(`/documents/${id}/translations/${targetId}`, { method: "DELETE" }, csrfToken);
+}
+
 export async function renameDocument(csrfToken: string, id: number, key: string): Promise<void> {
   await apiFetch(`/documents/${id}/rename`, {
     method: "POST",

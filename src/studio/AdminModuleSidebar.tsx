@@ -1,0 +1,148 @@
+import { useCallback, useEffect, useState } from "react";
+
+import { apiJson } from "../api/client";
+import * as api from "../api/endpoints";
+import { listFieldCollections, type FieldCollection } from "../api/fieldcollections";
+import { listLanguages, type Language } from "../api/languages";
+import type { Class } from "../api/types";
+import { messageOf } from "./tabs/messages";
+import { useOpenTab } from "./workspace/tabRoutes";
+import type { TabKind } from "./workspace/tabsStore";
+
+interface ThumbnailSummary {
+  id: number;
+  name: string;
+}
+
+interface Props {
+  kind: TabKind;
+  refValue: number | string;
+}
+
+export function AdminModuleSidebar({ kind, refValue }: Props) {
+  const openTab = useOpenTab();
+  const [classes, setClasses] = useState<Class[]>([]);
+  const [languages, setLanguages] = useState<Language[]>([]);
+  const [collections, setCollections] = useState<FieldCollection[]>([]);
+  const [thumbnails, setThumbnails] = useState<ThumbnailSummary[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      switch (kind) {
+        case "class":
+        case "class-list":
+          setClasses(await api.listClasses());
+          break;
+        case "language":
+        case "language-list":
+          setLanguages(await listLanguages());
+          break;
+        case "fieldcollections":
+          setCollections(await listFieldCollections());
+          break;
+        case "thumbnails":
+          setThumbnails(await apiJson<ThumbnailSummary[]>("/thumbnails"));
+          break;
+      }
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  }, [kind]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    const refresh = () => void load();
+    window.addEventListener("tonkago:tree-changed", refresh);
+    return () => window.removeEventListener("tonkago:tree-changed", refresh);
+  }, [load]);
+
+  const open = (target: { kind: TabKind; title: string; ref: number | string }) => {
+    openTab(target);
+  };
+
+  let title = "";
+  let items: Array<{ label: string; icon: string; target: { kind: TabKind; title: string; ref: number | string }; active: boolean }> = [];
+  let createTarget: { kind: TabKind; title: string; ref: number | string } | null = null;
+
+  if (kind === "class" || kind === "class-list") {
+    title = "Klassen";
+    createTarget = { kind: "class", title: "Neue Klasse", ref: 0 };
+    items = classes.map((item) => ({
+      label: item.name,
+      icon: "category",
+      target: { kind: "class", title: item.name, ref: item.id },
+      active: kind === "class" && String(refValue) === String(item.id),
+    }));
+  } else if (kind === "language" || kind === "language-list") {
+    title = "Sprachen";
+    createTarget = { kind: "language", title: "Neue Sprache", ref: "" };
+    items = languages.map((item) => ({
+      label: `${item.name} (${item.code})${item.is_default ? " · Standard" : ""}`,
+      icon: "public",
+      target: { kind: "language", title: item.name, ref: item.code },
+      active: kind === "language" && String(refValue) === item.code,
+    }));
+  } else if (kind === "fieldcollections") {
+    title = "Feldsammlungen";
+    createTarget = { kind: "fieldcollections", title: "Neue Feldsammlung", ref: "new" };
+    items = collections.map((item) => ({
+      label: item.title || item.key,
+      icon: "view_list",
+      target: { kind: "fieldcollections", title: item.title || item.key, ref: item.key },
+      active: String(refValue) === item.key,
+    }));
+  } else if (kind === "thumbnails") {
+    title = "Thumbnails";
+    createTarget = { kind: "thumbnails", title: "Neue Thumbnail-Konfiguration", ref: "new" };
+    items = thumbnails.map((item) => ({
+      label: item.name,
+      icon: "image",
+      target: { kind: "thumbnails", title: item.name, ref: item.id },
+      active: String(refValue) === String(item.id),
+    }));
+  }
+
+  if (!title) {
+    return null;
+  }
+
+  return (
+    <aside className="studio-tree admin-module-sidebar" aria-label={`${title} Navigation`}>
+      <header className="admin-module-sidebar-header">
+        <h2>{title}</h2>
+        {createTarget && (
+          <button
+            type="button"
+            className="admin-module-create"
+            aria-label={createTarget.title}
+            title={createTarget.title}
+            onClick={() => open(createTarget)}
+          >
+            +
+          </button>
+        )}
+      </header>
+      {error && <p role="alert">{error}</p>}
+      <nav aria-label={title}>
+        {items.map((item) => (
+          <button
+            key={`${item.target.kind}:${item.target.ref}`}
+            type="button"
+            className={`tree-label admin-module-item${item.active ? " admin-module-item-active" : ""}`}
+            aria-current={item.active ? "page" : undefined}
+            onClick={() => open(item.target)}
+          >
+            <span className="material-symbol" aria-hidden="true">{item.icon}</span>
+            <span>{item.label}</span>
+          </button>
+        ))}
+        {!error && items.length === 0 && <p className="tree-empty">Noch keine Einträge.</p>}
+      </nav>
+    </aside>
+  );
+}

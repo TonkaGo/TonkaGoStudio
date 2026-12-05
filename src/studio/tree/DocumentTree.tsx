@@ -16,6 +16,7 @@ import {
   renameDocument,
   type Document,
 } from "../../api/documents";
+import { listLanguages } from "../../api/languages";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
@@ -302,18 +303,33 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
   const [siteID, setSiteID] = useState<number | null>(null);
   const [domains, setDomains] = useState("");
   const [pages, setPages] = useState<Document[]>([]);
+  const [languages, setLanguages] = useState<{ code: string; name: string }[]>([]);
   const [errorDocumentID, setErrorDocumentID] = useState<number | null>(null);
+  const [errorDocuments, setErrorDocuments] = useState<Record<string, number>>({});
+  const [redirectToMainDomain, setRedirectToMainDomain] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void fetch("/admin/api/v1/documents/sites", { credentials: "include" })
       .then((response) => response.json())
-      .then((rows) => setSites(rows))
+      .then((rows: { id: number; key: string; name: string; domains?: string[]; root_document_id?: number | null; error_documents?: Record<string, number>; redirect_to_main_domain?: boolean }[]) => {
+        setSites(rows);
+        // Pre-fill from the first site's current configuration.
+        const first = rows[0];
+        if (first) {
+          setDomains((first.domains ?? []).join("\n"));
+          setErrorDocuments(first.error_documents ?? {});
+          setRedirectToMainDomain(first.redirect_to_main_domain ?? false);
+        }
+      })
       .catch(() => setSites([]));
     void listRootDocuments()
       .then((roots) => setPages(roots))
       .catch(() => setPages([]));
+    void listLanguages()
+      .then((loaded) => setLanguages(loaded.filter((language) => language.active)))
+      .catch(() => setLanguages([]));
   }, []);
 
   const save = async () => {
@@ -337,6 +353,8 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
           root_document_id: document.id,
           domains: domainList,
           error_document_id: errorDocumentID,
+          error_documents: errorDocuments,
+          redirect_to_main_domain: redirectToMainDomain,
         }),
       });
       const body = await response.json().catch(() => ({}));
@@ -394,6 +412,46 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
               ))}
           </select>
         </label>
+        <label className="field checkbox-line">
+          <span>Andere Domains zur Hauptdomain umleiten (erste Zeile)</span>
+          <input
+            type="checkbox"
+            checked={redirectToMainDomain}
+            onChange={(event) => setRedirectToMainDomain(event.target.checked)}
+          />
+        </label>
+        {languages.length > 0 && (
+          <fieldset className="field">
+            <legend>404-Seite je Sprache (Accept-Language)</legend>
+            {languages.map((language) => (
+              <label key={language.code} className="field">
+                <span>{language.name} ({language.code})</span>
+                <select
+                  value={errorDocuments[language.code] ?? 0}
+                  onChange={(event) => {
+                    const next = { ...errorDocuments };
+                    const value = Number(event.target.value);
+                    if (value > 0) {
+                      next[language.code] = value;
+                    } else {
+                      delete next[language.code];
+                    }
+                    setErrorDocuments(next);
+                  }}
+                >
+                  <option value={0}>— Standard —</option>
+                  {pages
+                    .filter((page) => page.type === "page" && page.id !== document.id)
+                    .map((page) => (
+                      <option key={page.id} value={page.id}>
+                        {page.path}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            ))}
+          </fieldset>
+        )}
         {error && <p role="alert">{error}</p>}
         <div className="modal-actions">
           <button type="button" onClick={onClose}>Abbrechen</button>

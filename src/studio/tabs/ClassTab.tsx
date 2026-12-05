@@ -5,10 +5,12 @@
 import { useEffect, useState } from "react";
 
 import * as api from "../../api/endpoints";
+import { listFieldCollections } from "../../api/fieldcollections";
 import type { ClassField } from "../../api/types";
 import type { FieldType } from "../../api/endpoints";
 import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
+import { notifyTreeChanged } from "../tree/SidebarSection";
 import { messageOf } from "./messages";
 import { useOpenTab } from "../workspace/tabRoutes";
 
@@ -43,6 +45,7 @@ export function ClassTab({ classId }: Props) {
     { name: "title", type: "input", required: true, localized: true, options: "", allowed_classes: "" },
   ]);
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
+  const [collectionKeys, setCollectionKeys] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,6 +56,10 @@ export function ClassTab({ classId }: Props) {
       .listFieldTypes()
       .then(setFieldTypes)
       .catch((err) => setError(messageOf(err)));
+    // Field collection keys feed the 'fieldcollection' suggestions.
+    void listFieldCollections()
+      .then((loaded) => setCollectionKeys(loaded.map((collection) => collection.key)))
+      .catch(() => setCollectionKeys([]));
   }, []);
 
   useEffect(() => {
@@ -130,6 +137,7 @@ export function ClassTab({ classId }: Props) {
         const created = await api.createClass(csrfToken ?? "", name, group, definition);
         setNotice(`Klasse „${name}“ angelegt.`);
         setDirty(activeKey, false);
+        notifyTreeChanged();
         openTab({ kind: "class", title: name, ref: created.id });
         return;
       }
@@ -140,6 +148,7 @@ export function ClassTab({ classId }: Props) {
       }
       setNotice("Klasse gespeichert.");
       setDirty(activeKey, false);
+      notifyTreeChanged();
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -155,6 +164,8 @@ export function ClassTab({ classId }: Props) {
     setError(null);
     try {
       await api.deleteClass(csrfToken ?? "", classId);
+      notifyTreeChanged();
+      openTab({ kind: "class-list", title: "Klassen", ref: 0 });
       forceCloseCurrent();
     } catch (err) {
       setError(messageOf(err));
@@ -182,6 +193,11 @@ export function ClassTab({ classId }: Props) {
         </>
       )}
       <div className="field-editor">
+        <datalist id="fieldcollection-keys">
+          {collectionKeys.map((key) => (
+            <option key={key} value={key} />
+          ))}
+        </datalist>
         <div className="field-editor-head">
           <span>Feldname</span>
           <span>Typ</span>
@@ -219,7 +235,14 @@ export function ClassTab({ classId }: Props) {
             <input
               className="field-editor-list"
               value={field.type === "relation" || field.type === "relations" ? field.allowed_classes : field.options}
-              placeholder={field.type === "relation" || field.type === "relations" ? "Klassen (Komma)" : "Optionen (Komma)"}
+              placeholder={
+                field.type === "relation" || field.type === "relations"
+                  ? "Klassen (Komma)"
+                  : field.type === "fieldcollection"
+                    ? "Sammlungs-Keys (Komma)"
+                    : "Optionen (Komma)"
+              }
+              list={field.type === "fieldcollection" ? "fieldcollection-keys" : undefined}
               onChange={(event) =>
                 field.type === "relation" || field.type === "relations"
                   ? patchField(index, { allowed_classes: event.target.value })

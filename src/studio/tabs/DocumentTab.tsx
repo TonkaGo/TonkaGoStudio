@@ -6,10 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../api/client";
 import { getAsset, type Asset } from "../../api/assets";
 import {
+  convertDocument,
   getDocument,
+  listDocumentTranslations,
   listDocumentVersions,
+  linkDocumentTranslation,
   publishDocument,
   restoreDocumentVersion,
+  unlinkDocumentTranslation,
   updateDocumentSettings,
   type Document,
   type DocumentVersion,
@@ -359,6 +363,20 @@ export function DocumentTab({ documentId }: Props) {
                   {showVersions ? "Versionen ausblenden" : "Versionen anzeigen"}
                 </button>
               )}
+              {!document.published && document.type !== "folder" && (
+                <ConvertControl
+                  documentId={documentId}
+                  currentType={document.type}
+                  onConverted={(converted) => {
+                    setDocument(converted);
+                    setNotice(`Dokument umgebaut zu ${converted.type}.`);
+                    setDirty(activeKey, false);
+                    setReloadKey((current) => current + 1);
+                    window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
+                  }}
+                  onError={setError}
+                />
+              )}
             </div>
             {showVersions && isPage && (
               <DocumentVersionsPanel
@@ -369,6 +387,9 @@ export function DocumentTab({ documentId }: Props) {
                   void getDocument(documentId).then((loaded) => setDocument(loaded));
                 }}
               />
+            )}
+            {(document.type === "page" || document.type === "snippet") && (
+              <DocumentTranslationsPanel documentId={documentId} />
             )}
             {document.type === "link" && (
               <LinkEditor
@@ -679,6 +700,158 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
           Link speichern
         </button>
       </div>
+    </div>
+  );
+}
+
+// ConvertControl changes the document type (Pimcore-style convert):
+// refused server-side for folders, roots, locked and published docs.
+function ConvertControl({
+  documentId,
+  currentType,
+  onConverted,
+  onError,
+}: {
+  documentId: number;
+  currentType: string;
+  onConverted: (document: Document) => void;
+  onError: (message: string) => void;
+}) {
+  const csrfToken = useAuthStore((state) => state.csrfToken);
+  const [target, setTarget] = useState("");
+
+  const convert = async () => {
+    if (!target) {
+      return;
+    }
+    if (!window.confirm(`Dokument wirklich zu „${target}“ umbauen? Der Typ wird in der Historie vermerkt.`)) {
+      return;
+    }
+    try {
+      const converted = await convertDocument(csrfToken ?? "", documentId, target);
+      setTarget("");
+      onConverted(converted);
+    } catch (err) {
+      onError(messageOf(err));
+    }
+  };
+
+  const options = (["page", "snippet", "email", "link"] as const).filter((type) => type !== currentType);
+
+  return (
+    <span className="convert-control">
+      <select value={target} onChange={(event) => setTarget(event.target.value)} aria-label="Umbauen zu">
+        <option value="">Umbauen zu …</option>
+        {options.map((type) => (
+          <option key={type} value={type}>
+            {type}
+          </option>
+        ))}
+      </select>
+      <button type="button" disabled={!target} onClick={() => void convert()}>
+        Umbauen
+      </button>
+    </span>
+  );
+}
+
+// DocumentTranslationsPanel manages the language linking (Pimcore-style
+// translations): group members per language, link via the element
+// selector, unlink per member.
+function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
+  const csrfToken = useAuthStore((state) => state.csrfToken);
+  const [members, setMembers] = useState<Document[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [selectorOpen, setSelectorOpen] = useState(false);
+  const [show, setShow] = useState(false);
+
+  const load = () => {
+    void listDocumentTranslations(documentId)
+      .then(setMembers)
+      .catch((err) => setError(messageOf(err)));
+  };
+
+  useEffect(() => {
+    if (show) {
+      load();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, documentId]);
+
+  const link = async (targetId: number) => {
+    setError(null);
+    try {
+      await linkDocumentTranslation(csrfToken ?? "", documentId, targetId);
+      setSelectorOpen(false);
+      load();
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+
+  const unlink = async (targetId: number) => {
+    setError(null);
+    try {
+      await unlinkDocumentTranslation(csrfToken ?? "", documentId, targetId);
+      load();
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+
+  if (!show) {
+    return (
+      <button type="button" onClick={() => setShow(true)}>
+        Übersetzungen anzeigen
+      </button>
+    );
+  }
+
+  return (
+    <div className="document-translations">
+      <h3>Übersetzungen</h3>
+      {error && <p role="alert">{error}</p>}
+      <table className="versions-table">
+        <thead>
+          <tr>
+            <th>Sprache</th>
+            <th>Pfad</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {members.map((member) => (
+            <tr key={member.id}>
+              <td>{member.language || "—"}</td>
+              <td>{member.path}</td>
+              <td>
+                {member.id !== documentId ? (
+                  <button type="button" onClick={() => void unlink(member.id)}>
+                    Verknüpfung aufheben
+                  </button>
+                ) : (
+                  <span className="hint">dieses Dokument</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="actions">
+        <button type="button" onClick={() => setSelectorOpen(true)}>
+          Seite verknüpfen …
+        </button>
+        <button type="button" onClick={() => setShow(false)}>
+          Ausblenden
+        </button>
+      </div>
+      <ElementSelector
+        open={selectorOpen}
+        kinds={["document"]}
+        title="Übersetzung verknüpfen"
+        onClose={() => setSelectorOpen(false)}
+        onPick={(_kind, id) => void link(id)}
+      />
     </div>
   );
 }

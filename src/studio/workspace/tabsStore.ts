@@ -5,13 +5,16 @@ import { create } from "zustand";
 
 export type TabKind =
   | "dashboard"
+  | "class-list"
   | "class"
+  | "language-list"
   | "object"
   | "language"
   | "users"
   | "roles"
   | "tags"
   | "predefined-properties"
+  | "fieldcollections"
   | "settings"
   | "translations"
   | "asset"
