@@ -111,3 +111,36 @@ export function deleteElementNote(csrfToken: string, kind: ElementKind, id: numb
 export function listPredefinedProperties(): Promise<PredefinedProperty[]> {
   return apiJson<PredefinedProperty[]>("/predefined-properties");
 }
+
+export function savePredefinedProperty(
+  csrfToken: string,
+  definition: Partial<PredefinedProperty>,
+): Promise<PredefinedProperty> {
+  const path = definition.id ? `/predefined-properties/${definition.id}` : "/predefined-properties";
+  return apiJson<PredefinedProperty>(
+    path,
+    { method: definition.id ? "PUT" : "POST", body: JSON.stringify(definition) },
+    csrfToken,
+  );
+}
+
+export function deletePredefinedProperty(csrfToken: string, id: number): Promise<void> {
+  return apiFetch(`/predefined-properties/${id}`, { method: "DELETE" }, csrfToken).then(() => undefined);
+}
+
+export interface DependencyEdge {
+  kind: string;
+  target_kind: ElementKind;
+  target_id: number;
+  target_path?: string;
+  field_name?: string;
+}
+
+export interface ElementDependencies {
+  requires: DependencyEdge[];
+  required_by: DependencyEdge[];
+}
+
+export function elementDependencies(kind: ElementKind, id: number): Promise<ElementDependencies> {
+  return apiJson<ElementDependencies>(`/dependencies/${kind}/${id}`);
+}

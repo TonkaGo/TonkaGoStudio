@@ -15,6 +15,9 @@ import { ObjectTab } from "../tabs/ObjectTab";
 import { SettingsTab } from "../tabs/SettingsTab";
 import { ThumbnailsTab } from "../tabs/ThumbnailsTab";
 import { RecycleBinTab } from "../tabs/RecycleBinTab";
+import { RolesTab } from "../tabs/RolesTab";
+import { TagsTab } from "../tabs/TagsTab";
+import { PredefinedPropertiesTab } from "../tabs/PredefinedPropertiesTab";
 import { TranslationsTab } from "../tabs/TranslationsTab";
 import { UsersTab } from "../tabs/UsersTab";
 import { useTabsStore } from "./tabsStore";
@@ -129,6 +132,9 @@ export function WorkspaceTabs() {
         {active?.kind === "object" && <ObjectTab objectId={Number(active.ref)} />}
         {active?.kind === "language" && <LanguageTab code={String(active.ref)} />}
         {active?.kind === "users" && <UsersTab />}
+        {active?.kind === "roles" && <RolesTab />}
+        {active?.kind === "tags" && <TagsTab />}
+        {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
         {active?.kind === "settings" && <SettingsTab />}
         {active?.kind === "translations" && <TranslationsTab />}
         {active?.kind === "thumbnails" && <ThumbnailsTab />}
