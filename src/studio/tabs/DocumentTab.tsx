@@ -1,7 +1,6 @@
-// Document tab of the TonkaGo-Studio: settings (SEO, Navigation, Template,
-// Sprache) auf der linken Seite einblendbar, Publish der Editables,
-// Versions-Historie.
-import { useEffect, useRef, useState } from "react";
+// Document tab of the TonkaGo-Studio with section navigation, inline
+// preview, editable layout, and collapsible document settings.
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch } from "../../api/client";
 import { getAsset, type Asset } from "../../api/assets";
@@ -23,7 +22,7 @@ import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
 import { Icon } from "../ui/Icon";
-import { ElementExtras } from "../ElementExtras";
+import { ElementExtras, type ExtrasSection } from "../ElementExtras";
 import { ElementSelector } from "../ui/ElementSelector";
 import { useEditLock } from "../useEditLock";
 import { EditLockBanner } from "../EditLockBanner";
@@ -38,7 +37,16 @@ interface Props {
   documentId: number;
 }
 
+type DocumentPanel = "edit" | "preview" | "eigenschaften" | "versionen" | ExtrasSection | "workflow";
+type PreviewDevice = "mobile-landscape" | "mobile-portrait" | "tablet" | "desktop";
+
 const DEFAULT_TEMPLATE = "site/pages/default.html";
+const PREVIEW_DEVICES: { key: PreviewDevice; label: string; title: string }[] = [
+  { key: "mobile-landscape", label: "Mobil quer", title: "Mobil quer (844 × 390)" },
+  { key: "mobile-portrait", label: "Mobil hochformat", title: "Mobil hochformat (390 × 844)" },
+  { key: "tablet", label: "Tablet", title: "Tablet (768 × 1024)" },
+  { key: "desktop", label: "Desktop", title: "Desktop – verfügbare Breite" },
+];
 
 // DocumentSettings is the settings form state of a document tab (SEO,
 // Navigation, Template, the link target of link documents and the mail
@@ -88,7 +96,8 @@ export function DocumentTab({ documentId }: Props) {
   const { foreignHolder, takeover } = useEditLock("document", documentId);
 
   const [document, setDocument] = useState<Document | null>(null);
-  const [showSettings, setShowSettings] = useState(true);
+  const [activePanel, setActivePanel] = useState<DocumentPanel>("edit");
+  const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   const [settings, setSettings] = useState<DocumentSettings>(emptySettings());
   // Flat editables placed by the page template ({{ .Doc.Input ... }}):
   // name → row with type and data; the iframe editor patches them.
@@ -118,8 +127,8 @@ export function DocumentTab({ documentId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [emailBodyDirty, setEmailBodyDirty] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [showVersions, setShowVersions] = useState(false);
   // AutoSave (ReferenceCMS-style): edit changes reach the server draft after
   // a short debounce; identical content is skipped server-side by the
   // version content hash. The first payload write after loading is
@@ -159,79 +168,84 @@ export function DocumentTab({ documentId }: Props) {
     setDirty(activeKey, true);
   };
 
-  useEffect(() => {
-    void getDocument(documentId)
-      .then((loaded) => {
-        setDocument(loaded);
-        setSettings({
-          ...emptySettings(loaded.template || DEFAULT_TEMPLATE),
-          language: loaded.language || "de",
-          seo_title: loaded.seo_title || "",
-          nav_name: loaded.nav_name || "",
-          link_target: loaded.link_target || "",
-          link_document_id: loaded.link_document_id ?? null,
-          link_asset_id: loaded.link_asset_id ?? null,
-          email_subject: loaded.email_subject ?? "",
-          email_from: loaded.email_from ?? "",
-          email_to: loaded.email_to ?? "",
-          email_reply_to: loaded.email_reply_to ?? "",
-        });
-        const flats: Record<string, { name: string; type: string; data: Record<string, unknown> }> = {};
-        for (const editable of loaded.editables) {
-          if (editable.name.startsWith("areas:")) {
-            continue;
-          }
-          // Unwrap doubly-encoded rows from older builds.
-          let data = editable.data as unknown;
-          if (typeof data === "string") {
-            try {
-              data = JSON.parse(data);
-            } catch {
-              data = null;
-            }
-          }
-          flats[editable.name] = {
-            name: editable.name,
-            type: editable.type,
-            data: data && typeof data === "object" ? (data as Record<string, unknown>) : {},
-          };
+  const refreshDocument = useCallback(async () => {
+    setError(null);
+    const loaded = await getDocument(documentId);
+    setDocument(loaded);
+    setSettings({
+      ...emptySettings(loaded.template || DEFAULT_TEMPLATE),
+      language: loaded.language || "de",
+      seo_title: loaded.seo_title || "",
+      seo_description: loaded.seo_description || "",
+      seo_canonical: loaded.seo_canonical || "",
+      seo_robots: loaded.seo_robots || "",
+      nav_name: loaded.nav_name || "",
+      nav_title: loaded.nav_title || "",
+      nav_hidden: loaded.nav_hidden ?? false,
+      link_target: loaded.link_target || "",
+      link_document_id: loaded.link_document_id ?? null,
+      link_asset_id: loaded.link_asset_id ?? null,
+      email_subject: loaded.email_subject ?? "",
+      email_from: loaded.email_from ?? "",
+      email_to: loaded.email_to ?? "",
+      email_reply_to: loaded.email_reply_to ?? "",
+    });
+    const flats: Record<string, { name: string; type: string; data: Record<string, unknown> }> = {};
+    for (const editable of loaded.editables) {
+      if (editable.name.startsWith("areas:")) {
+        continue;
+      }
+      // Unwrap legacy double-encoded editable rows.
+      let data = editable.data as unknown;
+      if (typeof data === "string") {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          data = null;
         }
-        setFlatEditables(flats);
-        // Load the areas of the template and any stored brick areas.
-        void fetch(`/admin/api/v1/documents/areas?template=${encodeURIComponent(loaded.template || "")}`, {
-          credentials: "include",
-        })
-          .then((response) => response.json())
-          .then((body) => setAreas(body.areas ?? ["content"]))
-          .catch(() => setAreas(["content"]));
-        const stored: Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }> = {};
-        for (const editable of loaded.editables) {
-          if (!editable.name.startsWith("areas:")) {
-            continue;
-          }
-          // Rows stored by older builds carry the brick list as a
-          // doubly-encoded JSON string; unwrap it before use.
-          let content = editable.data as unknown;
-          if (typeof content === "string") {
-            try {
-              content = JSON.parse(content);
-            } catch {
-              content = null;
-            }
-          }
-          if (content && typeof content === "object" && Array.isArray((content as { bricks?: unknown }).bricks)) {
-            stored[editable.name] = content as { bricks: { id: string; type: string; data: Record<string, unknown> }[] };
-          } else {
-            stored[editable.name] = { bricks: [] };
-          }
+      }
+      flats[editable.name] = {
+        name: editable.name,
+        type: editable.type,
+        data: data && typeof data === "object" ? (data as Record<string, unknown>) : {},
+      };
+    }
+    setFlatEditables(flats);
+    setEmailBodyDirty(false);
+
+    void fetch(`/admin/api/v1/documents/areas?template=${encodeURIComponent(loaded.template || "")}`, {
+      credentials: "include",
+    })
+      .then((response) => response.json())
+      .then((body) => setAreas(body.areas ?? ["content"]))
+      .catch(() => setAreas(["content"]));
+
+    const stored: Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }> = {};
+    for (const editable of loaded.editables) {
+      if (!editable.name.startsWith("areas:")) {
+        continue;
+      }
+      // Brick-area rows from older builds may also be double-encoded.
+      let content = editable.data as unknown;
+      if (typeof content === "string") {
+        try {
+          content = JSON.parse(content);
+        } catch {
+          content = null;
         }
-        setAreaData(stored);
-        if (loaded.editables.length > 0) {
-          setShowSettings(false);
-        }
-      })
-      .catch((err) => setError(messageOf(err)));
+      }
+      if (content && typeof content === "object" && Array.isArray((content as { bricks?: unknown }).bricks)) {
+        stored[editable.name] = content as { bricks: { id: string; type: string; data: Record<string, unknown> }[] };
+      } else {
+        stored[editable.name] = { bricks: [] };
+      }
+    }
+    setAreaData(stored);
   }, [documentId]);
+
+  useEffect(() => {
+    void refreshDocument().catch((err) => setError(messageOf(err)));
+  }, [refreshDocument]);
 
   // AutoSave effect: debounced draft write for pages and snippets.
   useEffect(() => {
@@ -273,14 +287,36 @@ export function DocumentTab({ documentId }: Props) {
     setDirty(activeKey, true);
   };
 
-  const saveSettings = async () => {
+  const isPage = document.type === "page" || document.type === "snippet";
+  const previewURL = `${import.meta.env.VITE_API_BASE_URL ?? ""}/admin/api/v1/documents/${documentId}/preview`;
+
+  const saveDocument = async () => {
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
-      setDocument(updated);
-      setNotice("Einstellungen gespeichert.");
+      if (document.type !== "folder") {
+        const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
+        setDocument(updated);
+      }
+      if (isPage) {
+        const response = await apiFetch(`/documents/${documentId}/save`, {
+          method: "POST",
+          body: JSON.stringify({ editables: buildEditablesPayload() }),
+        }, csrfToken ?? "");
+        const result = await response.json() as { version: number };
+        setNotice(`Gespeichert (Version ${result.version}).`);
+        setReloadKey((current) => current + 1);
+      } else {
+        const bodyPending = document.type === "email" && emailBodyDirty;
+        setNotice(bodyPending
+          ? "Einstellungen gespeichert. Der geänderte E-Mail-Body wird erst beim Veröffentlichen übernommen."
+          : "Einstellungen gespeichert.");
+        if (bodyPending) {
+          setDirty(activeKey, true);
+          return;
+        }
+      }
       setDirty(activeKey, false);
     } catch (err) {
       setError(messageOf(err));
@@ -289,79 +325,110 @@ export function DocumentTab({ documentId }: Props) {
     }
   };
 
-  const isPage = document.type === "page" || document.type === "snippet";
+  const publish = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      if (document.type !== "folder") {
+        const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
+        setDocument(updated);
+      }
+      const result = await publishDocument(csrfToken ?? "", documentId, buildEditablesPayload());
+      setNotice(`Veröffentlicht (Version ${result.version}).`);
+      setDirty(activeKey, false);
+      setEmailBodyDirty(false);
+      setReloadKey((current) => current + 1);
+      window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
+      await refreshDocument();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const panelTabs: { key: DocumentPanel; label: string; icon: string }[] = [
+    { key: "edit", label: "Bearbeiten", icon: "edit" },
+    ...(isPage ? [{ key: "preview" as const, label: "Vorschau", icon: "visibility" }] : []),
+    { key: "eigenschaften", label: "Eigenschaften", icon: "tune" },
+    ...(isPage ? [{ key: "versionen" as const, label: "Versionen", icon: "history" }] : []),
+    { key: "zeitplan", label: "Zeitplan", icon: "schedule" },
+    { key: "abhaengigkeiten", label: "Abhängigkeiten", icon: "account_tree" },
+    { key: "notizen", label: "Notizen", icon: "notes" },
+    { key: "tags", label: "Tags", icon: "sell" },
+    { key: "workflow", label: "Workflow", icon: "checklist" },
+  ];
 
   return (
     <div className="document-tab">
-      <h2>{document.path}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
-      {document.published && <p className="ok">veröffentlicht</p>}
-      {(() => {
-        const base = import.meta.env.VITE_API_BASE_URL as string | undefined;
-        const previewURL = `${base ?? ""}/admin/api/v1/documents/${documentId}/preview`;
-        return (
-          <>
-            <div className="actions">
+      <nav className="document-subnav" role="tablist" aria-label="Seitenbereiche">
+        {panelTabs.map((panel) => (
+          <button
+            key={panel.key}
+            type="button"
+            role="tab"
+            aria-selected={activePanel === panel.key}
+            aria-controls="document-panel-content"
+            aria-label={panel.label}
+            title={panel.label}
+            className={`document-subnav-item${activePanel === panel.key ? " document-subnav-item-active" : ""}`}
+            onClick={() => setActivePanel(panel.key)}
+          >
+            <Icon name={panel.icon} />
+            <span className="document-subnav-label">{panel.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div id="document-panel-content" className="document-panel-content" role="tabpanel">
+        {activePanel === "edit" && (
+          <div className="document-edit-layout">
+            <div className="document-edit-main">
               {isPage && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  const editables = buildEditablesPayload();
-                  setBusy(true);
-                  setError(null);
-                  apiFetch(`/documents/${documentId}/save`, {
-                    method: "POST",
-                    body: JSON.stringify({ editables }),
-                  }, csrfToken ?? "")
-                    .then((response) => response.json() as Promise<{ version: number }>)
-                    .then((result) => {
-                      setNotice(`Layout gespeichert (Version ${result.version}).`);
-                      setDirty(activeKey, false);
-                      setReloadKey((current) => current + 1);
-                    })
-                    .catch((err) => setError(messageOf(err)))
-                    .finally(() => setBusy(false));
-                }}
-              >
-                💾 Layout speichern
-              </button>
+                <IframeLayoutEditor
+                  areas={areas}
+                  areaData={areaData}
+                  onChange={changeAreaData}
+                  onEditableChange={patchFlatEditable}
+                  previewURL={previewURL}
+                  reloadKey={reloadKey}
+                  brickTypes={brickTypes}
+                />
               )}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  const editables = buildEditablesPayload();
-                  setBusy(true);
-                  setError(null);
-                  setNotice(null);
-                  publishDocument(csrfToken ?? "", documentId, editables)
-                    .then((result) => {
-                      setNotice(`Veröffentlicht (Version ${result.version}).`);
-                      setDirty(activeKey, false);
-                      setReloadKey((current) => current + 1);
-                      window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
-                    })
-                    .catch((err) => setError(messageOf(err)))
-                    .finally(() => setBusy(false));
-                }}
-              >
-                Veröffentlichen
-              </button>
-              <a
-                className="preview-link"
-                href={previewURL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                🖥 Vorschau in neuem Tab
-              </a>
-              {isPage && (
-                <button type="button" onClick={() => setShowVersions(!showVersions)}>
-                  {showVersions ? "Versionen ausblenden" : "Versionen anzeigen"}
-                </button>
+              {document.type === "link" && (
+                <LinkEditor
+                  document={document}
+                  settings={settings}
+                  onPatch={patchSettings}
+                  onSaved={() => setNotice("Link-Ziel gespeichert.")}
+                />
+              )}
+              {document.type === "email" && (
+                <label className="email-body-editor">
+                  Mail-Body
+                  <textarea
+                    rows={12}
+                    value={typeof flatEditables.body?.data.text === "string" ? String(flatEditables.body.data.text) : ""}
+                    onChange={(event) => {
+                      setFlatEditables((current) => ({
+                        ...current,
+                        body: { name: "body", type: "textarea", data: { text: event.target.value } },
+                      }));
+                      setEmailBodyDirty(true);
+                      setDirty(activeKey, true);
+                    }}
+                  />
+                </label>
+              )}
+              {document.type === "folder" && (
+                <p className="hint">Ordner: Seiten und Links sammeln; die Navigation zeigt ihn als Gruppe mit seinen Kindern.</p>
+              )}
+              {document.type === "link" && (
+                <p className="hint">Interne Link-Ziele folgen Verschiebungen und Umbenennungen über die gespeicherte ID.</p>
               )}
               {!document.published && document.type !== "folder" && (
                 <ConvertControl
@@ -369,6 +436,7 @@ export function DocumentTab({ documentId }: Props) {
                   currentType={document.type}
                   onConverted={(converted) => {
                     setDocument(converted);
+                    setEmailBodyDirty(false);
                     setNotice(`Dokument umgebaut zu ${converted.type}.`);
                     setDirty(activeKey, false);
                     setReloadKey((current) => current + 1);
@@ -378,180 +446,191 @@ export function DocumentTab({ documentId }: Props) {
                 />
               )}
             </div>
-            {showVersions && isPage && (
-              <DocumentVersionsPanel
-                documentId={documentId}
-                onRestored={(version) => {
-                  setNotice(`Version ${version} wiederhergestellt – Entwurf aktualisiert.`);
-                  setReloadKey((current) => current + 1);
-                  void getDocument(documentId).then((loaded) => setDocument(loaded));
-                }}
-              />
-            )}
-            {(document.type === "page" || document.type === "snippet") && (
-              <DocumentTranslationsPanel documentId={documentId} />
-            )}
-            {document.type === "link" && (
-              <LinkEditor
+            {(isPage || document.type === "link" || document.type === "email") && (
+              <DocumentSettingsSidebar
                 document={document}
                 settings={settings}
+                pageTemplates={pageTemplates}
                 onPatch={patchSettings}
-                onSaved={() => setNotice("Link-Ziel gespeichert.")}
               />
             )}
-            {document.type === "email" && (
-              <label className="email-body-editor">
-                Mail-Body
-                <textarea
-                  rows={12}
-                  value={
-                    typeof flatEditables["body"]?.data.text === "string"
-                      ? String(flatEditables["body"].data.text)
-                      : ""
-                  }
-                  onChange={(event) => {
-                    const next = { ...flatEditables };
-                    next["body"] = { name: "body", type: "textarea", data: { text: event.target.value } };
-                    setFlatEditables(next);
-                    setDirty(activeKey, true);
-                  }}
-                />
-              </label>
-            )}
-            {isPage && (
-              <IframeLayoutEditor
-                areas={areas}
-                areaData={areaData}
-                onChange={changeAreaData}
-                onEditableChange={patchFlatEditable}
-                previewURL={previewURL}
-                reloadKey={reloadKey}
-                brickTypes={brickTypes}
-              />
-            )}
-          </>
-        );
-      })()}
-
-      <ElementExtras kind="document" id={documentId} />
-
-      <WorkflowStatus kind="document" id={documentId} />
-
-      {(isPage || document.type === "email") && (
-        <button type="button" className="settings-toggle" onClick={() => setShowSettings(!showSettings)}>
-          <Icon name="settings" /> {showSettings ? "Einstellungen ausblenden" : "Einstellungen einblenden"}
-        </button>
-      )}
-
-      {(isPage || document.type === "link" || document.type === "email") && (
-        <div className="document-layout">
-          {showSettings && (
-            <div className="document-settings">
-              <h3>Einstellungen</h3>
-              {document.type === "email" ? (
-                <>
-                  <label>
-                    Betreff
-                    <input
-                      value={settings.email_subject}
-                      onChange={(event) => patchSettings({ email_subject: event.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Von
-                    <input value={settings.email_from} onChange={(event) => patchSettings({ email_from: event.target.value })} />
-                  </label>
-                  <label>
-                    An
-                    <input value={settings.email_to} onChange={(event) => patchSettings({ email_to: event.target.value })} />
-                  </label>
-                  <label>
-                    Reply-To
-                    <input
-                      value={settings.email_reply_to}
-                      onChange={(event) => patchSettings({ email_reply_to: event.target.value })}
-                    />
-                  </label>
-                  <p className="hint">Der Inhalt unten (Editables) ist der Mail-Body; E-Mails erscheinen nicht öffentlich.</p>
-                </>
-              ) : (
-                <>
-                  <label>
-                    Template
-                    <select value={settings.template} onChange={(event) => patchSettings({ template: event.target.value })}>
-                      {pageTemplates.some((template) => template.name === settings.template) ? null : (
-                        <option value={settings.template}>{settings.template || "—"}</option>
-                      )}
-                      {pageTemplates.map((template) => (
-                        <option key={template.name} value={template.name}>
-                          {template.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Sprache
-                    <input value={settings.language} onChange={(event) => patchSettings({ language: event.target.value })} />
-                  </label>
-                  <label>
-                    SEO-Titel
-                    <input value={settings.seo_title} onChange={(event) => patchSettings({ seo_title: event.target.value })} />
-                  </label>
-                  <label>
-                    SEO-Beschreibung
-                    <input
-                      value={settings.seo_description}
-                      onChange={(event) => patchSettings({ seo_description: event.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Canonical
-                    <input
-                      value={settings.seo_canonical}
-                      onChange={(event) => patchSettings({ seo_canonical: event.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Robots
-                    <input value={settings.seo_robots} onChange={(event) => patchSettings({ seo_robots: event.target.value })} />
-                  </label>
-                  <label>
-                    Navigationsname
-                    <input value={settings.nav_name} onChange={(event) => patchSettings({ nav_name: event.target.value })} />
-                  </label>
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={settings.nav_hidden}
-                      onChange={(event) => patchSettings({ nav_hidden: event.target.checked })}
-                    />
-                    In Navigation verstecken
-                  </label>
-                  {document.type === "link" && (
-                    <p className="hint">Link-Ziel wird im Link-Editor oben gepflegt.</p>
-                  )}
-                </>
-              )}
-              <div className="actions">
-                <button type="button" disabled={busy} onClick={() => void saveSettings()}>
-                  Einstellungen speichern
-                </button>
-      {document.type === "email" && (
-        <p className="hint">E-Mail-Dokument: Betreff/Adressen oben, Body als Editables; der Versand läuft über den Mailversand des Projekts.</p>
-      )}
-    </div>
-            </div>
-          )}
+          </div>
+        )}
+        {activePanel === "preview" && isPage && (
+          <div className="document-preview-stage" data-device={previewDevice}>
+            <iframe
+              key={reloadKey}
+              className="document-preview-frame"
+              src={`${previewURL}?r=${reloadKey}`}
+              title={`Vorschau: ${document.path}`}
+            />
+          </div>
+        )}
+        {activePanel === "eigenschaften" && (
+          <ElementExtras kind="document" id={documentId} section="eigenschaften" />
+        )}
+        {activePanel === "versionen" && isPage && (
+          <DocumentVersionsPanel
+            documentId={documentId}
+            onRestored={(version) => {
+              setNotice(`Version ${version} wiederhergestellt – Entwurf aktualisiert.`);
+              setReloadKey((current) => current + 1);
+              void refreshDocument().catch((err) => setError(messageOf(err)));
+            }}
+          />
+        )}
+        {activePanel === "zeitplan" && (
+          <ElementExtras kind="document" id={documentId} section="zeitplan" />
+        )}
+        {activePanel === "abhaengigkeiten" && (
+          <ElementExtras kind="document" id={documentId} section="abhaengigkeiten" />
+        )}
+        {activePanel === "notizen" && (
+          <ElementExtras kind="document" id={documentId} section="notizen" />
+        )}
+        {activePanel === "tags" && (
+          <ElementExtras kind="document" id={documentId} section="tags" />
+        )}
+        {activePanel === "workflow" && <WorkflowStatus kind="document" id={documentId} />}
+      </div>
+      {activePanel === "preview" && isPage && (
+        <div className="document-preview-toolbar" role="group" aria-label="Vorschaugröße">
+          {PREVIEW_DEVICES.map((device) => (
+            <button
+              key={device.key}
+              type="button"
+              aria-pressed={previewDevice === device.key}
+              title={device.title}
+              className={previewDevice === device.key ? "document-preview-size-active" : ""}
+              onClick={() => setPreviewDevice(device.key)}
+            >
+              {device.label}
+            </button>
+          ))}
         </div>
       )}
-
-      {document.type === "folder" && (
-        <p className="hint">Ordner: Gliedereinander-Seiten und Links sammeln; die Navigation zeigt ihn als Gruppe mit seinen Kindern.</p>
-      )}
-      {document.type === "link" && (
-        <p className="hint">Link-Dokument: Die öffentliche URL leitet zum Ziel weiter; interne Ziele (Seite/Asset) folgen Verschiebungen über die gespeicherte ID.</p>
-      )}
+      <footer className="document-action-footer" aria-label="Dokumentaktionen">
+        <div className="document-action-info">
+          <strong title={document.path}>{document.path}</strong>
+          <span>{document.type}</span>
+          {document.published && <span className="document-published">Veröffentlicht</span>}
+        </div>
+        <div className="document-toolbar-actions">
+          {document.type !== "folder" && (
+            <button type="button" disabled={busy} onClick={() => void saveDocument()}>
+              <Icon name="save" /> {isPage ? "Entwurf speichern" : "Speichern"}
+            </button>
+          )}
+          <button type="button" className="primary" disabled={busy} onClick={() => void publish()}>
+            <Icon name="publish" /> Veröffentlichen
+          </button>
+        </div>
+      </footer>
     </div>
+  );
+}
+
+function DocumentSettingsSidebar({
+  document,
+  settings,
+  pageTemplates,
+  onPatch,
+}: {
+  document: Document;
+  settings: DocumentSettings;
+  pageTemplates: { name: string; label: string }[];
+  onPatch: (patch: Partial<DocumentSettings>) => void;
+}) {
+  return (
+    <aside className="document-settings-sidebar" aria-label="Dokumenteinstellungen">
+      {document.type === "email" ? (
+        <details open>
+          <summary><Icon name="mail" /> E-Mail-Einstellungen</summary>
+          <label>
+            Betreff
+            <input value={settings.email_subject} onChange={(event) => onPatch({ email_subject: event.target.value })} />
+          </label>
+          <label>
+            Von
+            <input value={settings.email_from} onChange={(event) => onPatch({ email_from: event.target.value })} />
+          </label>
+          <label>
+            An
+            <input value={settings.email_to} onChange={(event) => onPatch({ email_to: event.target.value })} />
+          </label>
+          <label>
+            Reply-To
+            <input value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
+          </label>
+          <p className="hint">Der Body wird beim Veröffentlichen übernommen; E-Mail-Dokumente sind nicht öffentlich.</p>
+        </details>
+      ) : (
+        <>
+          <details open>
+            <summary><Icon name="tune" /> Inhaltseinstellungen</summary>
+            <label>
+              Template
+              <select value={settings.template} onChange={(event) => onPatch({ template: event.target.value })}>
+                {pageTemplates.some((template) => template.name === settings.template) ? null : (
+                  <option value={settings.template}>{settings.template || "—"}</option>
+                )}
+                {pageTemplates.map((template) => (
+                  <option key={template.name} value={template.name}>{template.label}</option>
+                ))}
+              </select>
+            </label>
+          </details>
+          <details>
+            <summary><Icon name="language" /> Sprache</summary>
+            <label>
+              Sprache
+              <input value={settings.language} onChange={(event) => onPatch({ language: event.target.value })} />
+            </label>
+            {document.type === "page" || document.type === "snippet" ? (
+              <DocumentTranslationsPanel documentId={document.id} />
+            ) : null}
+          </details>
+          <details>
+            <summary><Icon name="search" /> SEO</summary>
+            <label>
+              SEO-Titel
+              <input value={settings.seo_title} onChange={(event) => onPatch({ seo_title: event.target.value })} />
+            </label>
+            <label>
+              SEO-Beschreibung
+              <textarea value={settings.seo_description} onChange={(event) => onPatch({ seo_description: event.target.value })} rows={3} />
+            </label>
+            <label>
+              Canonical
+              <input value={settings.seo_canonical} onChange={(event) => onPatch({ seo_canonical: event.target.value })} />
+            </label>
+            <label>
+              Robots
+              <input value={settings.seo_robots} onChange={(event) => onPatch({ seo_robots: event.target.value })} />
+            </label>
+          </details>
+          <details>
+            <summary><Icon name="menu" /> Navigation</summary>
+            <label>
+              Navigationsname
+              <input value={settings.nav_name} onChange={(event) => onPatch({ nav_name: event.target.value })} />
+            </label>
+            <label>
+              Navigationstitel
+              <input value={settings.nav_title} onChange={(event) => onPatch({ nav_title: event.target.value })} />
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={settings.nav_hidden}
+                onChange={(event) => onPatch({ nav_hidden: event.target.checked })}
+              />
+              In Navigation verstecken
+            </label>
+          </details>
+        </>
+      )}
+    </aside>
   );
 }
 
