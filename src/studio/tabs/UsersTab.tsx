@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ApiError } from "../../api/client";
 import { apiFetch, apiJson } from "../../api/client";
+import { assignUserRole, listRoles, listUserRoles, unassignUserRole, type RoleView } from "../../api/roles";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "./messages";
 
@@ -26,11 +27,46 @@ export function UsersTab() {
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<StudioUser | null>(null);
   const [newPassword, setNewPassword] = useState("");
+  const [roles, setRoles] = useState<RoleView[]>([]);
+  const [userRoles, setUserRoles] = useState<number[]>([]);
 
   const load = () => {
     void apiJson<StudioUser[]>("/users")
       .then(setUsers)
       .catch((err) => setError(messageOf(err)));
+  };
+
+  useEffect(() => {
+    void listRoles().then(setRoles).catch(() => setRoles([]));
+  }, []);
+
+  // Load the assigned roles when an editor opens (Pimcore-style role
+  // assignment; applies immediately, not only on save).
+  useEffect(() => {
+    if (editing === null) {
+      return;
+    }
+    void listUserRoles(editing.id)
+      .then((assigned) => setUserRoles(assigned.map((role) => role.id)))
+      .catch(() => setUserRoles([]));
+  }, [editing]);
+
+  const toggleRole = async (role: RoleView) => {
+    if (!editing) {
+      return;
+    }
+    setError(null);
+    try {
+      if (userRoles.includes(role.id)) {
+        await unassignUserRole(editing.id, role.id, csrfToken ?? "");
+        setUserRoles((current) => current.filter((id) => id !== role.id));
+      } else {
+        await assignUserRole(editing.id, role.id, csrfToken ?? "");
+        setUserRoles((current) => [...current, role.id]);
+      }
+    } catch (err) {
+      setError(messageOf(err));
+    }
   };
 
   useEffect(load, []);
@@ -199,6 +235,19 @@ export function UsersTab() {
               Abbrechen
             </button>
           </div>
+          <h4>Rollen</h4>
+          {roles.length === 0 && <p className="hint">Keine Rollen vorhanden (Verwaltung → Rollen &amp; Rechte).</p>}
+          {roles.map((role) => (
+            <label key={role.id} className="checkbox">
+              <input
+                type="checkbox"
+                checked={userRoles.includes(role.id)}
+                onChange={() => void toggleRole(role)}
+              />
+              {role.name}
+              {role.description && <span className="tree-hint"> — {role.description}</span>}
+            </label>
+          ))}
           <h4>Passwort zurücksetzen</h4>
           <label>
             Neues Passwort (min. 8 Zeichen)

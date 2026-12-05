@@ -88,6 +88,13 @@ export function AdminTree() {
       >
         Benutzerverwaltung öffnen
       </button>
+      <button
+        type="button"
+        className="sidebar-action"
+        onClick={() => openTab({ kind: "roles", title: "Rollen", ref: 0 })}
+      >
+        Rollen &amp; Rechte
+      </button>
       <h2>System</h2>
       <button
         type="button"
@@ -116,6 +123,20 @@ export function AdminTree() {
         onClick={() => openTab({ kind: "recyclebin", title: "Papierkorb", ref: 0 })}
       >
         Papierkorb
+      </button>
+      <button
+        type="button"
+        className="sidebar-action"
+        onClick={() => openTab({ kind: "tags", title: "Tags", ref: 0 })}
+      >
+        Tags
+      </button>
+      <button
+        type="button"
+        className="sidebar-action"
+        onClick={() => openTab({ kind: "predefined-properties", title: "Vordefinierte Properties", ref: 0 })}
+      >
+        Vordefinierte Properties
       </button>
       {plugins.length > 0 && (
         <>

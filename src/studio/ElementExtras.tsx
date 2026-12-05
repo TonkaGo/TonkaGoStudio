@@ -8,10 +8,12 @@ import {
   assignElementTag,
   deleteElementNote,
   deleteElementProperty,
+  elementDependencies,
   elementExtras,
   listTags,
   setElementProperty,
   unassignElementTag,
+  type ElementDependencies,
   type ElementKind,
   type ElementNote,
   type ElementProperty,
@@ -19,6 +21,7 @@ import {
 } from "../api/elements";
 import { useAuthStore } from "./auth/authStore";
 import { messageOf } from "./tabs/messages";
+import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
 
 interface Props {
@@ -26,15 +29,17 @@ interface Props {
   id: number;
 }
 
-type ExtrasSection = "eigenschaften" | "tags" | "notizen";
+type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkeiten";
 
 export function ElementExtras({ kind, id }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const openTab = useOpenTab();
   const [section, setSection] = useState<ExtrasSection>("eigenschaften");
   const [properties, setProperties] = useState<ElementProperty[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [notes, setNotes] = useState<ElementNote[]>([]);
+  const [dependencies, setDependencies] = useState<ElementDependencies | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -126,6 +131,23 @@ export function ElementExtras({ kind, id }: Props) {
       .catch(() => setAllTags([]));
   };
 
+  const loadDependencies = () => {
+    void elementDependencies(kind, id)
+      .then(setDependencies)
+      .catch((err) => setError(messageOf(err)));
+  };
+
+  // openDependency jumps to the referenced element tab (Pimcore-style
+  // "locate in tree/editor").
+  const openDependency = (targetKind: ElementKind, targetId: number) => {
+    const kindTitles: Record<ElementKind, string> = {
+      document: "Seite",
+      asset: "Asset",
+      object: "Objekt",
+    };
+    openTab({ kind: targetKind, title: `${kindTitles[targetKind]} ${targetId}`, ref: targetId });
+  };
+
   return (
     <section className="element-extras">
       <nav className="extras-subnav">
@@ -138,6 +160,9 @@ export function ElementExtras({ kind, id }: Props) {
         <button type="button" className={section === "notizen" ? "subnav-active" : ""} onClick={() => setSection("notizen")}>
           Notizen
         </button>
+        <button type="button" className={section === "abhaengigkeiten" ? "subnav-active" : ""} onClick={() => { setSection("abhaengigkeiten"); loadDependencies(); }}>
+          Abhängigkeiten
+        </button>
       </nav>
       {error && <p role="alert">{error}</p>}
       {section === "eigenschaften" && (
@@ -147,7 +172,52 @@ export function ElementExtras({ kind, id }: Props) {
         <TagList tags={allTags.length > 0 ? allTags : tags} assigned={tags} busy={busy} onToggle={toggleTag} />
       )}
       {section === "notizen" && <NoteList notes={notes} busy={busy} onAdd={addNote} onRemove={removeNote} />}
+      {section === "abhaengigkeiten" && <DependencyView dependencies={dependencies} onOpen={openDependency} />}
     </section>
+  );
+}
+
+// DependencyView lists requires / required-by with clickable targets.
+function DependencyView({
+  dependencies,
+  onOpen,
+}: {
+  dependencies: ElementDependencies | null;
+  onOpen: (kind: ElementKind, id: number) => void;
+}) {
+  if (dependencies === null) {
+    return <p className="hint">Lade Abhängigkeiten …</p>;
+  }
+  const label = (kind: string) => (kind === "document" ? "Dokument" : kind === "asset" ? "Asset" : "Objekt");
+  return (
+    <div className="extras-dependencies">
+      <h4>Dieses Element benötigt</h4>
+      {dependencies.requires.length === 0 && <p className="hint">Keine Abhängigkeiten.</p>}
+      {dependencies.requires.map((edge) => (
+        <button
+          key={`${edge.kind}-${edge.target_kind}-${edge.target_id}-${edge.field_name ?? ""}`}
+          type="button"
+          className="dependency-row"
+          onClick={() => onOpen(edge.target_kind, edge.target_id)}
+        >
+          {label(edge.target_kind)} {edge.target_id} · {edge.target_path || `#${edge.target_id}`}
+          {edge.field_name && <span className="tree-hint"> ({edge.field_name})</span>}
+        </button>
+      ))}
+      <h4>Wird benötigt von</h4>
+      {dependencies.required_by.length === 0 && <p className="hint">Keine Verweise auf dieses Element.</p>}
+      {dependencies.required_by.map((edge) => (
+        <button
+          key={`${edge.kind}-${edge.target_kind}-${edge.target_id}-${edge.field_name ?? ""}`}
+          type="button"
+          className="dependency-row"
+          onClick={() => onOpen(edge.target_kind, edge.target_id)}
+        >
+          {label(edge.target_kind)} {edge.target_id} · {edge.target_path || `#${edge.target_id}`}
+          {edge.field_name && <span className="tree-hint"> ({edge.field_name})</span>}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -258,7 +328,7 @@ function TagList({
           {tag.parent_id ? `↳ ${tag.name}` : tag.name}
         </label>
       ))}
-      {tags.length === 0 && <p className="hint">Noch keine Tags (Verwaltung → kann über die API angelegt werden).</p>}
+      {tags.length === 0 && <p className="hint">Noch keine Tags (Verwaltung → Tags).</p>}
     </div>
   );
 }

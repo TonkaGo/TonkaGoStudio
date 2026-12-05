@@ -100,6 +100,28 @@ export async function publishDocument(
   }, csrfToken);
 }
 
+export interface DocumentVersion {
+  number: number;
+  kind: "save" | "publish" | "unpublish";
+  note: string | null;
+  restored_from: number | null;
+  content_hash: string;
+  created_at: string;
+}
+
+export function listDocumentVersions(id: number): Promise<DocumentVersion[]> {
+  return apiJson<DocumentVersion[]>(`/documents/${id}/versions`);
+}
+
+// restoreDocumentVersion loads an old version into the working draft:
+// preview and editor show it, publishing makes it live.
+export async function restoreDocumentVersion(csrfToken: string, id: number, version: number): Promise<{ version: number }> {
+  return apiJson<{ version: number }>(`/documents/${id}/restore`, {
+    method: "POST",
+    body: JSON.stringify({ version }),
+  }, csrfToken);
+}
+
 export async function renameDocument(csrfToken: string, id: number, key: string): Promise<void> {
   await apiFetch(`/documents/${id}/rename`, {
     method: "POST",

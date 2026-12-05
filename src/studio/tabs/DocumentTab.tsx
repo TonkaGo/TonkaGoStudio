@@ -7,9 +7,12 @@ import { apiFetch } from "../../api/client";
 import { getAsset, type Asset } from "../../api/assets";
 import {
   getDocument,
+  listDocumentVersions,
   publishDocument,
+  restoreDocumentVersion,
   updateDocumentSettings,
   type Document,
+  type DocumentVersion,
 } from "../../api/documents";
 import { IframeLayoutEditor, type BrickTypeView } from "./IframeLayoutEditor";
 import { useAuthStore } from "../auth/authStore";
@@ -107,6 +110,7 @@ export function DocumentTab({ documentId }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [showVersions, setShowVersions] = useState(false);
 
   // buildEditablesPayload serializes the brick areas plus the template
   // placed flat editables for save and publish.
@@ -307,7 +311,22 @@ export function DocumentTab({ documentId }: Props) {
               >
                 🖥 Vorschau in neuem Tab
               </a>
+              {isPage && (
+                <button type="button" onClick={() => setShowVersions(!showVersions)}>
+                  {showVersions ? "Versionen ausblenden" : "Versionen anzeigen"}
+                </button>
+              )}
             </div>
+            {showVersions && isPage && (
+              <DocumentVersionsPanel
+                documentId={documentId}
+                onRestored={(version) => {
+                  setNotice(`Version ${version} wiederhergestellt – Entwurf aktualisiert.`);
+                  setReloadKey((current) => current + 1);
+                  void getDocument(documentId).then((loaded) => setDocument(loaded));
+                }}
+              />
+            )}
             {document.type === "link" && (
               <LinkEditor
                 document={document}
@@ -596,6 +615,94 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
           Link speichern
         </button>
       </div>
+    </div>
+  );
+}
+
+// DocumentVersionsPanel lists the version history (Pimcore-style
+// versions tab): newest first, restore loads a version into the working
+// draft (the preview shows it; publishing makes it live).
+function DocumentVersionsPanel({
+  documentId,
+  onRestored,
+}: {
+  documentId: number;
+  onRestored: (version: number) => void;
+}) {
+  const csrfToken = useAuthStore((state) => state.csrfToken);
+  const [versions, setVersions] = useState<DocumentVersion[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void listDocumentVersions(documentId)
+      .then(setVersions)
+      .catch((err) => setError(messageOf(err)));
+  }, [documentId]);
+
+  const restore = async (version: DocumentVersion) => {
+    if (!window.confirm(`Version ${version.number} (${version.kind}) als Arbeitsentwurf wiederherstellen?`)) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await restoreDocumentVersion(csrfToken ?? "", documentId, version.number);
+      onRestored(result.version);
+      const history = await listDocumentVersions(documentId);
+      setVersions(history);
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const kindLabel = (kind: string) =>
+    kind === "publish" ? "Veröffentlichung" : kind === "unpublish" ? "Depubliziert" : "Entwurf";
+
+  return (
+    <div className="document-versions">
+      <h3>Versionshistorie</h3>
+      {error && <p role="alert">{error}</p>}
+      <table className="versions-table">
+        <thead>
+          <tr>
+            <th>Version</th>
+            <th>Art</th>
+            <th>Erstellt</th>
+            <th>Notiz</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {versions.map((version) => (
+            <tr key={version.number}>
+              <td>
+                {version.number}
+                {version.restored_from !== null && (
+                  <span className="tree-hint" title={`Wiederhergestellt aus Version ${version.restored_from}`}>
+                    ↩{version.restored_from}
+                  </span>
+                )}
+              </td>
+              <td>{kindLabel(version.kind)}</td>
+              <td>{new Date(version.created_at).toLocaleString("de-DE")}</td>
+              <td>{version.note ?? ""}</td>
+              <td>
+                <button type="button" disabled={busy} onClick={() => void restore(version)}>
+                  Wiederherstellen
+                </button>
+              </td>
+            </tr>
+          ))}
+          {versions.length === 0 && (
+            <tr>
+              <td colSpan={5}>Noch keine Versionen gespeichert.</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }

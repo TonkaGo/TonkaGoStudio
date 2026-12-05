@@ -30,6 +30,12 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return String(tab.ref) ? `/admin/languages/${tab.ref}` : "/admin/languages/new";
     case "users":
       return "/admin/users";
+    case "roles":
+      return "/admin/roles";
+    case "tags":
+      return "/admin/tags";
+    case "predefined-properties":
+      return "/admin/predefined-properties";
     case "settings":
       return "/admin/settings";
     case "translations":
@@ -81,6 +87,12 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "language", ref: "", title: "Neue Sprache" };
     case "users":
       return { kind: "users", ref: 0, title: "Benutzer" };
+    case "roles":
+      return { kind: "roles", ref: 0, title: "Rollen" };
+    case "tags":
+      return { kind: "tags", ref: 0, title: "Tags" };
+    case "predefined-properties":
+      return { kind: "predefined-properties", ref: 0, title: "Vordefinierte Properties" };
     case "settings":
       return { kind: "settings", ref: 0, title: "Systemeinstellungen" };
     case "translations":
