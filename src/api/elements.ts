@@ -144,3 +144,42 @@ export interface ElementDependencies {
 export function elementDependencies(kind: ElementKind, id: number): Promise<ElementDependencies> {
   return apiJson<ElementDependencies>(`/dependencies/${kind}/${id}`);
 }
+
+export interface ElementSchedule {
+  id: number;
+  element_kind: ElementKind;
+  element_id: number;
+  action: "publish" | "unpublish";
+  scheduled_at: string;
+  user_id?: number;
+  executed_at?: string;
+  error?: string;
+  created_at: string;
+}
+
+export function listElementSchedules(kind: ElementKind, id: number): Promise<ElementSchedule[]> {
+  return apiJson<ElementSchedule[]>(`/elements/${kind}/${id}/schedules`);
+}
+
+export function addElementSchedule(
+  csrfToken: string,
+  kind: ElementKind,
+  id: number,
+  input: { action: "publish" | "unpublish"; scheduled_at: string },
+): Promise<ElementSchedule> {
+  return apiJson<ElementSchedule>(`/elements/${kind}/${id}/schedules`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, csrfToken);
+}
+
+export function deleteElementSchedule(
+  csrfToken: string,
+  kind: ElementKind,
+  id: number,
+  scheduleId: number,
+): Promise<void> {
+  return apiFetch(`/elements/${kind}/${id}/schedules/${scheduleId}`, { method: "DELETE" }, csrfToken).then(
+    () => undefined,
+  );
+}

@@ -11,6 +11,8 @@ import { useOpenTab } from "../workspace/tabRoutes";
 import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
 import { WorkflowStatus } from "./WorkflowStatus";
+import { useEditLock } from "../useEditLock";
+import { EditLockBanner } from "../EditLockBanner";
 import { ElementExtras } from "../ElementExtras";
 
 interface Props {
@@ -34,6 +36,7 @@ export function ObjectTab({ objectId }: Props) {
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
   const setDirty = useTabsStore((state) => state.setDirty);
   const forceClose = useTabsStore((state) => state.forceClose);
+  const editLock = useEditLock("object", objectId);
 
   const [state, setState] = useState<FormState>({
     key: "",
@@ -273,6 +276,7 @@ export function ObjectTab({ objectId }: Props) {
       <h2>{isCreate ? "Neuer Knoten" : detail?.object.path ?? "…"}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
+      {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
       {detail && published && <p className="ok">veröffentlicht</p>}
       {!isCreate && detail && <ElementExtras kind="object" id={detail.object.id} />}
       {!isCreate && detail && <WorkflowStatus kind="object" id={detail.object.id} />}

@@ -5,11 +5,14 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
   addElementNote,
+  addElementSchedule,
   assignElementTag,
   deleteElementNote,
   deleteElementProperty,
+  deleteElementSchedule,
   elementDependencies,
   elementExtras,
+  listElementSchedules,
   listTags,
   setElementProperty,
   unassignElementTag,
@@ -17,6 +20,7 @@ import {
   type ElementKind,
   type ElementNote,
   type ElementProperty,
+  type ElementSchedule,
   type Tag,
 } from "../api/elements";
 import { useAuthStore } from "./auth/authStore";
@@ -29,7 +33,7 @@ interface Props {
   id: number;
 }
 
-type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkeiten";
+type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkeiten" | "zeitplan";
 
 export function ElementExtras({ kind, id }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -40,6 +44,7 @@ export function ElementExtras({ kind, id }: Props) {
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [notes, setNotes] = useState<ElementNote[]>([]);
   const [dependencies, setDependencies] = useState<ElementDependencies | null>(null);
+  const [schedules, setSchedules] = useState<ElementSchedule[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -137,6 +142,12 @@ export function ElementExtras({ kind, id }: Props) {
       .catch((err) => setError(messageOf(err)));
   };
 
+  const loadSchedules = () => {
+    void listElementSchedules(kind, id)
+      .then(setSchedules)
+      .catch((err) => setError(messageOf(err)));
+  };
+
   // openDependency jumps to the referenced element tab (ReferenceCMS-style
   // "locate in tree/editor").
   const openDependency = (targetKind: ElementKind, targetId: number) => {
@@ -163,6 +174,11 @@ export function ElementExtras({ kind, id }: Props) {
         <button type="button" className={section === "abhaengigkeiten" ? "subnav-active" : ""} onClick={() => { setSection("abhaengigkeiten"); loadDependencies(); }}>
           Abhängigkeiten
         </button>
+        {(kind === "document" || kind === "object") && (
+          <button type="button" className={section === "zeitplan" ? "subnav-active" : ""} onClick={() => { setSection("zeitplan"); loadSchedules(); }}>
+            Zeitplan
+          </button>
+        )}
       </nav>
       {error && <p role="alert">{error}</p>}
       {section === "eigenschaften" && (
@@ -173,7 +189,105 @@ export function ElementExtras({ kind, id }: Props) {
       )}
       {section === "notizen" && <NoteList notes={notes} busy={busy} onAdd={addNote} onRemove={removeNote} />}
       {section === "abhaengigkeiten" && <DependencyView dependencies={dependencies} onOpen={openDependency} />}
+      {section === "zeitplan" && (
+        <ScheduleView
+          kind={kind}
+          id={id}
+          schedules={schedules}
+          onReload={loadSchedules}
+        />
+      )}
     </section>
+  );
+}
+
+// ScheduleView plans publish/unpublish actions (ReferenceCMS-style
+// schedules tab): pending and executed rows with the dispatcher result.
+function ScheduleView({
+  kind,
+  id,
+  schedules,
+  onReload,
+}: {
+  kind: ElementKind;
+  id: number;
+  schedules: ElementSchedule[];
+  onReload: () => void;
+}) {
+  const csrfToken = useAuthStore((state) => state.csrfToken);
+  const [action, setAction] = useState<"publish" | "unpublish">("publish");
+  const [when, setWhen] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const add = async () => {
+    if (!when) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await addElementSchedule(csrfToken ?? "", kind, id, {
+        action,
+        scheduled_at: new Date(when).toISOString(),
+      });
+      setWhen("");
+      onReload();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (scheduleId: number) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteElementSchedule(csrfToken ?? "", kind, id, scheduleId);
+      onReload();
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="extras-schedules">
+      <div className="extras-note-composer">
+        <select value={action} onChange={(event) => setAction(event.target.value as "publish" | "unpublish")}>
+          <option value="publish">Veröffentlichen</option>
+          <option value="unpublish">Veröffentlichung beenden</option>
+        </select>
+        <input type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} disabled={busy} />
+        <button type="button" disabled={busy || !when} onClick={() => void add()}>
+          Einplanen
+        </button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {schedules.map((schedule) => (
+        <div key={schedule.id} className="extras-note">
+          <div className="extras-note-head">
+            <strong>{schedule.action === "publish" ? "Veröffentlichen" : "Veröffentlichung beenden"}</strong>
+            <small>
+              {new Date(schedule.scheduled_at).toLocaleString("de-DE")}
+              {schedule.executed_at ? ` · ausgeführt ${new Date(schedule.executed_at).toLocaleString("de-DE")}` : " · ausstehend"}
+            </small>
+            {!schedule.executed_at && (
+              <button type="button" className="extras-remove" disabled={busy} onClick={() => void remove(schedule.id)} aria-label="Zeitplan löschen">
+                <Icon name="delete" />
+              </button>
+            )}
+          </div>
+          {schedule.error && <p role="alert">{schedule.error}</p>}
+        </div>
+      ))}
+      {schedules.length === 0 && <p className="hint">Keine geplanten Aktionen.</p>}
+      <p className="hint">
+        Der Server führt geplante Aktionen alle 30 Sekunden aus; der Zeitpunkt ist serverseitig (UTC) zu verstehen.
+      </p>
+    </div>
   );
 }
 

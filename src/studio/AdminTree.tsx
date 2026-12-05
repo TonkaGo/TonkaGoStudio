@@ -2,9 +2,12 @@
 // actions; entries open as tabs.
 import { useEffect, useState } from "react";
 
+import { apiFetch } from "../api/client";
 import { listLanguages, type Language } from "../api/languages";
 import * as api from "../api/endpoints";
 import type { Class } from "../api/types";
+import { useAuthStore } from "./auth/authStore";
+import { messageOf } from "./tabs/messages";
 import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
 
@@ -25,10 +28,24 @@ interface PluginRegistration {
 }
 
 export function AdminTree() {
+  const csrfToken = useAuthStore((state) => state.csrfToken);
   const [classes, setClasses] = useState<Class[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [plugins, setPlugins] = useState<PluginRegistration[]>([]);
+  const [cacheNotice, setCacheNotice] = useState<string | null>(null);
   const openTab = useOpenTab();
+
+  // clearCache flushes the shared cache (settings.manage; ReferenceCMS-style
+  // cache action).
+  const clearCache = async () => {
+    setCacheNotice(null);
+    try {
+      await apiFetch("/cache/clear", { method: "POST" }, csrfToken ?? "");
+      setCacheNotice("Cache geleert.");
+    } catch (err) {
+      setCacheNotice(messageOf(err));
+    }
+  };
 
   useEffect(() => {
     void api.listClasses().then(setClasses);
@@ -138,6 +155,10 @@ export function AdminTree() {
       >
         Vordefinierte Properties
       </button>
+      <button type="button" className="sidebar-action" onClick={() => void clearCache()}>
+        Cache leeren
+      </button>
+      {cacheNotice && <p className={cacheNotice === "Cache geleert." ? "ok" : "hint"}>{cacheNotice}</p>}
       {plugins.length > 0 && (
         <>
           <h2>Plugins</h2>
