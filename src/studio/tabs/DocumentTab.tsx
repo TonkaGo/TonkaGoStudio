@@ -1,7 +1,7 @@
 // Document tab of the TonkaGo-Studio: settings (SEO, Navigation, Template,
 // Sprache) auf der linken Seite einblendbar, Publish der Editables,
 // Versions-Historie.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { apiFetch } from "../../api/client";
 import { getAsset, type Asset } from "../../api/assets";
@@ -111,6 +111,12 @@ export function DocumentTab({ documentId }: Props) {
   const [busy, setBusy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [showVersions, setShowVersions] = useState(false);
+  // AutoSave (ReferenceCMS-style): edit changes reach the server draft after
+  // a short debounce; identical content is skipped server-side by the
+  // version content hash. The first payload write after loading is
+  // suppressed so a fresh open never creates a no-op save.
+  const loadedForRef = useRef<number>(0);
+  const autoSaveBusyRef = useRef(false);
 
   // buildEditablesPayload serializes the brick areas plus the template
   // placed flat editables for save and publish.
@@ -217,6 +223,37 @@ export function DocumentTab({ documentId }: Props) {
       })
       .catch((err) => setError(messageOf(err)));
   }, [documentId]);
+
+  // AutoSave effect: debounced draft write for pages and snippets.
+  useEffect(() => {
+    const isPageType = document !== null && (document.type === "page" || document.type === "snippet");
+    if (!isPageType) {
+      return;
+    }
+    if (loadedForRef.current !== documentId) {
+      // The state writes of the initial load must not trigger a save.
+      loadedForRef.current = documentId;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (autoSaveBusyRef.current) {
+        return;
+      }
+      autoSaveBusyRef.current = true;
+      void apiFetch(`/documents/${documentId}/save`, {
+        method: "POST",
+        body: JSON.stringify({ editables: buildEditablesPayload() }),
+      }, csrfToken ?? "")
+        .then(() => setDirty(activeKey, false))
+        .catch(() => {
+          // Keep the tab dirty; the manual save button still works.
+        })
+        .finally(() => {
+          autoSaveBusyRef.current = false;
+        });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [areaData, flatEditables, documentId, document, activeKey, csrfToken, setDirty]);
 
   if (!document) {
     return <div className="document-tab">{error && <p role="alert">{error}</p>}</div>;

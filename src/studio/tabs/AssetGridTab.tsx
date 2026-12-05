@@ -1,10 +1,12 @@
 // Asset grid tab (ReferenceCMS-style): table of all assets recursively with
-// search, type filter, sortable columns and pagination. A row click
-// opens the asset tab.
+// search, type filter, sortable columns, pagination, row selection and
+// batch actions (CSV export, delete). A row click opens the asset tab.
 import { useCallback, useEffect, useState } from "react";
 
-import { assetGrid, type Asset } from "../../api/assets";
+import { assetGrid, deleteAsset, type Asset } from "../../api/assets";
+import { useAuthStore } from "../auth/authStore";
 import { useOpenTab } from "../workspace/tabRoutes";
+import { deleteSequential, exportCSV, failureSummary } from "./gridBatch";
 import { messageOf } from "./messages";
 import { Icon } from "../ui/Icon";
 
@@ -41,6 +43,7 @@ type SortColumn = "" | "filename" | "size" | "updated";
 
 export function AssetGridTab() {
   const openTab = useOpenTab();
+  const csrfToken = useAuthStore((state) => state.csrfToken);
   const [items, setItems] = useState<Asset[]>([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
@@ -50,6 +53,10 @@ export function AssetGridTab() {
   const [sort, setSort] = useState<SortColumn>("");
   const [dir, setDir] = useState<"asc" | "desc">("asc");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -66,6 +73,9 @@ export function AssetGridTab() {
       setTotal(result.total);
       setPages(Math.max(result.pages, 1));
       setPage(result.page);
+      // Selections vanish when the data changes (ReferenceCMS clears the
+      // selection on grid refresh too).
+      setSelected(new Set());
     } catch (err) {
       setError(messageOf(err));
     }
@@ -92,10 +102,69 @@ export function AssetGridTab() {
     return dir === "asc" ? "↑" : "↓";
   };
 
+  // toggleRow flips one row's selection.
+  const toggleRow = (id: number) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const allSelected = items.length > 0 && items.every((asset) => selected.has(asset.id));
+  const toggleAll = () => {
+    if (allSelected) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(items.map((asset) => asset.id)));
+    }
+  };
+
+  // exportPageCSV downloads the current page (Grid 2.0 batch action).
+  const exportPageCSV = () => {
+    exportCSV(
+      `assets-seite-${page}.csv`,
+      ["ID", "Name", "Pfad", "Typ", "Größe (Byte)", "Geändert"],
+      items.map((asset) => [
+        String(asset.id), asset.filename, asset.path, asset.type, String(asset.size_bytes), asset.updated_at,
+      ]),
+    );
+  };
+
+  // batchDelete removes the selected assets sequentially.
+  const batchDelete = async () => {
+    if (selected.size === 0) {
+      return;
+    }
+    if (!window.confirm(`${selected.size} Asset(s) löschen? Gesperrte oder Elemente mit Abhängigkeiten werden abgewiesen.`)) {
+      return;
+    }
+    setBatchBusy(true);
+    setNotice(null);
+    setError(null);
+    const ids = [...selected];
+    const progress = await deleteSequential(ids, (id) => deleteAsset(csrfToken ?? "", id), (current) => {
+      setBatchProgress(`${current.done}/${current.total}`);
+    });
+    setBatchBusy(false);
+    setBatchProgress(null);
+    if (progress.failures.length > 0) {
+      setError(`${progress.failures.length} von ${ids.length} nicht gelöscht — ${failureSummary(progress.failures)}`);
+    } else {
+      setNotice(`${ids.length} Asset(s) gelöscht.`);
+    }
+    void load();
+  };
+
   return (
     <div className="grid-tab">
       <h2>Assets</h2>
       {error && <p role="alert">{error}</p>}
+      {notice && <p className="ok">{notice}</p>}
       <div className="grid-toolbar">
         <input
           type="search"
@@ -120,10 +189,20 @@ export function AssetGridTab() {
           ))}
         </select>
         <span className="grid-total">{total} Assets</span>
+        <span className="grid-spacer" />
+        <button type="button" disabled={items.length === 0} onClick={exportPageCSV}>
+          CSV exportieren (Seite)
+        </button>
+        <button type="button" disabled={selected.size === 0 || batchBusy} onClick={() => void batchDelete()}>
+          {batchBusy ? batchProgress ?? "Löschen …" : `Löschen (${selected.size})`}
+        </button>
       </div>
       <table className="grid-table">
         <thead>
           <tr>
+            <th>
+              <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Alle auswählen" />
+            </th>
             <th />
             <th>
               <button type="button" onClick={() => toggleSort("filename")}>
@@ -145,7 +224,14 @@ export function AssetGridTab() {
         </thead>
         <tbody>
           {items.map((asset) => (
-            <tr key={asset.id} onClick={() => openTab({ kind: "asset", title: asset.path || asset.filename, ref: asset.id })}>
+            <tr
+              key={asset.id}
+              className={selected.has(asset.id) ? "grid-row-selected" : ""}
+              onClick={() => openTab({ kind: "asset", title: asset.path || asset.filename, ref: asset.id })}
+            >
+              <td onClick={(event) => event.stopPropagation()}>
+                <input type="checkbox" checked={selected.has(asset.id)} onChange={() => toggleRow(asset.id)} aria-label={`${asset.filename} auswählen`} />
+              </td>
               <td className="grid-thumb">
                 {thumbnailURL(asset) ? <img src={thumbnailURL(asset) ?? ""} alt="" loading="lazy" /> : <span className="grid-icon"><Icon name={asset.type === "folder" ? "folder" : "image"} /></span>}
               </td>
@@ -157,7 +243,7 @@ export function AssetGridTab() {
           ))}
           {items.length === 0 && !error && (
             <tr>
-              <td colSpan={5} className="grid-empty">
+              <td colSpan={6} className="grid-empty">
                 Keine Assets gefunden.
               </td>
             </tr>

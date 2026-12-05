@@ -1,12 +1,15 @@
 // Object grid tab (ReferenceCMS-style): table of objects with class
 // selection, search, sortable columns (identity, timestamps and class
-// fields), dynamic columns from the class definition and pagination.
-// A row click opens the object tab.
+// fields), dynamic columns from the class definition with per-user
+// column selection, pagination, row selection and batch actions
+// (CSV export, delete). A row click opens the object tab.
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { listClasses, objectGrid, type ObjectGridRow } from "../../api/endpoints";
+import { deleteObject, listClasses, objectGrid, type ObjectGridRow } from "../../api/endpoints";
 import type { Class, ClassField } from "../../api/types";
+import { useAuthStore } from "../auth/authStore";
 import { useOpenTab } from "../workspace/tabRoutes";
+import { deleteSequential, exportCSV, failureSummary } from "./gridBatch";
 import { messageOf } from "./messages";
 
 // gridColumns picks the dynamic columns of a class definition: text,
@@ -46,6 +49,7 @@ function valueOf(data: Record<string, unknown>, field: string): string {
 
 export function ObjectGridTab() {
   const openTab = useOpenTab();
+  const csrfToken = useAuthStore((state) => state.csrfToken);
   const [classes, setClasses] = useState<Class[]>([]);
   const [classKey, setClassKey] = useState("");
   const [rows, setRows] = useState<ObjectGridRow[]>([]);
@@ -55,6 +59,43 @@ export function ObjectGridTab() {
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<string | null>(null);
+  const [showColumns, setShowColumns] = useState(false);
+
+  // selectedColumns is the per-user column choice (persisted per class
+  // in localStorage, ReferenceCMS-style grid configuration).
+  const [selectedColumnKeys, setSelectedColumnKeys] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!classKey) {
+      setSelectedColumnKeys([]);
+      return;
+    }
+    try {
+      const stored = window.localStorage.getItem(`tonkago:grid:object:${classKey}:columns`);
+      if (stored) {
+        setSelectedColumnKeys(JSON.parse(stored) as string[]);
+        return;
+      }
+    } catch {
+      // Ignore corrupt entries.
+    }
+    setSelectedColumnKeys([]);
+  }, [classKey]);
+
+  const persistColumns = (keys: string[]) => {
+    setSelectedColumnKeys(keys);
+    try {
+      if (classKey) {
+        window.localStorage.setItem(`tonkago:grid:object:${classKey}:columns`, JSON.stringify(keys));
+      }
+    } catch {
+      // Storage unavailable — the choice just does not persist.
+    }
+  };
 
   useEffect(() => {
     void listClasses()
@@ -65,7 +106,8 @@ export function ObjectGridTab() {
       .catch(() => setClasses([]));
   }, []);
 
-  // columns are the dynamic columns of the selected class.
+  // columns are the dynamic columns of the selected class (the first
+  // six are the default selection).
   const columns = useMemo<GridColumn[]>(() => {
     if (!classKey) {
       return [];
@@ -84,6 +126,18 @@ export function ObjectGridTab() {
       }));
   }, [classes, classKey]);
 
+  // visibleColumns applies the per-user column selection.
+  const visibleColumns = useMemo<GridColumn[]>(() => {
+    if (selectedColumnKeys.length === 0) {
+      return columns;
+    }
+    const wanted = new Set(selectedColumnKeys);
+    const filtered = columns.filter((column) => wanted.has(column.key));
+    // Keep the grid sane: fall back to the default when the persisted
+    // selection no longer matches the class definition.
+    return filtered.length > 0 ? filtered : columns;
+  }, [columns, selectedColumnKeys]);
+
   const load = useCallback(async () => {
     setError(null);
     try {
@@ -98,6 +152,7 @@ export function ObjectGridTab() {
       setTotal(result.total);
       setPages(Math.max(result.pages, 1));
       setPage(result.page);
+      setSelected(new Set());
     } catch (err) {
       setError(messageOf(err));
     }
@@ -124,10 +179,78 @@ export function ObjectGridTab() {
     return order.endsWith("asc") ? "↑" : "↓";
   };
 
+  // toggleRow flips one row's selection.
+  const toggleRow = (id: number) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.id));
+  const toggleAll = () => {
+    if (allSelected) {
+      setSelected(new Set());
+    } else {
+      setSelected(new Set(rows.map((row) => row.id)));
+    }
+  };
+
+  const toggleColumn = (key: string) => {
+    if (selectedColumnKeys.includes(key)) {
+      persistColumns(selectedColumnKeys.filter((candidate) => candidate !== key));
+    } else {
+      persistColumns([...selectedColumnKeys, key]);
+    }
+  };
+
+  // exportPageCSV downloads the current page.
+  const exportPageCSV = () => {
+    exportCSV(
+      `objekte-seite-${page}.csv`,
+      ["ID", "Schlüssel", "Pfad", "Klasse", "Veröffentlicht", ...visibleColumns.map((column) => column.key)],
+      rows.map((row) => [
+        String(row.id), row.key, row.path, row.class ?? "", row.published ? "1" : "0",
+        ...visibleColumns.map((column) => valueOf(row.data ?? {}, column.key)),
+      ]),
+    );
+  };
+
+  // batchDelete removes the selected objects sequentially.
+  const batchDelete = async () => {
+    if (selected.size === 0) {
+      return;
+    }
+    if (!window.confirm(`${selected.size} Objekt(e) löschen? Objekte mit Kindern oder Abhängigkeiten werden abgewiesen.`)) {
+      return;
+    }
+    setBatchBusy(true);
+    setNotice(null);
+    setError(null);
+    const ids = [...selected];
+    const progress = await deleteSequential(ids, (id) => deleteObject(csrfToken ?? "", id), (current) => {
+      setBatchProgress(`${current.done}/${current.total}`);
+    });
+    setBatchBusy(false);
+    setBatchProgress(null);
+    if (progress.failures.length > 0) {
+      setError(`${progress.failures.length} von ${ids.length} nicht gelöscht — ${failureSummary(progress.failures)}`);
+    } else {
+      setNotice(`${ids.length} Objekt(e) gelöscht.`);
+    }
+    void load();
+  };
+
   return (
     <div className="grid-tab">
       <h2>Objekte</h2>
       {error && <p role="alert">{error}</p>}
+      {notice && <p className="ok">{notice}</p>}
       <div className="grid-toolbar">
         <select
           value={classKey}
@@ -153,10 +276,38 @@ export function ObjectGridTab() {
           }}
         />
         <span className="grid-total">{total} Objekte</span>
+        <span className="grid-spacer" />
+        <button type="button" onClick={() => setShowColumns(!showColumns)}>
+          Spalten ▾
+        </button>
+        <button type="button" disabled={rows.length === 0} onClick={exportPageCSV}>
+          CSV exportieren (Seite)
+        </button>
+        <button type="button" disabled={selected.size === 0 || batchBusy} onClick={() => void batchDelete()}>
+          {batchBusy ? batchProgress ?? "Löschen …" : `Löschen (${selected.size})`}
+        </button>
       </div>
+      {showColumns && columns.length > 0 && (
+        <div className="grid-columns-panel">
+          <strong>Spalten wählen</strong>
+          {columns.map((column) => (
+            <label key={column.key} className="checkbox">
+              <input
+                type="checkbox"
+                checked={visibleColumns.some((visible) => visible.key === column.key)}
+                onChange={() => toggleColumn(column.key)}
+              />
+              {column.label}
+            </label>
+          ))}
+        </div>
+      )}
       <table className="grid-table">
         <thead>
           <tr>
+            <th>
+              <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Alle auswählen" />
+            </th>
             <th>
               <button type="button" onClick={() => toggleSort("id")}>
                 ID {sortIndicator("id")}
@@ -168,7 +319,7 @@ export function ObjectGridTab() {
               </button>
             </th>
             <th>Klasse</th>
-            {columns.map((column) => (
+            {visibleColumns.map((column) => (
               <th key={column.key}>
                 <button type="button" onClick={() => toggleSort(column.key)}>
                   {column.label} {sortIndicator(column.key)}
@@ -190,11 +341,18 @@ export function ObjectGridTab() {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id} onClick={() => openTab({ kind: "object", title: row.path, ref: row.id })}>
+            <tr
+              key={row.id}
+              className={selected.has(row.id) ? "grid-row-selected" : ""}
+              onClick={() => openTab({ kind: "object", title: row.path, ref: row.id })}
+            >
+              <td onClick={(event) => event.stopPropagation()}>
+                <input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleRow(row.id)} aria-label={`${row.key} auswählen`} />
+              </td>
               <td>{row.id}</td>
               <td>{row.key}</td>
               <td>{row.class}</td>
-              {columns.map((column) => (
+              {visibleColumns.map((column) => (
                 <td key={column.key}>
                   {valueOf(row.data ?? {}, column.key)}
                 </td>
@@ -206,7 +364,7 @@ export function ObjectGridTab() {
           ))}
           {rows.length === 0 && !error && (
             <tr>
-              <td colSpan={6 + columns.length} className="grid-empty">
+              <td colSpan={7 + visibleColumns.length} className="grid-empty">
                 Keine Objekte gefunden.
               </td>
             </tr>

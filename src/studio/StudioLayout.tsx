@@ -11,6 +11,7 @@ import { ObjectTree } from "./tree/ObjectTree";
 import { useSidebarSearch } from "./tree/sidebarSearch";
 import { useStudioEvents } from "./useStudioEvents";
 import { NotificationBell } from "./ui/NotificationBell";
+import { SearchModal } from "./ui/SearchModal";
 import { UploadProgressModal } from "./UploadProgressModal";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
 import { tabFromPath, useTabLocation } from "./workspace/tabRoutes";
@@ -41,12 +42,24 @@ export function StudioLayout() {
   );
   const query = useSidebarSearch((state) => state.query);
   const setQuery = useSidebarSearch((state) => state.setQuery);
+  const [searchOpen, setSearchOpen] = useState(false);
   // Live updates: element events from the server refresh the trees.
   useStudioEvents(user !== null);
 
   // Every tab has its own URL: navigating opens the tab, a reload
   // restores it (and the matching area) from the path.
   useTabLocation();
+  // Ctrl+K opens the global search (ReferenceCMS-style quick search).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   useEffect(() => {
     const target = tabFromPath(location.pathname);
     if (target && adminKinds.includes(target.kind)) {
@@ -82,6 +95,14 @@ export function StudioLayout() {
             Verwaltung
           </button>
         </nav>
+        <button
+          type="button"
+          className="studio-search-button"
+          title="Globale Suche (Strg+K)"
+          onClick={() => setSearchOpen(true)}
+        >
+          🔍 Suche
+        </button>
         <span className="studio-user">
           {user.display_name} ({user.username})
         </span>
@@ -118,6 +139,7 @@ export function StudioLayout() {
         </section>
       </div>
       <UploadProgressModal />
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }
