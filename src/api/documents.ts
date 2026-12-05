@@ -13,7 +13,12 @@ export interface Document {
   published: boolean;
   locked: boolean;
   seo_title: string;
+  seo_description?: string;
+  seo_canonical?: string;
+  seo_robots?: string;
   nav_name: string;
+  nav_title?: string;
+  nav_hidden?: boolean;
   link_target: string;
   link_document_id: number | null;
   link_asset_id: number | null;

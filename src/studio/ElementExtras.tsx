@@ -28,17 +28,19 @@ import { messageOf } from "./tabs/messages";
 import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
 
+export type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkeiten" | "zeitplan";
+
 interface Props {
   kind: ElementKind;
   id: number;
+  section?: ExtrasSection;
 }
 
-type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkeiten" | "zeitplan";
-
-export function ElementExtras({ kind, id }: Props) {
+export function ElementExtras({ kind, id, section: controlledSection }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
-  const [section, setSection] = useState<ExtrasSection>("eigenschaften");
+  const [internalSection, setInternalSection] = useState<ExtrasSection>("eigenschaften");
+  const section = controlledSection ?? internalSection;
   const [properties, setProperties] = useState<ElementProperty[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
@@ -130,23 +132,33 @@ export function ElementExtras({ kind, id }: Props) {
     }
   };
 
-  const loadAllTags = () => {
+  const loadAllTags = useCallback(() => {
     void listTags()
       .then(setAllTags)
-      .catch(() => setAllTags([]));
-  };
+      .catch((err) => setError(messageOf(err)));
+  }, []);
 
-  const loadDependencies = () => {
+  const loadDependencies = useCallback(() => {
     void elementDependencies(kind, id)
       .then(setDependencies)
       .catch((err) => setError(messageOf(err)));
-  };
+  }, [kind, id]);
 
-  const loadSchedules = () => {
+  const loadSchedules = useCallback(() => {
     void listElementSchedules(kind, id)
       .then(setSchedules)
       .catch((err) => setError(messageOf(err)));
-  };
+  }, [kind, id]);
+
+  useEffect(() => {
+    if (section === "tags") {
+      loadAllTags();
+    } else if (section === "abhaengigkeiten") {
+      loadDependencies();
+    } else if (section === "zeitplan") {
+      loadSchedules();
+    }
+  }, [section, loadAllTags, loadDependencies, loadSchedules]);
 
   // openDependency jumps to the referenced element tab (Pimcore-style
   // "locate in tree/editor").
@@ -160,26 +172,28 @@ export function ElementExtras({ kind, id }: Props) {
   };
 
   return (
-    <section className="element-extras">
-      <nav className="extras-subnav">
-        <button type="button" className={section === "eigenschaften" ? "subnav-active" : ""} onClick={() => setSection("eigenschaften")}>
-          Eigenschaften
-        </button>
-        <button type="button" className={section === "tags" ? "subnav-active" : ""} onClick={() => { setSection("tags"); loadAllTags(); }}>
-          Tags
-        </button>
-        <button type="button" className={section === "notizen" ? "subnav-active" : ""} onClick={() => setSection("notizen")}>
-          Notizen
-        </button>
-        <button type="button" className={section === "abhaengigkeiten" ? "subnav-active" : ""} onClick={() => { setSection("abhaengigkeiten"); loadDependencies(); }}>
-          Abhängigkeiten
-        </button>
-        {(kind === "document" || kind === "object") && (
-          <button type="button" className={section === "zeitplan" ? "subnav-active" : ""} onClick={() => { setSection("zeitplan"); loadSchedules(); }}>
-            Zeitplan
+    <section className={`element-extras${controlledSection ? " element-extras-controlled" : ""}`}>
+      {!controlledSection && (
+        <nav className="extras-subnav" role="tablist" aria-label="Elementdetails">
+          <button type="button" role="tab" aria-selected={section === "eigenschaften"} className={section === "eigenschaften" ? "subnav-active" : ""} onClick={() => setInternalSection("eigenschaften")}>
+            Eigenschaften
           </button>
-        )}
-      </nav>
+          <button type="button" role="tab" aria-selected={section === "tags"} className={section === "tags" ? "subnav-active" : ""} onClick={() => setInternalSection("tags")}>
+            Tags
+          </button>
+          <button type="button" role="tab" aria-selected={section === "notizen"} className={section === "notizen" ? "subnav-active" : ""} onClick={() => setInternalSection("notizen")}>
+            Notizen
+          </button>
+          <button type="button" role="tab" aria-selected={section === "abhaengigkeiten"} className={section === "abhaengigkeiten" ? "subnav-active" : ""} onClick={() => setInternalSection("abhaengigkeiten")}>
+            Abhängigkeiten
+          </button>
+          {(kind === "document" || kind === "object") && (
+            <button type="button" role="tab" aria-selected={section === "zeitplan"} className={section === "zeitplan" ? "subnav-active" : ""} onClick={() => setInternalSection("zeitplan")}>
+              Zeitplan
+            </button>
+          )}
+        </nav>
+      )}
       {error && <p role="alert">{error}</p>}
       {section === "eigenschaften" && (
         <PropertyList properties={properties} busy={busy} onSave={saveProperty} onRemove={removeProperty} />
