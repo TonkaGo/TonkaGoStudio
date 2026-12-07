@@ -1,0 +1,205 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- tree ---
+
+.tree {
+  h2 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tonkago-color-text-muted);
+    margin: var(--tonkago-space-3) 0 var(--tonkago-space-1);
+  }
+
+  ul {
+    @include reset-list;
+  }
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+}
+
+.tree-toggle {
+  padding: 0 0.3rem;
+  border: none;
+  background: none;
+}
+
+.tree-label {
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 0.2rem 0.3rem;
+  width: 100%;
+  // Long keys/filenames truncate with "..." and show the full name in
+  // the native tooltip (title attribute on the label button).
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted);
+    text-decoration: none;
+  }
+}
+
+.tree-published {
+  margin-left: var(--tonkago-space-2);
+  color: var(--tonkago-color-success);
+}
+
+.tree-empty {
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.9rem;
+}
+
+
+
+// --- sidebar sections, context menu, locked markers ---
+
+.sidebar-section {
+  margin-bottom: var(--tonkago-space-2);
+}
+
+.sidebar-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .sidebar-accordion {
+    border: none;
+    background: none;
+    text-align: left;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tonkago-color-text-muted);
+    padding: var(--tonkago-space-1) 0;
+    width: 100%;
+  }
+
+  .sidebar-action-inline {
+    border: none;
+    background: none;
+    font-size: 1rem;
+    color: var(--tonkago-color-primary);
+  }
+}
+
+.tree-context-menu {
+  position: fixed;
+  z-index: 1000;
+  background: var(--tonkago-color-surface);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+  min-width: 12rem;
+  padding: var(--tonkago-space-1) 0;
+  display: flex;
+  flex-direction: column;
+
+  button {
+    border: none;
+    background: none;
+    text-align: left;
+    padding: 0.35rem 0.8rem;
+
+    &:hover {
+      background: var(--tonkago-color-surface-muted);
+    }
+
+    &.context-danger {
+      color: var(--tonkago-color-danger);
+    }
+  }
+
+  .menu-heading {
+    padding: 0.3rem 0.8rem 0.15rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--tonkago-color-muted);
+    pointer-events: none;
+  }
+
+  .menu-submenu-host {
+    position: relative;
+
+    .menu-submenu-trigger {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      align-items: center;
+    }
+
+    .menu-submenu {
+      display: none;
+      position: absolute;
+      left: 100%;
+      top: -0.35rem;
+      max-height: 18rem;
+      overflow: auto;
+      background: var(--tonkago-color-surface);
+      border: 1px solid var(--tonkago-color-border);
+      border-radius: var(--tonkago-radius-sm);
+      box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+      min-width: 11rem;
+      padding: var(--tonkago-space-1) 0;
+      flex-direction: column;
+
+      button {
+        border: none;
+        background: none;
+        text-align: left;
+        padding: 0.35rem 0.8rem;
+
+        &:hover {
+          background: var(--tonkago-color-surface-muted);
+        }
+      }
+    }
+
+    &:hover .menu-submenu {
+      display: flex;
+    }
+  }
+}
+
+
+
+// --- drag and drop, upload modal ---
+
+.tree-drag-over {
+  background: rgb(26 127 127 / 10%);
+  border-radius: var(--tonkago-radius-sm);
+}
+
+// Drop bands of the document tree reorder: top band = before,
+// bottom band = after, middle band = into (tree-drag-over).
+.tree-drop-before {
+  border-top: 2px solid var(--tonkago-color-primary);
+}
+
+.tree-drop-after {
+  border-bottom: 2px solid var(--tonkago-color-primary);
+}
+
+.tree-drop-into > .tree-row {
+  background: rgb(26 127 127 / 10%);
+  border-radius: var(--tonkago-radius-sm);
+}
+
+// Virtual top node (ID 0): not movable, marked with its own icon.
+.tree-main-node {
+  .tree-main-label {
+    font-weight: 600;
+  }
+
+  .tree-toggle {
+    cursor: default;
+  }
+}
