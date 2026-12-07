@@ -8,8 +8,8 @@ import {
   listFieldCollections,
   updateFieldCollection,
 } from "../../api/fieldcollections";
-import { listFieldTypes, type FieldType } from "../../api/endpoints";
-import type { ClassField, ClassLayoutNode } from "../../api/types";
+import { listClasses, listFieldTypes, type FieldType } from "../../api/endpoints";
+import type { Class, ClassField, ClassLayoutNode } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "./messages";
 import { notifyTreeChanged } from "../tree/SidebarSection";
@@ -27,6 +27,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
+  const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === state.activeKey && tab.dirty));
   const forceClose = useTabsStore((state) => state.forceClose);
   const setDirty = useTabsStore((state) => state.setDirty);
   const [key, setKey] = useState("");
@@ -34,6 +35,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   const [fields, setFields] = useState<EditableField[]>([]);
   const [layout, setLayout] = useState<ClassLayoutNode[]>([]);
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
+  const [classes, setClasses] = useState<Class[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,6 +45,9 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   useEffect(() => {
     void listFieldTypes()
       .then(setFieldTypes)
+      .catch((err) => setError(messageOf(err)));
+    void listClasses()
+      .then(setClasses)
       .catch((err) => setError(messageOf(err)));
   }, []);
 
@@ -113,6 +118,10 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
       const allowed = splitList(field.allowed);
       if (allowed.length > 0) definition.allowed = allowed;
+      const allowedAssetTypes = splitList(field.allowed_asset_types);
+      if (allowedAssetTypes.length > 0) definition.allowed_asset_types = allowedAssetTypes;
+      const allowedDocumentTypes = splitList(field.allowed_document_types);
+      if (allowedDocumentTypes.length > 0) definition.allowed_document_types = allowedDocumentTypes;
       if (field.title.trim() !== "") definition.title = field.title.trim();
       if (field.title_key.trim() !== "") definition.title_key = field.title_key.trim();
       if (field.tooltip.trim() !== "") definition.tooltip = field.tooltip.trim();
@@ -209,6 +218,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
           allowLocalized={false}
           fields={fields}
           fieldTypes={fieldTypes.filter((type) => type.name !== "fieldcollection")}
+          classes={classes}
           collectionKeys={[]}
           layout={layout}
           onClassChange={(patch) => {
@@ -228,6 +238,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
       <footer className="document-action-footer" aria-label="Feldsammlungsaktionen">
         <div className="document-action-info">
           <strong>{title || key || "Neue Feldsammlung"}</strong>
+          {isDirty && <span>Ungespeicherte Änderungen</span>}
         </div>
         <div className="document-toolbar-actions">
           <button type="button" disabled={busy} onClick={() => void save()}>

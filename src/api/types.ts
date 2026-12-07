@@ -32,6 +32,8 @@ export interface ClassField {
   options?: string[];
   allowed_classes?: string[];
   allowed?: string[];
+  allowed_asset_types?: string[];
+  allowed_document_types?: string[];
   title?: string;
   title_key?: string;
   tooltip?: string;
@@ -94,6 +96,7 @@ export interface Version {
   pinned: boolean;
   created_at: string;
   user_id: number | null;
+  actor_kind: "system" | null;
 }
 
 export interface ObjectDetail {

@@ -15,6 +15,46 @@
   ul {
     @include reset-list;
   }
+
+  ul ul {
+    @include tree-branch;
+    margin-left: calc(0.575rem - 0.5px);
+    padding-left: calc(0.625rem + 0.5px);
+  }
+
+  .tree-row {
+    min-width: 0;
+  }
+
+  .tree-toggle {
+    display: inline-flex;
+    flex: 0 0 1.15rem;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    padding: 0;
+  }
+
+  .tree-label {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-1);
+    min-width: 0;
+    min-height: 2rem;
+
+    > .material-symbol {
+      flex: 0 0 auto;
+      color: var(--tonkago-color-text-muted);
+      font-size: 1.05rem;
+    }
+  }
+}
+
+.tree-node-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tree-row {
@@ -70,16 +110,13 @@
   align-items: center;
   justify-content: space-between;
 
-  .sidebar-accordion {
-    border: none;
-    background: none;
-    text-align: left;
+  .sidebar-section-title {
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--tonkago-color-text-muted);
+    margin: 0;
     padding: var(--tonkago-space-1) 0;
-    width: 100%;
   }
 
   .sidebar-action-inline {
@@ -205,9 +242,6 @@
 .tree-main-node {
   .tree-main-label {
     font-weight: 600;
-  }
-
-  .tree-toggle {
-    cursor: default;
+    padding-left: 0;
   }
 }

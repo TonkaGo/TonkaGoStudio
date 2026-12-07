@@ -1,7 +1,7 @@
 import { useMemo, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
 import type { FieldType } from "../../api/endpoints";
-import type { ClassLayoutNode } from "../../api/types";
+import type { Class, ClassLayoutNode } from "../../api/types";
 import { Icon } from "../ui/Icon";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
 import {
@@ -19,6 +19,8 @@ export interface EditableField {
   options: string;
   allowed_classes: string;
   allowed: string;
+  allowed_asset_types: string;
+  allowed_document_types: string;
   title: string;
   title_key: string;
   tooltip: string;
@@ -32,6 +34,7 @@ interface Props {
   groupName: string;
   fields: EditableField[];
   fieldTypes: FieldType[];
+  classes: Class[] | null;
   collectionKeys: string[];
   layout: ClassLayoutNode[];
   onClassChange: (patch: { name?: string; groupName?: string; key?: string }) => void;
@@ -74,6 +77,7 @@ export function ClassLayoutEditor({
   groupName,
   fields,
   fieldTypes,
+  classes,
   collectionKeys,
   layout,
   onClassChange,
@@ -232,7 +236,9 @@ export function ClassLayoutEditor({
   };
 
   const makeMenuItems = (target: TreeTarget): MenuItem[] => {
-    const items: MenuItem[] = [{ label: "Einstellungen öffnen", action: () => openTarget(target) }];
+    const items: MenuItem[] = target.kind === "class"
+      ? []
+      : [{ label: "Einstellungen öffnen", action: () => openTarget(target) }];
     const targetNode = target.kind === "layout" ? nodeAtPath(layout, target.path) : null;
     const isTabsContainer = targetNode?.type === "tabs";
     const isFieldTarget = target.kind === "unplaced" || targetNode?.type === "field";
@@ -490,6 +496,7 @@ export function ClassLayoutEditor({
             <FieldInspector
               field={selectedField}
               fieldTypes={fieldTypes}
+              classes={classes}
               collectionKeys={collectionKeys}
               onPatch={(patch) => patchFieldByName(selectedField.name, patch)}
               onRemove={() => removeFieldByName(selectedField.name)}
@@ -531,13 +538,21 @@ function typeChangePatch(field: EditableField, type: string, fieldTypes: FieldTy
   }
   if (type !== "relation" && type !== "relations") {
     patch.allowed_classes = "";
+    patch.allowed_asset_types = "";
+    patch.allowed_document_types = "";
+  }
+  const isRelationType = (name: string) => name === "relation" || name === "relations";
+  const restrictionKind = (name: string) => isRelationType(name) ? "relation" : name === "asset" || name === "assets" ? "asset" : "other";
+  if (restrictionKind(field.type) !== restrictionKind(type)) {
+    patch.allowed = "";
   }
   return patch;
 }
 
-function FieldInspector({
+export function FieldInspector({
   field,
   fieldTypes,
+  classes,
   collectionKeys,
   onPatch,
   onRemove,
@@ -545,12 +560,14 @@ function FieldInspector({
 }: {
   field: EditableField;
   fieldTypes: FieldType[];
+  classes: Class[] | null;
   collectionKeys: string[];
   onPatch: (patch: Partial<EditableField>) => void;
   onRemove: () => void;
   onPlace?: () => void;
 }) {
   const isRelation = field.type === "relation" || field.type === "relations";
+  const isAsset = field.type === "asset" || field.type === "assets";
   const optionsRequired = fieldTypes.find((type) => type.name === field.type)?.requires_options ?? false;
   const optionsLabel = field.type === "fieldcollection" ? "Feldsammlungen" : "Auswahloptionen";
 
@@ -568,24 +585,21 @@ function FieldInspector({
         Feldname
         <input value={field.name} onChange={(event) => onPatch({ name: event.target.value })} />
       </label>
-      <label>
-        Typ (Umwandeln per Rechtsklick im Baum)
-        <input value={fieldTypeLabel(field.type)} readOnly />
-      </label>
       <label className="class-layout-check">
         <input type="checkbox" checked={field.required} onChange={(event) => onPatch({ required: event.target.checked })} />
         Pflichtfeld
       </label>
       {field.localized && <p className="hint">Mehrsprachig; die Sprache wird im Objektformular gewählt.</p>}
       {isRelation && (
-        <label>
-          Erlaubte Klassen
-          <input
-            value={field.allowed_classes}
-            placeholder="Klassen, durch Komma getrennt"
-            onChange={(event) => onPatch({ allowed_classes: event.target.value })}
-          />
-        </label>
+        <RelationRestrictions field={field} classes={classes} onPatch={onPatch} />
+      )}
+      {isAsset && (
+        <RestrictionSelector
+          title="Erlaubte Asset-Typen"
+          options={[["image", "Bilder"], ["document", "Dokumente"], ["video", "Videos"], ["audio", "Audio"], ["other", "Sonstige Dateien"]]}
+          value={field.allowed}
+          onChange={(allowed) => onPatch({ allowed })}
+        />
       )}
       {optionsRequired && (
         <label>
@@ -628,6 +642,176 @@ function FieldInspector({
       <button type="button" className="context-danger" onClick={onRemove}>Feld löschen</button>
     </section>
   );
+}
+
+const relationKinds = [
+  ["object", "Objekte"],
+  ["asset", "Assets"],
+  ["document", "Seiten und Dokumente"],
+] as const;
+type RelationKind = typeof relationKinds[number][0];
+
+export function updateAllowedKinds(value: string, kind: RelationKind, checked: boolean): string {
+  const saved = value.split(",").map((part) => part.trim()).filter(Boolean);
+  const selected = saved.length ? saved : relationKinds.map(([key]) => key);
+  const next = selected.filter((item) => item !== kind);
+  if (checked) next.push(kind);
+  if (next.length === 0 || (next.length === relationKinds.length && relationKinds.every(([key]) => next.includes(key)))) {
+    return "";
+  }
+  return next.join(", ");
+}
+
+function RelationRestrictions({ field, classes, onPatch }: {
+  field: EditableField;
+  classes: Class[] | null;
+  onPatch: (patch: Partial<EditableField>) => void;
+}) {
+  const [expanded, setExpanded] = useState<RelationKind | null>(null);
+  const selected = field.allowed.split(",").map((part) => part.trim()).filter(Boolean);
+  return (
+    <fieldset className="class-layout-relation-restrictions">
+      <legend>Erlaubte Elementarten</legend>
+      <p className="hint">Elementart auswählen und für ihre Untertypen aufklappen. Ohne Einschränkung sind alle erlaubt.</p>
+      <p className="hint">Bestehende Referenzen werden beim Ändern der Einschränkungen noch nicht geprüft.</p>
+      {relationKinds.map(([kind, label]) => {
+        const allowed = selected.length === 0 || selected.includes(kind);
+        const open = expanded === kind;
+        return (
+          <div className="class-layout-relation-kind" key={kind}>
+            <div className="class-layout-relation-kind-heading">
+              <input
+                type="checkbox"
+                aria-label={`${label} erlauben`}
+                checked={allowed}
+                onChange={(event) => {
+                  onPatch({ allowed: updateAllowedKinds(field.allowed, kind, event.target.checked) });
+                  if (event.target.checked) setExpanded(kind);
+                }}
+              />
+              <button type="button" aria-expanded={open} onClick={() => setExpanded(open ? null : kind)}>
+                <span>{label}</span>
+                <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+              </button>
+            </div>
+            {open && (
+              <div className="class-layout-relation-kind-content">
+                {!allowed && <p className="hint">Diese Elementart ist nicht erlaubt. Ihre Filter bleiben erhalten.</p>}
+                {kind === "object" && (
+                  <AllowedClassesSelector
+                    classes={classes}
+                    value={field.allowed_classes}
+                    onChange={(allowed_classes) => onPatch({ allowed_classes })}
+                  />
+                )}
+                {kind === "asset" && (
+                  <RestrictionSelector
+                    title="Erlaubte Asset-Typen"
+                    options={[["image", "Bilder"], ["document", "Dokumente"], ["video", "Videos"], ["audio", "Audio"], ["other", "Sonstige Dateien"]]}
+                    value={field.allowed_asset_types}
+                    onChange={(allowed_asset_types) => onPatch({ allowed_asset_types })}
+                  />
+                )}
+                {kind === "document" && (
+                  <RestrictionSelector
+                    title="Erlaubte Seitentypen"
+                    options={[["page", "Seiten"], ["snippet", "Snippets"], ["link", "Links"], ["email", "E-Mails"]]}
+                    value={field.allowed_document_types}
+                    onChange={(allowed_document_types) => onPatch({ allowed_document_types })}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+function RestrictionSelector({ title, options, value, onChange }: {
+  title: string;
+  options: [string, string][];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const selected = value.split(",").map((part) => part.trim()).filter(Boolean);
+  return (
+    <fieldset className="class-layout-allowed-classes">
+      <legend>{title}</legend>
+      <p className="hint">Keine Auswahl bedeutet: alle erlaubt.</p>
+      {options.map(([key, label]) => (
+        <label key={key} className="class-layout-check">
+          <input type="checkbox" checked={selected.includes(key)} onChange={(event) => {
+            onChange(updateAllowedClasses(value, [key], event.target.checked, key));
+          }} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export function AllowedClassesSelector({
+  classes,
+  value,
+  onChange,
+}: {
+  classes: Class[] | null;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const selected = value.split(",").map((part) => part.trim()).filter(Boolean);
+  const matches = (entry: Class, candidate: string) => candidate === entry.key || candidate === entry.name;
+  const unknown = selected.filter((candidate) => !classes?.some((entry) => matches(entry, candidate)));
+
+  const toggle = (values: string[], checked: boolean, replacement: string) => {
+    onChange(updateAllowedClasses(value, values, checked, replacement));
+  };
+
+  return (
+    <fieldset className="class-layout-allowed-classes">
+      <legend>Erlaubte Objektklassen</legend>
+      <p className="hint">Keine Auswahl bedeutet: alle Objektklassen sind erlaubt.</p>
+      <p className="hint">Bestehende Objektwerte werden erst beim nächsten Speichern geprüft.</p>
+      {classes === null ? (
+        <p className="hint">Klassen werden geladen …</p>
+      ) : (
+        <>
+          {classes.map((entry) => {
+            const key = entry.key || entry.name;
+            const aliases = [entry.name, key];
+            return (
+              <label className="class-layout-check" key={entry.id}>
+                <input
+                  type="checkbox"
+                  checked={selected.some((candidate) => matches(entry, candidate))}
+                  onChange={(event) => toggle(aliases, event.target.checked, key)}
+                />
+                {entry.name}
+              </label>
+            );
+          })}
+          {unknown.map((candidate) => (
+            <label className="class-layout-check" key={candidate}>
+              <input
+                type="checkbox"
+                checked
+                onChange={(event) => toggle([candidate], event.target.checked, candidate)}
+              />
+              {candidate} (Klasse nicht gefunden)
+            </label>
+          ))}
+          {classes.length === 0 && <p className="hint">Keine Klassen vorhanden.</p>}
+        </>
+      )}
+    </fieldset>
+  );
+}
+
+export function updateAllowedClasses(value: string, aliases: string[], checked: boolean, key: string): string {
+  const remaining = value.split(",").map((part) => part.trim()).filter((candidate) => candidate && !aliases.includes(candidate));
+  return (checked ? [...remaining, key] : remaining).join(", ");
 }
 
 function LayoutInspector({

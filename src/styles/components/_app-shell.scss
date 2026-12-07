@@ -10,29 +10,75 @@
 }
 
 .studio {
+  --tonkago-header-height: 0rem;
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-.studio-header {
+.studio-brand {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+  margin-bottom: var(--tonkago-space-1);
+}
+
+.studio-profile {
+  position: relative;
+}
+
+.studio-profile-button {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tonkago-color-primary);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-profile-menu {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 0.75rem);
+  z-index: 100;
   display: flex;
-  align-items: center;
-  gap: var(--tonkago-space-3);
-  height: var(--tonkago-header-height);
-  padding: 0 var(--tonkago-space-3);
+  flex-direction: column;
+  min-width: 13rem;
+  padding: var(--tonkago-space-2);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-surface);
-  border-bottom: 1px solid var(--tonkago-color-border);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
 
-  .studio-brand {
-    height: 28px;
-    width: auto;
-    display: block;
-  }
+  strong, small { padding: 0.2rem 0.5rem; }
+  small { color: var(--tonkago-color-text-muted); }
+  button { text-align: left; }
+}
 
-  .studio-user {
-    margin-left: auto;
-    color: var(--tonkago-color-text-muted);
+.studio-sidebar-rail .notification-bell .notification-panel {
+  left: calc(100% + 0.75rem);
+  right: auto;
+  top: 0;
+  max-width: calc(100vw - 5rem);
+}
+
+.studio-sidebar-rail .notification-bell .bell-button {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--tonkago-color-text-muted);
+
+  .material-symbol {
+    font-size: 1.4rem;
   }
 }
 
@@ -149,18 +195,9 @@
 .studio-workspace {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: var(--tonkago-space-3);
-  overflow: auto;
-}
-
-.studio-workspace-document {
-  padding-bottom: 0;
-}
-
-.studio-workspace-object {
-  min-height: 0;
-  padding-bottom: 0;
+  padding: 0;
   overflow: hidden;
 }

@@ -2,12 +2,13 @@
 // children, drag & drop moving, right-click context menu (Anlegen:
 // Seite/Snippet/Link/Ordner, rename, lock, delete, Zur Startseite
 // umwandeln) and refresh on tree changes.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
 import {
   createDocument,
   deleteDocument,
+  getDocument,
   listDocumentChildren,
   listRootDocuments,
   listSites,
@@ -15,16 +16,17 @@ import {
   reorderDocuments,
   renameDocument,
   type Document,
+  type DocumentSite,
 } from "../../api/documents";
 import { listLanguages } from "../../api/languages";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
+import { ElementSelector } from "../ui/ElementSelector";
 
 interface DocNodeProps {
   document: Document;
-  depth: number;
   homeIDs: Set<number>;
   onReload: () => void;
 }
@@ -47,12 +49,14 @@ function docIcon(type: string, home: boolean): string {
       return "extension";
     case "link":
       return "link";
+    case "email":
+      return "mail";
     default:
       return "description";
   }
 }
 
-function DocNode({ document, depth, homeIDs, onReload }: DocNodeProps) {
+function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
   const [children, setChildren] = useState<Document[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -222,7 +226,6 @@ function DocNode({ document, depth, homeIDs, onReload }: DocNodeProps) {
 
   return (
     <li
-      style={{ marginLeft: depth * 12 }}
       className={dropPos ? `tree-drop-${dropPos}` : ""}
       onDragOver={onRowDragOver}
       onDragLeave={(event) => {
@@ -249,11 +252,11 @@ function DocNode({ document, depth, homeIDs, onReload }: DocNodeProps) {
       }}
     >
       <div className={`tree-row ${dropPos === "into" ? "tree-drag-over" : ""}`}>
-        {document.type !== "link" && (document.child_count ?? 0) > 0 && (
+        {document.type !== "link" && (document.child_count ?? 0) > 0 ? (
           <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded}>
             {expanded ? "▾" : "▸"}
           </button>
-        )}
+        ) : <span className="tree-toggle" aria-hidden="true" />}
         <button
           type="button"
           draggable={!document.locked}
@@ -269,7 +272,7 @@ function DocNode({ document, depth, homeIDs, onReload }: DocNodeProps) {
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
-          <Icon name={docIcon(document.type, homeIDs.has(document.id))} /> {document.key}
+          <Icon name={docIcon(document.type, homeIDs.has(document.id))} /> <span className="tree-node-name">{document.key}</span>
           {document.published && <span className="tree-published">●</span>}
           {document.locked && <span className="tree-lock-icon" title="Gesperrt"><Icon name="lock" /></span>}
         </button>
@@ -277,7 +280,7 @@ function DocNode({ document, depth, homeIDs, onReload }: DocNodeProps) {
       {expanded && children !== null && (
         <ul>
           {children.map((child) => (
-            <DocNode key={child.id} document={child} depth={depth + 1} homeIDs={homeIDs} onReload={onReload} />
+            <DocNode key={child.id} document={child} homeIDs={homeIDs} onReload={onReload} />
           ))}
         </ul>
       )}
@@ -295,58 +298,156 @@ function DocNode({ document, depth, homeIDs, onReload }: DocNodeProps) {
   );
 }
 
-// SiteRootModal is the "Zur Startseite umwandeln" dialog: the document
-// becomes the root of a site with domains and a 404 page.
+export function siteDomainList(mainDomain: string, additionalDomains: string): string[] {
+  const main = mainDomain.trim();
+  const additional = additionalDomains.split("\n").map((domain) => domain.trim()).filter(Boolean);
+  if (!main && additional.length > 0) {
+    throw new Error("Bitte eine Hauptdomain für die zusätzlichen Domains eingeben.");
+  }
+  return main ? [main, ...additional] : [];
+}
+
+function ErrorDocumentInput({ label, value, onChange, onPending }: {
+  label: string;
+  value: number | null;
+  onChange: (id: number | null) => void;
+  onPending: (pending: boolean) => void;
+}) {
+  const [selectorOpen, setSelectorOpen] = useState(false);
+  const [path, setPath] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const sequence = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    setPath("");
+    setError(null);
+    if (value !== null) {
+      void getDocument(value)
+        .then((page) => {
+          if (active) setPath(page.path);
+        })
+        .catch((err) => {
+          if (active) setError(err instanceof Error ? err.message : "Fehlerdokument konnte nicht geladen werden.");
+        });
+    }
+    return () => { active = false; };
+  }, [value]);
+
+  const choose = async (id: number) => {
+    if (!Number.isSafeInteger(id) || id < 1) {
+      setError("Ungültige Dokument-ID.");
+      return;
+    }
+    const request = ++sequence.current;
+    onPending(true);
+    setError(null);
+    try {
+      const page = await getDocument(id);
+      if (page.type !== "page") throw new Error("Bitte eine Seite als Fehlerdokument auswählen.");
+      if (request === sequence.current) onChange(page.id);
+    } catch (err) {
+      if (request === sequence.current) {
+        setError(err instanceof Error ? err.message : "Seite konnte nicht ausgewählt werden.");
+      }
+    } finally {
+      if (request === sequence.current) onPending(false);
+    }
+  };
+
+  return (
+    <div className="field">
+      <span>{label}</span>
+      <div
+        className="site-error-document"
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes("text/tonkago-document")) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.dataTransfer.dropEffect = "move";
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.dataTransfer.types.includes("text/tonkago-document")) {
+            setError("Bitte eine Seite aus dem Dokumentbaum ziehen.");
+            return;
+          }
+          void choose(Number(event.dataTransfer.getData("text/tonkago-document")));
+        }}
+      >
+        <span className="site-error-document-path">{value === null ? "Seite hier ablegen" : path || `#${value}`}</span>
+        {value !== null && (
+          <button type="button" aria-label={`${label} entfernen`} onClick={() => {
+            sequence.current += 1;
+            onPending(false);
+            onChange(null);
+          }}>×</button>
+        )}
+        <button type="button" aria-label={`${label} auswählen`} onClick={() => setSelectorOpen(true)}>
+          <Icon name="folder_open" />
+        </button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <ElementSelector open={selectorOpen} kinds={["document"]} title={label} onClose={() => setSelectorOpen(false)}
+        onPick={(_kind, id) => { void choose(id); }} />
+    </div>
+  );
+}
+
 function SiteRootModal({ document, onClose }: { document: Document; onClose: () => void }) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
-  const [sites, setSites] = useState<{ id: number; key: string; name: string; domains?: string[]; root_document_id?: number | null }[]>([]);
-  const [siteID, setSiteID] = useState<number | null>(null);
-  const [domains, setDomains] = useState("");
-  const [pages, setPages] = useState<Document[]>([]);
+  const [site, setSite] = useState<DocumentSite | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [mainDomain, setMainDomain] = useState("");
+  const [additionalDomains, setAdditionalDomains] = useState("");
   const [languages, setLanguages] = useState<{ code: string; name: string }[]>([]);
   const [errorDocumentID, setErrorDocumentID] = useState<number | null>(null);
   const [errorDocuments, setErrorDocuments] = useState<Record<string, number>>({});
   const [redirectToMainDomain, setRedirectToMainDomain] = useState(false);
+  const [isDefault, setIsDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingInputs, setPendingInputs] = useState<Set<string>>(new Set());
+
+  const setInputPending = (key: string, pending: boolean) => {
+    setPendingInputs((current) => {
+      const next = new Set(current);
+      if (pending) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  };
 
   useEffect(() => {
-    void fetch("/admin/api/v1/documents/sites", { credentials: "include" })
-      .then((response) => response.json())
-      .then((rows: { id: number; key: string; name: string; domains?: string[]; root_document_id?: number | null; error_documents?: Record<string, number>; redirect_to_main_domain?: boolean }[]) => {
-        setSites(rows);
-        // Pre-fill from the first site's current configuration.
-        const first = rows[0];
-        if (first) {
-          setDomains((first.domains ?? []).join("\n"));
-          setErrorDocuments(first.error_documents ?? {});
-          setRedirectToMainDomain(first.redirect_to_main_domain ?? false);
+    void listSites()
+      .then((rows) => {
+        const existing = rows.find((row) => row.root_document_id === document.id);
+        if (existing) {
+          setSite(existing);
+          setMainDomain(existing.domains[0] ?? "");
+          setAdditionalDomains(existing.domains.slice(1).join("\n"));
+          setErrorDocumentID(existing.error_document_id);
+          setErrorDocuments(existing.error_documents ?? {});
+          setRedirectToMainDomain(existing.redirect_to_main_domain);
+          setIsDefault(existing.is_default);
         }
+        setLoaded(true);
       })
-      .catch(() => setSites([]));
-    void listRootDocuments()
-      .then((roots) => setPages(roots))
-      .catch(() => setPages([]));
+      .catch((err) => setError(err instanceof Error ? err.message : "Sites konnten nicht geladen werden."));
     void listLanguages()
       .then((loaded) => setLanguages(loaded.filter((language) => language.active)))
-      .catch(() => setLanguages([]));
-  }, []);
+      .catch((err) => setError(err instanceof Error ? err.message : "Sprachen konnten nicht geladen werden."));
+  }, [document.id]);
 
   const save = async () => {
-    const target = siteID ?? sites[0]?.id;
-    if (!target) {
-      setError("Keine Site vorhanden.");
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
-      const domainList = domains
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
-      const response = await fetch(`/admin/api/v1/sites/${target}`, {
-        method: "PUT",
+      const domainList = siteDomainList(mainDomain, additionalDomains);
+      const response = await fetch(site ? `/admin/api/v1/sites/${site.id}` : "/admin/api/v1/sites", {
+        method: site ? "PUT" : "POST",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
         credentials: "include",
         body: JSON.stringify({
@@ -355,10 +456,14 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
           error_document_id: errorDocumentID,
           error_documents: errorDocuments,
           redirect_to_main_domain: redirectToMainDomain,
+          is_default: isDefault,
         }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (response.status === 409) {
+          throw new Error("Die Domain ist bereits zugeordnet oder die Site wurde zwischenzeitlich geändert. Bitte prüfen und erneut versuchen.");
+        }
         throw new Error(body.error?.message ?? "Speichern fehlgeschlagen");
       }
       notifyTreeChanged();
@@ -371,92 +476,61 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Zur Startseite umwandeln" onClick={(event) => event.stopPropagation()}>
-        <h3>„{document.key}“ zur Startseite umwandeln</h3>
+    <div className="modal-backdrop site-modal-backdrop" onClick={onClose} onDragOver={(event) => event.stopPropagation()} onDrop={(event) => event.stopPropagation()}>
+      <div className="modal site-modal" role="dialog" aria-label={site ? "Startseite bearbeiten" : "Zur Startseite umwandeln"} onClick={(event) => event.stopPropagation()}>
+        <h3>{site ? `Startseite „${document.key}“ bearbeiten` : `„${document.key}“ zur Startseite umwandeln`}</h3>
         <label className="field">
-          <span>Site</span>
-          <select
-            value={siteID ?? sites[0]?.id ?? 0}
-            onChange={(event) => setSiteID(Number(event.target.value))}
-          >
-            {sites.map((site) => (
-              <option key={site.id} value={site.id}>
-                {site.name} ({site.key})
-              </option>
-            ))}
-          </select>
+          <span>Hauptdomain</span>
+          <input value={mainDomain} onChange={(event) => setMainDomain(event.target.value)} placeholder="example.com" />
         </label>
         <label className="field">
-          <span>Domains (eine pro Zeile, mehrfach möglich)</span>
+          <span>Zusätzliche Domains (eine pro Zeile)</span>
           <textarea
             rows={3}
-            value={domains}
-            onChange={(event) => setDomains(event.target.value)}
-            placeholder={"www.example.com\nexample.com"}
+            value={additionalDomains}
+            onChange={(event) => setAdditionalDomains(event.target.value)}
+            placeholder="www.example.com"
           />
         </label>
-        <label className="field">
-          <span>404-Seite dieser Site</span>
-          <select
-            value={errorDocumentID ?? 0}
-            onChange={(event) => setErrorDocumentID(Number(event.target.value) || null)}
-          >
-            <option value={0}>— keine —</option>
-            {pages
-              .filter((page) => page.type === "page" && page.id !== document.id)
-              .map((page) => (
-                <option key={page.id} value={page.id}>
-                  {page.path}
-                </option>
-              ))}
-          </select>
-        </label>
         <label className="field checkbox-line">
-          <span>Andere Domains zur Hauptdomain umleiten (erste Zeile)</span>
+          <span>Als Standard-Startseite verwenden</span>
+          <input type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
+        </label>
+        <p>Ohne Auswahl dient die oberste Startseite im Baum als Standard.</p>
+        <label className="field checkbox-line">
+          <span>Zusätzliche Domains zur Hauptdomain umleiten</span>
           <input
             type="checkbox"
             checked={redirectToMainDomain}
             onChange={(event) => setRedirectToMainDomain(event.target.checked)}
           />
         </label>
-        {languages.length > 0 && (
-          <fieldset className="field">
-            <legend>404-Seite je Sprache (Accept-Language)</legend>
+        <fieldset className="field">
+          <legend>Fehlerdokumente</legend>
+          <ErrorDocumentInput label="Standard-Fehlerdokument" value={errorDocumentID} onChange={setErrorDocumentID}
+            onPending={(pending) => setInputPending("default", pending)} />
             {languages.map((language) => (
-              <label key={language.code} className="field">
-                <span>{language.name} ({language.code})</span>
-                <select
-                  value={errorDocuments[language.code] ?? 0}
-                  onChange={(event) => {
-                    const next = { ...errorDocuments };
-                    const value = Number(event.target.value);
-                    if (value > 0) {
+              <ErrorDocumentInput key={language.code} label={`Fehlerdokument ${language.name} (${language.code})`}
+                value={errorDocuments[language.code] ?? null}
+                onPending={(pending) => setInputPending(language.code, pending)}
+                onChange={(value) => {
+                  setErrorDocuments((current) => {
+                    const next = { ...current };
+                    if (value !== null) {
                       next[language.code] = value;
                     } else {
                       delete next[language.code];
                     }
-                    setErrorDocuments(next);
-                  }}
-                >
-                  <option value={0}>— Standard —</option>
-                  {pages
-                    .filter((page) => page.type === "page" && page.id !== document.id)
-                    .map((page) => (
-                      <option key={page.id} value={page.id}>
-                        {page.path}
-                      </option>
-                    ))}
-                </select>
-              </label>
+                    return next;
+                  });
+                }} />
             ))}
-          </fieldset>
-        )}
+        </fieldset>
         {error && <p role="alert">{error}</p>}
         <div className="modal-actions">
           <button type="button" onClick={onClose}>Abbrechen</button>
-          <button type="button" className="primary" disabled={busy} onClick={() => void save()}>
-            Startseite festlegen
+          <button type="button" className="primary" disabled={busy || !loaded || pendingInputs.size > 0} onClick={() => void save()}>
+            {site ? "Speichern" : "Startseite festlegen"}
           </button>
         </div>
       </div>
@@ -591,14 +665,16 @@ function MainNode({ onReload }: { onReload: () => void }) {
   const [dragOver, setDragOver] = useState(false);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
-  const [sites, setSites] = useState<{ id: number; name: string; root_document_id: number | null }[]>([]);
+  const [sites, setSites] = useState<DocumentSite[]>([]);
 
-  useEffect(() => {
+  const loadSites = useCallback(() => {
     void listSites().then(setSites).catch(() => setSites([]));
   }, []);
+  useEffect(loadSites, [loadSites]);
+  useTreeRefresh(loadSites);
 
   const openHome = () => {
-    const site = sites.find((row) => row.id === 1) ?? sites[0];
+    const site = sites.find((row) => row.is_effective_default);
     if (site?.root_document_id) {
       openTab({ kind: "document", title: "Startseite", ref: site.root_document_id });
     }
@@ -643,9 +719,6 @@ function MainNode({ onReload }: { onReload: () => void }) {
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
-        <span className="tree-toggle" aria-hidden>
-          <Icon name="home" />
-        </span>
         <button
           type="button"
           draggable={false}
@@ -656,7 +729,7 @@ function MainNode({ onReload }: { onReload: () => void }) {
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
-          Startseite
+          <Icon name="home" /> <span className="tree-node-name">Startseite</span>
         </button>
       </div>
       {menu && (
@@ -697,26 +770,13 @@ export function DocumentTree() {
 
   const load = useCallback(() => {
     void listRootDocuments().then(setRoots);
+    void listSites()
+      .then((sites) => setHomeIDs(new Set(sites.flatMap((site) => site.root_document_id === null ? [] : [site.root_document_id]))))
+      .catch(() => setHomeIDs(new Set()));
   }, []);
 
   useEffect(load, [load]);
   useTreeRefresh(load);
-
-  // Site roots for the home icons: documents marked as Startseite of a
-  // site carry the home icon.
-  useEffect(() => {
-    void listSites()
-      .then((sites) => {
-        const ids = new Set<number>();
-        for (const site of sites) {
-          if (site.root_document_id) {
-            ids.add(site.root_document_id);
-          }
-        }
-        setHomeIDs(ids);
-      })
-      .catch(() => setHomeIDs(new Set()));
-  }, []);
 
   const pagesDirty = useSectionDirty(["document"]);
 
@@ -726,7 +786,7 @@ export function DocumentTree() {
         <ul>
           <MainNode onReload={load} />
           {roots.map((document) => (
-            <DocNode key={document.id} document={document} depth={0} homeIDs={homeIDs} onReload={load} />
+            <DocNode key={document.id} document={document} homeIDs={homeIDs} onReload={load} />
           ))}
           {roots.length === 0 && <li className="tree-empty">Keine Seiten</li>}
         </ul>

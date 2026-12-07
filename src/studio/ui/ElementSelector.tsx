@@ -151,12 +151,26 @@ export function ElementSelector({ open, kinds, title, onClose, onPick }: Props) 
       setHits(null);
       return;
     }
+    let active = true;
     const timer = window.setTimeout(() => {
       void quickSearch(term.trim())
-        .then((result) => setHits(result.filter((hit) => hit.kind === kind)))
-        .catch(() => setHits(null));
+        .then((result) => {
+          if (active) {
+            setError(null);
+            setHits(result.filter((hit) => hit.kind === kind));
+          }
+        })
+        .catch((err) => {
+          if (active) {
+            setHits([]);
+            setError(err instanceof Error ? err.message : "Suche fehlgeschlagen");
+          }
+        });
     }, 250);
-    return () => window.clearTimeout(timer);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [term, open, kind]);
 
   const toggle = (node: SelectorNode) => {

@@ -18,6 +18,12 @@
   padding: 0;
 }
 
+@mixin tree-branch {
+  margin-left: 0.85rem;
+  padding-left: 0.35rem;
+  border-left: 1px solid var(--tonkago-color-border);
+}
+
 // Breakpoint helpers.
 @mixin narrow {
   @media (max-width: 900px) {

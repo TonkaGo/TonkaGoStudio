@@ -38,6 +38,7 @@ type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | "extras" 
 export function AssetTab({ assetId }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
+  const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === state.activeKey && tab.dirty));
   const setDirty = useTabsStore((state) => state.setDirty);
   const forceClose = useTabsStore((state) => state.forceClose);
   const { foreignHolder, takeover } = useEditLock("asset", assetId);
@@ -190,14 +191,6 @@ export function AssetTab({ assetId }: Props) {
                   onChange={(event) => patch({ seo_description: event.target.value })}
                 />
               </label>
-              <div className="actions">
-                <button type="button" disabled={busy} onClick={() => void save()}>
-                  Speichern
-                </button>
-                <button type="button" disabled={busy} onClick={() => void remove()}>
-                  Löschen
-                </button>
-              </div>
             </div>
           )}
 
@@ -231,11 +224,6 @@ export function AssetTab({ assetId }: Props) {
                   Ohne Zuschnitt-Angaben wird um den Fokuspunkt auf die Zielgröße zugeschnitten. Die Bearbeitung
                   erzeugt eine neue Version; das Original bleibt in der Historie.
                 </p>
-                <div className="actions">
-                  <button type="button" disabled={busy} onClick={() => void saveEdit()}>
-                    Als neue Version speichern
-                  </button>
-                </div>
               </div>
             </div>
           )}
@@ -267,6 +255,23 @@ export function AssetTab({ assetId }: Props) {
             </div>
           )}
         </div>
+        <footer className="document-action-footer" aria-label="Assetaktionen">
+          <div className="document-action-info">
+            <strong title={asset.path}>{asset.path}</strong>
+            {isDirty && <span>Ungespeicherte Änderungen</span>}
+          </div>
+          <div className="document-toolbar-actions">
+            {section === "metadaten" && (
+              <>
+                <button type="button" disabled={busy} onClick={() => void save()}>Speichern</button>
+                <button type="button" disabled={busy} onClick={() => void remove()}>Löschen</button>
+              </>
+            )}
+            {section === "bearbeiten" && isImage && (
+              <button type="button" disabled={busy} onClick={() => void saveEdit()}>Als neue Version speichern</button>
+            )}
+          </div>
+        </footer>
       </div>
     </div>
   );
