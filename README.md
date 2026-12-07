@@ -40,13 +40,39 @@ Einfügen nach einem Block sowie Verschieben, Kopieren und Ausschneiden.
 Für entsprechend konfigurierte Blocks öffnet das Zahnrad einen Dialog
 für Select- und Asset-Ordner-Einstellungen. Ordnergalerien verwenden nur
 direkt enthaltene Bilder; nach dem Speichern wird die Vorschau aktualisiert.
+Die manuelle Bilderliste eines Galerie-Blocks lässt sich über die
+Asset-Auswahl bearbeiten; ein gewählter Ordner hat Vorrang. Ungültige
+bestehende Listen werden angezeigt, aber nicht überschrieben.
+Überschrift, Rich-Text, Bildunterschrift und Linkbeschriftung der
+Starter-Bricks lassen sich im gerenderten Layout bearbeiten. Bei Bildwechsel
+bleiben Figure und andere Bilder erhalten; uneindeutige oder responsive
+Bildvorschauen werden erst nach dem manuellen Speichern aktualisiert.
+Andere und noch nicht gerenderte Blocks behalten ihre separaten Felder;
+Brick-Templates können Textfelder für Inline-Bearbeitung markieren.
 Input- und Textarea-Editables werden in der Vorschau an ihrer Position
 mit nativen Textfeldern bearbeitet und übernehmen die Schrift des Layouts.
 Input ist einzeilig, Textarea mehrzeilig; eingefügter Text bleibt unformatiert.
+Textarea-Inhalt wird im Bearbeitungsmodus nur im Textfeld angezeigt;
+Zeilenumbrüche bleiben auch auf der öffentlichen Seite erhalten.
+Rich-Text-Änderungen werden sofort in den Dokumentzustand übernommen, auch
+wenn direkt danach gespeichert oder der Bereich gewechselt wird. Der
+bearbeitete Text erscheint dabei nicht zusätzlich als separate Vorschau.
+Rich-Text-Editables übernehmen die Schrift und Farben des Seitenlayouts;
+beim Fokus erscheint eine schwebende Formatierungsleiste.
+Link-Beschriftungen werden direkt im dargestellten Link bearbeitet;
+beim Fokus erscheinen Ziel und interne Auswahl schwebend, ohne das
+Seitenlayout zu verschieben.
+Bild-Editables behalten Bild, Bildunterschrift und Layoutklassen bei.
+Alternativtext und Titel erscheinen beim Fokus schwebend;
+ein neues Bild kann weiterhin aus dem Asset-Baum hineingezogen werden.
+Das Template legt das Thumbnail fest und kann ein separates Link-Editable
+um das Bild platzieren. Alte Bild-Links werden nicht mehr ausgegeben.
 AutoSave, manuelles Speichern, Veröffentlichen und Wiederherstellen werden
 pro Dokument nacheinander ausgeführt. Änderungen bleiben beim Wechsel zu
 einem anderen Tab erhalten. Vor dem Wiederherstellen müssen geänderte
 Dokumenteinstellungen gespeichert werden.
+Auch beim Wechsel zwischen Bearbeitung und anderen Seitenbereichen bleibt
+der Editor erhalten, damit noch nicht gespeicherte Inhalte sichtbar bleiben.
 Der aktive Dokumenteditor füllt den verfügbaren Arbeitsbereich; seine
 Aktionsleiste bleibt an dessen Unterkante.
 Im Seitenbaum legt „Zur Startseite umwandeln“ für eine weitere Seite eine
@@ -55,7 +81,7 @@ zusätzliche Domains und eine optionale Standard-Startseite werden im selben
 Dialog gepflegt. Fehlerseiten lassen sich aus dem Dokumentbaum hineinziehen
 oder über die Dokumentauswahl setzen; Link-Dokumente bleiben innerhalb einer
 Site relativ und nutzen für andere Sites deren Hauptdomain, sofern vorhanden.
-Im Dokumenteditor können in Rich-Text, Link- und Bild-Editables sowie
+Im Dokumenteditor können in Rich-Text und Link-Editables sowie
 Link-Feldern von Bricks interne Dokumente und Assets ausgewählt werden.
 Dokumentreferenzen speichern die ID und leiten auf die aktuelle URL weiter.
 Vorhandene URLs werden nicht automatisch umgewandelt.

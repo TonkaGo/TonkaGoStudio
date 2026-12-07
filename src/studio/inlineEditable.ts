@@ -56,3 +56,82 @@ export function attachInlineEditable(
     observer.observe(target);
   }
 }
+
+export function attachInlineLink(
+  marker: HTMLElement,
+  onChange: (value: { label: string; target: string }) => void,
+  selectInternalLink: (onPick: (url: string) => void) => void,
+): void {
+  const doc = marker.ownerDocument;
+  const link = marker.querySelector<HTMLAnchorElement>("a");
+  if (!link) throw new Error("Link-Editable enthält keinen Link.");
+
+  const wrapsContent = marker.getAttribute("data-tonkago-wrap") === "1";
+  link.classList.add("tonkago-inline-link-label");
+  if (wrapsContent) {
+    marker.classList.add("tonkago-inline-link-wrapped");
+    link.setAttribute("aria-label", "Link-Ziel bearbeiten");
+  } else {
+    link.contentEditable = "plaintext-only";
+    link.setAttribute("role", "textbox");
+    link.setAttribute("aria-label", "Link-Beschriftung");
+    link.setAttribute("aria-multiline", "false");
+    link.setAttribute("data-placeholder", "Beschriftung");
+  }
+  link.addEventListener("click", (event) => event.preventDefault());
+  if (!wrapsContent) {
+    link.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+    link.addEventListener("paste", (event) => {
+      if (!event.clipboardData) return;
+      event.preventDefault();
+      const text = event.clipboardData.getData("text/plain").replace(/[\r\n]+/g, " ");
+      if (!doc.execCommand("insertText", false, text)) {
+        throw new Error("Link-Beschriftung konnte nicht eingefügt werden.");
+      }
+    });
+  }
+
+  const controls = doc.createElement("span");
+  controls.className = "tonkago-inline-link-controls";
+  const target = doc.createElement("input");
+  target.value = marker.getAttribute("data-tonkago-target") ?? "";
+  target.placeholder = "Link-Ziel";
+  target.setAttribute("aria-label", "Link-Ziel");
+  const choose = doc.createElement("button");
+  choose.type = "button";
+  choose.textContent = "Internes Ziel auswählen";
+  controls.append(target, choose);
+  marker.appendChild(controls);
+  marker.classList.add("tonkago-inline-link");
+  if (wrapsContent) {
+    link.addEventListener("keydown", (event) => {
+      if (event.target === link && event.key === "Tab" && !event.shiftKey) {
+        event.preventDefault();
+        target.focus();
+      }
+    });
+    choose.addEventListener("keydown", (event) => {
+      if (event.key !== "Tab" || event.shiftKey) return;
+      const nested = link.querySelector<HTMLElement>("[tabindex='0'], input, textarea, select, button, a[href]");
+      if (nested) {
+        event.preventDefault();
+        nested.focus();
+      }
+    });
+  }
+
+  const update = () => {
+    const label = wrapsContent ? marker.getAttribute("data-tonkago-value") ?? "" : link.textContent ?? "";
+    marker.setAttribute("data-tonkago-value", label);
+    marker.setAttribute("data-tonkago-target", target.value);
+    onChange({ label, target: target.value });
+  };
+  if (!wrapsContent) link.addEventListener("input", update);
+  target.addEventListener("input", update);
+  choose.addEventListener("click", () => selectInternalLink((url) => {
+    target.value = url;
+    update();
+  }));
+}
