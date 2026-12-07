@@ -1,0 +1,117 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- layout editor (bricks) ---
+
+.brick-types {
+  display: flex;
+  gap: var(--tonkago-space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--tonkago-space-3);
+
+  .hint {
+    color: var(--tonkago-color-text-muted);
+  }
+}
+
+.brick-area {
+  @include card;
+  margin-bottom: var(--tonkago-space-3);
+
+  .brick-area-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--tonkago-space-2);
+
+    h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+  }
+
+  .brick-area-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tonkago-space-2);
+    min-height: 3rem;
+  }
+}
+
+.brick {
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  padding: var(--tonkago-space-2);
+  background: var(--tonkago-color-surface);
+
+  &.brick-selected {
+    border-color: var(--tonkago-color-primary);
+  }
+
+  .brick-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brick-actions {
+    display: flex;
+    gap: var(--tonkago-space-1);
+
+    button {
+      padding: 0.15rem 0.4rem;
+      font-size: 0.8rem;
+    }
+  }
+
+  label {
+    display: block;
+    margin-top: var(--tonkago-space-2);
+
+    input {
+      display: block;
+      width: 100%;
+      margin-top: var(--tonkago-space-1);
+    }
+  }
+}
+
+
+// --- iframe layout editor: full available space ---
+
+.iframe-editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.wysiwyg-style-error {
+  margin-bottom: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  color: var(--tonkago-color-danger);
+  border: 1px solid var(--tonkago-color-danger);
+  border-radius: var(--tonkago-radius-sm);
+  background: var(--tonkago-color-surface);
+  font-size: 0.85rem;
+}
+
+.layout-frame {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: #fff;
+}
+
+
+.document-tab {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}

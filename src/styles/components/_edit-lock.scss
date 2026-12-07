@@ -1,0 +1,14 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- Edit lock banner ---
+.editlock-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2, 8px);
+  padding: var(--tonkago-space-2, 8px) var(--tonkago-space-3, 12px);
+  margin-bottom: var(--tonkago-space-2, 8px);
+  background: #fff6e5;
+  border: 1px solid #f0d9a8;
+  border-radius: var(--tonkago-radius, 6px);
+}

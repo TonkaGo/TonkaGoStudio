@@ -1,0 +1,106 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// Notification bell (header) + inbox panel.
+.notification-bell {
+  position: relative;
+
+  .bell-button {
+    position: relative;
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: var(--tonkago-space-1);
+    display: inline-flex;
+    align-items: center;
+
+    .bell-badge {
+      position: absolute;
+      top: -2px;
+      right: -4px;
+      background: var(--tonkago-color-danger, #c0392b);
+      color: #fff;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      line-height: 1;
+      padding: 2px 5px;
+    }
+  }
+
+  .notification-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    width: 22rem;
+    max-height: 24rem;
+    overflow: auto;
+    background: var(--tonkago-color-surface, #fff);
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+    padding: var(--tonkago-space-3);
+    z-index: 60;
+
+    h4 {
+      margin: 0 0 var(--tonkago-space-2);
+    }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    li {
+      display: flex;
+      gap: var(--tonkago-space-2);
+      padding: var(--tonkago-space-2) 0;
+      border-bottom: 1px solid var(--tonkago-color-border);
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      &.notification-unread strong {
+        color: var(--tonkago-color-primary, #1d4ed8);
+      }
+
+      .notification-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 0.85rem;
+
+        time {
+          color: var(--tonkago-color-text-muted);
+          font-size: 0.75rem;
+        }
+      }
+
+      .notification-actions {
+        display: flex;
+        gap: 2px;
+
+        button {
+          border: none;
+          background: none;
+          cursor: pointer;
+          padding: 2px;
+          display: inline-flex;
+        }
+      }
+    }
+  }
+}
+
+.checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+
+  input {
+    width: auto !important;
+    margin: 0 !important;
+  }
+}

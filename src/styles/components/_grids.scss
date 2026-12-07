@@ -1,0 +1,154 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- grid tabs (assets / objects overview) ---
+
+.grid-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-2);
+  min-height: 0;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.grid-toolbar {
+  display: flex;
+  gap: var(--tonkago-space-2);
+  align-items: center;
+
+  input[type="search"] {
+    min-width: 16rem;
+  }
+
+  .grid-total {
+    margin-left: auto;
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.85rem;
+  }
+}
+
+.grid-table {
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  th {
+    text-align: left;
+    border-bottom: 2px solid var(--tonkago-color-border);
+    padding: var(--tonkago-space-1) var(--tonkago-space-2);
+
+    button {
+      border: none;
+      background: none;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+  }
+
+  td {
+    border-bottom: 1px solid var(--tonkago-color-border);
+    padding: var(--tonkago-space-1) var(--tonkago-space-2);
+    max-width: 22rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--tonkago-color-surface-muted);
+    }
+  }
+
+  .grid-thumb {
+    width: 3.5rem;
+
+    img {
+      width: 3rem;
+      height: 2.25rem;
+      object-fit: cover;
+      border-radius: var(--tonkago-radius-sm);
+      display: block;
+    }
+  }
+
+  .grid-empty {
+    color: var(--tonkago-color-text-muted);
+    font-style: italic;
+  }
+}
+
+.grid-pagination {
+  display: flex;
+  gap: var(--tonkago-space-3);
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 40%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.upload-modal {
+  @include card;
+  width: 26rem;
+  max-height: 70vh;
+  overflow: auto;
+
+  h3 {
+    margin-top: 0;
+  }
+
+  ul {
+    @include reset-list;
+  }
+
+  li {
+    padding: var(--tonkago-space-1) 0;
+  }
+}
+
+.upload-done {
+  color: var(--tonkago-color-success);
+}
+
+.upload-error {
+  color: var(--tonkago-color-danger);
+}
+
+.upload-pending {
+  color: var(--tonkago-color-text-muted);
+}
+
+
+
+// --- Grid 2.0: selection, batch actions, column panel ---
+.grid-spacer {
+  flex: 1;
+}
+
+.grid-row-selected {
+  background: var(--tonkago-color-surface-muted, #eef3fb) !important;
+}
+
+.grid-columns-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-2, 8px) var(--tonkago-space-4, 16px);
+  padding: var(--tonkago-space-2, 8px) var(--tonkago-space-3, 12px);
+  border: 1px solid var(--tonkago-color-border, #d6dbe3);
+  border-radius: var(--tonkago-radius, 6px);
+  margin-bottom: var(--tonkago-space-2, 8px);
+}

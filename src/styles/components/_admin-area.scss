@@ -1,0 +1,115 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- language switcher and admin area ---
+
+
+.language-chip {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+
+  &.chip-active {
+    background: var(--tonkago-color-primary);
+    color: #fff;
+    border-color: var(--tonkago-color-primary);
+  }
+}
+
+.sidebar-action {
+  width: 100%;
+  margin-bottom: var(--tonkago-space-2);
+  text-align: left;
+}
+
+.admin-navigation-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: var(--tonkago-header-height) 0 0;
+}
+
+.admin-navigation-menu {
+  position: absolute;
+  top: var(--tonkago-space-2);
+  left: 4rem;
+  width: min(64rem, calc(100vw - 5rem));
+  max-height: calc(100vh - var(--tonkago-header-height) - 1rem);
+  overflow-y: auto;
+  padding: var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  background: var(--tonkago-color-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.admin-navigation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--tonkago-space-3);
+
+  h2 {
+    margin: 0;
+  }
+
+  button {
+    padding: var(--tonkago-space-1);
+  }
+}
+
+.admin-navigation-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tonkago-space-3);
+}
+
+.admin-navigation-group {
+  min-width: 0;
+  padding: var(--tonkago-space-2);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    margin: 0 0 var(--tonkago-space-2);
+  }
+}
+
+.admin-navigation-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-1);
+}
+
+.admin-navigation-link {
+  width: 100%;
+  padding: var(--tonkago-space-2);
+  border: 0;
+  border-radius: var(--tonkago-radius-sm);
+  background: transparent;
+  text-align: left;
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted);
+    color: var(--tonkago-color-primary);
+  }
+}
+
+
+@media (max-width: 1200px) {
+  .admin-navigation-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-navigation-menu {
+    left: 3.5rem;
+    width: calc(100vw - 4rem);
+  }
+
+  .admin-navigation-groups {
+    grid-template-columns: 1fr;
+  }
+}

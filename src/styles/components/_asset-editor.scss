@@ -1,0 +1,135 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- assets ---
+
+
+.asset-preview {
+  img {
+    max-width: 24rem;
+    max-height: 18rem;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+  }
+
+  iframe.asset-pdf-preview {
+    width: 100%;
+    height: 32rem;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+    background: #fff;
+  }
+
+  video {
+    max-width: 32rem;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+  }
+
+  .hint {
+    font-size: 0.85rem;
+    color: var(--tonkago-color-text-muted);
+  }
+}
+
+.asset-form {
+  flex: 1;
+  min-width: 18rem;
+
+  label {
+    display: block;
+    margin-bottom: var(--tonkago-space-3);
+
+    input {
+      display: block;
+      width: 100%;
+      margin-top: var(--tonkago-space-1);
+    }
+  }
+}
+
+
+
+// --- asset tab with sub navigation ---
+
+.asset-shell {
+  display: flex;
+  gap: var(--tonkago-space-4);
+  align-items: flex-start;
+}
+
+.asset-subnav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-1);
+  min-width: 10rem;
+
+  button {
+    text-align: left;
+  }
+
+  .subnav-active {
+    background: var(--tonkago-color-primary);
+    color: #fff;
+    border-color: var(--tonkago-color-primary);
+  }
+}
+
+.asset-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.focus-picker-stage {
+  position: relative;
+  display: inline-block;
+  cursor: crosshair;
+  max-width: 26rem;
+
+  img {
+    max-width: 26rem;
+    max-height: 20rem;
+    display: block;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .focus-crosshair {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border: 2px solid var(--tonkago-color-primary);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #fff;
+  }
+}
+
+.image-editor {
+  display: flex;
+  gap: var(--tonkago-space-4);
+  flex-wrap: wrap;
+
+  .crop-form,
+  .focus-picker {
+    min-width: 14rem;
+  }
+
+  .crop-form label {
+    display: block;
+    margin-bottom: var(--tonkago-space-2);
+
+    input {
+      display: block;
+      margin-top: var(--tonkago-space-1);
+    }
+  }
+}
+
+.user-form {
+  @include card;
+  margin: var(--tonkago-space-3) 0;
+  max-width: 30rem;
+}

@@ -1,0 +1,33 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// Workflow status card (element tabs).
+.workflow-status {
+  .workflow-card {
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+    padding: var(--tonkago-space-3);
+    margin-top: var(--tonkago-space-3);
+
+    h4 {
+      margin: 0 0 var(--tonkago-space-2);
+      display: flex;
+      gap: var(--tonkago-space-2);
+      align-items: center;
+    }
+
+    .workflow-place {
+      background: var(--tonkago-color-border);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .workflow-transitions {
+      display: flex;
+      gap: var(--tonkago-space-2);
+      flex-wrap: wrap;
+    }
+  }
+}

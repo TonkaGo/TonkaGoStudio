@@ -1,0 +1,130 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- Roles tab ---
+.roles-layout {
+  display: flex;
+  gap: var(--tonkago-space-4, 16px);
+  align-items: flex-start;
+}
+
+.roles-list {
+  min-width: 220px;
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-1, 4px);
+  }
+}
+
+.roles-detail {
+  flex: 1;
+  min-width: 0;
+
+  .workspace-group {
+    margin-top: var(--tonkago-space-3, 12px);
+  }
+
+  .workspace-table {
+    input[type=text],
+    input:not([type]) {
+      width: 180px;
+    }
+  }
+}
+
+.permission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--tonkago-space-1, 4px);
+}
+
+
+
+// --- Tags / predefined properties ---
+.tag-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-1, 4px);
+  padding: 2px 0;
+}
+
+.tag-edit {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2, 8px);
+  flex-wrap: wrap;
+}
+
+.predefined-table {
+  th, td {
+    padding: var(--tonkago-space-1, 4px) var(--tonkago-space-2, 8px);
+    text-align: left;
+    vertical-align: middle;
+  }
+}
+
+.document-versions .versions-table {
+  th, td {
+    padding: var(--tonkago-space-1, 4px) var(--tonkago-space-2, 8px);
+    text-align: left;
+  }
+}
+
+.dependency-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: var(--tonkago-space-1, 4px);
+}
+
+
+
+// --- Field collections ---
+.field-row {
+  display: flex;
+  gap: var(--tonkago-space-2, 8px);
+  align-items: center;
+  margin-bottom: var(--tonkago-space-1, 4px);
+}
+
+.collection-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-2, 8px);
+}
+
+.collection-entry {
+  border: 1px solid var(--tonkago-color-border, #d6dbe3);
+  border-radius: var(--tonkago-radius, 6px);
+  padding: var(--tonkago-space-2, 8px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-1, 4px);
+}
+
+.collection-entry-head {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2, 8px);
+}
+
+.collection-add {
+  display: flex;
+  gap: var(--tonkago-space-2, 8px);
+  align-items: center;
+}
+
+.checkbox-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tonkago-space-2, 8px);
+}

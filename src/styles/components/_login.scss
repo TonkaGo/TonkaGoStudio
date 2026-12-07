@@ -1,0 +1,29 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- login ---
+
+.login {
+  @include card;
+  max-width: 22rem;
+  margin: 4rem auto;
+
+  h1 {
+    margin-top: 0;
+  }
+
+  label {
+    display: block;
+    margin-bottom: var(--tonkago-space-3);
+
+    input {
+      display: block;
+      width: 100%;
+      margin-top: var(--tonkago-space-1);
+    }
+  }
+
+  .login-error {
+    color: var(--tonkago-color-danger);
+  }
+}

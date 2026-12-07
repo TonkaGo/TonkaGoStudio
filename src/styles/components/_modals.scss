@@ -1,0 +1,163 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- create / site modals ---
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgb(0 0 0 / 35%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal {
+  background: var(--tonkago-color-surface);
+  border-radius: var(--tonkago-radius-md);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
+  width: min(30rem, 92vw);
+  max-height: 84vh;
+  overflow: auto;
+  padding: var(--tonkago-space-4);
+
+  h3 {
+    margin: 0 0 var(--tonkago-space-3);
+  }
+
+  .field {
+    display: block;
+    margin-bottom: var(--tonkago-space-3);
+
+    > span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--tonkago-color-muted);
+      margin-bottom: var(--tonkago-space-1);
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--tonkago-color-border);
+      border-radius: var(--tonkago-radius-sm);
+      padding: 0.4rem 0.6rem;
+      font: inherit;
+    }
+  }
+
+  .class-groups {
+    max-height: 14rem;
+    overflow: auto;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-sm);
+  }
+
+  .class-group-title {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--tonkago-color-muted);
+    background: var(--tonkago-color-surface-muted);
+  }
+
+  .class-option {
+    display: block;
+    width: 100%;
+    border: none;
+    background: none;
+    text-align: left;
+    padding: 0.4rem 0.8rem;
+
+    &:hover {
+      background: var(--tonkago-color-surface-muted);
+    }
+
+    &.class-option-selected {
+      background: rgb(26 127 127 / 12%);
+      color: var(--tonkago-color-primary);
+      font-weight: 600;
+    }
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--tonkago-space-2);
+    margin-top: var(--tonkago-space-3);
+
+    .primary {
+      background: var(--tonkago-color-primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--tonkago-radius-sm);
+      padding: 0.45rem 0.9rem;
+      cursor: pointer;
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+    }
+  }
+}
+
+.tree-locked .tree-label,
+.tree-locked {
+  opacity: 0.75;
+}
+
+.tree-lock-icon {
+  margin-left: var(--tonkago-space-1);
+  font-size: 0.75rem;
+}
+
+
+
+// --- modal dialogs ---
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgb(20 24 28 / 45%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-card {
+  @include card;
+  min-width: 22rem;
+  max-width: 26rem;
+  box-shadow: 0 12px 40px rgb(20 24 28 / 30%);
+
+  h3 {
+    margin: 0 0 var(--tonkago-space-2);
+  }
+
+  .modal-message {
+    margin: 0 0 var(--tonkago-space-3);
+    white-space: pre-wrap;
+  }
+
+  .modal-input {
+    width: 100%;
+    margin-bottom: var(--tonkago-space-3);
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--tonkago-space-2);
+  }
+}
+
+.modal-confirm-danger {
+  color: #fff;
+  background: var(--tonkago-color-danger);
+  border-color: var(--tonkago-color-danger);
+}
