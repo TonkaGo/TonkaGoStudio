@@ -150,7 +150,7 @@
   overflow-y: auto;
 }
 
-.document-edit-layout {
+.document-edit-layout:not([hidden]) {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);

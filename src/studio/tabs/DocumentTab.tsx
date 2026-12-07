@@ -510,8 +510,7 @@ export function DocumentTab({ documentId }: Props) {
       />
 
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
-        {activePanel === "edit" && (
-          <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`}>
+        <div hidden={activePanel !== "edit"} className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`}>
             <div className="document-edit-main">
               {isPage && (
                 <IframeLayoutEditor
@@ -648,8 +647,7 @@ export function DocumentTab({ documentId }: Props) {
                 </aside>
               </div>
             )}
-          </div>
-        )}
+        </div>
         {activePanel === "preview" && isPage && (
           <div className="document-preview-stage" data-device={previewDevice}>
             <iframe
