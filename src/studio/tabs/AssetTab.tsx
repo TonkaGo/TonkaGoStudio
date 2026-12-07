@@ -27,6 +27,7 @@ import { ElementExtras } from "../ElementExtras";
 import { useEditLock } from "../useEditLock";
 import { EditLockBanner } from "../EditLockBanner";
 import { WorkflowStatus } from "./WorkflowStatus";
+import { SectionSubnav, type SectionNavItem } from "../ui/SectionSubnav";
 
 interface Props {
   assetId: number;
@@ -143,28 +144,12 @@ export function AssetTab({ assetId }: Props) {
       {notice && <p className="ok">{notice}</p>}
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       <div className="asset-shell">
-        <nav className="asset-subnav">
-          <button type="button" className={section === "vorschau" ? "subnav-active" : ""} onClick={() => setSection("vorschau")}>
-            Vorschau
-          </button>
-          <button type="button" className={section === "metadaten" ? "subnav-active" : ""} onClick={() => setSection("metadaten")}>
-            Metadaten
-          </button>
-          {isImage && (
-            <button type="button" className={section === "bearbeiten" ? "subnav-active" : ""} onClick={() => setSection("bearbeiten")}>
-              Bild bearbeiten
-            </button>
-          )}
-          <button type="button" className={section === "versionen" ? "subnav-active" : ""} onClick={() => setSection("versionen")}>
-            Versionen
-          </button>
-          <button type="button" className={section === "extras" ? "subnav-active" : ""} onClick={() => setSection("extras")}>
-            Eigenschaften · Tags · Notizen
-          </button>
-          <button type="button" className={section === "workflow" ? "subnav-active" : ""} onClick={() => setSection("workflow")}>
-            Workflow
-          </button>
-        </nav>
+        <SectionSubnav
+          items={assetSections(isImage)}
+          activeKey={section}
+          onSelect={setSection}
+          ariaLabel="Assetbereiche"
+        />
         <div className="asset-content">
           {section === "vorschau" && (
             <div className="asset-preview">
@@ -285,6 +270,17 @@ export function AssetTab({ assetId }: Props) {
       </div>
     </div>
   );
+}
+
+function assetSections(isImage: boolean): SectionNavItem<Section>[] {
+  return [
+    { key: "vorschau", label: "Vorschau", icon: "visibility" },
+    { key: "metadaten", label: "Metadaten", icon: "tune" },
+    ...(isImage ? [{ key: "bearbeiten" as const, label: "Bild bearbeiten", icon: "image" }] : []),
+    { key: "versionen", label: "Versionen", icon: "history" },
+    { key: "extras", label: "Eigenschaften · Tags · Notizen", icon: "sell" },
+    { key: "workflow", label: "Workflow", icon: "checklist" },
+  ];
 }
 
 // FolderView lists the direct children of a folder; a row click opens

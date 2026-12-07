@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../api/client";
 import { getAsset, type Asset } from "../../api/assets";
 import {
-  convertDocument,
   getDocument,
   listDocumentTranslations,
   listDocumentVersions,
@@ -21,12 +20,13 @@ import { IframeLayoutEditor, type BrickTypeView } from "./IframeLayoutEditor";
 import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
-import { Icon } from "../ui/Icon";
 import { ElementExtras, type ExtrasSection } from "../ElementExtras";
 import { ElementSelector } from "../ui/ElementSelector";
 import { useEditLock } from "../useEditLock";
 import { EditLockBanner } from "../EditLockBanner";
 import { WorkflowStatus } from "./WorkflowStatus";
+import { SectionSubnav } from "../ui/SectionSubnav";
+import { Icon } from "../ui/Icon";
 
 // Link target modes of a link document (editor-style): external URL,
 // mailto: address or an internal reference to a document/asset by ID —
@@ -389,24 +389,13 @@ export function DocumentTab({ documentId }: Props) {
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
-      <nav className="document-subnav" role="tablist" aria-label="Seitenbereiche">
-        {panelTabs.map((panel) => (
-          <button
-            key={panel.key}
-            type="button"
-            role="tab"
-            aria-selected={activePanel === panel.key}
-            aria-controls="document-panel-content"
-            aria-label={panel.label}
-            title={panel.label}
-            className={`document-subnav-item${activePanel === panel.key ? " document-subnav-item-active" : ""}`}
-            onClick={() => setActivePanel(panel.key)}
-          >
-            <Icon name={panel.icon} />
-            <span className="document-subnav-label">{panel.label}</span>
-          </button>
-        ))}
-      </nav>
+      <SectionSubnav
+        items={panelTabs}
+        activeKey={activePanel}
+        onSelect={setActivePanel}
+        ariaLabel="Seitenbereiche"
+        controlsId="document-panel-content"
+      />
 
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
         {activePanel === "edit" && (
@@ -453,21 +442,6 @@ export function DocumentTab({ documentId }: Props) {
               )}
               {document.type === "link" && (
                 <p className="hint">Interne Link-Ziele folgen Verschiebungen und Umbenennungen über die gespeicherte ID.</p>
-              )}
-              {!document.published && document.type !== "folder" && (
-                <ConvertControl
-                  documentId={documentId}
-                  currentType={document.type}
-                  onConverted={(converted) => {
-                    setDocument(converted);
-                    setEmailBodyDirty(false);
-                    setNotice(`Dokument umgebaut zu ${converted.type}.`);
-                    setDirty(activeKey, false);
-                    setReloadKey((current) => current + 1);
-                    window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
-                  }}
-                  onError={setError}
-                />
               )}
             </div>
             {(isPage || document.type === "link" || document.type === "email") && (
@@ -829,57 +803,6 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
         </button>
       </div>
     </div>
-  );
-}
-
-// ConvertControl changes the document type (editor-style convert):
-// refused server-side for folders, roots, locked and published docs.
-function ConvertControl({
-  documentId,
-  currentType,
-  onConverted,
-  onError,
-}: {
-  documentId: number;
-  currentType: string;
-  onConverted: (document: Document) => void;
-  onError: (message: string) => void;
-}) {
-  const csrfToken = useAuthStore((state) => state.csrfToken);
-  const [target, setTarget] = useState("");
-
-  const convert = async () => {
-    if (!target) {
-      return;
-    }
-    if (!window.confirm(`Dokument wirklich zu „${target}“ umbauen? Der Typ wird in der Historie vermerkt.`)) {
-      return;
-    }
-    try {
-      const converted = await convertDocument(csrfToken ?? "", documentId, target);
-      setTarget("");
-      onConverted(converted);
-    } catch (err) {
-      onError(messageOf(err));
-    }
-  };
-
-  const options = (["page", "snippet", "email", "link"] as const).filter((type) => type !== currentType);
-
-  return (
-    <span className="convert-control">
-      <select value={target} onChange={(event) => setTarget(event.target.value)} aria-label="Umbauen zu">
-        <option value="">Umbauen zu …</option>
-        {options.map((type) => (
-          <option key={type} value={type}>
-            {type}
-          </option>
-        ))}
-      </select>
-      <button type="button" disabled={!target} onClick={() => void convert()}>
-        Umbauen
-      </button>
-    </span>
   );
 }
 

@@ -1,0 +1,84 @@
+# Studio-Styling
+
+SCSS-Struktur des TonkaGo-Studios. Jede Komponente hat ein eigenes
+Partial — neue Komponenten bekommen eine neue Datei, keine Anhänge an
+bestehende.
+
+## Verzeichnis
+
+1. [Struktur](#1-struktur)
+2. [Import-Reihenfolge](#2-import-reihenfolge)
+3. [Design-Tokens](#3-design-tokens)
+4. [Neue Komponente anlegen](#4-neue-komponente-anlegen)
+5. [Regeln](#5-regeln)
+
+---
+
+## 1. Struktur
+
+```
+src/styles/
+├── main.scss                # Entry: importiert alles in fester Reihenfolge
+├── _variables.scss          # Design-Tokens (--tonkago-*), Logo-Palette
+├── _mixins.scss             # focus-ring, card, reset-list, narrow
+├── _base.scss               # Reset + Element-Defaults (body, a, button, input)
+└── components/              # EIN Partial pro Komponente
+    ├── _app-shell.scss      # Studio-Rahmen: Header, Icon-Rail, Sidebar, Workspace
+    ├── _login.scss
+    ├── _tree.scss           # Bäume, Kontextmenüs, Drag-Bänder, Lock-Marker
+    ├── _tabs.scss           # Tab-Leiste
+    ├── _forms.scss          # generische Tab-Inhalte: Aktionen, Formulare, Tabellen
+    ├── _document-editor.scss# Seiten-Editor, Vorschau, Versionen, Link-Editor
+    ├── _asset-editor.scss   # Asset-Tab, E-Mail-Body
+    ├── _class-editor.scss   # Klassen-Editor + Layout-Designer
+    ├── _admin-area.scss     # Sprach-Chips, Admin-Navigation
+    ├── _grids.scss          # Asset-/Objekt-Grids + Grid 2.0 (Auswahl, Spalten)
+    ├── _modals.scss         # Dialoge, Create/Site-Modals
+    ├── _layout-editor.scss  # Brick-Layout-Editor im Iframe
+    ├── _element-extras.scss # Properties/Tags/Notizen/Abhängigkeiten/Zeitplan
+    ├── _notifications.scss  # Bell + Inbox
+    ├── _search.scss         # Such-Modal + Element-Selector
+    ├── _workflow.scss       # Workflow-Status-Karten
+    ├── _edit-lock.scss      # Edit-Lock-Banner
+    ├── _icons.scss          # Material-Symbols @font-face + .material-symbol
+    ├── _translations.scss   # Export/Import-Formulare
+    └── _wysiwyg.scss        # Rich-Text-Editor (Iframe)
+```
+
+## 2. Import-Reihenfolge
+
+`main.scss` importiert die Partials in der **ursprünglichen
+Section-Reihenfolge** — CSS-Kaskade und Spezifität bleiben dadurch
+stabil. Neue Partials werden an der passenden Stelle eingefügt, nicht
+angehängt. Jedes Partial beginnt mit:
+
+```scss
+@use "../variables" as *;
+@use "../mixins" as *;
+```
+
+## 3. Design-Tokens
+
+Alle Farben, Radien, Abstände und Fonts laufen über `--tonkago-*`-Custom
+Properties in `_variables.scss` (Palette aus dem Logo: Espresso
+`#33241a`, Karamell `#b86828`, Amber `#e09040` auf warmem Creme).
+**Keine hartcodierten Farben in Komponenten-Styles** — neue Farben
+gehören als Token in `_variables.scss`.
+
+## 4. Neue Komponente anlegen
+
+1. `components/_<name>.scss` anlegen, oben die beiden `@use`-Zeilen.
+2. In `main.scss` an der passenden Stelle `@use "components/<name>";`
+   einfügen (Kaskaden-Reihenfolge beachten).
+3. Selektoren auf die Komponente begrenzen; globale Element-Styles
+   gehören in `_base.scss`.
+
+## 5. Regeln
+
+- **Keine Anhänge** an fremde Partials: Styles einer neuen Komponente
+  bekommen eine eigene Datei.
+- `!important` nur für gezielte State-Overrides (z. B.
+  `.grid-row-selected`), sonst vermeiden.
+-IFrame-Styles (`.tonkago-*` im Layout-Editor) gehören in die Partial
+  der Komponente, die sie injiziert — sie werden mit dem Studio-Bundle
+  ausgeliefert und wirken im same-origin Preview-Iframe.
