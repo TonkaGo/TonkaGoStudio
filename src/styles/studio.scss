@@ -1534,6 +1534,16 @@
   width: 100%;
 }
 
+.wysiwyg-style-error {
+  margin-bottom: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  color: var(--tonkago-color-danger);
+  border: 1px solid var(--tonkago-color-danger);
+  border-radius: var(--tonkago-radius-sm);
+  background: var(--tonkago-color-surface);
+  font-size: 0.85rem;
+}
+
 .layout-frame {
   flex: 1;
   width: 100%;
@@ -2148,46 +2158,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--tonkago-space-2, 8px);
-}
-
-// --- WYSIWYG editor in the iframe ---
-.tonkago-wysiwyg-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  margin-bottom: 3px;
-
-  button {
-    font-size: 10px;
-    padding: 1px 6px;
-    cursor: pointer;
-    border: 1px solid rgba(0, 0, 0, 0.2);
-    background: #fff;
-    border-radius: 3px;
-  }
-}
-
-.tonkago-wysiwyg-editor {
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  border-radius: 4px;
-  background: #fff;
-  padding: 6px 8px;
-  font-size: 13px;
-  outline: none;
-
-  &[data-placeholder]:empty::before {
-    content: attr(data-placeholder);
-    color: #98a2b3;
-  }
-
-  h2, h3, blockquote, ul, ol {
-    margin: 4px 0;
-  }
-
-  blockquote {
-    border-left: 3px solid rgba(0, 0, 0, 0.3);
-    padding-left: 8px;
-  }
 }
 
 // --- Class field style elements (Pimcore-style layout hints) ---

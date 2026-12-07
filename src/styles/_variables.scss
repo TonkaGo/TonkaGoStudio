@@ -1,17 +1,19 @@
 // TonkaGo-Studio theme tokens. Every visual decision goes through these
 // custom properties so deployments can rebrand with one override file.
+// Palette derived from the TonkaGo logo: espresso #6e4522, caramel
+// #b86828, amber #e09040 on warm cream surfaces.
 :root {
-  --tonkago-color-bg: #f6f5f2;
-  --tonkago-color-surface: #ffffff;
-  --tonkago-color-surface-muted: #efede9;
-  --tonkago-color-border: #dddddd;
-  --tonkago-color-text: #222222;
-  --tonkago-color-text-muted: #6b6b6b;
-  --tonkago-color-primary: #1a7f7f;
-  --tonkago-color-primary-hover: #156767;
+  --tonkago-color-bg: #f8f4ee;
+  --tonkago-color-surface: #fffdf9;
+  --tonkago-color-surface-muted: #f1e9de;
+  --tonkago-color-border: #e2d6c6;
+  --tonkago-color-text: #33241a;
+  --tonkago-color-text-muted: #8a7a6c;
+  --tonkago-color-primary: #b86828;
+  --tonkago-color-primary-hover: #8f4f1d;
   --tonkago-color-danger: #b00020;
   --tonkago-color-success: #1a7f37;
-  --tonkago-color-focus: #2b8fbf;
+  --tonkago-color-focus: #e09040;
 
   --tonkago-radius-sm: 4px;
   --tonkago-radius-md: 8px;
