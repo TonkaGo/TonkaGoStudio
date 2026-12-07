@@ -2,7 +2,7 @@
 // be added, removed, reordered and edited (name, type from the registry,
 // required, localized, options, allowed classes) without touching JSON.
 // Changes that would drop object data ask for confirmation first.
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import * as api from "../../api/endpoints";
 import { listFieldCollections } from "../../api/fieldcollections";
@@ -25,6 +25,9 @@ interface EditableField {
   localized: boolean;
   options: string;
   allowed_classes: string;
+  title: string;
+  tooltip: string;
+  width: string;
 }
 
 interface DataLossChange {
@@ -42,7 +45,7 @@ export function ClassTab({ classId }: Props) {
   const [name, setName] = useState("");
   const [group, setGroup] = useState("");
   const [fields, setFields] = useState<EditableField[]>([
-    { name: "title", type: "input", required: true, localized: true, options: "", allowed_classes: "" },
+    { name: "title", type: "input", required: true, localized: true, options: "", allowed_classes: "", title: "", tooltip: "", width: "" },
   ]);
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
   const [collectionKeys, setCollectionKeys] = useState<string[]>([]);
@@ -104,7 +107,7 @@ export function ClassTab({ classId }: Props) {
   const addField = () => {
     setFields((current) => [
       ...current,
-      { name: `feld_${current.length + 1}`, type: "input", required: false, localized: false, options: "", allowed_classes: "" },
+      { name: `feld_${current.length + 1}`, type: "input", required: false, localized: false, options: "", allowed_classes: "", title: "", tooltip: "", width: "" },
     ]);
     setDirty(activeKey, true);
   };
@@ -122,6 +125,9 @@ export function ClassTab({ classId }: Props) {
       if (options.length > 0) definition.options = options;
       const allowedClasses = splitList(field.allowed_classes);
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
+      if (field.title.trim() !== "") definition.title = field.title.trim();
+      if (field.tooltip.trim() !== "") definition.tooltip = field.tooltip.trim();
+      if (field.width !== "") definition.width = field.width;
       return definition;
     }),
   });
@@ -207,7 +213,8 @@ export function ClassTab({ classId }: Props) {
           <span></span>
         </div>
         {fields.map((field, index) => (
-          <div className="field-editor-row" key={index}>
+          <Fragment key={index}>
+          <div className="field-editor-row">
             <input
               value={field.name}
               onChange={(event) => patchField(index, { name: event.target.value })}
@@ -261,6 +268,33 @@ export function ClassTab({ classId }: Props) {
               </button>
             </span>
           </div>
+          <div className="field-editor-style-row">
+            <label>
+              Anzeige (Label)
+              <input
+                value={field.title}
+                placeholder="Label (leer = Feldname)"
+                onChange={(event) => patchField(index, { title: event.target.value })}
+              />
+            </label>
+            <label>
+              Hinweis
+              <input
+                value={field.tooltip}
+                placeholder="Hilfetext"
+                onChange={(event) => patchField(index, { tooltip: event.target.value })}
+              />
+            </label>
+            <label>
+              Breite
+              <select value={field.width} onChange={(event) => patchField(index, { width: event.target.value })}>
+                <option value="">Voll</option>
+                <option value="half">Halb</option>
+                <option value="third">Drittel</option>
+              </select>
+            </label>
+          </div>
+          </Fragment>
         ))}
         <button type="button" className="field-editor-add" onClick={addField}>
           + Feld
@@ -309,6 +343,9 @@ function toEditable(field: ClassField): EditableField {
     localized: field.localized ?? false,
     options: (field.options ?? []).join(", "),
     allowed_classes: (field.allowed_classes ?? []).join(", "),
+    title: field.title ?? "",
+    tooltip: field.tooltip ?? "",
+    width: field.width ?? "",
   };
 }
 

@@ -33,6 +33,7 @@ const adminKinds: TabKind[] = [
   "tags",
   "predefined-properties",
   "fieldcollections",
+  "emails",
   "recyclebin",
   "settings",
   "translations",

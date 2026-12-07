@@ -31,6 +31,10 @@ export interface ClassField {
   options?: string[];
   allowed_classes?: string[];
   allowed?: string[];
+  // Style elements (ReferenceCMS-style layout hints).
+  title?: string;
+  tooltip?: string;
+  width?: string;
 }
 
 export interface Class {

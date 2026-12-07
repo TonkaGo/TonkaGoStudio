@@ -23,6 +23,8 @@ export interface BrickField {
   type: string;
 }
 
+import { buildWysiwygEditor } from "../wysiwyg";
+
 // BrickTypeView is one registered brick type as served by GET /bricks.
 export interface BrickTypeView {
   key: string;
@@ -294,10 +296,15 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
     brickEl.insertBefore(controls, brickEl.firstChild);
 
     // Inline inputs for the brick fields, driven by the extension
-    // manifest (textarea/wysiwyg get a textarea, everything else an
-    // input).
+    // manifest (wysiwyg gets the rich text editor, textarea a plain
+    // textarea, everything else an input).
     for (const field of fieldsOf(brick.type)) {
-      const isMultiline = field.type === "textarea" || field.type === "wysiwyg";
+      if (field.type === "wysiwyg") {
+        buildWysiwygEditor(doc, brickEl, String(brick.data[field.name] ?? ""), (html) =>
+          patchBrick(area, brick.id, field.name, html), field.label || field.name, "80px");
+        continue;
+      }
+      const isMultiline = field.type === "textarea";
       let widget: HTMLInputElement | HTMLTextAreaElement;
       if (isMultiline) {
         const textarea = doc.createElement("textarea");
@@ -329,7 +336,28 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
 
     if (kind === "image") {
       // Drop target: an asset dragged from the tree sets asset_id and
-      // shows the picture inside the marker.
+      // shows the picture inside the marker; ReferenceCMS-style alt/title/
+      // link fields sit below the picture.
+      let imageData: Record<string, unknown> = {};
+      try {
+        imageData = JSON.parse(marker.getAttribute("data-tonkago-data") ?? "{}") as Record<string, unknown>;
+      } catch {
+        imageData = {};
+      }
+      const showImage = (assetID: string) => {
+        marker.querySelectorAll("img, .tonkago-empty").forEach((el) => el.remove());
+        const img = doc.createElement("img");
+        img.src = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/content`;
+        img.alt = String(imageData.alt ?? "");
+        img.title = String(imageData.title ?? "");
+        img.style.cssText = "max-width:100%;display:block;";
+        marker.appendChild(img);
+      };
+      const existingAsset = String(imageData.asset_id ?? "");
+      if (existingAsset) {
+        marker.style.display = "inline-block";
+        showImage(existingAsset);
+      }
       marker.style.display = "inline-block";
       marker.addEventListener("dragover", (event) => {
         event.preventDefault();
@@ -348,15 +376,32 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
         if (!id || id === "NaN" || !isImageDrag(event)) {
           return;
         }
-        onEditableChange(name, "image", { asset_id: id });
+        imageData = { ...imageData, asset_id: id };
         marker.setAttribute("data-tonkago-value", id);
-        marker.querySelectorAll("img, .tonkago-empty").forEach((el) => el.remove());
-        const img = doc.createElement("img");
-        img.src = `/admin/api/v1/assets/${encodeURIComponent(id)}/content`;
-        img.alt = "";
-        img.style.cssText = "max-width:100%;display:block;";
-        marker.appendChild(img);
+        onEditableChange(name, "image", imageData);
+        showImage(id);
       });
+      // ReferenceCMS-style image fields: alt, title and link.
+      const fields: [string, string][] = [
+        ["alt", "Alternativtext"],
+        ["title", "Titel"],
+        ["link", "Verlinkung (URL)"],
+      ];
+      for (const [field, label] of fields) {
+        const input = doc.createElement("input");
+        input.value = String(imageData[field] ?? "");
+        input.placeholder = label;
+        input.setAttribute("data-field", field);
+        input.style.cssText = "display:block;width:100%;margin-top:4px;font-size:12px;";
+        input.addEventListener("input", () => {
+          imageData = { ...imageData, [field]: input.value };
+          onEditableChange(name, "image", imageData);
+          if (field !== "link") {
+            showImage(String(imageData.asset_id ?? ""));
+          }
+        });
+        marker.appendChild(input);
+      }
       return;
     }
 
@@ -374,8 +419,17 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
       return;
     }
 
-    // Text widgets: input for one-line, textarea for multiline.
-    const isMultiline = kind === "textarea" || kind === "wysiwyg";
+    // Rich text editor for wysiwyg markers (ReferenceCMS-style editing in
+    // the real page), input for one-line, textarea for plain multiline.
+    if (kind === "wysiwyg") {
+      buildWysiwygEditor(doc, marker, value, (html) => {
+        marker.setAttribute("data-tonkago-value", html);
+        onEditableChange(name, kind, { text: html });
+      }, placeholder, "80px");
+      return;
+    }
+
+    const isMultiline = kind === "textarea";
     let widget: HTMLInputElement | HTMLTextAreaElement;
     if (isMultiline) {
       const textarea = doc.createElement("textarea");
