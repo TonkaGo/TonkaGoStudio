@@ -20,6 +20,7 @@ import { RolesTab } from "../tabs/RolesTab";
 import { TagsTab } from "../tabs/TagsTab";
 import { PredefinedPropertiesTab } from "../tabs/PredefinedPropertiesTab";
 import { FieldCollectionsTab } from "../tabs/FieldCollectionsTab";
+import { EmailLogTab } from "../tabs/EmailLogTab";
 import { TranslationsTab } from "../tabs/TranslationsTab";
 import { UsersTab } from "../tabs/UsersTab";
 import { useTabsStore } from "./tabsStore";
@@ -150,6 +151,7 @@ export function WorkspaceTabs() {
         {active?.kind === "tags" && <TagsTab />}
         {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
         {active?.kind === "fieldcollections" && <FieldCollectionsTab collectionKey={String(active.ref)} />}
+        {active?.kind === "emails" && <EmailLogTab />}
         {active?.kind === "settings" && <SettingsTab />}
         {active?.kind === "translations" && <TranslationsTab />}
         {active?.kind === "thumbnails" && <ThumbnailsTab configRef={active.ref} />}

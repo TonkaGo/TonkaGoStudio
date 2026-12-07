@@ -66,6 +66,11 @@ const adminGroups: AdminGroup[] = [
     links: [{ label: "Thumbnail-Konfigurationen", title: "Thumbnails", kind: "thumbnails", ref: 0 }],
   },
   {
+    title: "Kommunikation",
+    icon: "mail",
+    links: [{ label: "E-Mail-Log", title: "E-Mail-Log", kind: "emails", ref: 0 }],
+  },
+  {
     title: "Wartung",
     icon: "build",
     links: [{ label: "Papierkorb", title: "Papierkorb", kind: "recyclebin", ref: 0 }],

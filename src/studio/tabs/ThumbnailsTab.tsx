@@ -15,6 +15,7 @@ interface ThumbnailConfigRow {
   mode: string;
   format: string;
   quality: number;
+  high_resolution?: number;
 }
 
 interface Props {
@@ -27,8 +28,9 @@ const emptyConfig = (): ThumbnailConfigRow => ({
   width: 400,
   height: 300,
   mode: "focus",
-  format: "jpeg",
+  format: "auto",
   quality: 82,
+  high_resolution: 1,
 });
 
 export function ThumbnailsTab({ configRef }: Props) {
@@ -90,6 +92,7 @@ export function ThumbnailsTab({ configRef }: Props) {
           mode: selected.mode,
           format: selected.format,
           quality: selected.quality,
+          high_resolution: selected.high_resolution ?? 1,
         }),
       }, csrfToken ?? "");
       setNotice(`Konfiguration „${selected.name}“ gespeichert.`);
@@ -192,13 +195,28 @@ function ThumbnailConfigForm({
       <label>
         Format
         <select value={config.format} onChange={(event) => onChange({ format: event.target.value })}>
+          <option value="auto">auto (webp, Fallback jpeg)</option>
           <option value="jpeg">jpeg</option>
           <option value="png">png</option>
+          <option value="webp">webp</option>
         </select>
       </label>
       <label>
         Qualität
         <input type="number" value={config.quality} onChange={(event) => onChange({ quality: Number(event.target.value) })} />
+      </label>
+      <label>
+        Auflösung
+        <select
+          value={String(config.high_resolution ?? 1)}
+          onChange={(event) => onChange({ high_resolution: Number(event.target.value) })}
+        >
+          <option value="0.5">0,5x</option>
+          <option value="1">1x</option>
+          <option value="1.5">1,5x</option>
+          <option value="2">2x (Retina)</option>
+          <option value="3">3x</option>
+        </select>
       </label>
       <div className="actions">
         <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>

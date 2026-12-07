@@ -525,7 +525,7 @@ function FieldInput({
   const id = `field-${field.name}`;
   const label = (
     <>
-      {field.name}
+      {field.title?.trim() || field.name}
       {field.required && <span className="required">*</span>}
       {field.localized && <span className="hint"> (de)</span>}
     </>
@@ -616,8 +616,13 @@ function FieldInput({
   }
 
   return (
-    <label htmlFor={id} className="field">
+    <label
+      htmlFor={id}
+      className={`field ${field.width === "half" ? "field-half" : ""} ${field.width === "third" ? "field-third" : ""}`}
+      title={field.tooltip?.trim() || undefined}
+    >
       {label}
+      {field.tooltip?.trim() && <small className="field-tooltip">{field.tooltip.trim()}</small>}
       {input}
     </label>
   );
