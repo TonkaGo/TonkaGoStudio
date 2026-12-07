@@ -1,0 +1,103 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- Search modal (global quick search) ---
+.search-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  z-index: 300;
+}
+
+.search-modal {
+  background: var(--tonkago-color-surface, #fff);
+  border-radius: var(--tonkago-radius, 8px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  width: min(640px, 90vw);
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--tonkago-space-3, 12px);
+}
+
+.search-modal-input {
+  width: 100%;
+  font-size: 1.05rem;
+  padding: var(--tonkago-space-2, 8px) var(--tonkago-space-3, 12px);
+  margin-bottom: var(--tonkago-space-2, 8px);
+}
+
+.search-modal-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.search-hit {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--tonkago-space-2, 8px) var(--tonkago-space-3, 12px);
+  border: none;
+  background: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted, #f2f4f7);
+  }
+}
+
+.search-hit-kind {
+  display: inline-block;
+  min-width: 80px;
+  font-weight: 600;
+  color: var(--tonkago-color-text-muted, #5a6472);
+}
+
+.search-hit-path {
+  font-family: monospace;
+}
+
+
+// --- Element selector modal ---
+.selector-toolbar {
+  display: flex;
+  gap: var(--tonkago-space-2, 8px);
+  margin-bottom: var(--tonkago-space-2, 8px);
+  align-items: center;
+}
+
+.selector-tree {
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--tonkago-color-border, #d6dbe3);
+  border-radius: var(--tonkago-radius, 6px);
+}
+
+.selector-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--tonkago-space-1, 4px);
+  padding: 3px 8px;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted, #f2f4f7);
+  }
+}
+
+.selector-selected {
+  background: var(--tonkago-color-surface-muted, #eef3fb) !important;
+}
+
+.selector-expander {
+  width: 14px;
+  color: var(--tonkago-color-text-muted, #5a6472);
+}

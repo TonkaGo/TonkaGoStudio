@@ -1,0 +1,45 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// --- tabs ---
+
+.tabstrip {
+  display: flex;
+  gap: var(--tonkago-space-1);
+  border-bottom: 1px solid var(--tonkago-color-border);
+  overflow-x: auto;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
+  border-bottom: none;
+  border-radius: var(--tonkago-radius-sm) var(--tonkago-radius-sm) 0 0;
+  background: var(--tonkago-color-surface-muted);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &.tab-active {
+    background: var(--tonkago-color-surface);
+    border-bottom: 1px solid var(--tonkago-color-surface);
+    margin-bottom: -1px;
+  }
+
+  .tab-close {
+    border: none;
+    background: none;
+    padding: 0 0.25rem;
+    color: var(--tonkago-color-text-muted);
+
+    &:hover {
+      color: var(--tonkago-color-danger);
+    }
+  }
+}
+
+.tab-dirty {
+  color: var(--tonkago-color-primary);
+}
