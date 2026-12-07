@@ -21,6 +21,7 @@ export interface SessionResponse {
 export interface ClassDefinition {
   name?: string;
   fields: ClassField[];
+  layout?: ClassLayoutNode[];
 }
 
 export interface ClassField {
@@ -31,10 +32,30 @@ export interface ClassField {
   options?: string[];
   allowed_classes?: string[];
   allowed?: string[];
-  // Style elements (Pimcore-style layout hints).
   title?: string;
+  title_key?: string;
   tooltip?: string;
+  tooltip_key?: string;
   width?: string;
+}
+
+export interface ClassLayoutNode {
+  type:
+    | "field"
+    | "tabs"
+    | "tab"
+    | "panel"
+    | "group"
+    | "localizedfields"
+    | "heading"
+    | "note"
+    | "separator";
+  field?: string;
+  title?: string;
+  title_key?: string;
+  tooltip?: string;
+  tooltip_key?: string;
+  children?: ClassLayoutNode[];
 }
 
 export interface Class {

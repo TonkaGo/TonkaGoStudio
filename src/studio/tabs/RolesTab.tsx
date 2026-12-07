@@ -15,6 +15,8 @@ import {
   type RoleView,
   type WorkspaceGrant,
 } from "../../api/roles";
+import { listClasses } from "../../api/endpoints";
+import type { Class } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "./messages";
 
@@ -36,13 +38,20 @@ const RIGHTS: { key: keyof Omit<WorkspaceGrant, "element_type" | "path_prefix">;
 
 // emptyDraft is the create form state.
 function emptyDraft() {
-  return { name: "", description: "", permissions: [] as string[], workspaces: [] as WorkspaceGrant[] };
+  return {
+    name: "",
+    description: "",
+    permissions: [] as string[],
+    workspaces: [] as WorkspaceGrant[],
+    allowed_classes: [] as string[],
+  };
 }
 
 export function RolesTab() {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [roles, setRoles] = useState<RoleView[]>([]);
   const [catalog, setCatalog] = useState<RolePermission[]>([]);
+  const [classes, setClasses] = useState<Class[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState(emptyDraft());
@@ -59,6 +68,7 @@ export function RolesTab() {
   useEffect(() => {
     load();
     void listPermissionCatalog().then(setCatalog).catch(() => setCatalog([]));
+    void listClasses().then(setClasses).catch(() => setClasses([]));
   }, [load]);
 
   const openRole = (role: RoleView) => {
@@ -73,6 +83,7 @@ export function RolesTab() {
           description: detail.description,
           permissions: detail.permissions ?? [],
           workspaces: detail.workspaces ?? [],
+          allowed_classes: detail.allowed_classes ?? [],
         }),
       )
       .catch((err) => setError(messageOf(err)));
@@ -111,6 +122,7 @@ export function RolesTab() {
       description: draft.description,
       permissions: draft.permissions,
       workspaces: draft.workspaces,
+      allowed_classes: draft.allowed_classes,
     };
     try {
       if (creating) {
@@ -125,6 +137,7 @@ export function RolesTab() {
             description: detail.description,
             permissions: detail.permissions ?? [],
             workspaces: detail.workspaces ?? [],
+            allowed_classes: detail.allowed_classes ?? [],
           }),
         );
       } else if (selectedId !== null) {
@@ -222,6 +235,36 @@ export function RolesTab() {
                   </label>
                 ))}
               </div>
+              {classes.length > 0 && (
+                <>
+                  <h4>Erlaubte Objekt-Klassen</h4>
+                  <p className="hint">
+                    Leer = alle Klassen. Nicht aufgeführte Klassen kann der Benutzer nicht anlegen.
+                  </p>
+                  <div className="permission-grid">
+                    {classes.map((cls) => {
+                      const key = cls.key || cls.name;
+                      return (
+                        <label key={key} className="checkbox">
+                          <input
+                            type="checkbox"
+                            checked={draft.allowed_classes.includes(key)}
+                            onChange={() =>
+                              setDraft((current) => ({
+                                ...current,
+                                allowed_classes: current.allowed_classes.includes(key)
+                                  ? current.allowed_classes.filter((candidate) => candidate !== key)
+                                  : [...current.allowed_classes, key],
+                              }))
+                            }
+                          />
+                          {cls.name} <span className="tree-hint">({key})</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
               {ELEMENT_GROUPS.map((group) => {
                 const rows = draft.workspaces
                   .map((grant, index) => ({ grant, index }))

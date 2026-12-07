@@ -7,6 +7,7 @@ export interface RoleView {
   name: string;
   description: string;
   user_count: number;
+  allowed_classes?: string[];
 }
 
 export interface RoleDetail extends RoleView {
@@ -44,6 +45,7 @@ export function createRole(payload: {
   description: string;
   permissions: string[];
   workspaces: WorkspaceGrant[];
+  allowed_classes?: string[];
 }, token: string): Promise<RoleView> {
   return apiJson<RoleView>("/roles", {
     method: "POST",
@@ -53,7 +55,13 @@ export function createRole(payload: {
 
 export function updateRole(
   id: number,
-  payload: { name: string; description: string; permissions: string[]; workspaces: WorkspaceGrant[] },
+  payload: {
+    name: string;
+    description: string;
+    permissions: string[];
+    workspaces: WorkspaceGrant[];
+    allowed_classes?: string[];
+  },
   token: string,
 ): Promise<RoleView> {
   return apiJson<RoleView>(`/roles/${id}`, {

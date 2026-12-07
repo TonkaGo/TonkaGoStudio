@@ -1,12 +1,13 @@
 // Object tab of the TonkaGo-Studio: create (ref 0) or edit an object with
 // a form generated from the class definition, versioned saving, publish
 // actions and the version history with restore.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import * as api from "../../api/endpoints";
 import { listFieldCollections, type FieldCollection } from "../../api/fieldcollections";
 import { listLanguages } from "../../api/languages";
-import type { ClassDefinition, ClassField, ObjectDetail, ObjectNode, Version } from "../../api/types";
+import { listTranslations } from "../../api/translations";
+import type { Class, ClassDefinition, ClassField, ClassLayoutNode, ObjectDetail, ObjectNode, Version } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { useTabsStore } from "../workspace/tabsStore";
@@ -15,6 +16,7 @@ import { WorkflowStatus } from "./WorkflowStatus";
 import { useEditLock } from "../useEditLock";
 import { EditLockBanner } from "../EditLockBanner";
 import { ElementExtras } from "../ElementExtras";
+import { buildObjectData, type LocalizedData } from "./objectData";
 
 interface Props {
   objectId: number; // 0 creates a new object
@@ -27,9 +29,6 @@ interface FormState {
   parent: string;
   data: Record<string, string>; // field name -> raw input (non-localized)
 }
-
-// Localized fields hold one raw input per language code.
-type LocalizedData = Record<string, Record<string, string>>;
 
 export function ObjectTab({ objectId }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -48,11 +47,13 @@ export function ObjectTab({ objectId }: Props) {
   });
   const [detail, setDetail] = useState<ObjectDetail | null>(null);
   const [folders, setFolders] = useState<{ id: number; path: string }[]>([]);
-  const [classNames, setClassNames] = useState<string[]>([]);
+  const [classes, setClasses] = useState<Class[]>([]);
   const [collections, setCollections] = useState<FieldCollection[]>([]);
   const [languages, setLanguages] = useState<{ code: string; name: string; is_default: boolean }[]>([]);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("");
   const [localizedData, setLocalizedData] = useState<LocalizedData>({});
+  const [translations, setTranslations] = useState<Record<string, string>>({});
+  const [translationError, setTranslationError] = useState<string | null>(null);
   const [baseVersion, setBaseVersion] = useState(0);
   const [published, setPublished] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export function ObjectTab({ objectId }: Props) {
   useEffect(() => {
     void api
       .listClasses()
-      .then((classes) => setClassNames(classes.map((cls) => cls.name)))
+      .then(setClasses)
       .catch((err) => setError(messageOf(err)));
     // Field collections drive the 'fieldcollection' entry editors.
     void listFieldCollections()
@@ -103,6 +104,29 @@ export function ObjectTab({ objectId }: Props) {
   }, []);
 
   useEffect(() => {
+    if (!selectedLanguage) {
+      return;
+    }
+    let active = true;
+    setTranslations({});
+    setTranslationError(null);
+    void listTranslations(selectedLanguage)
+      .then((rows) => {
+        if (active) {
+          setTranslations(Object.fromEntries(rows.map((row) => [row.key, row.text])));
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setTranslationError(messageOf(err));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedLanguage]);
+
+  useEffect(() => {
     if (objectId === 0) {
       return;
     }
@@ -126,7 +150,10 @@ export function ObjectTab({ objectId }: Props) {
       .catch((err) => setError(messageOf(err)));
   }, [objectId]);
 
-  const definition = detail?.class_definition ?? null;
+  const selectedClass = objectId === 0 ? classes.find((candidate) => candidate.name === state.className) : undefined;
+  const definition = detail?.class_definition ?? selectedClass?.definition ?? null;
+  const layout: ClassLayoutNode[] =
+    definition?.layout ?? definition?.fields.map((field) => ({ type: "field", field: field.name })) ?? [];
 
   const update = (patch: Partial<FormState>) => {
     setState((current) => ({ ...current, ...patch }));
@@ -141,24 +168,7 @@ export function ObjectTab({ objectId }: Props) {
     setDirty(activeKey, true);
   };
 
-  const buildData = (): Record<string, unknown> => {
-    const result: Record<string, unknown> = {};
-    if (!definition) {
-      return result;
-    }
-    for (const field of definition.fields) {
-      if (field.localized) {
-        // Merge: other languages keep their values, the selected one is
-        // replaced by the current input.
-        const existing = localizedData[field.name] ?? {};
-        result[field.name] = { ...existing, [selectedLanguage]: state.data[field.name] ?? "" };
-        continue;
-      }
-      const raw = state.data[field.name] ?? "";
-      result[field.name] = parseFieldValue(field, raw);
-    }
-    return result;
-  };
+  const buildData = (): Record<string, unknown> => buildObjectData(definition, state.data, localizedData);
 
   // setLocalizedField updates one language of one localized field.
   const setLocalizedField = (field: ClassField, language: string, value: string) => {
@@ -199,6 +209,11 @@ export function ObjectTab({ objectId }: Props) {
       setDetail(refreshed);
       setBaseVersion(refreshed.versions[0]?.number ?? 0);
       setPublished(refreshed.object.published);
+      setState((current) => ({
+        ...current,
+        data: flattenData(refreshed.class_definition, refreshed.object.data),
+      }));
+      setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.object.data));
       setDirty(activeKey, false);
     } catch (err) {
       setError(messageOf(err));
@@ -249,6 +264,7 @@ export function ObjectTab({ objectId }: Props) {
         ...current,
         data: flattenData(refreshed.class_definition, refreshed.object.data),
       }));
+      setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.object.data));
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -276,148 +292,163 @@ export function ObjectTab({ objectId }: Props) {
 
   const isCreate = objectId === 0;
   const versions = detail?.versions ?? [];
+  const localizedFields = definition?.fields.filter((field) => field.localized) ?? [];
 
   return (
     <div className="object-tab">
-      <h2>{isCreate ? "Neuer Knoten" : detail?.object.path ?? "…"}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
-      {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
-      {detail && published && <p className="ok">veröffentlicht</p>}
-      {!isCreate && detail && <ElementExtras kind="object" id={detail.object.id} />}
-      {!isCreate && detail && <WorkflowStatus kind="object" id={detail.object.id} />}
+      <div className="object-panel-content">
+        <h2>{isCreate ? "Neuer Knoten" : detail?.object.path ?? "…"}</h2>
+        {error && <p role="alert">{error}</p>}
+        {translationError && <p role="alert">Übersetzungen konnten nicht geladen werden: {translationError}</p>}
+        {notice && <p className="ok">{notice}</p>}
+        {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
+        {detail && published && <p className="ok">veröffentlicht</p>}
+        {!isCreate && detail && <ElementExtras kind="object" id={detail.object.id} />}
+        {!isCreate && detail && <WorkflowStatus kind="object" id={detail.object.id} />}
 
-      {languages.length > 0 && (
-        <div className="language-switcher">
-          {languages.map((language) => (
-            <button
-              key={language.code}
-              type="button"
-              className={`language-chip ${language.code === selectedLanguage ? "chip-active" : ""}`}
-              onClick={() => setSelectedLanguage(language.code)}
-            >
-              {language.code.toUpperCase()}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {isCreate && (
-        <>
-          <label>
-            Typ
-            <select value={state.kind} onChange={(event) => update({ kind: event.target.value as "folder" | "object" })}>
-              <option value="folder">Ordner</option>
-              <option value="object">Objekt</option>
-            </select>
-          </label>
-          <label>
-            Übergeordneter Ordner
-            <select value={state.parent} onChange={(event) => update({ parent: event.target.value })}>
-              <option value="">– Wurzel –</option>
-              {folders.map((folder) => (
-                <option key={folder.id} value={folder.id}>
-                  {folder.path}
-                </option>
-              ))}
-            </select>
-          </label>
-        </>
-      )}
-
-      {(!isCreate || state.kind === "object") && (
-        <>
-          {isCreate && (
+        {isCreate && (
+          <>
             <label>
-              Klasse
-              <select value={state.className} onChange={(event) => update({ className: event.target.value })}>
-                <option value="">– bitte wählen –</option>
-                {classNames.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
+              Typ
+              <select
+                value={state.kind}
+                onChange={(event) => update({ kind: event.target.value as "folder" | "object" })}
+              >
+                <option value="folder">Ordner</option>
+                <option value="object">Objekt</option>
+              </select>
+            </label>
+            <label>
+              Übergeordneter Ordner
+              <select value={state.parent} onChange={(event) => update({ parent: event.target.value })}>
+                <option value="">– Wurzel –</option>
+                {folders.map((folder) => (
+                  <option key={folder.id} value={folder.id}>
+                    {folder.path}
                   </option>
                 ))}
               </select>
             </label>
-          )}
-          <label>
-            Schlüssel
-            <input value={state.key} onChange={(event) => update({ key: event.target.value })} required />
-          </label>
-        </>
-      )}
+          </>
+        )}
 
-      {definition &&
-        definition.fields.map((field) => (
-          <FieldInput
-            key={field.name}
-            field={field}
+        {(!isCreate || state.kind === "object") && (
+          <>
+            {isCreate && (
+              <label>
+                Klasse
+                <select
+                  value={state.className}
+                  onChange={(event) => {
+                    update({ className: event.target.value, data: {} });
+                    setLocalizedData({});
+                  }}
+                >
+                  <option value="">– bitte wählen –</option>
+                  {classes.map((classDefinition) => (
+                    <option key={classDefinition.id} value={classDefinition.name}>
+                      {classDefinition.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              Schlüssel
+              <input value={state.key} onChange={(event) => update({ key: event.target.value })} required />
+            </label>
+          </>
+        )}
+
+        {definition && (!isCreate || state.kind === "object") && (
+          <ObjectLayout
+            nodes={layout}
+            fields={definition.fields}
             collections={collections}
-            value={
-              field.localized
-                ? localizedData[field.name]?.[selectedLanguage] ?? ""
-                : state.data[field.name] ?? ""
-            }
-            onChange={(changedField, value) => {
-              if (changedField.localized) {
-                setLocalizedField(changedField, selectedLanguage, value);
+            translations={translations}
+            selectedLanguage={selectedLanguage}
+            data={state.data}
+            localizedData={localizedData}
+            onChange={(field, value) => {
+              if (field.localized) {
+                setLocalizedField(field, selectedLanguage, value);
               } else {
-                setField(changedField, value);
+                setField(field, value);
               }
             }}
           />
-        ))}
+        )}
 
-      <div className="actions">
-        <button type="button" disabled={busy} onClick={() => void save()}>
-          {isCreate ? "Anlegen" : "Speichern"}
-        </button>
-        {!isCreate && (
+        {!isCreate && versions.length > 0 && (
           <>
-            <button type="button" disabled={busy} onClick={() => void publish("publish")}>
-              Veröffentlichen
-            </button>
-            {published && (
-              <button type="button" disabled={busy} onClick={() => void publish("unpublish")}>
-                Zurückziehen
-              </button>
-            )}
-            <button type="button" disabled={busy} onClick={() => void remove()}>
-              Löschen
-            </button>
+            <h3>Versionen</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Nr.</th>
+                  <th>Art</th>
+                  <th>Erstellt</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {versions.map((version) => (
+                  <tr key={version.number}>
+                    <td>{version.number}</td>
+                    <td>{version.kind}</td>
+                    <td>{new Date(version.created_at).toLocaleString("de-DE")}</td>
+                    <td>
+                      <button type="button" disabled={busy} onClick={() => void restore(version)}>
+                        Wiederherstellen
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </>
         )}
       </div>
-
-      {!isCreate && versions.length > 0 && (
-        <>
-          <h3>Versionen</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Nr.</th>
-                <th>Art</th>
-                <th>Erstellt</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {versions.map((version) => (
-                <tr key={version.number}>
-                  <td>{version.number}</td>
-                  <td>{version.kind}</td>
-                  <td>{new Date(version.created_at).toLocaleString("de-DE")}</td>
-                  <td>
-                    <button type="button" disabled={busy} onClick={() => void restore(version)}>
-                      Wiederherstellen
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
+      <footer className="object-action-footer" aria-label="Objektaktionen">
+        <div className="object-action-languages" aria-label="Objektsprache">
+          {localizedFields.length > 0 &&
+            languages.map((language) => (
+              <button
+                key={language.code}
+                type="button"
+                className={`language-chip ${language.code === selectedLanguage ? "chip-active" : ""}`}
+                aria-pressed={language.code === selectedLanguage}
+                onClick={() => setSelectedLanguage(language.code)}
+              >
+                {language.code.toUpperCase()}
+              </button>
+            ))}
+        </div>
+        <div className="object-action-info" title={detail?.object.path ?? state.key}>
+          {detail?.object.path ?? (state.key || (isCreate ? "Neuer Knoten" : "Objekt"))}
+          {published && <span className="document-published"> · Veröffentlicht</span>}
+        </div>
+        <div className="object-toolbar-actions">
+          <button type="button" disabled={busy} onClick={() => void save()}>
+            {isCreate ? "Anlegen" : "Speichern"}
+          </button>
+          {!isCreate && (
+            <>
+              <button type="button" disabled={busy} onClick={() => void publish("publish")}>
+                Veröffentlichen
+              </button>
+              {published && (
+                <button type="button" disabled={busy} onClick={() => void publish("unpublish")}>
+                  Zurückziehen
+                </button>
+              )}
+              <button type="button" disabled={busy} onClick={() => void remove()}>
+                Löschen
+              </button>
+            </>
+          )}
+        </div>
+      </footer>
     </div>
   );
 }
@@ -478,46 +509,223 @@ function flattenLocalized(definition: ClassDefinition | null, data: unknown): Lo
   return result;
 }
 
-// parseFieldValue turns the raw input into the stored JSON shape.
-function parseFieldValue(field: ClassField, raw: string): unknown {
-  switch (field.type) {
-    case "asset":
-    case "relation":
-      return raw === "" ? undefined : Number(raw);
-    case "assets":
-    case "relations":
-      return raw === ""
-        ? []
-        : raw
-            .split(",")
-            .map((part) => Number(part.trim()))
-            .filter((value) => Number.isFinite(value) && value > 0);
-    case "checkbox":
-      return raw === "true" || raw === "on" || raw === "1";
-    case "number":
-      return raw === "" ? undefined : Number(raw);
-    case "fieldcollection":
-      if (raw === "") {
-        return [];
+function ObjectLayout({
+  nodes,
+  fields,
+  collections,
+  translations,
+  selectedLanguage,
+  data,
+  localizedData,
+  onChange,
+}: {
+  nodes: ClassLayoutNode[];
+  fields: ClassField[];
+  collections: FieldCollection[];
+  translations: Record<string, string>;
+  selectedLanguage: string;
+  data: Record<string, string>;
+  localizedData: LocalizedData;
+  onChange: (field: ClassField, value: string) => void;
+}) {
+  return (
+    <div className="object-layout">
+      <ObjectLayoutNodes
+        nodes={nodes}
+        fields={fields}
+        collections={collections}
+        translations={translations}
+        selectedLanguage={selectedLanguage}
+        data={data}
+        localizedData={localizedData}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
+
+function ObjectLayoutNodes({
+  nodes,
+  fields,
+  collections,
+  translations,
+  selectedLanguage,
+  data,
+  localizedData,
+  onChange,
+}: {
+  nodes: ClassLayoutNode[];
+  fields: ClassField[];
+  collections: FieldCollection[];
+  translations: Record<string, string>;
+  selectedLanguage: string;
+  data: Record<string, string>;
+  localizedData: LocalizedData;
+  onChange: (field: ClassField, value: string) => void;
+}) {
+  return (
+    <>
+      {nodes.map((node, index) => (
+        <ObjectLayoutNode
+          key={`${node.type}-${node.field ?? index}-${index}`}
+          node={node}
+          fields={fields}
+          collections={collections}
+          translations={translations}
+          selectedLanguage={selectedLanguage}
+          data={data}
+          localizedData={localizedData}
+          onChange={onChange}
+        />
+      ))}
+    </>
+  );
+}
+
+function ObjectLayoutNode({
+  node,
+  fields,
+  collections,
+  translations,
+  selectedLanguage,
+  data,
+  localizedData,
+  onChange,
+}: {
+  node: ClassLayoutNode;
+  fields: ClassField[];
+  collections: FieldCollection[];
+  translations: Record<string, string>;
+  selectedLanguage: string;
+  data: Record<string, string>;
+  localizedData: LocalizedData;
+  onChange: (field: ClassField, value: string) => void;
+}) {
+  const [activeTab, setActiveTab] = useState(0);
+  const children = node.children ?? [];
+  const title = translateLayoutText(node.title_key, node.title, translations, true);
+  const tooltip = translateLayoutText(node.tooltip_key, node.tooltip, translations);
+  const renderChildren = (nodes: ClassLayoutNode[]) => (
+    <ObjectLayoutNodes
+      nodes={nodes}
+      fields={fields}
+      collections={collections}
+      translations={translations}
+      selectedLanguage={selectedLanguage}
+      data={data}
+      localizedData={localizedData}
+      onChange={onChange}
+    />
+  );
+
+  switch (node.type) {
+    case "field": {
+      const field = fields.find((candidate) => candidate.name === node.field);
+      if (!field) {
+        return <p role="alert">Das Layout verweist auf ein unbekanntes Feld: {node.field}</p>;
       }
-      try {
-        return JSON.parse(raw);
-      } catch {
-        return [];
-      }
-    default:
-      return raw;
+      return (
+        <FieldInput
+          field={field}
+          labelText={translateLayoutText(field.title_key, field.title || field.name, translations)}
+          tooltipText={translateLayoutText(field.tooltip_key, field.tooltip, translations)}
+          language={selectedLanguage}
+          collections={collections}
+          value={field.localized ? localizedData[field.name]?.[selectedLanguage] ?? "" : data[field.name] ?? ""}
+          onChange={onChange}
+        />
+      );
+    }
+    case "tabs": {
+      const activeIndex = Math.min(activeTab, Math.max(children.length - 1, 0));
+      const selected = children[activeIndex];
+      return (
+        <div className="object-layout-tabs">
+          <div className="object-layout-tab-list" role="tablist">
+            {children.map((tab, index) => (
+              <button
+                key={`${tab.title_key ?? tab.title ?? "tab"}-${index}`}
+                type="button"
+                role="tab"
+                aria-selected={index === activeIndex}
+                onClick={() => setActiveTab(index)}
+              >
+                {translateLayoutText(tab.title_key, tab.title, translations, true)}
+              </button>
+            ))}
+          </div>
+          {selected && (
+            <div className="object-layout-tab-panel" role="tabpanel">
+              {renderChildren(selected.children ?? [])}
+            </div>
+          )}
+        </div>
+      );
+    }
+    case "tab":
+      return renderChildren(children);
+    case "panel":
+      return (
+        <fieldset className="object-layout-panel">
+          <legend>{title}</legend>
+          {tooltip && <p className="hint">{tooltip}</p>}
+          {renderChildren(children)}
+        </fieldset>
+      );
+    case "group":
+      return (
+        <section className="object-layout-group">
+          <h3>{title}</h3>
+          {tooltip && <p className="hint">{tooltip}</p>}
+          {renderChildren(children)}
+        </section>
+      );
+    case "localizedfields":
+      return (
+        <fieldset className="object-layout-panel object-layout-localized-fields">
+          <legend>{title || "Lokalisierte Felder"}</legend>
+          {tooltip && <p className="hint">{tooltip}</p>}
+          {renderChildren(children)}
+        </fieldset>
+      );
+    case "heading":
+      return <h3 className="object-layout-heading">{title}</h3>;
+    case "note":
+      return <p className="object-layout-note">{title}</p>;
+    case "separator":
+      return <hr className="object-layout-separator" />;
   }
+}
+
+function translateLayoutText(
+  key: string | undefined,
+  fallback: string | undefined,
+  translations: Record<string, string>,
+  showMissingKey = false,
+): string {
+  if (key) {
+    const translated = translations[key]?.trim();
+    if (translated) {
+      return translated;
+    }
+  }
+  return fallback?.trim() || (showMissingKey ? key : "") || "";
 }
 
 // FieldInput renders the editor for one field of the class definition.
 function FieldInput({
   field,
+  labelText,
+  tooltipText,
+  language,
   value,
   collections,
   onChange,
 }: {
   field: ClassField;
+  labelText: string;
+  tooltipText: string;
+  language: string;
   value: string;
   collections: FieldCollection[];
   onChange: (field: ClassField, value: string) => void;
@@ -525,9 +733,9 @@ function FieldInput({
   const id = `field-${field.name}`;
   const label = (
     <>
-      {field.title?.trim() || field.name}
+      {labelText}
       {field.required && <span className="required">*</span>}
-      {field.localized && <span className="hint"> (de)</span>}
+      {field.localized && <span className="hint"> ({language.toUpperCase()})</span>}
     </>
   );
 
@@ -560,10 +768,7 @@ function FieldInput({
       );
       break;
     case "multiselect": {
-      const selected = useMemo(
-        () => new Set(value.split(",").map((part) => part.trim()).filter(Boolean)),
-        [value],
-      );
+      const selected = new Set(value.split(",").map((part) => part.trim()).filter(Boolean));
       input = (
         <div className="multiselect">
           {(field.options ?? []).map((option) => (
@@ -619,18 +824,17 @@ function FieldInput({
     <label
       htmlFor={id}
       className={`field ${field.width === "half" ? "field-half" : ""} ${field.width === "third" ? "field-third" : ""}`}
-      title={field.tooltip?.trim() || undefined}
+      title={tooltipText.trim() || undefined}
     >
       {label}
-      {field.tooltip?.trim() && <small className="field-tooltip">{field.tooltip.trim()}</small>}
+      {tooltipText.trim() && <small className="field-tooltip">{tooltipText.trim()}</small>}
       {input}
     </label>
   );
 }
 
-// CollectionEditor edits the entries of a fieldcollection field
-// (Pimcore-style): one block per entry with the fields of the
-// referenced collection definition; entries carry {type, data}.
+// CollectionEditor edits the entries of a fieldcollection field as
+// blocks whose values follow the referenced collection definition.
 function CollectionEditor({
   entries,
   allowedKeys,

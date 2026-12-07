@@ -105,10 +105,17 @@ export async function updateClassWithConfirmation(
   id: number,
   definition: ClassDefinition,
   confirmDataLoss: boolean,
+  name: string,
+  groupName: string,
 ): Promise<"saved" | DataLossChange[]> {
   const { status, body } = await apiRaw(`/classes/${id}`, {
     method: "PUT",
-    body: JSON.stringify({ definition, confirm_data_loss: confirmDataLoss }),
+    body: JSON.stringify({
+      definition,
+      confirm_data_loss: confirmDataLoss,
+      name,
+      group_name: groupName,
+    }),
   }, csrfToken);
   if (status >= 200 && status < 300) {
     return "saved";
