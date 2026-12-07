@@ -1,20 +1,19 @@
 // Field collection API (editor-style Feldsammlungen): reusable named
 // field sets referenced by 'fieldcollection' class fields.
 import { apiFetch, apiJson } from "./client";
+import type { ClassField, ClassLayoutNode } from "./types";
 
-export interface FieldCollectionField {
-  name: string;
-  type: string;
-  required?: boolean;
-  localized?: boolean;
-  options?: string[];
-  allowed_classes?: string[];
+export type FieldCollectionField = ClassField;
+
+export interface FieldCollectionDefinition {
+  fields: FieldCollectionField[];
+  layout?: ClassLayoutNode[];
 }
 
 export interface FieldCollection {
   key: string;
   title: string;
-  fields: { fields: FieldCollectionField[] };
+  fields: FieldCollectionDefinition;
   updated_at: string;
 }
 
@@ -24,7 +23,7 @@ export function listFieldCollections(): Promise<FieldCollection[]> {
 
 export function createFieldCollection(
   csrfToken: string,
-  input: { key: string; title: string; fields: { fields: FieldCollectionField[] } },
+  input: { key: string; title: string; fields: FieldCollectionDefinition },
 ): Promise<FieldCollection> {
   return apiJson<FieldCollection>("/fieldcollections", {
     method: "POST",
@@ -35,7 +34,7 @@ export function createFieldCollection(
 export function updateFieldCollection(
   csrfToken: string,
   key: string,
-  input: { title: string; fields: { fields: FieldCollectionField[] } },
+  input: { title: string; fields: FieldCollectionDefinition },
 ): Promise<FieldCollection> {
   return apiJson<FieldCollection>(`/fieldcollections/${encodeURIComponent(key)}`, {
     method: "PUT",

@@ -64,6 +64,10 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
 // tabFromPath parses an admin URL back into a tab target.
 export function tabFromPath(pathname: string): TabTarget | null {
   const segments = pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+  // Tolerate a doubled prefix such as /admin/admin/objects/2.
+  while (segments[0] === "admin" && segments[1] === "admin") {
+    segments.shift();
+  }
   // segments[0] === "admin"
   if (segments[0] !== "admin") {
     return null;

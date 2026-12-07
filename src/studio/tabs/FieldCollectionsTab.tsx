@@ -1,3 +1,5 @@
+// Field collection tab: same tree/inspector experience as classes
+// (layout, per-field settings, right-click type conversion).
 import { useEffect, useState } from "react";
 
 import {
@@ -5,21 +7,20 @@ import {
   deleteFieldCollection,
   listFieldCollections,
   updateFieldCollection,
-  type FieldCollectionField,
 } from "../../api/fieldcollections";
-import { listFieldTypes } from "../../api/endpoints";
+import { listFieldTypes, type FieldType } from "../../api/endpoints";
+import type { ClassField, ClassLayoutNode } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "./messages";
 import { notifyTreeChanged } from "../tree/SidebarSection";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { useTabsStore } from "../workspace/tabsStore";
+import { uiConfirm } from "../ui/dialogs";
+import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
+import { nextFieldName, removeLayoutField, renameLayoutField, splitList, toEditable } from "./ClassTab";
 
 interface Props {
   collectionKey: string;
-}
-
-function emptyDraft(): { key: string; title: string; fields: FieldCollectionField[] } {
-  return { key: "", title: "", fields: [{ name: "", type: "input" }] };
 }
 
 export function FieldCollectionsTab({ collectionKey }: Props) {
@@ -27,8 +28,12 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
   const forceClose = useTabsStore((state) => state.forceClose);
-  const [draft, setDraft] = useState(emptyDraft());
-  const [fieldTypes, setFieldTypes] = useState<string[]>([]);
+  const setDirty = useTabsStore((state) => state.setDirty);
+  const [key, setKey] = useState("");
+  const [title, setTitle] = useState("");
+  const [fields, setFields] = useState<EditableField[]>([]);
+  const [layout, setLayout] = useState<ClassLayoutNode[]>([]);
+  const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,15 +42,23 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
 
   useEffect(() => {
     void listFieldTypes()
-      .then((types) => setFieldTypes(types.map((type) => type.name)))
+      .then(setFieldTypes)
       .catch((err) => setError(messageOf(err)));
   }, []);
 
   useEffect(() => {
     setError(null);
     setNotice(null);
-    setDraft(emptyDraft());
-    if (!collectionKey || isNew) {
+    setKey("");
+    setTitle("");
+    if (isNew) {
+      setFields([toEditable({ name: "feld_1", type: "input" })]);
+      setLayout([{ type: "field", field: "feld_1" }]);
+      return;
+    }
+    setFields([]);
+    setLayout([]);
+    if (!collectionKey) {
       return;
     }
     void listFieldCollections()
@@ -55,48 +68,78 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
           setError(`Feldsammlung „${collectionKey}“ wurde nicht gefunden.`);
           return;
         }
-        setDraft({
-          key: collection.key,
-          title: collection.title,
-          fields: [...collection.fields.fields],
-        });
+        setKey(collection.key);
+        setTitle(collection.title);
+        setFields(collection.fields.fields.map(toEditable));
+        setLayout(
+          collection.fields.layout ??
+            collection.fields.fields.map((field) => ({ type: "field" as const, field: field.name })),
+        );
       })
       .catch((err) => setError(messageOf(err)));
   }, [collectionKey, isNew]);
 
-  const patchField = (index: number, patch: Partial<FieldCollectionField>) => {
-    setDraft((current) => ({
-      ...current,
-      fields: current.fields.map((field, i) => (i === index ? { ...field, ...patch } : field)),
-    }));
+  const touch = () => setDirty(activeKey, true);
+
+  const patchField = (index: number, patch: Partial<EditableField>) => {
+    const oldName = fields[index]?.name;
+    if (patch.name !== undefined && oldName && patch.name !== oldName) {
+      setLayout((current) => renameLayoutField(current, oldName, patch.name ?? oldName));
+    }
+    setFields((current) => current.map((field, position) => (position === index ? { ...field, ...patch } : field)));
+    touch();
   };
+
+  const removeField = (name: string) => {
+    setFields((current) => current.filter((field) => field.name !== name));
+    setLayout((current) => removeLayoutField(current, name));
+    touch();
+  };
+
+  const addField = (type: string) => {
+    const name = nextFieldName(fields);
+    setFields((current) => [...current, { ...toEditable({ name, type }) }]);
+    touch();
+    return name;
+  };
+
+  const buildDefinition = () => ({
+    fields: fields.map((field) => {
+      const definition: ClassField = { name: field.name.trim(), type: field.type };
+      if (field.required) definition.required = true;
+      const options = splitList(field.options);
+      if (options.length > 0) definition.options = options;
+      const allowedClasses = splitList(field.allowed_classes);
+      if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
+      const allowed = splitList(field.allowed);
+      if (allowed.length > 0) definition.allowed = allowed;
+      if (field.title.trim() !== "") definition.title = field.title.trim();
+      if (field.title_key.trim() !== "") definition.title_key = field.title_key.trim();
+      if (field.tooltip.trim() !== "") definition.tooltip = field.tooltip.trim();
+      if (field.tooltip_key.trim() !== "") definition.tooltip_key = field.tooltip_key.trim();
+      if (field.width !== "") definition.width = field.width;
+      return definition;
+    }),
+    layout,
+  });
 
   const save = async () => {
     setBusy(true);
     setError(null);
     setNotice(null);
-    const cleaned = {
-      key: draft.key,
-      title: draft.title,
-      fields: { fields: draft.fields.filter((field) => field.name.trim() !== "") },
-    };
     try {
+      const definition = buildDefinition();
       if (isNew) {
-        const created = await createFieldCollection(csrfToken ?? "", cleaned);
+        const created = await createFieldCollection(csrfToken ?? "", { key, title, fields: definition });
+        setDirty(activeKey, false);
         notifyTreeChanged();
         openTab({ kind: "fieldcollections", title: created.title || created.key, ref: created.key });
         forceClose(activeKey);
       } else {
-        const updated = await updateFieldCollection(csrfToken ?? "", collectionKey, {
-          title: cleaned.title,
-          fields: cleaned.fields,
-        });
+        const updated = await updateFieldCollection(csrfToken ?? "", collectionKey, { title, fields: definition });
+        setDirty(activeKey, false);
         notifyTreeChanged();
-        openTab({
-          kind: "fieldcollections",
-          title: updated.title || updated.key,
-          ref: updated.key,
-        });
+        openTab({ kind: "fieldcollections", title: updated.title || updated.key, ref: updated.key });
         setNotice("Feldsammlung gespeichert.");
       }
     } catch (err) {
@@ -106,8 +149,27 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
     }
   };
 
+  const discard = async () => {
+    const tab = useTabsStore.getState().tabs.find((candidate) => candidate.key === activeKey);
+    if (tab?.dirty) {
+      const confirmed = await uiConfirm(`Änderungen an „${tab.title}“ verwerfen und Tab schließen?`, {
+        title: "Änderungen verwerfen",
+        confirmLabel: "Verwerfen",
+        danger: true,
+      });
+      if (!confirmed) {
+        return;
+      }
+    }
+    forceClose(activeKey);
+  };
+
   const remove = async () => {
-    if (!window.confirm(`Feldsammlung „${collectionKey}“ löschen? Objekte mit Einträgen dieses Typs speichern dann nicht mehr.`)) {
+    const confirmed = await uiConfirm(
+      `Feldsammlung „${collectionKey}“ löschen? Objekte mit Einträgen dieses Typs speichern dann nicht mehr.`,
+      { title: "Feldsammlung löschen", confirmLabel: "Löschen", danger: true },
+    );
+    if (!confirmed) {
       return;
     }
     setBusy(true);
@@ -133,91 +195,54 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   }
 
   return (
-    <div className="fieldcollections-tab">
-      <h2>{isNew ? "Neue Feldsammlung" : `Feldsammlung: ${draft.title || collectionKey}`}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
-      <div className="fieldcollection-form">
-        <label>
-          Key (Identifier, unveränderlich)
-          <input
-            value={draft.key}
-            disabled={!isNew}
-            onChange={(event) => setDraft({ ...draft, key: event.target.value })}
-          />
-        </label>
-        <label>
-          Titel
-          <input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
-        </label>
-        <h3>Felder</h3>
-        {draft.fields.map((field, index) => (
-          <div key={index} className="field-row">
-            <input
-              placeholder="Name"
-              value={field.name}
-              onChange={(event) => patchField(index, { name: event.target.value })}
-            />
-            <select value={field.type} onChange={(event) => patchField(index, { type: event.target.value })}>
-              {fieldTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={field.required ?? false}
-                onChange={(event) => patchField(index, { required: event.target.checked })}
-              />
-              Pflicht
-            </label>
-            <input
-              placeholder="Optionen (Komma)"
-              value={(field.options ?? []).join(", ")}
-              onChange={(event) =>
-                patchField(index, {
-                  options: event.target.value.split(",").map((part) => part.trim()).filter(Boolean),
-                })
-              }
-            />
-            <input
-              placeholder="Klassen (Komma)"
-              value={(field.allowed_classes ?? []).join(", ")}
-              onChange={(event) =>
-                patchField(index, {
-                  allowed_classes: event.target.value.split(",").map((part) => part.trim()).filter(Boolean),
-                })
-              }
-            />
-            <button
-              type="button"
-              className="tree-row-action"
-              aria-label="Feld entfernen"
-              onClick={() => setDraft({ ...draft, fields: draft.fields.filter((_, i) => i !== index) })}
-            >
-              ×
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          onClick={() => setDraft({ ...draft, fields: [...draft.fields, { name: "", type: "input" }] })}
-        >
-          + Feld
-        </button>
-        <div className="actions">
+    <div className="class-tab">
+      <div className="class-panel-content">
+        {error && <p role="alert">{error}</p>}
+        {notice && <p className="ok">{notice}</p>}
+        <ClassLayoutEditor
+          className={title}
+          classKey={key}
+          groupName=""
+          kindLabel="Feldsammlung"
+          keyEditable={isNew}
+          hideGroup
+          allowLocalized={false}
+          fields={fields}
+          fieldTypes={fieldTypes.filter((type) => type.name !== "fieldcollection")}
+          collectionKeys={[]}
+          layout={layout}
+          onClassChange={(patch) => {
+            if (patch.name !== undefined) setTitle(patch.name);
+            if (patch.key !== undefined) setKey(patch.key);
+            touch();
+          }}
+          onChange={(next) => {
+            setLayout(next);
+            touch();
+          }}
+          onAddField={addField}
+          onPatchField={patchField}
+          onRemoveField={removeField}
+        />
+      </div>
+      <footer className="document-action-footer" aria-label="Feldsammlungsaktionen">
+        <div className="document-action-info">
+          <strong>{title || key || "Neue Feldsammlung"}</strong>
+        </div>
+        <div className="document-toolbar-actions">
           <button type="button" disabled={busy} onClick={() => void save()}>
-            {busy ? "Speichern …" : "Speichern"}
+            Speichern
           </button>
           {!isNew && (
-            <button type="button" disabled={busy} onClick={() => void remove()}>
+            <button type="button" className="context-danger" disabled={busy} onClick={() => void remove()}>
               Löschen
             </button>
           )}
+          <button type="button" className="context-danger" disabled={busy} onClick={() => void discard()}>
+            Verwerfen
+          </button>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

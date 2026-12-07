@@ -34,7 +34,11 @@ interface Props {
   fieldTypes: FieldType[];
   collectionKeys: string[];
   layout: ClassLayoutNode[];
-  onClassChange: (patch: { name?: string; groupName?: string }) => void;
+  onClassChange: (patch: { name?: string; groupName?: string; key?: string }) => void;
+  kindLabel?: string; // "Klasse" (default) or "Feldsammlung"
+  keyEditable?: boolean;
+  hideGroup?: boolean;
+  allowLocalized?: boolean;
   onChange: (layout: ClassLayoutNode[]) => void;
   onAddField: (type: string) => string;
   onPatchField: (index: number, patch: Partial<EditableField>) => void;
@@ -73,6 +77,10 @@ export function ClassLayoutEditor({
   collectionKeys,
   layout,
   onClassChange,
+  kindLabel = "Klasse",
+  keyEditable = false,
+  hideGroup = false,
+  allowLocalized = true,
   onChange,
   onAddField,
   onPatchField,
@@ -227,7 +235,27 @@ export function ClassLayoutEditor({
     const items: MenuItem[] = [{ label: "Einstellungen öffnen", action: () => openTarget(target) }];
     const targetNode = target.kind === "layout" ? nodeAtPath(layout, target.path) : null;
     const isTabsContainer = targetNode?.type === "tabs";
-    if (!isTabsContainer) {
+    const isFieldTarget = target.kind === "unplaced" || targetNode?.type === "field";
+    const isLeafLayout = targetNode?.type === "heading" || targetNode?.type === "note" || targetNode?.type === "separator";
+    const isStructural = target.kind === "class" || (target.kind === "layout" && !isFieldTarget && !isLeafLayout);
+    const convertName =
+      target.kind === "unplaced" ? target.name : targetNode?.type === "field" ? targetNode.field : undefined;
+    const convertField = fields.find((field) => field.name === convertName);
+    if (convertField) {
+      items.push({
+        label: "Typ umwandeln",
+        children: groupFieldTypes(fieldTypes).map((group) => ({
+          label: group.label,
+          children: group.types
+            .filter((type) => type.name !== convertField.type)
+            .map((type) => ({
+              label: fieldTypeLabel(type.name),
+              action: () => onPatchField(fields.indexOf(convertField), typeChangePatch(convertField, type.name, fieldTypes)),
+            })),
+        })),
+      });
+    }
+    if (!isTabsContainer && isStructural) {
       items.push({
         label: "Feld anlegen",
         children: groupFieldTypes(fieldTypes).map((group) => ({
@@ -238,16 +266,15 @@ export function ClassLayoutEditor({
           })),
         })),
       });
-    } else {
-      items.push({ label: "Tab anlegen", action: () => addLayoutNode("tab", target) });
+    } else if (isTabsContainer) {
     }
     const layoutItems = layoutTools
-      .filter((tool) => tool.type !== "tabs" || !isTabsContainer)
+      .filter((tool) => (tool.type !== "tabs" || !isTabsContainer) && (allowLocalized || tool.type !== "localizedfields"))
       .map((tool) => ({
         label: tool.label,
         action: () => addLayoutNode(tool.type, target),
       }));
-    if (!isTabsContainer) {
+    if (!isTabsContainer && isStructural) {
       items.push({ label: "Layout-Element anlegen", children: layoutItems });
     }
 
@@ -400,7 +427,7 @@ export function ClassLayoutEditor({
                   onContextMenu={(event) => showMenu(event, { kind: "class" })}
                 >
                   <Icon name="category" />
-                  <span>{className || "Neue Klasse"}</span>
+                  <span>{className || `Neue ${kindLabel}`}</span>
                 </button>
               </div>
               <ul>
@@ -430,25 +457,31 @@ export function ClassLayoutEditor({
                 <Icon name="category" />
                 <div>
                   <h3>Grundeinstellungen</h3>
-                  <p>Identität und Gruppierung der Klasse</p>
+                  <p>Identität{hideGroup ? "" : " und Gruppierung"} der {kindLabel}</p>
                 </div>
               </header>
               <label>
-                Klassenname
+                {kindLabel === "Klasse" ? "Klassenname" : "Titel"}
                 <input value={className} onChange={(event) => onClassChange({ name: event.target.value })} />
               </label>
-              <label>
-                Gruppe
-                <input
-                  value={groupName}
-                  placeholder="Optional"
-                  onChange={(event) => onClassChange({ groupName: event.target.value })}
-                />
-              </label>
-              {classKey && (
+              {!hideGroup && (
                 <label>
-                  Klassen-Key
-                  <input value={classKey} readOnly />
+                  Gruppe
+                  <input
+                    value={groupName}
+                    placeholder="Optional"
+                    onChange={(event) => onClassChange({ groupName: event.target.value })}
+                  />
+                </label>
+              )}
+              {(classKey || keyEditable) && (
+                <label>
+                  {kindLabel}-Key
+                  <input
+                    value={classKey}
+                    readOnly={!keyEditable}
+                    onChange={(event) => onClassChange({ key: event.target.value })}
+                  />
                 </label>
               )}
             </section>
@@ -487,6 +520,21 @@ export function ClassLayoutEditor({
   );
 }
 
+function typeChangePatch(field: EditableField, type: string, fieldTypes: FieldType[]): Partial<EditableField> {
+  const modeOf = (name: string) => {
+    if (name === "fieldcollection") return "collections";
+    return fieldTypes.find((candidate) => candidate.name === name)?.requires_options ? "options" : null;
+  };
+  const patch: Partial<EditableField> = { type };
+  if (modeOf(field.type) !== modeOf(type)) {
+    patch.options = "";
+  }
+  if (type !== "relation" && type !== "relations") {
+    patch.allowed_classes = "";
+  }
+  return patch;
+}
+
 function FieldInspector({
   field,
   fieldTypes,
@@ -506,28 +554,6 @@ function FieldInspector({
   const optionsRequired = fieldTypes.find((type) => type.name === field.type)?.requires_options ?? false;
   const optionsLabel = field.type === "fieldcollection" ? "Feldsammlungen" : "Auswahloptionen";
 
-  const changeType = (type: string) => {
-    const currentOptionsMode = field.type === "fieldcollection"
-      ? "collections"
-      : optionsRequired
-        ? "options"
-        : null;
-    const nextOptionsRequired = fieldTypes.find((candidate) => candidate.name === type)?.requires_options ?? false;
-    const nextOptionsMode = type === "fieldcollection"
-      ? "collections"
-      : nextOptionsRequired
-        ? "options"
-        : null;
-    const patch: Partial<EditableField> = { type };
-    if (currentOptionsMode !== nextOptionsMode) {
-      patch.options = "";
-    }
-    if (type !== "relation" && type !== "relations") {
-      patch.allowed_classes = "";
-    }
-    onPatch(patch);
-  };
-
   return (
     <section className="class-layout-inspector-panel class-layout-field-inspector">
       <header>
@@ -543,12 +569,8 @@ function FieldInspector({
         <input value={field.name} onChange={(event) => onPatch({ name: event.target.value })} />
       </label>
       <label>
-        Typ
-        <select value={field.type} onChange={(event) => changeType(event.target.value)}>
-          {fieldTypes.map((type) => (
-            <option key={type.name} value={type.name}>{fieldTypeLabel(type.name)}</option>
-          ))}
-        </select>
+        Typ (Umwandeln per Rechtsklick im Baum)
+        <input value={fieldTypeLabel(field.type)} readOnly />
       </label>
       <label className="class-layout-check">
         <input type="checkbox" checked={field.required} onChange={(event) => onPatch({ required: event.target.checked })} />
