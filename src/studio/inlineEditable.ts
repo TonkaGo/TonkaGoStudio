@@ -39,8 +39,9 @@ export function attachInlineEditable(
     onChange(widget.value);
   });
   resize();
-  if (kind === "textarea" && doc.defaultView?.ResizeObserver) {
-    let width = widget.getBoundingClientRect().width;
+  if (doc.defaultView?.ResizeObserver) {
+    const target = measure ?? widget;
+    let width = target.getBoundingClientRect().width;
     const observer = new doc.defaultView.ResizeObserver((entries) => {
       if (!widget.isConnected) {
         observer.disconnect();
@@ -52,6 +53,6 @@ export function attachInlineEditable(
         resize();
       }
     });
-    observer.observe(widget);
+    observer.observe(target);
   }
 }
