@@ -19,6 +19,14 @@
 
 // --- documents ---
 
+.document-tab-container:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
 .brick-settings-modal {
   .brick-setting {
     display: grid;
