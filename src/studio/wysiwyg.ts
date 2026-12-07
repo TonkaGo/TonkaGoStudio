@@ -134,6 +134,7 @@ export function buildWysiwygEditor(
   placeholder: string,
   minHeight = "64px",
   styleTemplates: WysiwygStyle[] = [],
+  selectInternalLink?: (onPick: (url: string) => void) => void,
 ): { editor: HTMLElement; setHTML: (html: string) => void } {
   installEditorStyles(doc);
 
@@ -326,6 +327,17 @@ export function buildWysiwygEditor(
       run("createLink", url);
     }
   });
+  if (selectInternalLink) {
+    addButton(linkGroup, "link", "Internen Link auswählen", () => {
+      saveSelection();
+      if (!savedRange || savedRange.collapsed) {
+        status.textContent = "Bitte zuerst Text markieren.";
+        return;
+      }
+      status.textContent = "";
+      selectInternalLink((url) => run("createLink", url));
+    });
+  }
   addButton(linkGroup, "link_off", "Link entfernen", () => run("unlink"));
   separator();
 

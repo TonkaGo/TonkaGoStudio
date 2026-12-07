@@ -9,15 +9,24 @@ import { useAuthStore } from "../auth/authStore";
 import { notifyTreeChanged } from "./SidebarSection";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { Icon } from "../ui/Icon";
+import { messageOf } from "../tabs/messages";
 
 interface Props {
   parentID: number | null;
+  initialClassId?: number;
   onClose: () => void;
+}
+
+export function initialObjectClass(classes: Class[], initialClassId?: number): Class | null {
+  if (initialClassId !== undefined) {
+    return classes.find((classRow) => classRow.id === initialClassId) ?? null;
+  }
+  return classes[0] ?? null;
 }
 
 // CreateObjectModal lists the classes grouped by group_name and creates
 // the object at the chosen spot.
-export function CreateObjectModal({ parentID, onClose }: Props) {
+export function CreateObjectModal({ parentID, initialClassId, onClose }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const [classes, setClasses] = useState<Class[]>([]);
@@ -38,11 +47,13 @@ export function CreateObjectModal({ parentID, onClose }: Props) {
         return a.name.localeCompare(b.name);
       });
       setClasses(sorted);
-      if (sorted.length > 0) {
-        setSelected(sorted[0]);
+      const initial = initialObjectClass(sorted, initialClassId);
+      setSelected(initial);
+      if (initialClassId !== undefined && !initial) {
+        setError("Die gewählte Klasse ist nicht mehr verfügbar. Bitte eine andere Klasse wählen.");
       }
-    }).catch(() => setClasses([]));
-  }, []);
+    }).catch((err) => setError(messageOf(err)));
+  }, [initialClassId]);
 
   // Grouped view: group titles above their classes.
   const groups = new Map<string, Class[]>();

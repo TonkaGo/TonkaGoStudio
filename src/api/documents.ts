@@ -45,6 +45,12 @@ export interface DocumentSite {
   name: string;
   default_language: string;
   root_document_id: number | null;
+  domains: string[];
+  error_document_id: number | null;
+  error_documents: Record<string, number>;
+  redirect_to_main_domain: boolean;
+  is_default: boolean;
+  is_effective_default: boolean;
 }
 
 export interface WysiwygStyle {

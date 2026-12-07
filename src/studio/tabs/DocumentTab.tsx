@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch } from "../../api/client";
 import { getAsset, type Asset } from "../../api/assets";
+import { listLanguages, type Language } from "../../api/languages";
 import {
   getDocument,
   listDocumentTranslations,
@@ -16,7 +17,8 @@ import {
   type Document,
   type DocumentVersion,
 } from "../../api/documents";
-import { IframeLayoutEditor, type BrickTypeView } from "./IframeLayoutEditor";
+import { IframeLayoutEditor, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
+import { DocumentLanguageSelect } from "./DocumentLanguageSelect";
 import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
@@ -93,10 +95,16 @@ export function DocumentTab({ documentId }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
   const setDirty = useTabsStore((state) => state.setDirty);
+  const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === state.activeKey && tab.dirty));
   const { foreignHolder, takeover } = useEditLock("document", documentId);
 
   const [document, setDocument] = useState<Document | null>(null);
   const [activePanel, setActivePanel] = useState<DocumentPanel>("edit");
+  const [settingsOpen, setSettingsOpen] = useState(true);
+  const [settingsSection, setSettingsSection] = useState("content");
+  const [brickArea, setBrickArea] = useState("");
+  const [brickInsertError, setBrickInsertError] = useState<string | null>(null);
+  const editorRef = useRef<IframeLayoutEditorHandle>(null);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   const [settings, setSettings] = useState<DocumentSettings>(emptySettings());
   // Flat editables placed by the page template ({{ .Doc.Input ... }}):
@@ -105,6 +113,7 @@ export function DocumentTab({ documentId }: Props) {
   const [areas, setAreas] = useState<string[]>(["content"]);
   const [brickTypes, setBrickTypes] = useState<BrickTypeView[]>([]);
   const [pageTemplates, setPageTemplates] = useState<{ name: string; label: string }[]>([]);
+  const [emailTemplates, setEmailTemplates] = useState<{ name: string; label: string }[]>([]);
 
   // Selectable page templates come from the active theme (editor
   // style); the current value stays selectable even when the theme
@@ -114,6 +123,12 @@ export function DocumentTab({ documentId }: Props) {
       .then((response) => response.json())
       .then((body: { name: string; label: string }[]) => setPageTemplates(body ?? []))
       .catch(() => setPageTemplates([]));
+  }, []);
+  useEffect(() => {
+    apiFetch("/email-templates")
+      .then((response) => response.json())
+      .then((body: { name: string; label: string }[]) => setEmailTemplates(body))
+      .catch((err) => setError(messageOf(err)));
   }, []);
   // The brick registry lives on disk server-side; the studio reads it
   // through the API (extension labels drive the toolbars).
@@ -288,6 +303,8 @@ export function DocumentTab({ documentId }: Props) {
   };
 
   const isPage = document.type === "page" || document.type === "snippet";
+  const isEmailTemplate = document.type === "email" && document.template.startsWith("site/emails/");
+  const isEditable = isPage || isEmailTemplate;
   const previewURL = `${import.meta.env.VITE_API_BASE_URL ?? ""}/admin/api/v1/documents/${documentId}/preview`;
 
   const saveDocument = async () => {
@@ -299,7 +316,7 @@ export function DocumentTab({ documentId }: Props) {
         const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
         setDocument(updated);
       }
-      if (isPage) {
+      if (isEditable) {
         const response = await apiFetch(`/documents/${documentId}/save`, {
           method: "POST",
           body: JSON.stringify({ editables: buildEditablesPayload() }),
@@ -312,6 +329,9 @@ export function DocumentTab({ documentId }: Props) {
         setNotice(bodyPending
           ? "Einstellungen gespeichert. Der geänderte E-Mail-Body wird erst beim Veröffentlichen übernommen."
           : "Einstellungen gespeichert.");
+        if (document.type === "email" && settings.template !== document.template) {
+          setReloadKey((current) => current + 1);
+        }
         if (bodyPending) {
           setDirty(activeKey, true);
           return;
@@ -384,6 +404,20 @@ export function DocumentTab({ documentId }: Props) {
     { key: "workflow", label: "Workflow", icon: "checklist" },
   ];
 
+  const settingsSections = document.type === "email"
+    ? [{ key: "email", icon: "mail", label: "E-Mail-Einstellungen" }]
+    : [
+        ...(isPage ? [{ key: "blocks", icon: "add", label: "Bereiche hinzufügen" }] : []),
+        { key: "content", icon: "tune", label: "Inhaltseinstellungen" },
+        { key: "language", icon: "language", label: "Sprache" },
+        { key: "seo", icon: "search", label: "SEO" },
+        { key: "navigation", icon: "menu", label: "Navigation" },
+      ];
+  const selectedSection = settingsSections.some((item) => item.key === settingsSection)
+    ? settingsSection
+    : settingsSections[0].key;
+  const selectedArea = areas.includes(brickArea) ? brickArea : areas[0] ?? "";
+
   return (
     <div className="document-tab">
       {error && <p role="alert">{error}</p>}
@@ -399,10 +433,11 @@ export function DocumentTab({ documentId }: Props) {
 
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
         {activePanel === "edit" && (
-          <div className="document-edit-layout">
+          <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`}>
             <div className="document-edit-main">
               {isPage && (
                 <IframeLayoutEditor
+                  ref={editorRef}
                   areas={areas}
                   areaData={areaData}
                   onChange={changeAreaData}
@@ -421,7 +456,17 @@ export function DocumentTab({ documentId }: Props) {
                 />
               )}
               {document.type === "email" && (
-                <label className="email-body-editor">
+                isEmailTemplate ? (
+                  <IframeLayoutEditor
+                    areas={areas}
+                    areaData={areaData}
+                    onChange={changeAreaData}
+                    onEditableChange={patchFlatEditable}
+                    previewURL={previewURL}
+                    reloadKey={reloadKey}
+                    brickTypes={brickTypes}
+                  />
+                ) : <label className="email-body-editor">
                   Mail-Body
                   <textarea
                     rows={12}
@@ -445,12 +490,84 @@ export function DocumentTab({ documentId }: Props) {
               )}
             </div>
             {(isPage || document.type === "link" || document.type === "email") && (
-              <DocumentSettingsSidebar
-                document={document}
-                settings={settings}
-                pageTemplates={pageTemplates}
-                onPatch={patchSettings}
-              />
+              <div className="document-settings-container">
+                <div className="document-settings-rail" aria-label="Dokumenteinstellungen">
+                  {settingsSections.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      aria-label={item.label}
+                      title={item.label}
+                      aria-pressed={settingsOpen && selectedSection === item.key}
+                      aria-expanded={settingsOpen && selectedSection === item.key}
+                      onClick={() => {
+                        setSettingsOpen(!settingsOpen || selectedSection !== item.key);
+                        setSettingsSection(item.key);
+                      }}
+                    >
+                      <Icon name={item.icon} />
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    aria-label={settingsOpen ? "Dokumenteinstellungen einklappen" : "Dokumenteinstellungen öffnen"}
+                    aria-expanded={settingsOpen}
+                    title={settingsOpen ? "Dokumenteinstellungen einklappen" : "Dokumenteinstellungen öffnen"}
+                    onClick={() => setSettingsOpen((open) => !open)}
+                  >
+                    <Icon name="tune" />
+                  </button>
+                </div>
+                <aside hidden={!settingsOpen} className="document-settings-sidebar" aria-label="Dokumenteinstellungen">
+                  {selectedSection === "blocks" ? (
+                    <section className="document-settings-panel">
+                      <h3>Bereiche hinzufügen</h3>
+                      <p className="hint">Block in einen Bereich ziehen oder per Klick hinzufügen.</p>
+                      <label>
+                        Zielbereich
+                        <select value={selectedArea} onChange={(event) => setBrickArea(event.target.value)}>
+                          {areas.map((area) => <option key={area} value={area}>{area}</option>)}
+                        </select>
+                      </label>
+                      {brickInsertError && <p role="alert">{brickInsertError}</p>}
+                      {brickTypes.length === 0 && <p className="hint">Keine Blöcke verfügbar.</p>}
+                      <div className="document-brick-palette">
+                        {brickTypes.map((brick) => (
+                          <button
+                            key={brick.key}
+                            type="button"
+                            draggable
+                            title={brick.description || brick.label}
+                            onDragStart={(event) => {
+                              event.dataTransfer.setData("text/tonkago-brick-type", brick.key);
+                              event.dataTransfer.effectAllowed = "copy";
+                            }}
+                            onClick={() => {
+                              if (!selectedArea || !editorRef.current?.addBrick(selectedArea, brick.key)) {
+                                setBrickInsertError("Der Zielbereich ist in der Vorschau nicht verfügbar.");
+                                return;
+                              }
+                              setBrickInsertError(null);
+                            }}
+                          >
+                            <Icon name="add" />
+                            <span>{brick.label || brick.key}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  ) : (
+                    <DocumentSettingsSidebar
+                      document={document}
+                      settings={settings}
+                      pageTemplates={pageTemplates}
+                      emailTemplates={emailTemplates}
+                      onPatch={patchSettings}
+                      section={selectedSection}
+                    />
+                  )}
+                </aside>
+              </div>
             )}
           </div>
         )}
@@ -512,11 +629,12 @@ export function DocumentTab({ documentId }: Props) {
           <strong title={document.path}>{document.path}</strong>
           <span>{document.type}</span>
           {document.published && <span className="document-published">Veröffentlicht</span>}
+          {isDirty && <span>Ungespeicherte Änderungen</span>}
         </div>
         <div className="document-toolbar-actions">
           {document.type !== "folder" && (
             <button type="button" disabled={busy} onClick={() => void saveDocument()}>
-              <Icon name="save" /> {isPage ? "Entwurf speichern" : "Speichern"}
+              <Icon name="save" /> {isEditable ? "Entwurf speichern" : "Speichern"}
             </button>
           )}
           {document.type === "email" && (
@@ -557,18 +675,59 @@ function DocumentSettingsSidebar({
   document,
   settings,
   pageTemplates,
+  emailTemplates,
   onPatch,
+  section,
 }: {
   document: Document;
   settings: DocumentSettings;
   pageTemplates: { name: string; label: string }[];
+  emailTemplates: { name: string; label: string }[];
   onPatch: (patch: Partial<DocumentSettings>) => void;
+  section: string;
 }) {
+  const [languages, setLanguages] = useState<Language[]>([]);
+  const [languageLoading, setLanguageLoading] = useState(false);
+  const [languageError, setLanguageError] = useState<string | null>(null);
+  const [languageRetry, setLanguageRetry] = useState(0);
+
+  useEffect(() => {
+    if (section !== "language") return;
+    let active = true;
+    setLanguageLoading(true);
+    setLanguageError(null);
+    void listLanguages()
+      .then((loaded) => {
+        if (active) setLanguages(loaded);
+      })
+      .catch((err) => {
+        if (active) setLanguageError(messageOf(err));
+      })
+      .finally(() => {
+        if (active) setLanguageLoading(false);
+      });
+    return () => { active = false; };
+  }, [section, languageRetry]);
+
   return (
-    <aside className="document-settings-sidebar" aria-label="Dokumenteinstellungen">
+    <>
       {document.type === "email" ? (
-        <details open>
-          <summary><Icon name="mail" /> E-Mail-Einstellungen</summary>
+        <section className="document-settings-panel">
+          <h3>E-Mail-Einstellungen</h3>
+          <label>
+            E-Mail-Template
+            <select value={settings.template.startsWith("site/emails/") ? settings.template : ""} onChange={(event) => onPatch({ template: event.target.value })}>
+              <option value="">Bisheriger E-Mail-Body</option>
+              {settings.template.startsWith("site/emails/") && !emailTemplates.some((template) => template.name === settings.template) && (
+                <option value={settings.template}>{settings.template}</option>
+              )}
+              {emailTemplates.map((template) => <option key={template.name} value={template.name}>{template.label}</option>)}
+            </select>
+          </label>
+          <p className="hint">Template-Wechsel mit „Speichern“ übernehmen.</p>
+          {settings.template.startsWith("site/emails/") && (
+            <p className="hint">E-Mail-Links und Bilder benötigen aktuell absolute URLs. Relative interne Ziele blockieren den Versand.</p>
+          )}
           <label>
             Betreff
             <input value={settings.email_subject} onChange={(event) => onPatch({ email_subject: event.target.value })} />
@@ -586,11 +745,11 @@ function DocumentSettingsSidebar({
             <input value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
           </label>
           <p className="hint">Der Body wird beim Veröffentlichen übernommen; E-Mail-Dokumente sind nicht öffentlich.</p>
-        </details>
+        </section>
       ) : (
         <>
-          <details open>
-            <summary><Icon name="tune" /> Inhaltseinstellungen</summary>
+          <section className="document-settings-panel" hidden={section !== "content"}>
+            <h3>Inhaltseinstellungen</h3>
             <label>
               Template
               <select value={settings.template} onChange={(event) => onPatch({ template: event.target.value })}>
@@ -602,19 +761,23 @@ function DocumentSettingsSidebar({
                 ))}
               </select>
             </label>
-          </details>
-          <details>
-            <summary><Icon name="language" /> Sprache</summary>
-            <label>
-              Sprache
-              <input value={settings.language} onChange={(event) => onPatch({ language: event.target.value })} />
-            </label>
+          </section>
+          <section className="document-settings-panel" hidden={section !== "language"}>
+            <h3>Sprache</h3>
+            <DocumentLanguageSelect
+              value={settings.language}
+              languages={languages}
+              loading={languageLoading}
+              error={languageError}
+              onChange={(language) => onPatch({ language })}
+              onRetry={() => setLanguageRetry((current) => current + 1)}
+            />
             {document.type === "page" || document.type === "snippet" ? (
               <DocumentTranslationsPanel documentId={document.id} />
             ) : null}
-          </details>
-          <details>
-            <summary><Icon name="search" /> SEO</summary>
+          </section>
+          <section className="document-settings-panel" hidden={section !== "seo"}>
+            <h3>SEO</h3>
             <label>
               SEO-Titel
               <input value={settings.seo_title} onChange={(event) => onPatch({ seo_title: event.target.value })} />
@@ -631,9 +794,9 @@ function DocumentSettingsSidebar({
               Robots
               <input value={settings.seo_robots} onChange={(event) => onPatch({ seo_robots: event.target.value })} />
             </label>
-          </details>
-          <details>
-            <summary><Icon name="menu" /> Navigation</summary>
+          </section>
+          <section className="document-settings-panel" hidden={section !== "navigation"}>
+            <h3>Navigation</h3>
             <label>
               Navigationsname
               <input value={settings.nav_name} onChange={(event) => onPatch({ nav_name: event.target.value })} />
@@ -650,10 +813,10 @@ function DocumentSettingsSidebar({
               />
               In Navigation verstecken
             </label>
-          </details>
+          </section>
         </>
       )}
-    </aside>
+    </>
   );
 }
 

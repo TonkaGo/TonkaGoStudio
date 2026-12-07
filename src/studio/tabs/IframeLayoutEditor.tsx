@@ -8,9 +8,12 @@
 // injected controls never hold stale positional closures: every handler
 // resolves the brick by id at event time, and inject() only processes
 // elements that have not been decorated yet.
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { apiJson } from "../../api/client";
+import { getAsset } from "../../api/assets";
+import { getDocument } from "../../api/documents";
 import type { WysiwygStyle } from "../../api/documents";
+import { ElementSelector, type ElementSelectorKind } from "../ui/ElementSelector";
 
 interface BrickInstance {
   id: string;
@@ -35,6 +38,10 @@ export interface BrickTypeView {
   fields: BrickField[];
 }
 
+export interface IframeLayoutEditorHandle {
+  addBrick: (area: string, type: string) => boolean;
+}
+
 interface Props {
   areas: string[];
   areaData: Record<string, { bricks: BrickInstance[] }>;
@@ -56,17 +63,48 @@ const isImageDrag = (event: DragEvent): boolean => {
   return mime === "" || mime.startsWith("image/");
 };
 
-export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange, previewURL, reloadKey, brickTypes }: Props) {
+export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
+  { areas, areaData, onChange, onEditableChange, previewURL, reloadKey, brickTypes }, ref,
+) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const frameLoadedRef = useRef(false);
   const areaDataRef = useRef(areaData);
+  const brickTypesRef = useRef(brickTypes);
   const clipboardRef = useRef<BrickInstance | null>(null);
+  const closeBrickMenuRef = useRef<(() => void) | null>(null);
   const [clipboard, setClipboard] = useState<BrickInstance | null>(null);
   const [wysiwygStyles, setWysiwygStyles] = useState<WysiwygStyle[]>([]);
   const [wysiwygStylesError, setWysiwygStylesError] = useState<string | null>(null);
   const [wysiwygStylesLoaded, setWysiwygStylesLoaded] = useState(false);
+  const [linkSelection, setLinkSelection] = useState<{ onPick: (url: string) => void } | null>(null);
+  const [linkSelectionError, setLinkSelectionError] = useState<string | null>(null);
 
   areaDataRef.current = areaData;
+  brickTypesRef.current = brickTypes;
+
+  const selectInternalLink = (onPick: (url: string) => void) => {
+    setLinkSelectionError(null);
+    setLinkSelection({ onPick });
+  };
+  const chooseInternalLink = async (kind: ElementSelectorKind, id: number) => {
+    const selection = linkSelection;
+    if (!selection || (kind !== "document" && kind !== "asset")) return;
+    try {
+      if (kind === "document") {
+        const document = await getDocument(id);
+        if (document.type !== "page" && document.type !== "link") {
+          throw new Error("Bitte eine Seite oder ein Link-Dokument auswählen.");
+        }
+      } else {
+        const asset = await getAsset(id);
+        if (asset.type === "folder") throw new Error("Asset-Ordner können nicht verlinkt werden.");
+      }
+      selection.onPick(kind === "document" ? `/_tonkago/document/${id}` : `/asset/${id}`);
+      setLinkSelectionError(null);
+    } catch (error) {
+      setLinkSelectionError(error instanceof Error ? error.message : "Link-Ziel konnte nicht ausgewählt werden.");
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -90,7 +128,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
 
   // Brick field metadata comes from the loaded extension registry; the
   // first asset field of a brick is the drop target for asset drags.
-  const fieldsOf = (type: string): BrickField[] => brickTypes.find((brick) => brick.key === type)?.fields ?? [];
+  const fieldsOf = (type: string): BrickField[] => brickTypesRef.current.find((brick) => brick.key === type)?.fields ?? [];
   const assetFieldOf = (type: string): string | null =>
     fieldsOf(type).find((field) => field.type === "asset")?.name ?? null;
 
@@ -114,20 +152,38 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
 
   // --- structural operations (state + iframe DOM, brick-id based) ---
 
-  const addBrick = (area: string, type: string) => {
+  const addBrick = (area: string, type: string, afterID?: string) => {
     const instance: BrickInstance = { id: newBrickID(), type, data: {} };
-    write(area, [...bricksOf(area), instance]);
+    const bricks = [...bricksOf(area)];
+    const index = afterID ? bricks.findIndex((brick) => brick.id === afterID) : -1;
+    bricks.splice(index < 0 ? bricks.length : index + 1, 0, instance);
+    write(area, bricks);
     const areaEl = areaElOf(area);
     if (areaEl) {
       const brickEl = areaEl.ownerDocument.createElement("div");
       brickEl.className = "tonkago-brick";
       brickEl.setAttribute("data-brick", type);
       brickEl.setAttribute("data-brick-id", instance.id);
-      brickEl.innerHTML = `<p class="tonkago-empty">Neuer Brick „${type}“ — Felder unten ausfüllen.</p>`;
-      areaEl.appendChild(brickEl);
+      const placeholder = areaEl.ownerDocument.createElement("p");
+      placeholder.className = "tonkago-empty";
+      placeholder.textContent = `Neuer Brick „${type}“ — Felder unten ausfüllen.`;
+      brickEl.appendChild(placeholder);
+      const after = afterID ? brickElOf(area, afterID) : null;
+      if (after) areaEl.insertBefore(brickEl, after.nextSibling);
+      else areaEl.appendChild(brickEl);
       injectBrick(areaEl, instance);
     }
   };
+
+  useImperativeHandle(ref, () => ({
+    addBrick: (area, type) => {
+      if (!frameLoadedRef.current || !wysiwygStylesLoaded || !areas.includes(area) || !areaElOf(area) || !brickTypesRef.current.some((brick) => brick.key === type)) {
+        return false;
+      }
+      addBrick(area, type);
+      return true;
+    },
+  }));
 
   const pasteBrick = (area: string) => {
     const brick = clipboardRef.current;
@@ -275,6 +331,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
       return;
     }
 
+    brickEl.dataset.tonkagoInjected = "1";
     brickEl.draggable = true;
     brickEl.addEventListener("dragstart", (event) => {
       event.dataTransfer?.setData("text/tonkago-brick-id", brick.id);
@@ -292,6 +349,13 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
     brickEl.addEventListener("drop", (event) => {
       event.preventDefault();
       brickEl.style.outline = "";
+      const newType = event.dataTransfer?.getData("text/tonkago-brick-type");
+      if (newType && brickTypesRef.current.some((type) => type.key === newType)) {
+        event.stopPropagation();
+        areaEl.style.outline = "";
+        addBrick(area, newType, brick.id);
+        return;
+      }
       const assetID = event.dataTransfer?.getData("text/tonkago-asset");
       if (assetID && acceptsAsset && isImageDrag(event)) {
         dropAssetOnBrick(area, brick.id, brick.type, assetID);
@@ -305,20 +369,27 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
 
     const controls = doc.createElement("div");
     controls.className = "tonkago-brick-controls";
-    controls.style.cssText = "display:flex;gap:4px;margin-bottom:4px;flex-wrap:wrap;";
-    const button = (label: string, handler: () => void) => {
+    controls.setAttribute("role", "toolbar");
+    controls.setAttribute("aria-label", `Block ${brick.type}`);
+    const handle = doc.createElement("span");
+    handle.className = "tonkago-brick-name";
+    handle.textContent = `⋮⋮ ${brickTypesRef.current.find((type) => type.key === brick.type)?.label || brick.type}`;
+    controls.appendChild(handle);
+    const button = (label: string, title: string, handler: (element: HTMLButtonElement) => void) => {
       const element = doc.createElement("button");
       element.textContent = label;
       element.type = "button";
-      element.style.cssText = "font-size:10px;padding:1px 5px;cursor:pointer;";
-      element.addEventListener("click", handler);
+      element.title = title;
+      element.setAttribute("aria-label", title);
+      element.addEventListener("click", () => handler(element));
       controls.appendChild(element);
     };
-    button("↑", () => moveBrick(area, brick.id, -1));
-    button("↓", () => moveBrick(area, brick.id, 1));
-    button("✂ Ausschneiden", () => cutBrick(area, brick.id));
-    button("📋 Kopieren", () => copyBrick(area, brick.id));
-    button("🗑 Entfernen", () => removeBrick(area, brick.id));
+    button("+", "Block danach hinzufügen", (element) => showBrickMenu(areaEl, element, brick.id));
+    button("↑", "Block nach oben", () => moveBrick(area, brick.id, -1));
+    button("↓", "Block nach unten", () => moveBrick(area, brick.id, 1));
+    button("✂", "Block ausschneiden", () => cutBrick(area, brick.id));
+    button("▣", "Block kopieren", () => copyBrick(area, brick.id));
+    button("×", "Block entfernen", () => removeBrick(area, brick.id));
     brickEl.insertBefore(controls, brickEl.firstChild);
 
     // Inline inputs for the brick fields, driven by the extension
@@ -327,7 +398,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
     for (const field of fieldsOf(brick.type)) {
       if (field.type === "wysiwyg") {
         buildWysiwygEditor(doc, brickEl, String(brick.data[field.name] ?? ""), (html) =>
-          patchBrick(area, brick.id, field.name, html), field.label || field.name, "80px", wysiwygStyles);
+          patchBrick(area, brick.id, field.name, html), field.label || field.name, "80px", wysiwygStyles, selectInternalLink);
         continue;
       }
       const isMultiline = field.type === "textarea";
@@ -349,7 +420,65 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
       }
       widget.addEventListener("input", () => patchBrick(area, brick.id, field.name, widget.value));
       brickEl.appendChild(widget);
+      if (field.type === "link") {
+        const choose = doc.createElement("button");
+        choose.type = "button";
+        choose.textContent = "Internes Ziel auswählen";
+        choose.addEventListener("click", () => selectInternalLink((url) => {
+          widget.value = url;
+          patchBrick(area, brick.id, field.name, url);
+        }));
+        brickEl.appendChild(choose);
+      }
     }
+  };
+
+  const showBrickMenu = (areaEl: HTMLElement, anchor: HTMLButtonElement, afterID?: string) => {
+    const doc = areaEl.ownerDocument;
+    const existing = areaEl.querySelector(".tonkago-brick-menu");
+    if (existing) {
+      closeBrickMenuRef.current?.();
+      return;
+    }
+    closeBrickMenuRef.current?.();
+    const menu = doc.createElement("div");
+    menu.className = "tonkago-brick-menu";
+    areaEl.style.position = "relative";
+    const rect = anchor.getBoundingClientRect();
+    const hostRect = areaEl.getBoundingClientRect();
+    menu.style.left = `${rect.left - hostRect.left}px`;
+    menu.style.top = `${rect.bottom - hostRect.top + 4}px`;
+    const dismiss = (event: Event) => {
+      if (!menu.contains(event.target as Node) && event.target !== anchor) close();
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    const close = () => {
+      menu.remove();
+      doc.removeEventListener("click", dismiss, true);
+      doc.removeEventListener("keydown", escape);
+      closeBrickMenuRef.current = null;
+    };
+    closeBrickMenuRef.current = close;
+    for (const brickType of brickTypesRef.current) {
+      const item = doc.createElement("button");
+      item.type = "button";
+      const label = doc.createElement("strong");
+      label.textContent = brickType.label || brickType.key;
+      item.appendChild(label);
+      if (brickType.description) {
+        const description = doc.createElement("small");
+        description.textContent = brickType.description;
+        item.appendChild(description);
+      }
+      item.addEventListener("click", () => {
+        close();
+        addBrick(areaEl.getAttribute("data-area") ?? "", brickType.key, afterID);
+      });
+      menu.appendChild(item);
+    }
+    areaEl.appendChild(menu);
+    doc.addEventListener("click", dismiss, true);
+    doc.addEventListener("keydown", escape);
   };
 
   // injectEditable attaches an input (or drop target) to one template
@@ -427,6 +556,17 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
           }
         });
         marker.appendChild(input);
+        if (field === "link") {
+          const choose = doc.createElement("button");
+          choose.type = "button";
+          choose.textContent = "Internes Bild-Link-Ziel auswählen";
+          choose.addEventListener("click", () => selectInternalLink((url) => {
+            input.value = url;
+            imageData = { ...imageData, link: url };
+            onEditableChange(name, "image", imageData);
+          }));
+          marker.appendChild(choose);
+        }
       }
       return;
     }
@@ -445,13 +585,40 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
       return;
     }
 
+    if (kind === "link") {
+      const label = doc.createElement("input");
+      label.value = value;
+      label.placeholder = "Beschriftung";
+      label.setAttribute("aria-label", "Link-Beschriftung");
+      const target = doc.createElement("input");
+      target.value = marker.getAttribute("data-tonkago-target") ?? "";
+      target.placeholder = "Link-Ziel";
+      target.setAttribute("aria-label", "Link-Ziel");
+      const update = () => {
+        marker.setAttribute("data-tonkago-value", label.value);
+        marker.setAttribute("data-tonkago-target", target.value);
+        onEditableChange(name, "link", { label: label.value, target: target.value });
+      };
+      label.addEventListener("input", update);
+      target.addEventListener("input", update);
+      const choose = doc.createElement("button");
+      choose.type = "button";
+      choose.textContent = "Internes Ziel auswählen";
+      choose.addEventListener("click", () => selectInternalLink((url) => {
+        target.value = url;
+        update();
+      }));
+      marker.append(label, target, choose);
+      return;
+    }
+
     // Rich text editor for wysiwyg markers (editor-style editing in
     // the real page), input for one-line, textarea for plain multiline.
     if (kind === "wysiwyg") {
       buildWysiwygEditor(doc, marker, value, (html) => {
         marker.setAttribute("data-tonkago-value", html);
         onEditableChange(name, kind, { text: html });
-      }, placeholder, "80px", wysiwygStyles);
+      }, placeholder, "80px", wysiwygStyles, selectInternalLink);
       return;
     }
 
@@ -485,71 +652,78 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
     if (!doc) {
       return;
     }
+    if (!doc.getElementById("tonkago-brick-editor-style")) {
+      const style = doc.createElement("style");
+      style.id = "tonkago-brick-editor-style";
+      style.textContent = `
+        .tonkago-brick-controls, .tonkago-toolbar {
+          display: inline-flex; align-items: center; gap: 2px; margin: 0 0 6px;
+          padding: 3px 5px; border-radius: 5px; background: #202124; color: #fff;
+          box-shadow: 0 3px 12px rgb(0 0 0 / 22%); font: 12px/1.3 system-ui, sans-serif;
+        }
+        .tonkago-brick-controls button, .tonkago-toolbar button {
+          min-width: 27px; height: 27px; padding: 0 5px; border: 0; border-radius: 3px;
+          color: #fff; background: transparent; cursor: pointer; font: inherit;
+        }
+        .tonkago-brick-controls button:hover, .tonkago-toolbar button:hover,
+        .tonkago-brick-controls button:focus-visible, .tonkago-toolbar button:focus-visible { background: #4a4b4d; }
+        .tonkago-toolbar button:disabled { opacity: .4; cursor: default; }
+        .tonkago-brick-name { padding: 0 7px 0 2px; border-right: 1px solid #555; }
+        .tonkago-brick-menu {
+          position: absolute; z-index: 50; min-width: 180px; max-height: 280px; overflow: auto;
+          padding: 4px; border: 1px solid #ddd; border-radius: 5px; background: white;
+          box-shadow: 0 8px 24px rgb(0 0 0 / 20%); color: #222; font: 12px/1.4 system-ui, sans-serif;
+        }
+        .tonkago-brick-menu button {
+          display: block; width: 100%; padding: 6px 9px; border: 0; border-radius: 3px;
+          background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
+        }
+        .tonkago-brick-menu button:hover, .tonkago-brick-menu button:focus-visible { background: #f0ece8; }
+        .tonkago-brick-menu small { display: block; color: #666; }
+      `;
+      doc.head.appendChild(style);
+    }
     doc.querySelectorAll<HTMLElement>(".tonkago-area").forEach((areaEl) => {
       const area = areaEl.getAttribute("data-area") ?? "";
       if (!areas.includes(area)) {
         return;
       }
+      if (areaEl.dataset.tonkagoPaletteInjected !== "1") {
+        areaEl.dataset.tonkagoPaletteInjected = "1";
+        areaEl.addEventListener("dragover", (event) => {
+          if (event.dataTransfer?.types.includes("text/tonkago-brick-type")) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+            areaEl.style.outline = "2px dashed #4a7c8f";
+          }
+        });
+        areaEl.addEventListener("dragleave", () => {
+          areaEl.style.outline = "";
+        });
+        areaEl.addEventListener("drop", (event) => {
+          areaEl.style.outline = "";
+          const type = event.dataTransfer?.getData("text/tonkago-brick-type");
+          if (type && brickTypesRef.current.some((brick) => brick.key === type)) {
+            event.preventDefault();
+            addBrick(area, type);
+          }
+        });
+      }
       if (!areaEl.querySelector(":scope > .tonkago-toolbar")) {
         const toolbar = doc.createElement("div");
         toolbar.className = "tonkago-toolbar";
-        toolbar.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px;";
-        // One "+" button with a popup menu of the registered bricks.
         const plus = doc.createElement("button");
-        plus.textContent = "+ Brick";
+        plus.textContent = "+ Block";
         plus.type = "button";
-        plus.style.cssText = "font-size:11px;padding:2px 8px;cursor:pointer;";
-        plus.addEventListener("click", () => {
-          const existing = areaEl.querySelector(".tonkago-brick-menu");
-          if (existing) {
-            existing.remove();
-            return;
-          }
-          const menu = doc.createElement("div");
-          menu.className = "tonkago-brick-menu";
-          menu.style.cssText =
-            "position:absolute;z-index:50;background:#fff;border:1px solid #cbd5d5;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,0.18);padding:4px;min-width:220px;max-height:280px;overflow:auto;";
-          const host = areaEl.closest<HTMLElement>("[data-area]") ?? areaEl;
-          host.style.position = "relative";
-          const rect = plus.getBoundingClientRect();
-          const hostRect = host.getBoundingClientRect();
-          menu.style.left = `${rect.left - hostRect.left}px`;
-          menu.style.top = `${rect.bottom - hostRect.top + 4}px`;
-          for (const brickType of brickTypes) {
-            const item = doc.createElement("button");
-            item.type = "button";
-            item.style.cssText =
-              "display:block;width:100%;text-align:left;padding:6px 10px;border:0;background:none;cursor:pointer;font-size:12px;border-radius:4px;";
-            item.innerHTML = `<strong>${brickType.label || brickType.key}</strong>${brickType.description ? `<br><span style="color:#6b7a7a">${brickType.description}</span>` : ""}`;
-            item.addEventListener("mouseenter", () => {
-              item.style.background = "#eef4f4";
-            });
-            item.addEventListener("mouseleave", () => {
-              item.style.background = "none";
-            });
-            item.addEventListener("click", () => {
-              menu.remove();
-              addBrick(area, brickType.key);
-            });
-            menu.appendChild(item);
-          }
-          host.appendChild(menu);
-          const dismiss = (event: Event) => {
-            if (!menu.contains(event.target as Node) && event.target !== plus) {
-              menu.remove();
-              doc.removeEventListener("click", dismiss, true);
-            }
-          };
-          setTimeout(() => doc.addEventListener("click", dismiss, true), 0);
-        });
+        plus.addEventListener("click", () => showBrickMenu(areaEl, plus));
         toolbar.appendChild(plus);
-        if (clipboardRef.current) {
-          const paste = doc.createElement("button");
-          paste.textContent = "Einfügen";
-          paste.style.cssText = "font-size:11px;padding:2px 6px;cursor:pointer;";
-          paste.addEventListener("click", () => pasteBrick(area));
-          toolbar.appendChild(paste);
-        }
+        const paste = doc.createElement("button");
+        paste.type = "button";
+        paste.textContent = "Einfügen";
+        paste.dataset.tonkagoPaste = "1";
+        paste.disabled = !clipboardRef.current;
+        paste.addEventListener("click", () => pasteBrick(area));
+        toolbar.appendChild(paste);
         areaEl.insertBefore(toolbar, areaEl.firstChild);
       }
       // Decorate brick elements that have no id yet (server-rendered
@@ -584,7 +758,14 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
   };
 
   useEffect(() => {
+    frameRef.current?.contentDocument?.querySelectorAll<HTMLButtonElement>("[data-tonkago-paste]").forEach((button) => {
+      button.disabled = clipboard === null;
+    });
+  }, [clipboard]);
+
+  useEffect(() => {
     frameLoadedRef.current = false;
+    closeBrickMenuRef.current?.();
   }, [previewURL, reloadKey]);
 
   useEffect(() => {
@@ -604,7 +785,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
     }
     return () => frame.removeEventListener("load", onLoad);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewURL, reloadKey, wysiwygStylesLoaded, wysiwygStyles]);
+  }, [previewURL, reloadKey, wysiwygStylesLoaded, wysiwygStyles, areas, brickTypes]);
 
   return (
     <div className="iframe-editor">
@@ -613,6 +794,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
           Projekt-Formatvorlagen konnten nicht geladen werden: {wysiwygStylesError}
         </div>
       )}
+      {linkSelectionError && <p role="alert">{linkSelectionError}</p>}
       {clipboard && (
         <div className="clipboard-hint">
           Brick „{clipboard.type}“ in der Zwischenablage — Einfügen in der Ziel-Area.
@@ -624,6 +806,13 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
         title="Layout-Bearbeitung"
         className="layout-frame"
       />
+      <ElementSelector
+        open={linkSelection !== null}
+        kinds={["document", "asset"]}
+        title="Internes Link-Ziel auswählen"
+        onClose={() => setLinkSelection(null)}
+        onPick={(kind, id) => { void chooseInternalLink(kind, id); }}
+      />
     </div>
   );
-}
+});

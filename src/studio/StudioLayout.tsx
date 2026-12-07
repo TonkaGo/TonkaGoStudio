@@ -1,7 +1,7 @@
 // The TonkaGo-Studio workspace: navigation on the left (content tree or
 // the Verwaltungsbereich), multi-tab workspace on the right.
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 import { useAuthStore } from "./auth/authStore";
 import { AdminModuleSidebar } from "./AdminModuleSidebar";
@@ -12,6 +12,7 @@ import { ObjectTree } from "./tree/ObjectTree";
 import { useSidebarSearch } from "./tree/sidebarSearch";
 import { useStudioEvents } from "./useStudioEvents";
 import { NotificationBell } from "./ui/NotificationBell";
+import { ProfileMenu } from "./ui/ProfileMenu";
 import { Icon } from "./ui/Icon";
 import { SearchModal } from "./ui/SearchModal";
 import { UploadProgressModal } from "./UploadProgressModal";
@@ -42,8 +43,6 @@ const adminKinds: TabKind[] = [
 
 export function StudioLayout() {
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
-  const navigate = useNavigate();
   const location = useLocation();
   const [area, setArea] = useState<StudioArea>(
     user?.perspective === "admin" ? "admin" : "content",
@@ -105,28 +104,12 @@ export function StudioLayout() {
 
   return (
     <div className="studio">
-      <header className="studio-header">
-        <img
-          className="studio-brand"
-          src={`${import.meta.env.BASE_URL}favicon-96x96.png`}
-          alt="TonkaGo Studio"
-        />
-        <span className="studio-user">
-          {user.display_name} ({user.username})
-        </span>
-        <NotificationBell />
-        <button
-          type="button"
-          onClick={() => {
-            void logout().then(() => navigate("/login", { replace: true }));
-          }}
-        >
-          Abmelden
-        </button>
-      </header>
       <div className="studio-body">
         <nav className="studio-sidebar-rail" aria-label="Studio-Navigation">
           <div className="studio-rail-group">
+            <img className="studio-brand" src={`${import.meta.env.BASE_URL}favicon-96x96.png`} alt="TonkaGo Studio" />
+            <ProfileMenu user={user} />
+            <NotificationBell />
             <button
               type="button"
               className="studio-rail-button"
@@ -229,11 +212,7 @@ export function StudioLayout() {
         {area === "admin" && activeTab && (
           <AdminModuleSidebar kind={activeTab.kind} refValue={activeTab.ref} />
         )}
-        <section
-          className={`studio-workspace${activeTab?.kind === "document" ? " studio-workspace-document" : ""}${
-            activeTab?.kind === "object" ? " studio-workspace-object" : ""
-          }`}
-        >
+        <section className="studio-workspace">
           <WorkspaceTabs />
         </section>
       </div>

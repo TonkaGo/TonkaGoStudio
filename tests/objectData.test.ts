@@ -19,3 +19,34 @@ test("keeps every localized value while building an object save payload", () => 
     sku: "BK-01",
   });
 });
+
+test("keeps legacy and typed relations, including localized values", () => {
+    const definition: ClassDefinition = {
+      fields: [
+        { name: "legacy", type: "relation" },
+        { name: "links", type: "relations" },
+        { name: "translated", type: "relation", localized: true },
+      ],
+    };
+    expect(buildObjectData(definition, {
+      legacy: "5",
+      links: '[5,{"type":"asset","id":9},{"type":"document","id":2}]',
+    }, {
+      translated: { de: '{"type":"document","id":2}', en: "5", fr: "" },
+    })).toEqual({
+      legacy: 5,
+      links: [5, { type: "asset", id: 9 }, { type: "document", id: 2 }],
+      translated: { de: { type: "document", id: 2 }, en: 5 },
+    });
+});
+
+test("does not silently replace malformed relation data", () => {
+    expect(() => buildObjectData({ fields: [{ name: "link", type: "relation" }] }, { link: "{invalid" }, {})).toThrow();
+});
+
+test("does not silently discard malformed field collections", () => {
+  const definition = { fields: [{ name: "items", type: "fieldcollection" }] };
+  expect(() => buildObjectData(definition, { items: "{" }, {})).toThrow();
+  expect(() => buildObjectData(definition, { items: "{}" }, {})).toThrow("Ungültige Feldsammlung.");
+  expect(() => buildObjectData(definition, { items: '[{"type":"item","data":[]}]' }, {})).toThrow("Ungültiger Feldsammlungseintrag.");
+});

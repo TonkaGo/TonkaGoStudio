@@ -19,11 +19,10 @@ import { Icon } from "../ui/Icon";
 
 interface AssetNodeProps {
   asset: Asset;
-  depth: number;
   onReload: () => void;
 }
 
-function AssetNode({ asset, depth, onReload }: AssetNodeProps) {
+function AssetNode({ asset, onReload }: AssetNodeProps) {
   const [children, setChildren] = useState<Asset[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -154,7 +153,6 @@ function AssetNode({ asset, depth, onReload }: AssetNodeProps) {
 
   return (
     <li
-      style={{ marginLeft: depth * 12 }}
       onDragOver={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -174,11 +172,11 @@ function AssetNode({ asset, depth, onReload }: AssetNodeProps) {
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
-        {asset.type === "folder" && (
+        {asset.type === "folder" ? (
           <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded}>
             {expanded ? "▾" : "▸"}
           </button>
-        )}
+        ) : <span className="tree-toggle" aria-hidden="true" />}
         <button
           type="button"
           draggable={!asset.locked}
@@ -195,7 +193,7 @@ function AssetNode({ asset, depth, onReload }: AssetNodeProps) {
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
-          <Icon name={asset.type === "folder" ? "folder" : "image"} /> {asset.filename}
+          <Icon name={asset.type === "folder" ? "folder" : "image"} /> <span className="tree-node-name">{asset.filename}</span>
           {asset.locked && <span className="tree-lock-icon" title="Gesperrt"><Icon name="lock" /></span>}
         </button>
       </div>
@@ -204,7 +202,7 @@ function AssetNode({ asset, depth, onReload }: AssetNodeProps) {
           {children !== null && (
             <ul>
               {children.map((child) => (
-                <AssetNode key={child.id} asset={child} depth={depth + 1} onReload={onReload} />
+                <AssetNode key={child.id} asset={child} onReload={onReload} />
               ))}
             </ul>
           )}
@@ -275,7 +273,7 @@ export function AssetTree() {
         <ul>
           <AssetMainNode onReload={load} onUpload={uploadFiles} />
           {roots.map((asset) => (
-            <AssetNode key={asset.id} asset={asset} depth={0} onReload={load} />
+            <AssetNode key={asset.id} asset={asset} onReload={load} />
           ))}
           {roots.length === 0 && <li className="tree-empty">Keine Assets</li>}
         </ul>
@@ -336,9 +334,6 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
-        <span className="tree-toggle" aria-hidden>
-          <Icon name="inventory_2" />
-        </span>
         <button
           type="button"
           draggable={false}
@@ -349,7 +344,7 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
-          Assets
+          <Icon name="inventory_2" /> <span className="tree-node-name">Assets</span>
         </button>
       </div>
       {menu && (

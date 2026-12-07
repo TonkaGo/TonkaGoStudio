@@ -1,5 +1,4 @@
-// Sidebar section with an accordion header (expand/collapse) and a
-// shared tree context menu.
+// Sidebar section and shared tree context menu.
 import { useEffect, useRef, useState } from "react";
 
 import { useTabsStore, type TabKind } from "../workspace/tabsStore";
@@ -7,7 +6,6 @@ import { useTabsStore, type TabKind } from "../workspace/tabsStore";
 export function SidebarSection({
   title,
   dirty = false,
-  defaultOpen = true,
   children,
   actions,
 }: {
@@ -15,21 +13,19 @@ export function SidebarSection({
   // Marks the section with a "*" while a tab that belongs to it has
   // unsaved changes.
   dirty?: boolean;
-  defaultOpen?: boolean;
   children: React.ReactNode;
   actions?: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="sidebar-section">
-      <div className="sidebar-section-head" onClick={() => setOpen(!open)}>
-        <button type="button" className="sidebar-accordion" aria-expanded={open}>
-          {open ? "▾" : "▸"} {title}
+      <div className="sidebar-section-head">
+        <h2 className="sidebar-section-title">
+          {title}
           {dirty ? " *" : ""}
-        </button>
-        {open && actions}
+        </h2>
+        {actions}
       </div>
-      {open && <div className="sidebar-section-body">{children}</div>}
+      <div className="sidebar-section-body">{children}</div>
     </div>
   );
 }
@@ -148,7 +144,7 @@ export function notifyTreeChanged() {
 export { useTabsStore };
 
 // useSectionDirty reports whether any open tab of the given kinds has
-// unsaved changes (the accordion shows a "*" for that).
+// unsaved changes (the section title shows a "*" for that).
 export function useSectionDirty(kinds: TabKind[]): boolean {
   return useTabsStore((state) => state.tabs.some((tab) => kinds.includes(tab.kind) && tab.dirty));
 }

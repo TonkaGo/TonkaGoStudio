@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import * as api from "../../api/endpoints";
 import { listFieldCollections } from "../../api/fieldcollections";
-import type { ClassField, ClassLayoutNode } from "../../api/types";
+import type { Class, ClassField, ClassLayoutNode } from "../../api/types";
 import type { FieldType } from "../../api/endpoints";
 import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
@@ -42,6 +42,8 @@ export function ClassTab({ classId }: Props) {
       options: "",
       allowed_classes: "",
       allowed: "",
+      allowed_asset_types: "",
+      allowed_document_types: "",
       title: "",
       title_key: "",
       tooltip: "",
@@ -53,6 +55,7 @@ export function ClassTab({ classId }: Props) {
     { type: "localizedfields", title: "Lokalisierte Felder", children: [{ type: "field", field: "title" }] },
   ]);
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
+  const [classes, setClasses] = useState<Class[] | null>(null);
   const [collectionKeys, setCollectionKeys] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -71,13 +74,11 @@ export function ClassTab({ classId }: Props) {
   }, []);
 
   useEffect(() => {
-    if (classId === 0) {
-      return;
-    }
     void api
       .listClasses()
-      .then((classes) => {
-        const found = classes.find((candidate) => candidate.id === classId);
+      .then((loaded) => {
+        setClasses(loaded);
+        const found = loaded.find((candidate) => candidate.id === classId);
         if (found) {
           const nextLayout =
             found.definition.layout ??
@@ -124,6 +125,8 @@ export function ClassTab({ classId }: Props) {
         options: "",
         allowed_classes: "",
         allowed: "",
+        allowed_asset_types: "",
+        allowed_document_types: "",
         title: "",
         title_key: "",
         tooltip: "",
@@ -150,6 +153,10 @@ export function ClassTab({ classId }: Props) {
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
       const allowed = splitList(field.allowed);
       if (allowed.length > 0) definition.allowed = allowed;
+      const allowedAssetTypes = splitList(field.allowed_asset_types);
+      if (allowedAssetTypes.length > 0) definition.allowed_asset_types = allowedAssetTypes;
+      const allowedDocumentTypes = splitList(field.allowed_document_types);
+      if (allowedDocumentTypes.length > 0) definition.allowed_document_types = allowedDocumentTypes;
       if (field.title.trim() !== "") definition.title = field.title.trim();
       if (field.title_key.trim() !== "") definition.title_key = field.title_key.trim();
       if (field.tooltip.trim() !== "") definition.tooltip = field.tooltip.trim();
@@ -224,6 +231,7 @@ export function ClassTab({ classId }: Props) {
           groupName={group}
           fields={fields}
           fieldTypes={fieldTypes}
+          classes={classes}
           collectionKeys={collectionKeys}
           layout={layout}
           onClassChange={(patch) => {
@@ -304,6 +312,8 @@ export function toEditable(field: ClassField): EditableField {
     options: (field.options ?? []).join(", "),
     allowed_classes: (field.allowed_classes ?? []).join(", "),
     allowed: (field.allowed ?? []).join(", "),
+    allowed_asset_types: (field.allowed_asset_types ?? []).join(", "),
+    allowed_document_types: (field.allowed_document_types ?? []).join(", "),
     title: field.title ?? "",
     title_key: field.title_key ?? "",
     tooltip: field.tooltip ?? "",

@@ -13,8 +13,9 @@
 .tab {
   display: flex;
   align-items: center;
-  gap: var(--tonkago-space-2);
-  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  gap: var(--tonkago-space-1);
+  padding: 0.2rem 0.45rem;
+  font-size: 0.75rem;
   border: 1px solid var(--tonkago-color-border);
   border-bottom: none;
   border-radius: var(--tonkago-radius-sm) var(--tonkago-radius-sm) 0 0;
