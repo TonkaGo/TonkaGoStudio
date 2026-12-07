@@ -161,6 +161,13 @@ Editier-Controls direkt in den DOM:
   gerenderten Platzierung (`studio/inlineEditable.ts`). Sie erben die
   Schrift des Layouts, melden Textänderungen an den Dokumentzustand und
   passen ihre Größe an den Inhalt beziehungsweise die verfügbare Breite an.
+- Dokument-Tabs bleiben beim Tabwechsel gemountet. Eine Warteschlange
+  serialisiert AutoSave und manuelle Schreibaktionen; neuere Eingaben werden
+  nicht durch den Abschluss älterer Schreibvorgänge als gespeichert markiert
+  oder durch einen anschließenden Reload überschrieben. Ungespeicherte
+  Dokumenteinstellungen verhindern das Wiederherstellen einer Version.
+  Der sichtbare Tab-Container füllt den Arbeitsbereich als Flex-Element;
+  ausgeblendete Dokument-Tabs nehmen keinen Platz ein.
 - WYSIWYG-Editables erhalten eine Quill-artige Toolbar
   (`studio/wysiwyg.ts`) mit `document.execCommand`; der HTML-Output
   wird beim Speichern **serverseitig** durch den Allowlist-Sanitizer

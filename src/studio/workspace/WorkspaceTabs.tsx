@@ -173,7 +173,11 @@ export function WorkspaceTabs() {
         {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
         {active?.kind === "asset-grid" && <AssetGridTab />}
         {active?.kind === "object-grid" && <ObjectGridTab />}
-        {active?.kind === "document" && <DocumentTab documentId={Number(active.ref)} />}
+        {tabs.filter((tab) => tab.kind === "document").map((tab) => (
+          <div key={tab.key} className="document-tab-container" hidden={active?.key !== tab.key}>
+            <DocumentTab documentId={Number(tab.ref)} />
+          </div>
+        ))}
         {active?.kind === "plugin" && <PluginTab route={String(active.ref)} />}
         {active?.dirty && active.kind !== "dashboard" && active.kind !== "class" && active.kind !== "document" && active.kind !== "object" && active.kind !== "asset" && active.kind !== "fieldcollections" && (
           <p className="dirty-hint">Ungespeicherte Änderungen – erst speichern.</p>

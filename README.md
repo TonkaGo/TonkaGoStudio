@@ -43,6 +43,12 @@ direkt enthaltene Bilder; nach dem Speichern wird die Vorschau aktualisiert.
 Input- und Textarea-Editables werden in der Vorschau an ihrer Position
 mit nativen Textfeldern bearbeitet und übernehmen die Schrift des Layouts.
 Input ist einzeilig, Textarea mehrzeilig; eingefügter Text bleibt unformatiert.
+AutoSave, manuelles Speichern, Veröffentlichen und Wiederherstellen werden
+pro Dokument nacheinander ausgeführt. Änderungen bleiben beim Wechsel zu
+einem anderen Tab erhalten. Vor dem Wiederherstellen müssen geänderte
+Dokumenteinstellungen gespeichert werden.
+Der aktive Dokumenteditor füllt den verfügbaren Arbeitsbereich; seine
+Aktionsleiste bleibt an dessen Unterkante.
 Im Seitenbaum legt „Zur Startseite umwandeln“ für eine weitere Seite eine
 eigene Site an, statt eine bestehende Startseite zu ersetzen. Hauptdomain,
 zusätzliche Domains und eine optionale Standard-Startseite werden im selben
