@@ -1,4 +1,4 @@
-// Field collection API (ReferenceCMS-style Feldsammlungen): reusable named
+// Field collection API (editor-style Feldsammlungen): reusable named
 // field sets referenced by 'fieldcollection' class fields.
 import { apiFetch, apiJson } from "./client";
 

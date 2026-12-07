@@ -233,7 +233,7 @@ export function ClassLayoutEditor({
         children: groupFieldTypes(fieldTypes).map((group) => ({
           label: group.label,
           children: group.types.map((type) => ({
-            label: type.name,
+            label: fieldTypeLabel(type.name),
             action: () => addField(type.name, target),
           })),
         })),
@@ -545,7 +545,9 @@ function FieldInspector({
       <label>
         Typ
         <select value={field.type} onChange={(event) => changeType(event.target.value)}>
-          {fieldTypes.map((type) => <option key={type.name} value={type.name}>{type.name}</option>)}
+          {fieldTypes.map((type) => (
+            <option key={type.name} value={type.name}>{fieldTypeLabel(type.name)}</option>
+          ))}
         </select>
       </label>
       <label className="class-layout-check">
@@ -725,11 +727,12 @@ function groupFieldTypes(fieldTypes: FieldType[]): { label: string; types: Field
   const definitions: { label: string; names: string[] }[] = [
     { label: "Text", names: ["input", "textarea", "wysiwyg"] },
     { label: "Zahlen", names: ["number"] },
-    { label: "Datum", names: ["date"] },
+    { label: "Datum", names: ["date", "datetime", "time"] },
     { label: "Auswahl", names: ["checkbox", "select", "multiselect"] },
     { label: "Relationen", names: ["relation", "relations"] },
     { label: "Medien", names: ["asset", "assets"] },
     { label: "Strukturierte Daten", names: ["fieldcollection"] },
+    { label: "CRM", names: ["firstname", "lastname", "email", "gender", "newsletteractive", "newsletterconfirmed"] },
   ];
   const remaining = new Set(fieldTypes);
   const groups = definitions.flatMap(({ label, names }) => {
@@ -747,6 +750,18 @@ function groupFieldTypes(fieldTypes: FieldType[]): { label: string; types: Field
     groups.push({ label: "Weitere", types: [...remaining].sort((left, right) => left.name.localeCompare(right.name)) });
   }
   return groups;
+}
+
+function fieldTypeLabel(name: string): string {
+  const labels: Record<string, string> = {
+    firstname: "Vorname",
+    lastname: "Nachname",
+    email: "E-Mail",
+    gender: "Geschlecht",
+    newsletteractive: "Newsletter aktiv",
+    newsletterconfirmed: "Newsletter bestätigt",
+  };
+  return labels[name] ?? name;
 }
 
 function readDragItem(raw: string): LayoutDragItem | null {

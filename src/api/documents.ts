@@ -22,7 +22,7 @@ export interface Document {
   link_target: string;
   link_document_id: number | null;
   link_asset_id: number | null;
-  // Email documents (ReferenceCMS style): the mail envelope lives in the
+  // Email documents (editor-style): the mail envelope lives in the
   // settings; the editables are the body.
   email_subject?: string;
   email_from?: string;

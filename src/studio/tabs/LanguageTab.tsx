@@ -13,7 +13,7 @@ interface Props {
   code: string; // empty string creates a new language
 }
 
-// Predefined language presets (ReferenceCMS-style locale codes); the codes
+// Predefined language presets (editor-style locale codes); the codes
 // are fixed, the display name is free.
 const LANGUAGE_PRESETS = [
   { code: "de", label: "Deutsch (de)" },

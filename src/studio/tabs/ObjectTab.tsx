@@ -747,12 +747,19 @@ function FieldInput({
         <textarea rows={4} id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />
       );
       break;
+    case "email":
+      input = <input type="email" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      break;
     case "checkbox":
+    case "newsletteractive":
+    case "newsletterconfirmed":
       input = (
-        <select id={id} value={value} onChange={(event) => onChange(field, event.target.value)}>
-          <option value="true">Ja</option>
-          <option value="false">Nein</option>
-        </select>
+        <input
+          type="checkbox"
+          id={id}
+          checked={value === "true" || value === "1"}
+          onChange={(event) => onChange(field, event.target.checked ? "true" : "false")}
+        />
       );
       break;
     case "select":
@@ -764,6 +771,17 @@ function FieldInput({
               {option}
             </option>
           ))}
+        </select>
+      );
+      break;
+    case "gender":
+      input = (
+        <select id={id} value={value} onChange={(event) => onChange(field, event.target.value)}>
+          <option value="">–</option>
+          <option value="male">Männlich</option>
+          <option value="female">Weiblich</option>
+          <option value="other">Andere</option>
+          <option value="unknown">Unbekannt</option>
         </select>
       );
       break;
@@ -795,6 +813,12 @@ function FieldInput({
     }
     case "date":
       input = <input type="date" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      break;
+    case "datetime":
+      input = <input type="datetime-local" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      break;
+    case "time":
+      input = <input type="time" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
       break;
     case "number":
       input = <input type="number" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;

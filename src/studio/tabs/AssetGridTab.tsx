@@ -1,4 +1,4 @@
-// Asset grid tab (ReferenceCMS-style): table of all assets recursively with
+// Asset grid tab (editor-style): table of all assets recursively with
 // search, type filter, sortable columns, pagination, row selection and
 // batch actions (CSV export, delete). A row click opens the asset tab.
 import { useCallback, useEffect, useState } from "react";
@@ -73,7 +73,7 @@ export function AssetGridTab() {
       setTotal(result.total);
       setPages(Math.max(result.pages, 1));
       setPage(result.page);
-      // Selections vanish when the data changes (ReferenceCMS clears the
+      // Selections vanish when the data changes (editor clears the
       // selection on grid refresh too).
       setSelected(new Set());
     } catch (err) {

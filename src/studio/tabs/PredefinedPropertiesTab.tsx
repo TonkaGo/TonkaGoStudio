@@ -1,4 +1,4 @@
-// Predefined properties tab of the Verwaltungsbereich (ReferenceCMS style):
+// Predefined properties tab of the Verwaltungsbereich (editor-style):
 // global property definitions editors can pull onto elements (with
 // inheritance and per element kind visibility).
 import { useCallback, useEffect, useState } from "react";

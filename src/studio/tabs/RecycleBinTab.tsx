@@ -1,4 +1,4 @@
-// Recycle bin tab of the Verwaltungsbereich (ReferenceCMS style): deleted
+// Recycle bin tab of the Verwaltungsbereich (editor-style): deleted
 // elements with restore to the original path and permanent purge.
 import { useEffect, useState } from "react";
 

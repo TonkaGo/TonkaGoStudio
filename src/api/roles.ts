@@ -1,4 +1,4 @@
-// Role administration API wrappers (ReferenceCMS-style roles with global
+// Role administration API wrappers (editor-style roles with global
 // permissions and per-path workspace grants). Admin-only endpoints.
 import { apiFetch, apiJson } from "./client";
 
