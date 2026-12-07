@@ -119,7 +119,7 @@ export interface paths {
         };
         /** Get one class */
         get: operations["getClass"];
-        /** Replace the definition */
+        /** Update class definition and settings */
         put: operations["updateClass"];
         post?: never;
         /** Delete an unused class */
@@ -316,20 +316,63 @@ export interface components {
             is_admin?: boolean;
             active?: boolean;
         };
-        ClassInput: {
+        ClassCreateInput: {
             name: string;
-            /** @description JSON class definition (fields) */
-            definition: Record<string, never>;
+            group_name?: string;
+            definition: components["schemas"]["ClassDefinition"];
+        };
+        ClassUpdateInput: {
+            name?: string;
+            group_name?: string;
+            definition: components["schemas"]["ClassDefinition"];
+            /** @default false */
+            confirm_data_loss: boolean;
         };
         Class: {
             /** Format: int64 */
             id?: number;
+            key?: string;
             name?: string;
-            definition?: Record<string, never>;
+            group_name?: string;
+            definition?: components["schemas"]["ClassDefinition"];
             /** Format: date-time */
             created_at?: string;
             /** Format: date-time */
             updated_at?: string;
+        };
+        ClassDefinition: {
+            name?: string;
+            fields: components["schemas"]["ClassField"][];
+            layout?: components["schemas"]["ClassLayoutNode"][];
+        };
+        ClassField: {
+            name: string;
+            type: string;
+            required?: boolean;
+            /** @description Effective localization state; descendants of a localizedfields layout node are localized. */
+            localized?: boolean;
+            options?: string[];
+            allowed_classes?: string[];
+            allowed?: string[];
+            title?: string;
+            title_key?: string;
+            tooltip?: string;
+            tooltip_key?: string;
+            /** @enum {string} */
+            width?: "" | "half" | "third";
+        };
+        ClassLayoutNode: {
+            /**
+             * @description localizedfields marks all descendant data fields as localized.
+             * @enum {string}
+             */
+            type: "field" | "tabs" | "tab" | "panel" | "group" | "localizedfields" | "heading" | "note" | "separator";
+            field?: string;
+            title?: string;
+            title_key?: string;
+            tooltip?: string;
+            tooltip_key?: string;
+            children?: components["schemas"]["ClassLayoutNode"][];
         };
         ObjectInput: {
             /** @enum {string} */
@@ -364,7 +407,7 @@ export interface components {
         ObjectDetail: {
             object?: components["schemas"]["Object"];
             class_name?: string | null;
-            class_definition?: Record<string, never> | null;
+            class_definition?: components["schemas"]["ClassDefinition"] | null;
             versions?: components["schemas"]["Version"][];
         };
         Version: {
@@ -660,7 +703,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ClassInput"];
+                "application/json": components["schemas"]["ClassCreateInput"];
             };
         };
         responses: {
@@ -714,7 +757,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ClassInput"];
+                "application/json": components["schemas"]["ClassUpdateInput"];
             };
         };
         responses: {
@@ -730,6 +773,15 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The update would discard stored field data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
         };
     };
     deleteClass: {

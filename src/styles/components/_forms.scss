@@ -206,16 +206,19 @@
 
 .object-layout-tab-list {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--tonkago-space-1);
-  overflow-x: auto;
   border-bottom: 1px solid var(--tonkago-color-border);
 
   button {
     flex: 0 0 auto;
+    max-width: 100%;
     border: 0;
     border-bottom: 2px solid transparent;
     border-radius: var(--tonkago-radius-sm) var(--tonkago-radius-sm) 0 0;
     background: transparent;
+    white-space: normal;
   }
 
   button[aria-selected="true"] {

@@ -1,17 +1,12 @@
 // Translations tab of the Verwaltungsbereich: shared texts per key and
-// language, with ReferenceCMS-style CSV/XLIFF export and import.
+// language, with CSV/XLIFF export and import.
 import { useEffect, useRef, useState } from "react";
 
-import { apiFetch, apiJson, apiUrl } from "../../api/client";
+import { apiFetch, apiUrl } from "../../api/client";
 import { listLanguages, type Language } from "../../api/languages";
+import { listTranslations, type TranslationRow } from "../../api/translations";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "./messages";
-
-interface TranslationRow {
-  key: string;
-  language: string;
-  text: string;
-}
 
 interface Draft {
   key: string;
@@ -30,7 +25,7 @@ export function TranslationsTab() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = () => {
-    void apiJson<TranslationRow[]>("/translations")
+    void listTranslations()
       .then(setTranslations)
       .catch((err) => setError(messageOf(err)));
   };
