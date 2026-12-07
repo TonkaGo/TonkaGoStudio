@@ -283,8 +283,8 @@ export function DocumentTab({ documentId }: Props) {
         body: JSON.stringify({ editables: buildEditablesPayload() }),
       }, csrfToken ?? "")
         .then(() => setDirty(activeKey, false))
-        .catch(() => {
-          // Keep the tab dirty; the manual save button still works.
+        .catch((err: unknown) => {
+          setError(`Automatisches Speichern fehlgeschlagen: ${messageOf(err)}`);
         })
         .finally(() => {
           autoSaveBusyRef.current = false;

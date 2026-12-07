@@ -37,6 +37,12 @@ bietet die Bearbeitung eigener Profildaten und des Passworts sowie Abmelden.
 Ein Passwortwechsel erneuert die aktuelle Session; andere bestehende
 Sessions bleiben bestehen. Die Blockleiste im Dokumenteditor erlaubt das
 Einfügen nach einem Block sowie Verschieben, Kopieren und Ausschneiden.
+Für entsprechend konfigurierte Blocks öffnet das Zahnrad einen Dialog
+für Select- und Asset-Ordner-Einstellungen. Ordnergalerien verwenden nur
+direkt enthaltene Bilder; nach dem Speichern wird die Vorschau aktualisiert.
+Input- und Textarea-Editables werden in der Vorschau an ihrer Position
+mit nativen Textfeldern bearbeitet und übernehmen die Schrift des Layouts.
+Input ist einzeilig, Textarea mehrzeilig; eingefügter Text bleibt unformatiert.
 Im Seitenbaum legt „Zur Startseite umwandeln“ für eine weitere Seite eine
 eigene Site an, statt eine bestehende Startseite zu ersetzen. Hauptdomain,
 zusätzliche Domains und eine optionale Standard-Startseite werden im selben
