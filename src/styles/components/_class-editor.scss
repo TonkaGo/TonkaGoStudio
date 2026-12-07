@@ -83,6 +83,13 @@
   }
 }
 
+.class-layout-tree-hint {
+  margin: 0;
+  padding: 0 var(--tonkago-space-2) var(--tonkago-space-2);
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.72rem;
+}
+
 .class-layout-tree,
 .class-layout-tree ul {
   @include reset-list;

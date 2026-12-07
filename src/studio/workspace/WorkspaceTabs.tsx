@@ -95,7 +95,13 @@ export function WorkspaceTabs() {
   };
 
   return (
-    <div className={`workspace${active?.kind === "document" ? " workspace-document" : ""}`}>
+    <div
+      className={`workspace${
+        active?.kind === "document" ? " workspace-document" : ""
+      }${active?.kind === "object" ? " workspace-object" : ""}${
+        active?.kind === "class" ? " workspace-class" : ""
+      }`}
+    >
       <div className="tabstrip" role="tablist">
         {tabs.map((tab) => (
           <div
@@ -129,7 +135,13 @@ export function WorkspaceTabs() {
           </div>
         ))}
       </div>
-      <div className={`tab-content${active?.kind === "document" ? " tab-content-document" : ""}`}>
+      <div
+        className={`tab-content${
+          active?.kind === "document" ? " tab-content-document" : ""
+        }${active?.kind === "object" ? " tab-content-object" : ""}${
+          active?.kind === "class" ? " tab-content-class" : ""
+        }`}
+      >
         {active?.kind === "dashboard" && <DashboardTab />}
         {active?.kind === "class-list" && (
           <AdminModuleLandingTab
@@ -137,7 +149,7 @@ export function WorkspaceTabs() {
             description="Klassen definieren die Felder und Struktur der Objekte."
           />
         )}
-        {active?.kind === "class" && <ClassTab classId={Number(active.ref)} />}
+        {active?.kind === "class" && <ClassTab key={active.key} classId={Number(active.ref)} />}
         {active?.kind === "language-list" && (
           <AdminModuleLandingTab
             title="Sprachen"
@@ -161,7 +173,7 @@ export function WorkspaceTabs() {
         {active?.kind === "object-grid" && <ObjectGridTab />}
         {active?.kind === "document" && <DocumentTab documentId={Number(active.ref)} />}
         {active?.kind === "plugin" && <PluginTab route={String(active.ref)} />}
-        {active?.dirty && active.kind !== "dashboard" && (
+        {active?.dirty && active.kind !== "dashboard" && active.kind !== "class" && (
           <p className="dirty-hint">Ungespeicherte Änderungen – erst speichern.</p>
         )}
       </div>

@@ -229,7 +229,11 @@ export function StudioLayout() {
         {area === "admin" && activeTab && (
           <AdminModuleSidebar kind={activeTab.kind} refValue={activeTab.ref} />
         )}
-        <section className={`studio-workspace${activeTab?.kind === "document" ? " studio-workspace-document" : ""}`}>
+        <section
+          className={`studio-workspace${activeTab?.kind === "document" ? " studio-workspace-document" : ""}${
+            activeTab?.kind === "object" ? " studio-workspace-object" : ""
+          }`}
+        >
           <WorkspaceTabs />
         </section>
       </div>

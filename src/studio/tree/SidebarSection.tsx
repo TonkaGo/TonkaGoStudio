@@ -90,16 +90,22 @@ export function TreeContextMenu({
 
 // MenuRow renders one entry, with a hover submenu when it has children.
 function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
+  const [submenuOpen, setSubmenuOpen] = useState(false);
   if (item.heading) {
     return <div className="menu-heading">{item.label}</div>;
   }
   if (item.children && item.children.length > 0) {
+    const containsNestedMenu = item.children.some((child) => child.children && child.children.length > 0);
     return (
-      <div className="menu-submenu-host">
-        <button type="button" className="menu-submenu-trigger">
+      <div
+        className={`menu-submenu-host${submenuOpen ? " is-open" : ""}`}
+        onMouseEnter={() => setSubmenuOpen(true)}
+        onMouseLeave={() => setSubmenuOpen(false)}
+      >
+        <button type="button" className="menu-submenu-trigger" aria-haspopup="true" aria-expanded={submenuOpen}>
           {item.label} <span aria-hidden>▸</span>
         </button>
-        <div className="menu-submenu">
+        <div className={`menu-submenu${containsNestedMenu ? " menu-submenu-parent" : ""}`}>
           {item.children.map((child) => (
             <MenuRow key={child.label} item={child} onClose={onClose} />
           ))}

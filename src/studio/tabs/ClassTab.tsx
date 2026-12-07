@@ -1,33 +1,21 @@
-// Class tab of the TonkaGo-Studio: a form-based field editor. Fields can
-// be added, removed, reordered and edited (name, type from the registry,
-// required, localized, options, allowed classes) without touching JSON.
-// Changes that would drop object data ask for confirmation first.
-import { Fragment, useEffect, useState } from "react";
+// Class tab: edit field definitions and the object form layout without
+// changing the stored shape of object data.
+import { useEffect, useState } from "react";
 
 import * as api from "../../api/endpoints";
 import { listFieldCollections } from "../../api/fieldcollections";
-import type { ClassField } from "../../api/types";
+import type { ClassField, ClassLayoutNode } from "../../api/types";
 import type { FieldType } from "../../api/endpoints";
 import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { notifyTreeChanged } from "../tree/SidebarSection";
 import { messageOf } from "./messages";
 import { useOpenTab } from "../workspace/tabRoutes";
+import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
+import { uiConfirm } from "../ui/dialogs";
 
 interface Props {
   classId: number; // 0 creates a new class
-}
-
-interface EditableField {
-  name: string;
-  type: string;
-  required: boolean;
-  localized: boolean;
-  options: string;
-  allowed_classes: string;
-  title: string;
-  tooltip: string;
-  width: string;
 }
 
 interface DataLossChange {
@@ -44,8 +32,25 @@ export function ClassTab({ classId }: Props) {
 
   const [name, setName] = useState("");
   const [group, setGroup] = useState("");
+  const [classKey, setClassKey] = useState("");
   const [fields, setFields] = useState<EditableField[]>([
-    { name: "title", type: "input", required: true, localized: true, options: "", allowed_classes: "", title: "", tooltip: "", width: "" },
+    {
+      name: "title",
+      type: "input",
+      required: true,
+      localized: true,
+      options: "",
+      allowed_classes: "",
+      allowed: "",
+      title: "",
+      title_key: "",
+      tooltip: "",
+      tooltip_key: "",
+      width: "",
+    },
+  ]);
+  const [layout, setLayout] = useState<ClassLayoutNode[]>([
+    { type: "localizedfields", title: "Lokalisierte Felder", children: [{ type: "field", field: "title" }] },
   ]);
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
   const [collectionKeys, setCollectionKeys] = useState<string[]>([]);
@@ -74,42 +79,60 @@ export function ClassTab({ classId }: Props) {
       .then((classes) => {
         const found = classes.find((candidate) => candidate.id === classId);
         if (found) {
+          const nextLayout =
+            found.definition.layout ??
+            found.definition.fields.map((field) => ({ type: "field" as const, field: field.name }));
+          const localizedFields = collectLocalizedLayoutFields(nextLayout);
           setName(found.name);
-          setFields(found.definition.fields.map(toEditable));
+          setGroup(found.group_name ?? "");
+          setClassKey(found.key ?? "");
+          setFields(
+            found.definition.fields.map((field) =>
+              toEditable({ ...field, localized: field.localized || localizedFields.has(field.name) }),
+            ),
+          );
+          setLayout(nextLayout);
         }
       })
       .catch((err) => setError(messageOf(err)));
   }, [classId]);
 
   const patchField = (index: number, patch: Partial<EditableField>) => {
+    const oldName = fields[index]?.name;
+    if (patch.name !== undefined && oldName && patch.name !== oldName) {
+      setLayout((current) => renameLayoutField(current, oldName, patch.name ?? oldName));
+    }
     setFields((current) => current.map((field, position) => (position === index ? { ...field, ...patch } : field)));
     setDirty(activeKey, true);
   };
 
-  const moveField = (index: number, direction: -1 | 1) => {
-    setFields((current) => {
-      const next = [...current];
-      const target = index + direction;
-      if (target < 0 || target >= next.length) {
-        return current;
-      }
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
+  const removeField = (fieldName: string) => {
+    setFields((current) => current.filter((field) => field.name !== fieldName));
+    setLayout((current) => removeLayoutField(current, fieldName));
     setDirty(activeKey, true);
   };
 
-  const removeField = (index: number) => {
-    setFields((current) => current.filter((_, position) => position !== index));
-    setDirty(activeKey, true);
-  };
-
-  const addField = () => {
+  const addField = (type: string) => {
+    const name = nextFieldName(fields);
     setFields((current) => [
       ...current,
-      { name: `feld_${current.length + 1}`, type: "input", required: false, localized: false, options: "", allowed_classes: "", title: "", tooltip: "", width: "" },
+      {
+        name,
+        type,
+        required: false,
+        localized: false,
+        options: "",
+        allowed_classes: "",
+        allowed: "",
+        title: "",
+        title_key: "",
+        tooltip: "",
+        tooltip_key: "",
+        width: "",
+      },
     ]);
     setDirty(activeKey, true);
+    return name;
   };
 
   const buildDefinition = () => ({
@@ -125,11 +148,16 @@ export function ClassTab({ classId }: Props) {
       if (options.length > 0) definition.options = options;
       const allowedClasses = splitList(field.allowed_classes);
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
+      const allowed = splitList(field.allowed);
+      if (allowed.length > 0) definition.allowed = allowed;
       if (field.title.trim() !== "") definition.title = field.title.trim();
+      if (field.title_key.trim() !== "") definition.title_key = field.title_key.trim();
       if (field.tooltip.trim() !== "") definition.tooltip = field.tooltip.trim();
+      if (field.tooltip_key.trim() !== "") definition.tooltip_key = field.tooltip_key.trim();
       if (field.width !== "") definition.width = field.width;
       return definition;
     }),
+    layout,
   });
 
   const save = async (confirmDataLoss = false) => {
@@ -147,7 +175,14 @@ export function ClassTab({ classId }: Props) {
         openTab({ kind: "class", title: name, ref: created.id });
         return;
       }
-      const result = await api.updateClassWithConfirmation(csrfToken ?? "", classId, definition, confirmDataLoss);
+      const result = await api.updateClassWithConfirmation(
+        csrfToken ?? "",
+        classId,
+        definition,
+        confirmDataLoss,
+        name,
+        group,
+      );
       if (Array.isArray(result)) {
         setDataLoss(result);
         return;
@@ -155,6 +190,7 @@ export function ClassTab({ classId }: Props) {
       setNotice("Klasse gespeichert.");
       setDirty(activeKey, false);
       notifyTreeChanged();
+      openTab({ kind: "class", title: name, ref: classId });
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -162,175 +198,99 @@ export function ClassTab({ classId }: Props) {
     }
   };
 
-  const remove = async () => {
-    if (classId === 0) {
-      return;
+  const discard = async () => {
+    const tab = useTabsStore.getState().tabs.find((candidate) => candidate.key === activeKey);
+    if (tab?.dirty) {
+      const confirmed = await uiConfirm(`Änderungen an „${tab.title}“ verwerfen und Tab schließen?`, {
+        title: "Änderungen verwerfen",
+        confirmLabel: "Verwerfen",
+        danger: true,
+      });
+      if (!confirmed) {
+        return;
+      }
     }
-    setBusy(true);
-    setError(null);
-    try {
-      await api.deleteClass(csrfToken ?? "", classId);
-      notifyTreeChanged();
-      openTab({ kind: "class-list", title: "Klassen", ref: 0 });
-      forceCloseCurrent();
-    } catch (err) {
-      setError(messageOf(err));
-      setBusy(false);
-    }
+    useTabsStore.getState().forceClose(activeKey);
   };
-
-  const forceCloseCurrent = () => useTabsStore.getState().forceClose(activeKey);
 
   return (
     <div className="class-tab">
-      <h2>{classId === 0 ? "Neue Klasse" : `Klasse: ${name}`}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
-      {classId === 0 && (
-        <>
-          <label>
-            Name
-            <input value={name} onChange={(event) => setName(event.target.value)} required />
-          </label>
-          <label>
-            Gruppe (optional, zum Gruppieren im Verwaltungsbereich)
-            <input value={group} onChange={(event) => setGroup(event.target.value)} />
-          </label>
-        </>
-      )}
-      <div className="field-editor">
-        <datalist id="fieldcollection-keys">
-          {collectionKeys.map((key) => (
-            <option key={key} value={key} />
-          ))}
-        </datalist>
-        <div className="field-editor-head">
-          <span>Feldname</span>
-          <span>Typ</span>
-          <span>Pflicht</span>
-          <span>Lokalisiert</span>
-          <span>Optionen / Klassen</span>
-          <span></span>
-        </div>
-        {fields.map((field, index) => (
-          <Fragment key={index}>
-          <div className="field-editor-row">
-            <input
-              value={field.name}
-              onChange={(event) => patchField(index, { name: event.target.value })}
-              aria-label={`Feldname ${index + 1}`}
-            />
-            <select value={field.type} onChange={(event) => patchField(index, { type: event.target.value })}>
-              {fieldTypes.map((type) => (
-                <option key={type.name} value={type.name}>
-                  {type.name}
-                </option>
+      <div className="class-panel-content">
+        {error && <p role="alert">{error}</p>}
+        {notice && <p className="ok">{notice}</p>}
+        <ClassLayoutEditor
+          className={name}
+          classKey={classKey}
+          groupName={group}
+          fields={fields}
+          fieldTypes={fieldTypes}
+          collectionKeys={collectionKeys}
+          layout={layout}
+          onClassChange={(patch) => {
+            if (patch.name !== undefined) setName(patch.name);
+            if (patch.groupName !== undefined) setGroup(patch.groupName);
+            setDirty(activeKey, true);
+          }}
+          onChange={(next) => {
+            setLayout(next);
+            const previousLocalized = collectLocalizedLayoutFields(layout);
+            const nextLocalized = collectLocalizedLayoutFields(next);
+            setFields((current) =>
+              current.map((field) => {
+                if (!previousLocalized.has(field.name) && !nextLocalized.has(field.name)) {
+                  return field;
+                }
+                const localized = nextLocalized.has(field.name);
+                return field.localized === localized ? field : { ...field, localized };
+              }),
+            );
+            setDirty(activeKey, true);
+          }}
+          onAddField={addField}
+          onPatchField={patchField}
+          onRemoveField={removeField}
+        />
+        {dataLoss && (
+          <div className="data-loss" role="alert">
+            <p>Diese Änderung kann gespeicherte Objektdaten entfernen:</p>
+            <ul>
+              {dataLoss.map((change, index) => (
+                <li key={index}>
+                  <strong>{change.old_name}</strong> (
+                  {change.kind === "removed"
+                    ? "entfernt"
+                    : change.kind === "localized_changed"
+                      ? "Mehrsprachigkeit geändert"
+                      : "Typ geändert"}
+                  ):{" "}
+                  {change.reason}
+                </li>
               ))}
-            </select>
-            <input
-              type="checkbox"
-              checked={field.required}
-              onChange={(event) => patchField(index, { required: event.target.checked })}
-              aria-label={`Pflichtfeld ${index + 1}`}
-            />
-            <input
-              type="checkbox"
-              checked={field.localized}
-              onChange={(event) => patchField(index, { localized: event.target.checked })}
-              aria-label={`Lokalisiert ${index + 1}`}
-            />
-            <input
-              className="field-editor-list"
-              value={field.type === "relation" || field.type === "relations" ? field.allowed_classes : field.options}
-              placeholder={
-                field.type === "relation" || field.type === "relations"
-                  ? "Klassen (Komma)"
-                  : field.type === "fieldcollection"
-                    ? "Sammlungs-Keys (Komma)"
-                    : "Optionen (Komma)"
-              }
-              list={field.type === "fieldcollection" ? "fieldcollection-keys" : undefined}
-              onChange={(event) =>
-                field.type === "relation" || field.type === "relations"
-                  ? patchField(index, { allowed_classes: event.target.value })
-                  : patchField(index, { options: event.target.value })
-              }
-            />
-            <span className="field-editor-actions">
-              <button type="button" onClick={() => moveField(index, -1)} aria-label="nach oben">
-                ↑
+            </ul>
+            <div className="actions">
+              <button type="button" disabled={busy} onClick={() => void save(true)}>
+                Trotzdem speichern
               </button>
-              <button type="button" onClick={() => moveField(index, 1)} aria-label="nach unten">
-                ↓
+              <button type="button" disabled={busy} onClick={() => setDataLoss(null)}>
+                Abbrechen
               </button>
-              <button type="button" onClick={() => removeField(index)} aria-label="Feld entfernen">
-                ×
-              </button>
-            </span>
+            </div>
           </div>
-          <div className="field-editor-style-row">
-            <label>
-              Anzeige (Label)
-              <input
-                value={field.title}
-                placeholder="Label (leer = Feldname)"
-                onChange={(event) => patchField(index, { title: event.target.value })}
-              />
-            </label>
-            <label>
-              Hinweis
-              <input
-                value={field.tooltip}
-                placeholder="Hilfetext"
-                onChange={(event) => patchField(index, { tooltip: event.target.value })}
-              />
-            </label>
-            <label>
-              Breite
-              <select value={field.width} onChange={(event) => patchField(index, { width: event.target.value })}>
-                <option value="">Voll</option>
-                <option value="half">Halb</option>
-                <option value="third">Drittel</option>
-              </select>
-            </label>
-          </div>
-          </Fragment>
-        ))}
-        <button type="button" className="field-editor-add" onClick={addField}>
-          + Feld
-        </button>
-      </div>
-      {dataLoss && (
-        <div className="data-loss" role="alert">
-          <p>Diese Änderung löscht gespeicherte Objektdaten:</p>
-          <ul>
-            {dataLoss.map((change, index) => (
-              <li key={index}>
-                <strong>{change.old_name}</strong> ({change.kind === "removed" ? "entfernt" : "Typ geändert"}):{" "}
-                {change.reason}
-              </li>
-            ))}
-          </ul>
-          <div className="actions">
-            <button type="button" disabled={busy} onClick={() => void save(true)}>
-              Trotzdem speichern (Daten löschen)
-            </button>
-            <button type="button" disabled={busy} onClick={() => setDataLoss(null)}>
-              Abbrechen
-            </button>
-          </div>
-        </div>
-      )}
-      <div className="actions">
-        <button type="button" disabled={busy} onClick={() => void save()}>
-          Speichern
-        </button>
-        {classId !== 0 && (
-          <button type="button" disabled={busy} onClick={() => void remove()}>
-            Löschen
-          </button>
         )}
       </div>
+      <footer className="document-action-footer" aria-label="Klassenaktionen">
+        <div className="document-action-info">
+          <strong>{classId === 0 ? name || "Neue Klasse" : name}</strong>
+        </div>
+        <div className="document-toolbar-actions">
+          <button type="button" disabled={busy} onClick={() => void save()}>
+            Speichern
+          </button>
+          <button type="button" className="context-danger" disabled={busy} onClick={() => void discard()}>
+            Verwerfen
+          </button>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -343,10 +303,56 @@ function toEditable(field: ClassField): EditableField {
     localized: field.localized ?? false,
     options: (field.options ?? []).join(", "),
     allowed_classes: (field.allowed_classes ?? []).join(", "),
+    allowed: (field.allowed ?? []).join(", "),
     title: field.title ?? "",
+    title_key: field.title_key ?? "",
     tooltip: field.tooltip ?? "",
+    tooltip_key: field.tooltip_key ?? "",
     width: field.width ?? "",
   };
+}
+
+function renameLayoutField(layout: ClassLayoutNode[], oldName: string, newName: string): ClassLayoutNode[] {
+  return layout.map((node) => ({
+    ...node,
+    field: node.field === oldName ? newName : node.field,
+    children: node.children ? renameLayoutField(node.children, oldName, newName) : undefined,
+  }));
+}
+
+function removeLayoutField(layout: ClassLayoutNode[], fieldName: string): ClassLayoutNode[] {
+  return layout.flatMap((node) => {
+    if (node.type === "field" && node.field === fieldName) {
+      return [];
+    }
+    return [{
+      ...node,
+      children: node.children ? removeLayoutField(node.children, fieldName) : undefined,
+    }];
+  });
+}
+
+function collectLocalizedLayoutFields(nodes: ClassLayoutNode[], inside = false): Set<string> {
+  const fields = new Set<string>();
+  for (const node of nodes) {
+    const localized = inside || node.type === "localizedfields";
+    if (localized && node.type === "field" && node.field) {
+      fields.add(node.field);
+    }
+    for (const field of collectLocalizedLayoutFields(node.children ?? [], localized)) {
+      fields.add(field);
+    }
+  }
+  return fields;
+}
+
+function nextFieldName(fields: EditableField[]): string {
+  const names = new Set(fields.map((field) => field.name));
+  let suffix = fields.length + 1;
+  while (names.has(`feld_${suffix}`)) {
+    suffix += 1;
+  }
+  return `feld_${suffix}`;
 }
 
 function splitList(raw: string): string[] {
