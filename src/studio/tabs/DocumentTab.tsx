@@ -325,6 +325,30 @@ export function DocumentTab({ documentId }: Props) {
     }
   };
 
+  // sendEmail delivers the email document (testTo: Test send to one
+  // address instead of the envelope recipients).
+  const sendEmail = async (testTo: string) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await apiFetch(`/documents/${documentId}/email/send`, {
+        method: "POST",
+        body: JSON.stringify({ test_to: testTo || undefined }),
+      }, csrfToken ?? "");
+      const result = await response.json() as { status?: string };
+      if (result.status === "sent") {
+        setNotice("E-Mail versendet.");
+      } else {
+        setNotice("Versand fehlgeschlagen (siehe E-Mail-Log).");
+      }
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const publish = async () => {
     setBusy(true);
     setError(null);
@@ -520,6 +544,31 @@ export function DocumentTab({ documentId }: Props) {
             <button type="button" disabled={busy} onClick={() => void saveDocument()}>
               <Icon name="save" /> {isPage ? "Entwurf speichern" : "Speichern"}
             </button>
+          )}
+          {document.type === "email" && (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                title="Versendet an eine Test-Adresse statt der Empfänger"
+                onClick={() => {
+                  const testTo = window.prompt("Test-Empfänger (E-Mail):", "test@example.com");
+                  if (!testTo) {
+                    return;
+                  }
+                  void sendEmail(testTo);
+                }}
+              >
+                <Icon name="send" /> Test senden
+              </button>
+              <button type="button" disabled={busy} onClick={() => {
+                if (window.confirm(`E-Mail an die Empfänger des Dokuments versenden? (${settings.email_to})`)) {
+                  void sendEmail("");
+                }
+              }}>
+                <Icon name="send" /> Senden
+              </button>
+            </>
           )}
           <button type="button" className="primary" disabled={busy} onClick={() => void publish()}>
             <Icon name="publish" /> Veröffentlichen

@@ -15,6 +15,7 @@ export type TabKind =
   | "tags"
   | "predefined-properties"
   | "fieldcollections"
+  | "emails"
   | "settings"
   | "translations"
   | "asset"
