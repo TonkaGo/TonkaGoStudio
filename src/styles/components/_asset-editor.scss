@@ -54,30 +54,15 @@
 
 .asset-shell {
   display: flex;
-  gap: var(--tonkago-space-4);
-  align-items: flex-start;
-}
-
-.asset-subnav {
-  display: flex;
   flex-direction: column;
-  gap: var(--tonkago-space-1);
-  min-width: 10rem;
-
-  button {
-    text-align: left;
-  }
-
-  .subnav-active {
-    background: var(--tonkago-color-primary);
-    color: #fff;
-    border-color: var(--tonkago-color-primary);
-  }
+  min-width: 0;
+  gap: 0;
 }
 
 .asset-content {
   flex: 1;
   min-width: 0;
+  width: 100%;
 }
 
 .focus-picker-stage {

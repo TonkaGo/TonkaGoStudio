@@ -109,6 +109,10 @@
   }
 }
 
+.document-subnav-labels-all .document-subnav-item:not(.document-subnav-item-active) .document-subnav-label {
+  display: inline;
+}
+
 .document-panel-content {
   display: flex;
   flex: 1;

@@ -17,6 +17,7 @@ import { useEditLock } from "../useEditLock";
 import { EditLockBanner } from "../EditLockBanner";
 import { ElementExtras } from "../ElementExtras";
 import { buildObjectData, type LocalizedData } from "./objectData";
+import { SectionSubnav } from "../ui/SectionSubnav";
 
 interface Props {
   objectId: number; // 0 creates a new object
@@ -641,19 +642,24 @@ function ObjectLayoutNode({
       const selected = children[activeIndex];
       return (
         <div className="object-layout-tabs">
-          <div className="object-layout-tab-list" role="tablist">
-            {children.map((tab, index) => (
-              <button
-                key={`${tab.title_key ?? tab.title ?? "tab"}-${index}`}
-                type="button"
-                role="tab"
-                aria-selected={index === activeIndex}
-                onClick={() => setActiveTab(index)}
-              >
-                {translateLayoutText(tab.title_key, tab.title, translations, true)}
-              </button>
-            ))}
-          </div>
+          <SectionSubnav
+            items={children.map((tab, index) => ({
+              key: `${tab.title_key ?? tab.title ?? "tab"}-${index}`,
+              label: translateLayoutText(tab.title_key, tab.title, translations, true),
+              icon: "category",
+            }))}
+            activeKey={`${children[activeIndex]?.title_key ?? children[activeIndex]?.title ?? "tab"}-${activeIndex}`}
+            onSelect={(key) => {
+              const nextIndex = children.findIndex(
+                (tab, index) => `${tab.title_key ?? tab.title ?? "tab"}-${index}` === key,
+              );
+              if (nextIndex >= 0) {
+                setActiveTab(nextIndex);
+              }
+            }}
+            ariaLabel="Objektkategorien"
+            showLabels="all"
+          />
           {selected && (
             <div className="object-layout-tab-panel" role="tabpanel">
               {renderChildren(selected.children ?? [])}
