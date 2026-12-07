@@ -16,16 +16,15 @@ import { useOpenTab } from "../workspace/tabRoutes";
 
 interface TreeNodeProps {
   node: ObjectNode;
-  depth: number;
   classes: Class[];
   onReload: () => void;
 }
 
-function TreeNode({ node, depth, classes, onReload }: TreeNodeProps) {
+function TreeNode({ node, classes, onReload }: TreeNodeProps) {
   const [children, setChildren] = useState<ObjectNode[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [createAt, setCreateAt] = useState<number | null | "root">(null);
+  const [createAt, setCreateAt] = useState<{ parentID: number | null; classID: number } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const openTab = useOpenTab();
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -115,7 +114,10 @@ function TreeNode({ node, depth, classes, onReload }: TreeNodeProps) {
       for (const classRow of classRows.sort((a, b) => a.name.localeCompare(b.name))) {
         rows.push({
           label: classRow.name,
-          action: () => setCreateAt(node.type === "folder" ? node.id : node.parent_id ?? null),
+          action: () => setCreateAt({
+            parentID: node.type === "folder" ? node.id : node.parent_id,
+            classID: classRow.id,
+          }),
         });
       }
     }
@@ -158,7 +160,6 @@ function TreeNode({ node, depth, classes, onReload }: TreeNodeProps) {
 
   return (
     <li
-      style={{ marginLeft: depth * 12 }}
       onDragOver={(event) => {
         if (node.type === "folder") {
           event.preventDefault();
@@ -178,11 +179,11 @@ function TreeNode({ node, depth, classes, onReload }: TreeNodeProps) {
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
-        {node.type === "folder" && (
+        {node.type === "folder" ? (
           <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded}>
             {expanded ? "▾" : "▸"}
           </button>
-        )}
+        ) : <span className="tree-toggle" aria-hidden="true" />}
         <button
           type="button"
           draggable={!node.locked}
@@ -198,7 +199,7 @@ function TreeNode({ node, depth, classes, onReload }: TreeNodeProps) {
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
-          <Icon name={node.type === "folder" ? "folder" : "description"} /> {node.key}
+          <Icon name={node.type === "folder" ? "folder" : "description"} /> <span className="tree-node-name">{node.key}</span>
           {node.published && <span className="tree-published">●</span>}
           {node.locked && <span className="tree-lock-icon" title="Gesperrt"><Icon name="lock" /></span>}
         </button>
@@ -206,13 +207,13 @@ function TreeNode({ node, depth, classes, onReload }: TreeNodeProps) {
       {expanded && children !== null && (
         <ul>
           {children.map((child) => (
-            <TreeNode key={child.id} node={child} depth={depth + 1} classes={classes} onReload={onReload} />
+            <TreeNode key={child.id} node={child} classes={classes} onReload={onReload} />
           ))}
         </ul>
       )}
       {menu && <TreeContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
       {createAt !== null && (
-        <CreateObjectModal parentID={createAt === "root" ? null : createAt} onClose={() => setCreateAt(null)} />
+        <CreateObjectModal parentID={createAt.parentID} initialClassId={createAt.classID} onClose={() => setCreateAt(null)} />
       )}
     </li>
   );
@@ -279,7 +280,7 @@ export function ObjectTree() {
           <ul>
             <ObjectMainNode classes={classes} onReload={load} />
             {roots.map((node) => (
-              <TreeNode key={node.id} node={node} depth={0} classes={classes} onReload={load} />
+              <TreeNode key={node.id} node={node} classes={classes} onReload={load} />
             ))}
             {roots.length === 0 && <li className="tree-empty">Baum ist leer</li>}
           </ul>
@@ -298,7 +299,7 @@ export function ObjectTree() {
 // grid on click.
 function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () => void }) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [createAt, setCreateAt] = useState<number | null | "root">(null);
+  const [createClassId, setCreateClassId] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
@@ -317,7 +318,7 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
     for (const [group, classRows] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
       rows.push({ label: group, heading: true });
       for (const classRow of classRows.sort((a, b) => a.name.localeCompare(b.name))) {
-        rows.push({ label: classRow.name, action: () => setCreateAt("root") });
+        rows.push({ label: classRow.name, action: () => setCreateClassId(classRow.id) });
       }
     }
     if (rows.length === 0) {
@@ -365,9 +366,6 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
-        <span className="tree-toggle" aria-hidden>
-          <Icon name="category" />
-        </span>
         <button
           type="button"
           draggable={false}
@@ -378,7 +376,7 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
-          Objekte
+          <Icon name="category" /> <span className="tree-node-name">Objekte</span>
         </button>
       </div>
       {menu && (
@@ -392,8 +390,8 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
           onClose={() => setMenu(null)}
         />
       )}
-      {createAt !== null && (
-        <CreateObjectModal parentID={createAt === "root" ? null : createAt} onClose={() => setCreateAt(null)} />
+      {createClassId !== null && (
+        <CreateObjectModal parentID={null} initialClassId={createClassId} onClose={() => setCreateClassId(null)} />
       )}
     </li>
   );

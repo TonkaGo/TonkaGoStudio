@@ -15,9 +15,23 @@ import { messageOf } from "./messages";
 import { WorkflowStatus } from "./WorkflowStatus";
 import { useEditLock } from "../useEditLock";
 import { EditLockBanner } from "../EditLockBanner";
-import { ElementExtras } from "../ElementExtras";
-import { buildObjectData, type LocalizedData } from "./objectData";
-import { SectionSubnav } from "../ui/SectionSubnav";
+import { ElementExtras, type ExtrasSection } from "../ElementExtras";
+import { buildObjectData, parseCollectionEntries, type LocalizedData } from "./objectData";
+import { SectionSubnav, type SectionNavItem } from "../ui/SectionSubnav";
+import { ReferenceInput } from "../ui/ReferenceInput";
+
+type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
+
+const objectPanels: SectionNavItem<ObjectPanel>[] = [
+  { key: "edit", label: "Bearbeiten", icon: "edit" },
+  { key: "eigenschaften", label: "Eigenschaften", icon: "tune" },
+  { key: "versionen", label: "Versionen", icon: "history" },
+  { key: "zeitplan", label: "Zeitplan", icon: "schedule" },
+  { key: "abhaengigkeiten", label: "Abhängigkeiten", icon: "account_tree" },
+  { key: "notizen", label: "Notizen", icon: "notes" },
+  { key: "tags", label: "Tags", icon: "sell" },
+  { key: "workflow", label: "Workflow", icon: "checklist" },
+];
 
 interface Props {
   objectId: number; // 0 creates a new object
@@ -35,6 +49,7 @@ export function ObjectTab({ objectId }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
+  const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === state.activeKey && tab.dirty));
   const setDirty = useTabsStore((state) => state.setDirty);
   const forceClose = useTabsStore((state) => state.forceClose);
   const editLock = useEditLock("object", objectId);
@@ -60,6 +75,11 @@ export function ObjectTab({ objectId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [activePanel, setActivePanel] = useState<ObjectPanel>("edit");
+
+  useEffect(() => {
+    setActivePanel("edit");
+  }, [objectId]);
 
   useEffect(() => {
     void api
@@ -297,16 +317,23 @@ export function ObjectTab({ objectId }: Props) {
 
   return (
     <div className="object-tab">
+      {!isCreate && (
+        <SectionSubnav
+          items={objectPanels}
+          activeKey={activePanel}
+          onSelect={setActivePanel}
+          ariaLabel="Objektbereiche"
+          controlsId="object-panel-content"
+        />
+      )}
       <div className="object-panel-content">
-        <h2>{isCreate ? "Neuer Knoten" : detail?.object.path ?? "…"}</h2>
         {error && <p role="alert">{error}</p>}
         {translationError && <p role="alert">Übersetzungen konnten nicht geladen werden: {translationError}</p>}
         {notice && <p className="ok">{notice}</p>}
         {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
-        {detail && published && <p className="ok">veröffentlicht</p>}
-        {!isCreate && detail && <ElementExtras kind="object" id={detail.object.id} />}
-        {!isCreate && detail && <WorkflowStatus kind="object" id={detail.object.id} />}
-
+        <div id="object-panel-content" role="tabpanel">
+        <div hidden={activePanel !== "edit"}>
+        {isCreate && <h2>Neuer Knoten</h2>}
         {isCreate && (
           <>
             <label>
@@ -333,9 +360,8 @@ export function ObjectTab({ objectId }: Props) {
           </>
         )}
 
-        {(!isCreate || state.kind === "object") && (
+        {isCreate && state.kind === "object" && (
           <>
-            {isCreate && (
               <label>
                 Klasse
                 <select
@@ -353,7 +379,6 @@ export function ObjectTab({ objectId }: Props) {
                   ))}
                 </select>
               </label>
-            )}
             <label>
               Schlüssel
               <input value={state.key} onChange={(event) => update({ key: event.target.value })} required />
@@ -379,15 +404,26 @@ export function ObjectTab({ objectId }: Props) {
             }}
           />
         )}
-
-        {!isCreate && versions.length > 0 && (
+        </div>
+        {!isCreate && detail && (
+          <>
+            {(activePanel === "eigenschaften" || activePanel === "tags" || activePanel === "notizen" ||
+              activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
+              <ElementExtras kind="object" id={detail.object.id} section={activePanel} />
+            )}
+            {activePanel === "workflow" && <WorkflowStatus kind="object" id={detail.object.id} />}
+          </>
+        )}
+        {!isCreate && activePanel === "versionen" && (
           <>
             <h3>Versionen</h3>
+            {versions.length === 0 ? <p className="hint">Keine Versionen vorhanden.</p> : (
             <table>
               <thead>
                 <tr>
                   <th>Nr.</th>
                   <th>Art</th>
+                  <th>Autor</th>
                   <th>Erstellt</th>
                   <th></th>
                 </tr>
@@ -397,6 +433,7 @@ export function ObjectTab({ objectId }: Props) {
                   <tr key={version.number}>
                     <td>{version.number}</td>
                     <td>{version.kind}</td>
+                    <td>{version.actor_kind === "system" ? "System" : version.user_id != null ? `Benutzer ${version.user_id}` : "Unbekannt"}</td>
                     <td>{new Date(version.created_at).toLocaleString("de-DE")}</td>
                     <td>
                       <button type="button" disabled={busy} onClick={() => void restore(version)}>
@@ -407,8 +444,10 @@ export function ObjectTab({ objectId }: Props) {
                 ))}
               </tbody>
             </table>
+            )}
           </>
         )}
+        </div>
       </div>
       <footer className="object-action-footer" aria-label="Objektaktionen">
         <div className="object-action-languages" aria-label="Objektsprache">
@@ -428,6 +467,7 @@ export function ObjectTab({ objectId }: Props) {
         <div className="object-action-info" title={detail?.object.path ?? state.key}>
           {detail?.object.path ?? (state.key || (isCreate ? "Neuer Knoten" : "Objekt"))}
           {published && <span className="document-published"> · Veröffentlicht</span>}
+          {isDirty && <span> · Ungespeicherte Änderungen</span>}
         </div>
         <div className="object-toolbar-actions">
           <button type="button" disabled={busy} onClick={() => void save()}>
@@ -473,6 +513,10 @@ function flattenData(definition: ClassDefinition | null, data: unknown): Record<
       result[field.name] = "";
       continue;
     }
+    if (field.type === "relation" || field.type === "relations" || field.type === "asset" || field.type === "assets") {
+      result[field.name] = JSON.stringify(value);
+      continue;
+    }
     if (Array.isArray(value)) {
       // Field collections keep their structured shape as JSON.
       if (field.type === "fieldcollection") {
@@ -503,7 +547,10 @@ function flattenLocalized(definition: ClassDefinition | null, data: unknown): Lo
     if (value !== undefined && value !== null && typeof value === "object" && !Array.isArray(value)) {
       const languages = value as Record<string, unknown>;
       result[field.name] = Object.fromEntries(
-        Object.entries(languages).map(([code, content]) => [code, String(content ?? "")]),
+        Object.entries(languages).map(([code, content]) => [
+          code,
+          content == null ? "" : ["relation", "relations", "asset", "assets"].includes(field.type) ? JSON.stringify(content) : String(content),
+        ]),
       );
     }
   }
@@ -747,6 +794,12 @@ function FieldInput({
 
   let input;
   switch (field.type) {
+    case "relation":
+    case "relations":
+    case "asset":
+    case "assets":
+      input = <ReferenceInput field={field} value={value} onChange={(next) => onChange(field, next)} />;
+      break;
     case "textarea":
     case "wysiwyg":
       input = (
@@ -830,17 +883,19 @@ function FieldInput({
       input = <input type="number" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
       break;
     case "fieldcollection": {
-      let entries: { type: string; data: Record<string, unknown> }[] = [];
+      let entries: { type: string; data: Record<string, unknown> }[];
       try {
-        entries = value ? (JSON.parse(value) as { type: string; data: Record<string, unknown> }[]) : [];
-      } catch {
-        entries = [];
+        entries = parseCollectionEntries(value);
+      } catch (err) {
+        input = <p role="alert">{messageOf(err)}</p>;
+        break;
       }
       input = (
         <CollectionEditor
           entries={entries}
           allowedKeys={field.options ?? []}
           collections={collections}
+          language={language}
           onChange={(next) => onChange(field, JSON.stringify(next))}
         />
       );
@@ -850,6 +905,15 @@ function FieldInput({
       input = <input id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
   }
 
+  if (["relation", "relations", "asset", "assets"].includes(field.type)) {
+    return (
+      <div className={`field ${field.width === "half" ? "field-half" : ""} ${field.width === "third" ? "field-third" : ""}`}>
+        <span>{label}</span>
+        {tooltipText.trim() && <small className="field-tooltip">{tooltipText.trim()}</small>}
+        {input}
+      </div>
+    );
+  }
   return (
     <label
       htmlFor={id}
@@ -865,15 +929,17 @@ function FieldInput({
 
 // CollectionEditor edits the entries of a fieldcollection field as
 // blocks whose values follow the referenced collection definition.
-function CollectionEditor({
+export function CollectionEditor({
   entries,
   allowedKeys,
   collections,
+  language,
   onChange,
 }: {
   entries: { type: string; data: Record<string, unknown> }[];
   allowedKeys: string[];
   collections: FieldCollection[];
+  language: string;
   onChange: (next: { type: string; data: Record<string, unknown> }[]) => void;
 }) {
   const [newKey, setNewKey] = useState(allowedKeys[0] ?? "");
@@ -915,6 +981,28 @@ function CollectionEditor({
               const setEntryValue = (next: string) => {
                 patchEntry(index, { ...entry.data, [entryField.name]: next });
               };
+              if (["relation", "relations", "asset", "assets"].includes(entryField.type)) {
+                if (entryField.localized && entryValue != null &&
+                    (typeof entryValue !== "object" || Array.isArray(entryValue))) {
+                  return <p key={entryField.name} role="alert">Ungültige lokalisierte Relation: {entryField.name}</p>;
+                }
+                const localized = entryField.localized ? (entryValue as Record<string, unknown> | null | undefined) ?? {} : null;
+                const currentValue = localized ? localized[language] : entryValue;
+                return (
+                  <div key={entryField.name} className="field">
+                    <span>{entryField.title || entryField.name}{localized && ` (${language.toUpperCase()})`}</span>
+                    <ReferenceInput
+                      field={entryField}
+                      value={currentValue == null ? "" : JSON.stringify(currentValue)}
+                      onChange={(next) => {
+                        const parsed = next === "" ? undefined : JSON.parse(next);
+                        const updated = localized ? { ...localized, [language]: parsed } : parsed;
+                        patchEntry(index, { ...entry.data, [entryField.name]: updated });
+                      }}
+                    />
+                  </div>
+                );
+              }
               const entryId = `entry-${index}-${entryField.name}`;
               if (entryField.type === "checkbox") {
                 return (

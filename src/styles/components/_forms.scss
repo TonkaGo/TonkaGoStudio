@@ -23,9 +23,20 @@
   color: var(--tonkago-color-text-muted);
 }
 
+.workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
 .tab-content {
-  padding: var(--tonkago-space-3) 0;
-  max-width: 60rem;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--tonkago-space-3);
 
   label {
     display: block;
@@ -114,7 +125,8 @@
   width: 100%;
   max-width: none;
   min-height: 0;
-  padding-top: var(--tonkago-space-3);
+  overflow: hidden;
+  padding: 0;
 }
 
 .workspace.workspace-object {
@@ -131,7 +143,8 @@
   width: 100%;
   max-width: none;
   min-height: 0;
-  padding-top: var(--tonkago-space-3);
+  overflow: hidden;
+  padding: 0;
 }
 
 .workspace.workspace-class {
@@ -148,7 +161,8 @@
   width: 100%;
   max-width: none;
   min-height: 0;
-  padding-top: var(--tonkago-space-3);
+  overflow: hidden;
+  padding: 0;
 }
 
 .object-tab {
@@ -162,7 +176,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: var(--tonkago-space-4);
+  padding: var(--tonkago-space-3);
 }
 
 .object-layout {
@@ -280,4 +294,18 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+.reference-input {
+  display: grid;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2);
+  border: 1px dashed var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+}
+
+.reference-input-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tonkago-space-2);
 }

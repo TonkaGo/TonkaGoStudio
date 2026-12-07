@@ -13,6 +13,44 @@
   justify-content: center;
 }
 
+.site-modal-backdrop {
+  left: calc(3.5rem + var(--tonkago-tree-width));
+}
+
+.modal.site-modal {
+  width: min(40rem, 92%);
+}
+
+.site-error-document {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  min-width: 0;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  padding: 0.3rem 0.5rem;
+
+  .site-error-document-path {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 700px) {
+  .site-modal-backdrop {
+    left: 0;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .site-modal {
+    pointer-events: auto;
+  }
+}
+
 .modal {
   background: var(--tonkago-color-surface);
   border-radius: var(--tonkago-radius-md);

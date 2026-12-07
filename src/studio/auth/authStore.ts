@@ -27,14 +27,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: async () => {
     const token = get().csrfToken;
-    set({ user: null, csrfToken: null, ready: true });
-    if (token) {
-      try {
-        await api.logout(token);
-      } catch {
-        // The session is already gone server-side; nothing to recover.
-      }
+    if (!token) {
+      throw new Error("Abmelden nicht möglich: CSRF-Token fehlt.");
     }
+    await api.logout(token);
+    set({ user: null, csrfToken: null, ready: true });
   },
 
   refresh: async () => {

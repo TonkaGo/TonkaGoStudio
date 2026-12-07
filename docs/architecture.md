@@ -22,9 +22,10 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
 - **Entry:** `src/main.tsx` → `App.tsx` mit `BrowserRouter`
   (`basename="/admin"`): `/login` → `LoginView`, `/*` → `AuthGuard` +
   `StudioLayout`, globales `ModalHost`.
-- **`StudioLayout.tsx`:** Header (Brand, Bereichs-Umschalter
-  Inhalte/Verwaltung, Search-Button, User, NotificationBell, Abmelden),
-  linke Sidebar (Inhalte: Dokument-/Asset-/Objekt-Baum; Verwaltung:
+- **`StudioLayout.tsx`:** linke Icon-Leiste mit Logo, Profilmenü
+  (eigene Profildaten, Passwortwechsel und Abmelden), Benachrichtigungen,
+  Suche und Bereichs-Umschaltern; linke Sidebar (Inhalte:
+  Dokument-/Asset-/Objekt-Baum; Verwaltung:
   modulares Menü), rechts der `WorkspaceTabs`-Bereich, dazu
   `UploadProgressModal` und `SearchModal`.
 - **Bereiche:** `area`-State (`content` | `admin`) — initiale Area aus
@@ -58,6 +59,12 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
 - **`api/client.ts`** ist die Zentrale: `apiFetch`/`apiJson` mit
   `credentials: "include"`, `X-CSRF-Token`-Header (aus `authStore`),
   `ApiError` (status/code/message/fields) und 401 → `tonkago:unauthorized`.
+- **Home-Seiten:** Der Seitenbaum bearbeitet für jede Home-Seite eine
+  eigene Site mit Hauptdomain und zusätzlichen Domains; Fehlerseiten können
+  über den Dokumentbaum oder die Dokumentauswahl zugewiesen werden. Interne
+  Link-Dokumente bleiben innerhalb einer Site relativ und nutzen für andere
+  Sites deren Hauptdomain, sofern vorhanden. Die Standard-Home-Seite ist auswählbar. Ohne
+  Auswahl gilt die erste Home-Seite im Dokumentbaum.
 - **Pro Domain ein Wrapper-Modul** in `src/api/`: `documents.ts`,
   `assets.ts`, `roles.ts`, `fieldcollections.ts`, `search.ts`, … Jedes
   exportiert typisierte Funktionen; Roh-Responses mit Status-Zugriff
@@ -67,6 +74,11 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
   nicht im YAML — die Wrapper für sie sind handgeschrieben).
 - Mutierende Aufrufe übergeben den CSRF-Token **immer** explizit
   (drittes Argument).
+- **Eigenes Profil:** `PUT /auth/me` bearbeitet nur eigene Profildaten.
+  `POST /auth/me/password` prüft das aktuelle Passwort und rotiert die
+  aktuelle Session samt CSRF-Token; andere Sessions werden nicht widerrufen.
+  Fehler beim Abmelden werden angezeigt, statt einen erfolgreichen Logout
+  vorzutäuschen.
 
 ## 5. Events (SSE)
 
@@ -79,18 +91,53 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
 
 - **Dokumente (`tabs/DocumentTab.tsx`):** Abschnitts-Navigation (Edit/
   Preview/Eigenschaften/Versionen/Extras/Workflow), Einstellungs-Sidebar,
+  einklappbare Sidebar mit links angeordneter Symbolleiste, einem aktiven
+  Abschnitt und einer Block-Palette für Klick und Drag-and-drop sowie
+  randbündige Aktionsleiste,
+  Sprachauswahl aus installierten Sprachen mit Erhalt unbekannter Werte
+  und expliziter Fehlerbehandlung,
   **Iframe-Layout-Editor** (`IframeLayoutEditor.tsx`): rendert
   `/documents/{id}/preview` same-origin und injiziert pro Area eine
   Brick-Toolbar, pro Brick Feld-Widgets (inkl. WYSIWYG via `wysiwyg.ts`)
   und pro Editable-Marker Inline-Controls; Struktur-Änderungen mutieren
   den Iframe-DOM direkt. Draft/AutoSave (Debounce → `POST /save`),
-  Publish/Unpublish, Versions-Panel (Restore), Convert-Control,
-  Translations-Panel.
+  Publish/Unpublish, Versions-Panel (Restore), Translations-Panel.
+- **Arbeitsbereich:** Bereichsübergreifend randbündige Tab-Leiste und
+  unabhängig scrollender Inhalt; Dokumente, Assets, Objekte, Klassen und
+  Feldsammlungen haben eine untere Aktionsleiste.
+- **E-Mail-Templates:** E-Mail-Dokumente können ein vom Seitenlayout
+  getrenntes `site/emails/*.html`-Template mit Editables und separatem
+  Entwurf verwenden. Für den Versand werden relative Links und Bildquellen
+  derzeit abgewiesen. Ein E-Mail-Dokument soll ohne Unterteilung nach
+  Verwendungszweck für Kontaktformulare und Newsletter einsetzbar sein;
+  „Newsletter“ bezeichnet nur ein Beispiel-Template. Kontaktformulare und
+  ihre MVC-Controller sind im Skeleton vorgesehen; die Verarbeitung wird
+  nicht im Studio konfiguriert. Formularanbindung, Personalisierung und
+  Newsletter-Queue sind offen. Eine fehlende SMTP-Bestätigung wird als
+  unklarer Versand im E-Mail-Log angezeigt; beim manuellen Versand warnt
+  die API vor möglichen Duplikaten durch einen erneuten Versuch.
 - **Objekte (`tabs/ObjectTab.tsx`):** Formular aus der
   Klassendefinition (inkl. lokalisierte Felder mit Sprach-Chips,
-  Field-Collection-Editor), Optimistic Locking (`base_version`),
-  Publish/Unpublish, Version-Historie + Restore, Workflow-Status,
-  ElementExtras.
+  Field-Collection-Editor). Die gemeinsame Abschnittsnavigation trennt
+  Bearbeitung, Versionen, ElementExtras und Workflow; die Tabs des
+  Klassenlayouts bleiben innerhalb der Bearbeitung. Optimistic Locking
+  (`base_version`), Publish/Unpublish und Restore. Die Versionshistorie
+  zeigt Systemaktionen getrennt von Benutzeraktionen und unbekannten Autoren.
+- **Klassen und Feldsammlungen:** Der gemeinsame Layouteditor bietet für
+  Objekt-Relationsfelder eine Mehrfachauswahl vorhandener Objektklassen.
+  Gespeicherte Namen und unbekannte Klassen bleiben sichtbar; eine leere
+  Auswahl erlaubt alle Klassen. Bestandswerte werden beim Objektspeichern
+  geprüft, nicht schon beim Ändern der Klassendefinition.
+- **Gemischte Relationen (in Entwicklung):** `ReferenceInput` speichert
+  typisierte Referenzen und akzeptiert bisherige Objekt-IDs. Auswahl und
+  Drag-and-drop prüfen Ziele und Typfilter; die Prüfung von Bestandswerten
+  bei Definitionsänderungen und die vollständige CMS-Integration sind offen.
+  Asset-Felder nutzen denselben Eingabebaustein, speichern aber weiterhin
+  Asset-IDs; ihre erlaubten Asset-Typen werden separat konfiguriert.
+  Ungültige Feldsammlungen werden angezeigt und beim Speichern abgewiesen,
+  statt ihren Inhalt still durch eine leere Sammlung zu ersetzen.
+  Elementarten im Feldinspektor gruppieren ihre aufklappbaren Untertypen;
+  beim Abwählen der letzten Elementart gilt wieder „alle erlaubt“.
 - **Assets (`tabs/AssetTab.tsx`):** Vorschau, Metadaten (alt/fokus),
   Bild bearbeiten (Crop/Resize/Fokus → neue Version), Versionen,
   Workflow, ElementExtras.
@@ -104,12 +151,17 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
 Der Iframe lädt die echte serverseitige Vorschau; das Studio injiziert
 Editier-Controls direkt in den DOM:
 
-- Brick-Toolbar (Reihenfolge, Ausschneiden/Kopieren, Entfernen) und
+- Brick-Toolbar (Einfügen danach, Reihenfolge, Ausschneiden/Kopieren, Entfernen) und
   Brick-Feld-Widgets (Manifest-getrieben, `data-tonkago-*`-Marker).
 - WYSIWYG-Editables erhalten eine Quill-artige Toolbar
   (`studio/wysiwyg.ts`) mit `document.execCommand`; der HTML-Output
   wird beim Speichern **serverseitig** durch den Allowlist-Sanitizer
   (`internal/core/htmlsan`) gereinigt.
+- Die interne Zielauswahl für Rich-Text, Link- und Bild-Editables sowie
+  Link-Felder von Bricks speichert Dokumentlinks als
+  `/_tonkago/document/{id}` und Assetlinks als `/asset/{id}`. Die öffentliche
+  Dokumentroute leitet nur veröffentlichte Ziele zur aktuellen,
+  siteabhängigen URL weiter; bestehende URLs bleiben unverändert.
 - AutoSave: debounced Draft-Save; der Server dedupliziert per
   Content-Hash. Save liest die Werte zum Save-Zeitpunkt aus dem
   Iframe-DOM (ReferenceCMS-Prinzip: Zustand im Iframe, Dirty-Flags im Studio).

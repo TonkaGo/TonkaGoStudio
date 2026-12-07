@@ -1,0 +1,50 @@
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ReferenceInput } from "../src/studio/ui/ReferenceInput";
+import { CollectionEditor } from "../src/studio/tabs/ObjectTab";
+
+test("shows both legacy and typed references without discarding them", () => {
+  const html = renderToStaticMarkup(<ReferenceInput
+    field={{ name: "links", type: "relations" }}
+    value={'[3,{"type":"asset","id":3},{"type":"document","id":4}]'}
+    onChange={() => {}}
+  />);
+  expect(html).toContain("object: #3");
+  expect(html).toContain("asset: #3");
+  expect(html).toContain("document: #4");
+});
+
+test("reports invalid stored references rather than treating them as empty", () => {
+  const html = renderToStaticMarkup(<ReferenceInput
+    field={{ name: "link", type: "relation" }}
+    value={'{"type":"invalid","id":1}'}
+    onChange={() => {}}
+  />);
+  expect(html).toContain("Ungültige gespeicherte Relation.");
+  expect(html).toContain("disabled");
+});
+
+test("asset fields interpret legacy numeric IDs as assets", () => {
+  const html = renderToStaticMarkup(<ReferenceInput
+    field={{ name: "images", type: "assets", allowed: ["image"] }}
+    value="[2,3]"
+    onChange={() => {}}
+  />);
+  expect(html).toContain("asset: #2");
+  expect(html).toContain("asset: #3");
+});
+
+test("localized collection references show the selected language", () => {
+  const html = renderToStaticMarkup(<CollectionEditor
+    entries={[{ type: "links", data: { image: { de: 2, en: 3 } } }]}
+    allowedKeys={["links"]}
+    collections={[{ key: "links", title: "Links", updated_at: "", fields: { fields: [
+      { name: "image", type: "asset", localized: true },
+    ] } }]}
+    language="en"
+    onChange={() => {}}
+  />);
+  expect(html).toContain("image (EN)");
+  expect(html).toContain("asset: #3");
+  expect(html).not.toContain("asset: #2");
+});

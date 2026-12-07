@@ -20,7 +20,7 @@ bestehende.
 src/styles/
 ├── main.scss                # Entry: importiert alles in fester Reihenfolge
 ├── _variables.scss          # Design-Tokens (--tonkago-*), Logo-Palette
-├── _mixins.scss             # focus-ring, card, reset-list, narrow
+├── _mixins.scss             # focus-ring, card, reset-list, tree-branch, narrow
 ├── _base.scss               # Reset + Element-Defaults (body, a, button, input)
 └── components/              # EIN Partial pro Komponente
     ├── _app-shell.scss      # Studio-Rahmen: Header, Icon-Rail, Sidebar, Workspace
@@ -46,6 +46,14 @@ src/styles/
 ```
 
 ## 2. Import-Reihenfolge
+
+Das Mixin `tree-branch` vereinheitlicht Einrückung und Verbindungslinien
+der Klassenstruktur sowie der Seiten-, Asset- und Objektbäume.
+In den Navigationsbäumen liegt die Verbindungslinie mittig unter der
+Ausklappspalte; die erste Eintragsebene hat keine Verbindungslinie und
+keinen zusätzlichen Einzug.
+Die immer sichtbare Abschnittsüberschrift und der virtuelle Wurzelknoten
+stehen ohne Ausklappspalte am linken Rand.
 
 `main.scss` importiert die Partials in der **ursprünglichen
 Section-Reihenfolge** — CSS-Kaskade und Spezifität bleiben dadurch

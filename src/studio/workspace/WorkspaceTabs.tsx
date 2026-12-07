@@ -99,7 +99,8 @@ export function WorkspaceTabs() {
       className={`workspace${
         active?.kind === "document" ? " workspace-document" : ""
       }${active?.kind === "object" ? " workspace-object" : ""}${
-        active?.kind === "class" ? " workspace-class" : ""
+        active?.kind === "class" || active?.kind === "fieldcollections" ? " workspace-class" : ""
+      }${active?.kind === "asset" ? " workspace-asset" : ""
       }`}
     >
       <div className="tabstrip" role="tablist">
@@ -139,7 +140,8 @@ export function WorkspaceTabs() {
         className={`tab-content${
           active?.kind === "document" ? " tab-content-document" : ""
         }${active?.kind === "object" ? " tab-content-object" : ""}${
-          active?.kind === "class" ? " tab-content-class" : ""
+          active?.kind === "class" || active?.kind === "fieldcollections" ? " tab-content-class" : ""
+        }${active?.kind === "asset" ? " tab-content-asset" : ""
         }`}
       >
         {active?.kind === "dashboard" && <DashboardTab />}
@@ -173,7 +175,7 @@ export function WorkspaceTabs() {
         {active?.kind === "object-grid" && <ObjectGridTab />}
         {active?.kind === "document" && <DocumentTab documentId={Number(active.ref)} />}
         {active?.kind === "plugin" && <PluginTab route={String(active.ref)} />}
-        {active?.dirty && active.kind !== "dashboard" && active.kind !== "class" && (
+        {active?.dirty && active.kind !== "dashboard" && active.kind !== "class" && active.kind !== "document" && active.kind !== "object" && active.kind !== "asset" && active.kind !== "fieldcollections" && (
           <p className="dirty-hint">Ungespeicherte Änderungen – erst speichern.</p>
         )}
       </div>

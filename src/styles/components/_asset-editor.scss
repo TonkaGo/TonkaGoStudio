@@ -52,17 +52,46 @@
 
 // --- asset tab with sub navigation ---
 
-.asset-shell {
+.workspace.workspace-asset > .tab-content-asset {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.asset-tab:not(.grid-tab) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  > h2 {
+    margin: 0;
+    padding: var(--tonkago-space-3);
+  }
+}
+
+.asset-tab.grid-tab {
+  overflow: auto;
+  padding: var(--tonkago-space-3);
+}
+
+.asset-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   gap: 0;
 }
 
 .asset-content {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   width: 100%;
+  overflow: auto;
+  padding: var(--tonkago-space-3);
 }
 
 .focus-picker-stage {
