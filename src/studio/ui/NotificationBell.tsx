@@ -1,5 +1,5 @@
 // Notification bell of the studio header: unread count + inbox panel
-// (Pimcore-style system notifications).
+// (editor-style system notifications).
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch, apiJson } from "../../api/client";

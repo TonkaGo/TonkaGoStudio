@@ -1,4 +1,4 @@
-// Element selector modal (Pimcore-style): browse documents, assets and
+// Element selector modal (editor-style): browse documents, assets and
 // objects in lazy trees (or search) and pick one element.
 import { useCallback, useEffect, useState } from "react";
 

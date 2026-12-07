@@ -1,5 +1,5 @@
 // WorkflowStatus: current place of the element per workflow plus its
-// allowed transitions (Pimcore-style state machine in the tab).
+// allowed transitions (editor-style state machine in the tab).
 import { useCallback, useEffect, useState } from "react";
 
 import { apiFetch, apiJson } from "../../api/client";

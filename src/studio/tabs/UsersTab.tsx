@@ -40,7 +40,7 @@ export function UsersTab() {
     void listRoles().then(setRoles).catch(() => setRoles([]));
   }, []);
 
-  // Load the assigned roles when an editor opens (Pimcore-style role
+  // Load the assigned roles when an editor opens (editor-style role
   // assignment; applies immediately, not only on save).
   useEffect(() => {
     if (editing === null) {

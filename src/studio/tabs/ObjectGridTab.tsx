@@ -1,4 +1,4 @@
-// Object grid tab (Pimcore-style): table of objects with class
+// Object grid tab (editor-style): table of objects with class
 // selection, search, sortable columns (identity, timestamps and class
 // fields), dynamic columns from the class definition with per-user
 // column selection, pagination, row selection and batch actions
@@ -66,7 +66,7 @@ export function ObjectGridTab() {
   const [showColumns, setShowColumns] = useState(false);
 
   // selectedColumns is the per-user column choice (persisted per class
-  // in localStorage, Pimcore-style grid configuration).
+  // in localStorage, editor-style grid configuration).
   const [selectedColumnKeys, setSelectedColumnKeys] = useState<string[]>([]);
 
   useEffect(() => {

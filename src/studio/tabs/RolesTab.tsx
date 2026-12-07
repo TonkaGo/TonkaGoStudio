@@ -1,4 +1,4 @@
-// Roles tab of the Verwaltungsbereich (Pimcore-style): roles bundle
+// Roles tab of the Verwaltungsbereich (editor-style): roles bundle
 // global permissions and per-path workspace grants; users get roles
 // assigned in the users tab. Admin-only.
 import { useCallback, useEffect, useState } from "react";

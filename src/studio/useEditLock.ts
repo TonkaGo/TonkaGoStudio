@@ -1,4 +1,4 @@
-// Edit lock hook (Pimcore-style): acquires the advisory lock on the
+// Edit lock hook (editor-style): acquires the advisory lock on the
 // first edit of a tab, renews it while held, releases it on unmount
 // and surfaces a foreign holder as a takeover prompt.
 import { useCallback, useEffect, useRef, useState } from "react";

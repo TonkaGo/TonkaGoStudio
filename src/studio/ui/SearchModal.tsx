@@ -1,4 +1,4 @@
-// Global search modal (Pimcore-style quick search): debounced term
+// Global search modal (editor-style quick search): debounced term
 // search across documents, assets and objects; a hit opens its tab.
 import { useEffect, useRef, useState } from "react";
 
@@ -35,7 +35,7 @@ export function SearchModal({ open, onClose }: Props) {
     }
   }, [open]);
 
-  // Debounced search (Pimcore uses ~500 ms in the All-tab).
+  // Debounced search (editor uses ~500 ms in the All-tab).
   useEffect(() => {
     if (!open || term.trim().length < 2) {
       setHits([]);

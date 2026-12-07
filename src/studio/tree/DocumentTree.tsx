@@ -582,7 +582,7 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
 }
 
 // MainNode is the virtual top node (ID 0) of the document tree
-// ("Startseite", Pimcore-style): it is not movable, accepts drops as
+// ("Startseite", editor-style): it is not movable, accepts drops as
 // "move to root level", offers Anlegen via right-click and opens the
 // default site's home page on click.
 function MainNode({ onReload }: { onReload: () => void }) {

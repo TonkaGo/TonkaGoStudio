@@ -70,7 +70,7 @@ export function AssetTab({ assetId }: Props) {
   }
 
   // Folders have no preview/metadata/versions — the tab lists the folder
-  // contents instead (Pimcore-style folder view).
+  // contents instead (editor-style folder view).
   if (asset.type === "folder") {
     return <FolderView asset={asset} />;
   }

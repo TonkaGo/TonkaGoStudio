@@ -28,7 +28,7 @@ import { useEditLock } from "../useEditLock";
 import { EditLockBanner } from "../EditLockBanner";
 import { WorkflowStatus } from "./WorkflowStatus";
 
-// Link target modes of a link document (Pimcore-style): external URL,
+// Link target modes of a link document (editor-style): external URL,
 // mailto: address or an internal reference to a document/asset by ID —
 // internal targets resolve at read time so moves keep URLs alive.
 type LinkMode = "url" | "mailto" | "document" | "asset";
@@ -106,7 +106,7 @@ export function DocumentTab({ documentId }: Props) {
   const [brickTypes, setBrickTypes] = useState<BrickTypeView[]>([]);
   const [pageTemplates, setPageTemplates] = useState<{ name: string; label: string }[]>([]);
 
-  // Selectable page templates come from the active theme (Pimcore
+  // Selectable page templates come from the active theme (editor
   // style); the current value stays selectable even when the theme
   // no longer provides it.
   useEffect(() => {
@@ -129,7 +129,7 @@ export function DocumentTab({ documentId }: Props) {
   const [busy, setBusy] = useState(false);
   const [emailBodyDirty, setEmailBodyDirty] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  // AutoSave (Pimcore-style): edit changes reach the server draft after
+  // AutoSave (editor-style): edit changes reach the server draft after
   // a short debounce; identical content is skipped server-side by the
   // version content hash. The first payload write after loading is
   // suppressed so a fresh open never creates a no-op save.
@@ -683,7 +683,7 @@ function DocumentSettingsSidebar({
   );
 }
 
-// LinkEditor is the Pimcore-style link editor: choose URL, E-Mail,
+// LinkEditor is the editor-style link editor: choose URL, E-Mail,
 // Seite or Asset as target. Internal targets are set by dragging a
 // document or asset in; only the ID is stored, the display shows the
 // current path so moves and renames keep the link working.
@@ -832,7 +832,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
   );
 }
 
-// ConvertControl changes the document type (Pimcore-style convert):
+// ConvertControl changes the document type (editor-style convert):
 // refused server-side for folders, roots, locked and published docs.
 function ConvertControl({
   documentId,
@@ -883,7 +883,7 @@ function ConvertControl({
   );
 }
 
-// DocumentTranslationsPanel manages the language linking (Pimcore-style
+// DocumentTranslationsPanel manages the language linking (editor-style
 // translations): group members per language, link via the element
 // selector, unlink per member.
 function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
@@ -984,7 +984,7 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
   );
 }
 
-// DocumentVersionsPanel lists the version history (Pimcore-style
+// DocumentVersionsPanel lists the version history (editor-style
 // versions tab): newest first, restore loads a version into the working
 // draft (the preview shows it; publishing makes it live).
 function DocumentVersionsPanel({
