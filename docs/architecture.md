@@ -153,6 +153,14 @@ Editier-Controls direkt in den DOM:
 
 - Brick-Toolbar (Einfügen danach, Reihenfolge, Ausschneiden/Kopieren, Entfernen) und
   Brick-Feld-Widgets (Manifest-getrieben, `data-tonkago-*`-Marker).
+- Konfiguriert das Manifest `settings`, öffnet die Toolbar einen separaten
+  Dialog für Select- und Asset-Ordner-Werte. Die Ordnerauswahl prüft den
+  Zieltyp und den Zugriff; der Server prüft Einstellungen erneut beim
+  Speichern, Veröffentlichen und Wiederherstellen.
+- Input- und Textarea-Marker erhalten native Textfelder innerhalb der
+  gerenderten Platzierung (`studio/inlineEditable.ts`). Sie erben die
+  Schrift des Layouts, melden Textänderungen an den Dokumentzustand und
+  passen ihre Größe an den Inhalt beziehungsweise die verfügbare Breite an.
 - WYSIWYG-Editables erhalten eine Quill-artige Toolbar
   (`studio/wysiwyg.ts`) mit `document.execCommand`; der HTML-Output
   wird beim Speichern **serverseitig** durch den Allowlist-Sanitizer
