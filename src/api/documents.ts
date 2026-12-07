@@ -47,8 +47,18 @@ export interface DocumentSite {
   root_document_id: number | null;
 }
 
+export interface WysiwygStyle {
+  label: string;
+  tag: string;
+  class: string;
+}
+
 export function listRootDocuments(): Promise<Document[]> {
   return apiJson<Document[]>("/documents");
+}
+
+export function listWysiwygStyles(): Promise<WysiwygStyle[]> {
+  return apiJson<WysiwygStyle[]>("/wysiwyg/styles");
 }
 
 export function listDocumentChildren(parentId: number): Promise<Document[]> {

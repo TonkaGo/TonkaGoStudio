@@ -9,6 +9,8 @@
 // resolves the brick by id at event time, and inject() only processes
 // elements that have not been decorated yet.
 import { useEffect, useRef, useState } from "react";
+import { apiJson } from "../../api/client";
+import type { WysiwygStyle } from "../../api/documents";
 
 interface BrickInstance {
   id: string;
@@ -56,11 +58,35 @@ const isImageDrag = (event: DragEvent): boolean => {
 
 export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange, previewURL, reloadKey, brickTypes }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const frameLoadedRef = useRef(false);
   const areaDataRef = useRef(areaData);
   const clipboardRef = useRef<BrickInstance | null>(null);
   const [clipboard, setClipboard] = useState<BrickInstance | null>(null);
+  const [wysiwygStyles, setWysiwygStyles] = useState<WysiwygStyle[]>([]);
+  const [wysiwygStylesError, setWysiwygStylesError] = useState<string | null>(null);
+  const [wysiwygStylesLoaded, setWysiwygStylesLoaded] = useState(false);
 
   areaDataRef.current = areaData;
+
+  useEffect(() => {
+    let active = true;
+    apiJson<WysiwygStyle[]>("/wysiwyg/styles")
+      .then((styles) => {
+        if (active) {
+          setWysiwygStyles(styles);
+          setWysiwygStylesLoaded(true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setWysiwygStylesError(error instanceof Error ? error.message : "Formatvorlagen konnten nicht geladen werden.");
+          setWysiwygStylesLoaded(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Brick field metadata comes from the loaded extension registry; the
   // first asset field of a brick is the drop target for asset drags.
@@ -301,7 +327,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
     for (const field of fieldsOf(brick.type)) {
       if (field.type === "wysiwyg") {
         buildWysiwygEditor(doc, brickEl, String(brick.data[field.name] ?? ""), (html) =>
-          patchBrick(area, brick.id, field.name, html), field.label || field.name, "80px");
+          patchBrick(area, brick.id, field.name, html), field.label || field.name, "80px", wysiwygStyles);
         continue;
       }
       const isMultiline = field.type === "textarea";
@@ -425,7 +451,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
       buildWysiwygEditor(doc, marker, value, (html) => {
         marker.setAttribute("data-tonkago-value", html);
         onEditableChange(name, kind, { text: html });
-      }, placeholder, "80px");
+      }, placeholder, "80px", wysiwygStyles);
       return;
     }
 
@@ -558,18 +584,35 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
   };
 
   useEffect(() => {
+    frameLoadedRef.current = false;
+  }, [previewURL, reloadKey]);
+
+  useEffect(() => {
     const frame = frameRef.current;
     if (!frame) {
       return;
     }
-    const onLoad = () => inject();
+    const onLoad = () => {
+      frameLoadedRef.current = true;
+      if (wysiwygStylesLoaded) {
+        inject();
+      }
+    };
     frame.addEventListener("load", onLoad);
+    if (frameLoadedRef.current && wysiwygStylesLoaded) {
+      inject();
+    }
     return () => frame.removeEventListener("load", onLoad);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewURL, reloadKey]);
+  }, [previewURL, reloadKey, wysiwygStylesLoaded, wysiwygStyles]);
 
   return (
     <div className="iframe-editor">
+      {wysiwygStylesError && (
+        <div className="wysiwyg-style-error" role="alert">
+          Projekt-Formatvorlagen konnten nicht geladen werden: {wysiwygStylesError}
+        </div>
+      )}
       {clipboard && (
         <div className="clipboard-hint">
           Brick „{clipboard.type}“ in der Zwischenablage — Einfügen in der Ziel-Area.
