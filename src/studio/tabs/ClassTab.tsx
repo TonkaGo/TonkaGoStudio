@@ -295,7 +295,7 @@ export function ClassTab({ classId }: Props) {
   );
 }
 
-function toEditable(field: ClassField): EditableField {
+export function toEditable(field: ClassField): EditableField {
   return {
     name: field.name,
     type: field.type,
@@ -312,7 +312,7 @@ function toEditable(field: ClassField): EditableField {
   };
 }
 
-function renameLayoutField(layout: ClassLayoutNode[], oldName: string, newName: string): ClassLayoutNode[] {
+export function renameLayoutField(layout: ClassLayoutNode[], oldName: string, newName: string): ClassLayoutNode[] {
   return layout.map((node) => ({
     ...node,
     field: node.field === oldName ? newName : node.field,
@@ -320,7 +320,7 @@ function renameLayoutField(layout: ClassLayoutNode[], oldName: string, newName: 
   }));
 }
 
-function removeLayoutField(layout: ClassLayoutNode[], fieldName: string): ClassLayoutNode[] {
+export function removeLayoutField(layout: ClassLayoutNode[], fieldName: string): ClassLayoutNode[] {
   return layout.flatMap((node) => {
     if (node.type === "field" && node.field === fieldName) {
       return [];
@@ -346,7 +346,7 @@ function collectLocalizedLayoutFields(nodes: ClassLayoutNode[], inside = false):
   return fields;
 }
 
-function nextFieldName(fields: EditableField[]): string {
+export function nextFieldName(fields: EditableField[]): string {
   const names = new Set(fields.map((field) => field.name));
   let suffix = fields.length + 1;
   while (names.has(`feld_${suffix}`)) {
@@ -355,7 +355,7 @@ function nextFieldName(fields: EditableField[]): string {
   return `feld_${suffix}`;
 }
 
-function splitList(raw: string): string[] {
+export function splitList(raw: string): string[] {
   return raw
     .split(",")
     .map((part) => part.trim())
