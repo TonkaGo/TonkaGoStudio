@@ -1,6 +1,6 @@
 // ElementExtras: the shared properties/tags/notes panel of the three
 // element tabs (documents, assets, objects) — one component, no
-// duplicated feature code (ReferenceCMS-style element side panel).
+// duplicated feature code (editor-style element side panel).
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -160,7 +160,7 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
     }
   }, [section, loadAllTags, loadDependencies, loadSchedules]);
 
-  // openDependency jumps to the referenced element tab (ReferenceCMS-style
+  // openDependency jumps to the referenced element tab (editor-style
   // "locate in tree/editor").
   const openDependency = (targetKind: ElementKind, targetId: number) => {
     const kindTitles: Record<ElementKind, string> = {
@@ -215,7 +215,7 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
   );
 }
 
-// ScheduleView plans publish/unpublish actions (ReferenceCMS-style
+// ScheduleView plans publish/unpublish actions (editor-style
 // schedules tab): pending and executed rows with the dispatcher result.
 function ScheduleView({
   kind,

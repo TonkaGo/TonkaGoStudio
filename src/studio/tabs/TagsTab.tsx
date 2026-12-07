@@ -1,4 +1,4 @@
-// Tag configuration tab of the Verwaltungsbereich (ReferenceCMS style):
+// Tag configuration tab of the Verwaltungsbereich (editor-style):
 // hierarchical tag tree with create, rename, move and delete. Assignment
 // happens in the element editors (ElementExtras).
 import { useCallback, useEffect, useMemo, useState } from "react";

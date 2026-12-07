@@ -362,7 +362,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
 
     if (kind === "image") {
       // Drop target: an asset dragged from the tree sets asset_id and
-      // shows the picture inside the marker; ReferenceCMS-style alt/title/
+      // shows the picture inside the marker; editor-style alt/title/
       // link fields sit below the picture.
       let imageData: Record<string, unknown> = {};
       try {
@@ -407,7 +407,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
         onEditableChange(name, "image", imageData);
         showImage(id);
       });
-      // ReferenceCMS-style image fields: alt, title and link.
+      // editor-style image fields: alt, title and link.
       const fields: [string, string][] = [
         ["alt", "Alternativtext"],
         ["title", "Titel"],
@@ -445,7 +445,7 @@ export function IframeLayoutEditor({ areas, areaData, onChange, onEditableChange
       return;
     }
 
-    // Rich text editor for wysiwyg markers (ReferenceCMS-style editing in
+    // Rich text editor for wysiwyg markers (editor-style editing in
     // the real page), input for one-line, textarea for plain multiline.
     if (kind === "wysiwyg") {
       buildWysiwygEditor(doc, marker, value, (html) => {

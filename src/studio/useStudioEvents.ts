@@ -1,6 +1,6 @@
 // Studio event stream (SSE): the layout subscribes once per session and
 // translates element events into the existing tree-changed event, so
-// every open client refreshes its trees live (ReferenceCMS-style updates).
+// every open client refreshes its trees live (editor-style updates).
 import { useEffect } from "react";
 
 interface StudioEvent {

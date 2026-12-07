@@ -1,4 +1,4 @@
-// Shared grid helpers (ReferenceCMS-style Grid 2.0): sequential batch
+// Shared grid helpers (editor-style Grid 2.0): sequential batch
 // deletes and client-side CSV export of the current page.
 import { ApiError } from "../../api/client";
 

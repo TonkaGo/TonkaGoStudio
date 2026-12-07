@@ -154,7 +154,7 @@ export async function deleteClass(csrfToken: string, id: number): Promise<void> 
 
 // --- objects ---
 
-// --- object grid (ReferenceCMS-style table over all objects) ---
+// --- object grid (editor-style table over all objects) ---
 
 export interface ObjectGridRow {
   id: number;

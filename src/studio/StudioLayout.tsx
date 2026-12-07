@@ -60,7 +60,7 @@ export function StudioLayout() {
   // Every tab has its own URL: navigating opens the tab, a reload
   // restores it (and the matching area) from the path.
   useTabLocation();
-  // Ctrl+K opens the global search (ReferenceCMS-style quick search).
+  // Ctrl+K opens the global search (editor-style quick search).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {

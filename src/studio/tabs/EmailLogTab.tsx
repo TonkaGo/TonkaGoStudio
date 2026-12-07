@@ -1,4 +1,4 @@
-// E-Mail-Log tab of the Verwaltungsbereich (ReferenceCMS-style email log):
+// E-Mail-Log tab of the Verwaltungsbereich (editor-style email log):
 // newest send attempts with status and error messages. Requires
 // settings.manage.
 import { useEffect, useState } from "react";
