@@ -56,6 +56,9 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
 
 ## 4. API-Layer
 
+- Der Thumbnail-Editor sendet eine geordnete Transformationsliste an die
+  Thumbnail-API; eine leere Liste verwendet den bisherigen Einzelmodus.
+  Responsive Varianten und erweiterte Bildoptionen sind noch nicht angebunden.
 - **`api/client.ts`** ist die Zentrale: `apiFetch`/`apiJson` mit
   `credentials: "include"`, `X-CSRF-Token`-Header (aus `authStore`),
   `ApiError` (status/code/message/fields) und 401 → `tonkago:unauthorized`.
