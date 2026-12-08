@@ -16,7 +16,29 @@ interface ThumbnailConfigRow {
   format: string;
   quality: number;
   high_resolution?: number;
+  transformations?: ThumbnailTransform[];
 }
+
+interface ThumbnailTransform {
+  type: string;
+  width?: number;
+  height?: number;
+  x?: number;
+  y?: number;
+}
+
+const transformLabels: Record<string, string> = {
+  cover: "Cover (Fokuspunkt)",
+  resize: "Resize",
+  scale_width: "Scale by Width",
+  scale_height: "Scale by Height",
+  trim: "Trim",
+  sepia: "Sepia",
+  grayscale: "Grayscale",
+  sharpen: "Sharpen",
+  contain: "Contain",
+  crop: "Crop",
+};
 
 interface Props {
   configRef: number | string;
@@ -31,6 +53,7 @@ const emptyConfig = (): ThumbnailConfigRow => ({
   format: "auto",
   quality: 82,
   high_resolution: 1,
+  transformations: [],
 });
 
 export function ThumbnailsTab({ configRef }: Props) {
@@ -93,6 +116,7 @@ export function ThumbnailsTab({ configRef }: Props) {
           format: selected.format,
           quality: selected.quality,
           high_resolution: selected.high_resolution ?? 1,
+          transformations: selected.transformations,
         }),
       }, csrfToken ?? "");
       setNotice(`Konfiguration „${selected.name}“ gespeichert.`);
@@ -170,6 +194,17 @@ function ThumbnailConfigForm({
   onSave: () => void;
   saveLabel?: string;
 }) {
+  const transformations = config.transformations ?? [];
+  const changeStep = (index: number, patch: Partial<ThumbnailTransform>) => {
+    onChange({ transformations: transformations.map((step, i) => i === index ? { ...step, ...patch } : step) });
+  };
+  const moveStep = (index: number, direction: number) => {
+    const target = index + direction;
+    if (target < 0 || target >= transformations.length) return;
+    const steps = [...transformations];
+    [steps[index], steps[target]] = [steps[target], steps[index]];
+    onChange({ transformations: steps });
+  };
   return (
     <div className="user-form thumbnail-config-form">
       <label>
@@ -196,9 +231,13 @@ function ThumbnailConfigForm({
         Format
         <select value={config.format} onChange={(event) => onChange({ format: event.target.value })}>
           <option value="auto">auto (webp, Fallback jpeg)</option>
+          <option value="original">Originalformat</option>
           <option value="jpeg">jpeg</option>
           <option value="png">png</option>
           <option value="webp">webp</option>
+          <option value="gif">GIF</option>
+          <option value="tiff">TIFF</option>
+          <option value="avif">AVIF</option>
         </select>
       </label>
       <label>
@@ -218,6 +257,43 @@ function ThumbnailConfigForm({
           <option value="3">3x</option>
         </select>
       </label>
+      <fieldset className="thumbnail-transformations">
+        <legend>Transformationen</legend>
+        <p className="hint">Die Schritte werden von oben nach unten angewendet. Ohne Schritte gilt der bisherige Modus.</p>
+        {transformations.map((step, index) => (
+          <div className="thumbnail-transform" key={index}>
+            <div className="thumbnail-transform-header">
+              <strong>{transformLabels[step.type] ?? step.type}</strong>
+              <button type="button" disabled={index === 0} onClick={() => moveStep(index, -1)} aria-label={`${transformLabels[step.type]} nach oben`}>↑</button>
+              <button type="button" disabled={index === transformations.length - 1} onClick={() => moveStep(index, 1)} aria-label={`${transformLabels[step.type]} nach unten`}>↓</button>
+              <button type="button" onClick={() => onChange({ transformations: transformations.filter((_, i) => i !== index) })} aria-label={`${transformLabels[step.type]} entfernen`}>×</button>
+            </div>
+            {["cover", "resize", "contain", "crop", "scale_width"].includes(step.type) && <label>Breite
+              <input type="number" min="1" max="8192" value={step.width ?? 0}
+                onChange={(event) => changeStep(index, { width: Number(event.target.value) })} />
+            </label>}
+            {["cover", "resize", "contain", "crop", "scale_height"].includes(step.type) && <label>Höhe
+              <input type="number" min="1" max="8192" value={step.height ?? 0}
+                onChange={(event) => changeStep(index, { height: Number(event.target.value) })} />
+            </label>}
+            {step.type === "crop" && <>
+              <label>X <input type="number" min="0" max="8192" value={step.x ?? 0}
+                onChange={(event) => changeStep(index, { x: Number(event.target.value) })} /></label>
+              <label>Y <input type="number" min="0" max="8192" value={step.y ?? 0}
+                onChange={(event) => changeStep(index, { y: Number(event.target.value) })} /></label>
+            </>}
+          </div>
+        ))}
+        <label>Transformation hinzufügen
+          <select value="" onChange={(event) => {
+            const type = event.target.value;
+            if (type) onChange({ transformations: [...transformations, { type, width: config.width, height: config.height }] });
+          }}>
+            <option value="">Auswählen …</option>
+            {Object.entries(transformLabels).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+          </select>
+        </label>
+      </fieldset>
       <div className="actions">
         <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>
           {busy ? "Speichern …" : saveLabel}

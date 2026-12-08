@@ -15,7 +15,8 @@
   font-family: "Material Symbols Outlined";
   font-weight: 200;
   font-style: normal;
-  font-size: 20px;
+  // Icon size in rem (1rem = 16px), independent of the body text size.
+  font-size: 1rem;
   line-height: 1;
   letter-spacing: normal;
   text-transform: none;
