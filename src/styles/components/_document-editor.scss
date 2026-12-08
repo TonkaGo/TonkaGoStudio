@@ -19,34 +19,6 @@
 
 // --- documents ---
 
-.document-tab-container:not([hidden]) {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.brick-settings-modal {
-  .brick-setting {
-    display: grid;
-    gap: var(--tonkago-space-1);
-    margin: var(--tonkago-space-3) 0;
-  }
-}
-
-.brick-setting-folder {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tonkago-space-2);
-}
-
-.brick-settings-actions {
-  display: flex;
-  gap: var(--tonkago-space-2);
-}
-
 .document-action-footer {
   position: sticky;
   bottom: 0;
@@ -150,7 +122,7 @@
   overflow-y: auto;
 }
 
-.document-edit-layout:not([hidden]) {
+.document-edit-layout {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);

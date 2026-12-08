@@ -19,7 +19,7 @@ const RENEW_INTERVAL_MS = 5 * 60 * 1000;
 
 export function useEditLock(kind: ElementKind, id: number) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
-  const dirty = useTabsStore((state) => (state.tabs.find((tab) => tab.key === `${kind}:${id}`)?.dirty ?? false));
+  const dirty = useTabsStore((state) => (state.tabs.find((tab) => tab.key === state.activeKey)?.dirty ?? false));
   const [foreignHolder, setForeignHolder] = useState<string | null>(null);
   const [holdingLock, setHoldingLock] = useState(false);
   const holdingRef = useRef(false);

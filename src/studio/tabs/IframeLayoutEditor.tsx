@@ -14,12 +14,6 @@ import { getAsset } from "../../api/assets";
 import { getDocument } from "../../api/documents";
 import type { WysiwygStyle } from "../../api/documents";
 import { ElementSelector, type ElementSelectorKind } from "../ui/ElementSelector";
-import { BrickSettingsModal } from "./BrickSettingsModal";
-import { BrickAssetListModal } from "./BrickAssetListModal";
-import { attachInlineEditable, attachInlineLink } from "../inlineEditable";
-import { attachInlineBrickField } from "../inlineBrickField";
-import { updateBrickAssetPreview, updateBrickImageAlt } from "../brickAssetPreview";
-import { attachInlineImage, isImageDrag } from "../inlineImage";
 
 interface BrickInstance {
   id: string;
@@ -32,7 +26,6 @@ export interface BrickField {
   name: string;
   label?: string;
   type: string;
-  options?: { value: string; label: string }[];
 }
 
 import { buildWysiwygEditor } from "../wysiwyg";
@@ -43,7 +36,6 @@ export interface BrickTypeView {
   label: string;
   description?: string;
   fields: BrickField[];
-  settings?: BrickField[];
 }
 
 export interface IframeLayoutEditorHandle {
@@ -60,6 +52,17 @@ interface Props {
   brickTypes: BrickTypeView[];
 }
 
+// isImageDrag reports whether the drag carries an image asset (folders
+// and non-image files are not valid image drops).
+const isImageDrag = (event: DragEvent): boolean => {
+  const data = event.dataTransfer;
+  if (!data || !data.types.includes("text/tonkago-asset")) {
+    return false;
+  }
+  const mime = data.getData("text/tonkago-asset-mime");
+  return mime === "" || mime.startsWith("image/");
+};
+
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
   { areas, areaData, onChange, onEditableChange, previewURL, reloadKey, brickTypes }, ref,
 ) {
@@ -75,8 +78,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const [wysiwygStylesLoaded, setWysiwygStylesLoaded] = useState(false);
   const [linkSelection, setLinkSelection] = useState<{ onPick: (url: string) => void } | null>(null);
   const [linkSelectionError, setLinkSelectionError] = useState<string | null>(null);
-  const [brickSettings, setBrickSettings] = useState<{ area: string; brickID: string } | null>(null);
-  const [assetList, setAssetList] = useState<{ area: string; brickID: string; field: BrickField } | null>(null);
 
   areaDataRef.current = areaData;
   brickTypesRef.current = brickTypes;
@@ -165,7 +166,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       brickEl.setAttribute("data-brick-id", instance.id);
       const placeholder = areaEl.ownerDocument.createElement("p");
       placeholder.className = "tonkago-empty";
-      placeholder.dataset.tonkagoNewBrick = "1";
       placeholder.textContent = `Neuer Brick „${type}“ — Felder unten ausfüllen.`;
       brickEl.appendChild(placeholder);
       const after = afterID ? brickElOf(area, afterID) : null;
@@ -277,7 +277,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
   };
 
-  const patchBrick = (area: string, brickID: string, field: string, value: string | number[]) => {
+  const patchBrick = (area: string, brickID: string, field: string, value: string) => {
     write(
       area,
       bricksOf(area).map((brick) =>
@@ -286,26 +286,35 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     );
     // Drop the "Neuer Brick" placeholder as soon as content is typed.
     const brickEl = brickElOf(area, brickID);
-    brickEl?.querySelectorAll("[data-tonkago-new-brick]").forEach((el) => el.remove());
-    if (brickEl && typeof value === "string") updateBrickImageAlt(brickEl, field, value);
+    brickEl?.querySelectorAll(".tonkago-empty").forEach((el) => el.remove());
   };
 
   // dropAssetOnBrick handles an asset dragged from the asset tree onto
   // a brick with an asset field: set the field and show the image
   // immediately.
   const dropAssetOnBrick = (area: string, brickID: string, brickType: string, assetID: string) => {
-    const parsedID = Number(assetID);
+    const id = String(Number(assetID));
     const assetField = assetFieldOf(brickType);
-    if (!Number.isSafeInteger(parsedID) || parsedID <= 0 || !assetField) {
+    if (!id || id === "NaN" || !assetField) {
       return;
     }
-    const id = String(parsedID);
     patchBrick(area, brickID, assetField, id);
     const brickEl = brickElOf(area, brickID);
     if (!brickEl) {
       return;
     }
-    updateBrickAssetPreview(brickEl, assetField, id);
+    // Replace any rendered image or empty hint with the dropped asset.
+    brickEl.querySelectorAll("img, .tonkago-empty").forEach((el) => el.remove());
+    const img = brickEl.ownerDocument.createElement("img");
+    img.src = `/admin/api/v1/assets/${encodeURIComponent(id)}/content`;
+    img.alt = "";
+    img.style.cssText = "max-width:100%;display:block;";
+    const controls = brickEl.querySelector(".tonkago-brick-controls");
+    if (controls && controls.nextSibling) {
+      brickEl.insertBefore(img, controls.nextSibling);
+    } else {
+      brickEl.prepend(img);
+    }
     const input = brickEl.querySelector<HTMLInputElement>(`input[data-field="${assetField}"]`);
     if (input) {
       input.value = id;
@@ -376,9 +385,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       controls.appendChild(element);
     };
     button("+", "Block danach hinzufügen", (element) => showBrickMenu(areaEl, element, brick.id));
-    if (brickTypesRef.current.find((type) => type.key === brick.type)?.settings?.length) {
-      button("⚙", "Block-Einstellungen", () => setBrickSettings({ area, brickID: brick.id }));
-    }
     button("↑", "Block nach oben", () => moveBrick(area, brick.id, -1));
     button("↓", "Block nach unten", () => moveBrick(area, brick.id, 1));
     button("✂", "Block ausschneiden", () => cutBrick(area, brick.id));
@@ -390,18 +396,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     // manifest (wysiwyg gets the rich text editor, textarea a plain
     // textarea, everything else an input).
     for (const field of fieldsOf(brick.type)) {
-      if (field.type === "assetlist") {
-        const choose = doc.createElement("button");
-        choose.type = "button";
-        choose.textContent = `${field.label || field.name} auswählen`;
-        choose.addEventListener("click", () => setAssetList({ area, brickID: brick.id, field }));
-        brickEl.appendChild(choose);
-        continue;
-      }
-      if (attachInlineBrickField(brickEl, field, String(brick.data[field.name] ?? ""),
-        (value) => patchBrick(area, brick.id, field.name, value), wysiwygStyles, selectInternalLink)) {
-        continue;
-      }
       if (field.type === "wysiwyg") {
         buildWysiwygEditor(doc, brickEl, String(brick.data[field.name] ?? ""), (html) =>
           patchBrick(area, brick.id, field.name, html), field.label || field.name, "80px", wysiwygStyles, selectInternalLink);
@@ -496,7 +490,84 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     const placeholder = marker.getAttribute("data-tonkago-placeholder") ?? name;
 
     if (kind === "image") {
-      attachInlineImage(marker, (data) => onEditableChange(name, "image", data));
+      // Drop target: an asset dragged from the tree sets asset_id and
+      // shows the picture inside the marker; editor-style alt/title/
+      // link fields sit below the picture.
+      let imageData: Record<string, unknown> = {};
+      try {
+        imageData = JSON.parse(marker.getAttribute("data-tonkago-data") ?? "{}") as Record<string, unknown>;
+      } catch {
+        imageData = {};
+      }
+      const showImage = (assetID: string) => {
+        marker.querySelectorAll("img, .tonkago-empty").forEach((el) => el.remove());
+        const img = doc.createElement("img");
+        img.src = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/content`;
+        img.alt = String(imageData.alt ?? "");
+        img.title = String(imageData.title ?? "");
+        img.style.cssText = "max-width:100%;display:block;";
+        marker.appendChild(img);
+      };
+      const existingAsset = String(imageData.asset_id ?? "");
+      if (existingAsset) {
+        marker.style.display = "inline-block";
+        showImage(existingAsset);
+      }
+      marker.style.display = "inline-block";
+      marker.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        if (isImageDrag(event)) {
+          marker.style.outline = "2px dashed #4a7c8f";
+        }
+      });
+      marker.addEventListener("dragleave", () => {
+        marker.style.outline = "";
+      });
+      marker.addEventListener("drop", (event) => {
+        event.preventDefault();
+        marker.style.outline = "";
+        const assetID = event.dataTransfer?.getData("text/tonkago-asset");
+        const id = assetID ? String(Number(assetID)) : "";
+        if (!id || id === "NaN" || !isImageDrag(event)) {
+          return;
+        }
+        imageData = { ...imageData, asset_id: id };
+        marker.setAttribute("data-tonkago-value", id);
+        onEditableChange(name, "image", imageData);
+        showImage(id);
+      });
+      // editor-style image fields: alt, title and link.
+      const fields: [string, string][] = [
+        ["alt", "Alternativtext"],
+        ["title", "Titel"],
+        ["link", "Verlinkung (URL)"],
+      ];
+      for (const [field, label] of fields) {
+        const input = doc.createElement("input");
+        input.value = String(imageData[field] ?? "");
+        input.placeholder = label;
+        input.setAttribute("data-field", field);
+        input.style.cssText = "display:block;width:100%;margin-top:4px;font-size:12px;";
+        input.addEventListener("input", () => {
+          imageData = { ...imageData, [field]: input.value };
+          onEditableChange(name, "image", imageData);
+          if (field !== "link") {
+            showImage(String(imageData.asset_id ?? ""));
+          }
+        });
+        marker.appendChild(input);
+        if (field === "link") {
+          const choose = doc.createElement("button");
+          choose.type = "button";
+          choose.textContent = "Internes Bild-Link-Ziel auswählen";
+          choose.addEventListener("click", () => selectInternalLink((url) => {
+            input.value = url;
+            imageData = { ...imageData, link: url };
+            onEditableChange(name, "image", imageData);
+          }));
+          marker.appendChild(choose);
+        }
+      }
       return;
     }
 
@@ -515,27 +586,54 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
 
     if (kind === "link") {
-      attachInlineLink(marker, (link) => onEditableChange(name, "link", link), selectInternalLink);
+      const label = doc.createElement("input");
+      label.value = value;
+      label.placeholder = "Beschriftung";
+      label.setAttribute("aria-label", "Link-Beschriftung");
+      const target = doc.createElement("input");
+      target.value = marker.getAttribute("data-tonkago-target") ?? "";
+      target.placeholder = "Link-Ziel";
+      target.setAttribute("aria-label", "Link-Ziel");
+      const update = () => {
+        marker.setAttribute("data-tonkago-value", label.value);
+        marker.setAttribute("data-tonkago-target", target.value);
+        onEditableChange(name, "link", { label: label.value, target: target.value });
+      };
+      label.addEventListener("input", update);
+      target.addEventListener("input", update);
+      const choose = doc.createElement("button");
+      choose.type = "button";
+      choose.textContent = "Internes Ziel auswählen";
+      choose.addEventListener("click", () => selectInternalLink((url) => {
+        target.value = url;
+        update();
+      }));
+      marker.append(label, target, choose);
       return;
     }
 
     // Rich text editor for wysiwyg markers (editor-style editing in
     // the real page), input for one-line, textarea for plain multiline.
     if (kind === "wysiwyg") {
-      marker.replaceChildren();
       buildWysiwygEditor(doc, marker, value, (html) => {
         marker.setAttribute("data-tonkago-value", html);
         onEditableChange(name, kind, { text: html });
-      }, placeholder, "1.5em", wysiwygStyles, selectInternalLink, true);
+      }, placeholder, "80px", wysiwygStyles, selectInternalLink);
       return;
     }
 
-    if (kind === "input" || kind === "textarea") {
-      attachInlineEditable(marker, kind, value, placeholder, (text) => onEditableChange(name, kind, { text }));
-      return;
+    const isMultiline = kind === "textarea";
+    let widget: HTMLInputElement | HTMLTextAreaElement;
+    if (isMultiline) {
+      const textarea = doc.createElement("textarea");
+      textarea.value = value;
+      textarea.rows = 3;
+      widget = textarea;
+    } else {
+      const input = doc.createElement("input");
+      input.value = value;
+      widget = input;
     }
-    const widget = doc.createElement("input");
-    widget.value = value;
     widget.placeholder = placeholder;
     widget.setAttribute("data-tonkago-field", name);
     widget.style.cssText = "display:block;width:100%;margin-top:4px;font-size:13px;";
@@ -582,40 +680,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
         .tonkago-brick-menu button:hover, .tonkago-brick-menu button:focus-visible { background: #f0ece8; }
         .tonkago-brick-menu small { display: block; color: #666; }
-        .tonkago-inline-text {
-          box-sizing: border-box; max-width: 100%; padding: 0; border: 0;
-          outline: 1px dashed #4a7c8f; outline-offset: 2px;
-          color: inherit; background: transparent; font: inherit; letter-spacing: inherit;
-        }
-        .tonkago-inline-text:focus { outline: 2px solid #4a7c8f; }
-        textarea.tonkago-inline-text { display: block; width: 100%; min-height: 1lh; resize: none; overflow: hidden; }
-        .tonkago-inline-measure { position: absolute; visibility: hidden; white-space: pre; font: inherit; letter-spacing: inherit; }
-        .tonkago-inline-link { position: relative; }
-        .tonkago-inline-link-label { outline: 1px dashed #4a7c8f; outline-offset: 2px; cursor: text; }
-        .tonkago-inline-link-label:focus { outline: 2px solid #4a7c8f; }
-        .tonkago-inline-link-label:empty::before { content: attr(data-placeholder); opacity: .7; }
-        .tonkago-inline-link-controls, .tonkago-inline-image-controls {
-          display: none; position: absolute; z-index: 100; top: 100%; left: 0;
-          width: max-content; max-width: min(320px, 90vw); padding: 8px; gap: 6px;
-          border: 1px solid #cbd4da; border-radius: 6px; background: #fff;
-          box-shadow: 0 2px 8px rgb(21 36 45 / 16%); color: #27343d;
-          font: 12px/1.4 system-ui, sans-serif;
-        }
-        .tonkago-inline-link:not(.tonkago-inline-link-wrapped):focus-within > .tonkago-inline-link-controls,
-        .tonkago-inline-link-wrapped:focus-within:not(:has(.tonkago-inline-image:focus-within)) > .tonkago-inline-link-controls {
-          display: flex; flex-direction: column;
-        }
-        .tonkago-inline-image { position: relative; outline: 1px dashed #4a7c8f; outline-offset: 2px; }
-        .tonkago-inline-image:focus, .tonkago-inline-image-dragover { outline: 2px solid #4a7c8f; }
-        .tonkago-inline-image:focus-within .tonkago-inline-image-controls { display: flex; flex-direction: column; }
-        .tonkago-inline-image-placeholder {
-          display: inline-block; padding: 12px; color: #27343d; background: #f7f9fa;
-          font: 12px/1.4 system-ui, sans-serif;
-        }
-        .tonkago-inline-link-controls input, .tonkago-inline-image-controls input {
-          box-sizing: border-box; width: 100%; font: inherit;
-        }
-        .tonkago-inline-link-controls button, .tonkago-inline-image-controls button { font: inherit; cursor: pointer; }
       `;
       doc.head.appendChild(style);
     }
@@ -702,8 +766,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   useEffect(() => {
     frameLoadedRef.current = false;
     closeBrickMenuRef.current?.();
-    setBrickSettings(null);
-    setAssetList(null);
   }, [previewURL, reloadKey]);
 
   useEffect(() => {
@@ -724,10 +786,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     return () => frame.removeEventListener("load", onLoad);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewURL, reloadKey, wysiwygStylesLoaded, wysiwygStyles, areas, brickTypes]);
-
-  const settingsBrick = brickSettings && bricksOf(brickSettings.area).find((brick) => brick.id === brickSettings.brickID);
-  const settingsType = settingsBrick && brickTypes.find((type) => type.key === settingsBrick.type);
-  const assetListBrick = assetList && bricksOf(assetList.area).find((brick) => brick.id === assetList.brickID);
 
   return (
     <div className="iframe-editor">
@@ -755,29 +813,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         onClose={() => setLinkSelection(null)}
         onPick={(kind, id) => { void chooseInternalLink(kind, id); }}
       />
-      {brickSettings && settingsBrick && settingsType && (
-        <BrickSettingsModal key={`${brickSettings.area}:${brickSettings.brickID}`} label={settingsType.label || settingsType.key}
-          settings={settingsType.settings ?? []} data={settingsBrick.data}
-          onClose={() => setBrickSettings(null)}
-          onApply={(values) => {
-            write(brickSettings.area, bricksOf(brickSettings.area).map((brick) =>
-              brick.id === brickSettings.brickID ? { ...brick, data: { ...brick.data, ...values } } : brick,
-            ));
-            setBrickSettings(null);
-          }}
-        />
-      )}
-      {assetList && assetListBrick && (
-        <BrickAssetListModal key={`${assetList.area}:${assetList.brickID}:${assetList.field.name}`}
-          label={assetList.field.label || assetList.field.name} value={assetListBrick.data[assetList.field.name]}
-          imagesOnly={assetListBrick.type === "gallery"} folderActive={assetListBrick.type === "gallery" && !!assetListBrick.data.folder_id}
-          onClose={() => setAssetList(null)}
-          onApply={(value) => {
-            patchBrick(assetList.area, assetList.brickID, assetList.field.name, value);
-            setAssetList(null);
-          }}
-        />
-      )}
     </div>
   );
 });

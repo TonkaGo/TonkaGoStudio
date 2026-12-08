@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch } from "../../api/client";
 import { getAsset, type Asset } from "../../api/assets";
-import { listLanguages, type Language } from "../../api/languages";
 import {
   getDocument,
   listDocumentTranslations,
@@ -18,7 +17,6 @@ import {
   type DocumentVersion,
 } from "../../api/documents";
 import { IframeLayoutEditor, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
-import { DocumentLanguageSelect } from "./DocumentLanguageSelect";
 import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "./messages";
@@ -29,7 +27,6 @@ import { EditLockBanner } from "../EditLockBanner";
 import { WorkflowStatus } from "./WorkflowStatus";
 import { SectionSubnav } from "../ui/SectionSubnav";
 import { Icon } from "../ui/Icon";
-import { createAutosaveQueue } from "./autosaveQueue";
 
 // Link target modes of a link document (editor-style): external URL,
 // mailto: address or an internal reference to a document/asset by ID —
@@ -94,9 +91,9 @@ const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
 
 export function DocumentTab({ documentId }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
-  const tabKey = `document:${documentId}`;
+  const activeKey = useTabsStore((state) => state.activeKey) ?? "";
   const setDirty = useTabsStore((state) => state.setDirty);
-  const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === tabKey && tab.dirty));
+  const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === state.activeKey && tab.dirty));
   const { foreignHolder, takeover } = useEditLock("document", documentId);
 
   const [document, setDocument] = useState<Document | null>(null);
@@ -150,35 +147,7 @@ export function DocumentTab({ documentId }: Props) {
   // version content hash. The first payload write after loading is
   // suppressed so a fresh open never creates a no-op save.
   const loadedForRef = useRef<number>(0);
-  const editableRevisionRef = useRef(0);
-  const committedRevisionRef = useRef(-1);
-  const manualWritesRef = useRef(0);
-  const settingsRevisionRef = useRef(0);
-  const savedSettingsRevisionRef = useRef(0);
-  const csrfRef = useRef(csrfToken);
-  csrfRef.current = csrfToken;
-  const autoSaveQueueRef = useRef<ReturnType<typeof createAutosaveQueue<{ payload: string; revision: number }>> | null>(null);
-
-  useEffect(() => {
-    const queue = createAutosaveQueue(
-      async ({ payload, revision }: { payload: string; revision: number }) => {
-        if (revision <= committedRevisionRef.current) return;
-        await apiFetch(`/documents/${documentId}/save`, { method: "POST", body: payload }, csrfRef.current ?? "");
-        committedRevisionRef.current = Math.max(committedRevisionRef.current, revision);
-      },
-      ({ revision }) => {
-        if (manualWritesRef.current === 0 && revision === editableRevisionRef.current && settingsRevisionRef.current === savedSettingsRevisionRef.current) {
-          setDirty(tabKey, false);
-        }
-      },
-      (err) => setError(`Automatisches Speichern fehlgeschlagen: ${messageOf(err)}`),
-    );
-    autoSaveQueueRef.current = queue;
-    return () => {
-      queue.dispose();
-      if (autoSaveQueueRef.current === queue) autoSaveQueueRef.current = null;
-    };
-  }, [documentId, setDirty, tabKey]);
+  const autoSaveBusyRef = useRef(false);
 
   // buildEditablesPayload serializes the brick areas plus the template
   // placed flat editables for save and publish.
@@ -196,28 +165,25 @@ export function DocumentTab({ documentId }: Props) {
 
   // patchFlatEditable merges one field change from the iframe editor.
   const patchFlatEditable = (name: string, type: string, patch: Record<string, unknown>) => {
-    editableRevisionRef.current++;
     setFlatEditables((current) => {
       const existing = current[name];
       const row = existing ?? { name, type, data: {} };
       return { ...current, [name]: { ...row, type, data: { ...row.data, ...patch } } };
     });
-    setDirty(tabKey, true);
+    setDirty(activeKey, true);
   };
 
   // changeAreaData receives the next brick areas from the layout editor
   // (structural operations and inline field inputs) and marks the tab
   // dirty.
   const changeAreaData = (next: Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }>) => {
-    editableRevisionRef.current++;
     setAreaData(next);
-    setDirty(tabKey, true);
+    setDirty(activeKey, true);
   };
 
-  const refreshDocument = useCallback(async (isCurrent?: () => boolean) => {
+  const refreshDocument = useCallback(async () => {
     setError(null);
     const loaded = await getDocument(documentId);
-    if (isCurrent && !isCurrent()) return;
     setDocument(loaded);
     setSettings({
       ...emptySettings(loaded.template || DEFAULT_TEMPLATE),
@@ -305,25 +271,33 @@ export function DocumentTab({ documentId }: Props) {
       loadedForRef.current = documentId;
       return;
     }
-    const revision = editableRevisionRef.current;
-    const payload = JSON.stringify({ editables: buildEditablesPayload() });
     const timer = window.setTimeout(() => {
-      autoSaveQueueRef.current?.submit({
-        payload,
-        revision,
-      });
+      if (autoSaveBusyRef.current) {
+        return;
+      }
+      autoSaveBusyRef.current = true;
+      void apiFetch(`/documents/${documentId}/save`, {
+        method: "POST",
+        body: JSON.stringify({ editables: buildEditablesPayload() }),
+      }, csrfToken ?? "")
+        .then(() => setDirty(activeKey, false))
+        .catch(() => {
+          // Keep the tab dirty; the manual save button still works.
+        })
+        .finally(() => {
+          autoSaveBusyRef.current = false;
+        });
     }, 1200);
     return () => window.clearTimeout(timer);
-  }, [areaData, flatEditables, documentId, document, tabKey, csrfToken, setDirty]);
+  }, [areaData, flatEditables, documentId, document, activeKey, csrfToken, setDirty]);
 
   if (!document) {
     return <div className="document-tab">{error && <p role="alert">{error}</p>}</div>;
   }
 
   const patchSettings = (patch: Partial<typeof settings>) => {
-    settingsRevisionRef.current++;
     setSettings((current) => ({ ...current, ...patch }));
-    setDirty(tabKey, true);
+    setDirty(activeKey, true);
   };
 
   const isPage = document.type === "page" || document.type === "snippet";
@@ -332,48 +306,39 @@ export function DocumentTab({ documentId }: Props) {
   const previewURL = `${import.meta.env.VITE_API_BASE_URL ?? ""}/admin/api/v1/documents/${documentId}/preview`;
 
   const saveDocument = async () => {
-    const settingsRevision = settingsRevisionRef.current;
-    const editableRevision = editableRevisionRef.current;
-    manualWritesRef.current++;
-    setDirty(tabKey, true);
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      const queue = autoSaveQueueRef.current;
-      if (!queue) throw new Error("Dokument-Speicherwarteschlange ist nicht verfügbar.");
-      await queue.run(async () => {
-        if (document.type !== "folder") {
-          const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
-          setDocument(updated);
-          savedSettingsRevisionRef.current = settingsRevision;
+      if (document.type !== "folder") {
+        const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
+        setDocument(updated);
+      }
+      if (isEditable) {
+        const response = await apiFetch(`/documents/${documentId}/save`, {
+          method: "POST",
+          body: JSON.stringify({ editables: buildEditablesPayload() }),
+        }, csrfToken ?? "");
+        const result = await response.json() as { version: number };
+        setNotice(`Gespeichert (Version ${result.version}).`);
+        setReloadKey((current) => current + 1);
+      } else {
+        const bodyPending = document.type === "email" && emailBodyDirty;
+        setNotice(bodyPending
+          ? "Einstellungen gespeichert. Der geänderte E-Mail-Body wird erst beim Veröffentlichen übernommen."
+          : "Einstellungen gespeichert.");
+        if (document.type === "email" && settings.template !== document.template) {
+          setReloadKey((current) => current + 1);
         }
-        if (isEditable) {
-          const response = await apiFetch(`/documents/${documentId}/save`, {
-            method: "POST",
-            body: JSON.stringify({ editables: buildEditablesPayload() }),
-          }, csrfToken ?? "");
-          const result = await response.json() as { version: number };
-          committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
-          setNotice(`Gespeichert (Version ${result.version}).`);
-        } else {
-          const bodyPending = document.type === "email" && emailBodyDirty;
-          setNotice(bodyPending
-            ? "Einstellungen gespeichert. Der geänderte E-Mail-Body wird erst beim Veröffentlichen übernommen."
-            : "Einstellungen gespeichert.");
-          if (bodyPending) return;
+        if (bodyPending) {
+          setDirty(activeKey, true);
+          return;
         }
-        if (manualWritesRef.current === 1 && editableRevision === editableRevisionRef.current && settingsRevision === settingsRevisionRef.current) {
-          setDirty(tabKey, false);
-          if (isEditable || (document.type === "email" && settings.template !== document.template)) {
-            setReloadKey((current) => current + 1);
-          }
-        }
-      });
+      }
+      setDirty(activeKey, false);
     } catch (err) {
       setError(messageOf(err));
     } finally {
-      manualWritesRef.current--;
       setBusy(false);
     }
   };
@@ -403,70 +368,25 @@ export function DocumentTab({ documentId }: Props) {
   };
 
   const publish = async () => {
-    const settingsRevision = settingsRevisionRef.current;
-    const editableRevision = editableRevisionRef.current;
-    manualWritesRef.current++;
-    setDirty(tabKey, true);
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      const queue = autoSaveQueueRef.current;
-      if (!queue) throw new Error("Dokument-Speicherwarteschlange ist nicht verfügbar.");
-      await queue.run(async () => {
-        if (document.type !== "folder") {
-          const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
-          setDocument(updated);
-          savedSettingsRevisionRef.current = settingsRevision;
-        }
-        const result = await publishDocument(csrfToken ?? "", documentId, buildEditablesPayload());
-        committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
-        setNotice(`Veröffentlicht (Version ${result.version}).`);
-        const isCurrent = () => editableRevision === editableRevisionRef.current && settingsRevision === settingsRevisionRef.current;
-        if (isCurrent() && manualWritesRef.current === 1) {
-          await refreshDocument(isCurrent);
-          if (isCurrent() && manualWritesRef.current === 1) {
-            setDirty(tabKey, false);
-            setEmailBodyDirty(false);
-            setReloadKey((current) => current + 1);
-          }
-        }
-        window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
-      });
+      if (document.type !== "folder") {
+        const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
+        setDocument(updated);
+      }
+      const result = await publishDocument(csrfToken ?? "", documentId, buildEditablesPayload());
+      setNotice(`Veröffentlicht (Version ${result.version}).`);
+      setDirty(activeKey, false);
+      setEmailBodyDirty(false);
+      setReloadKey((current) => current + 1);
+      window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
+      await refreshDocument();
     } catch (err) {
       setError(messageOf(err));
     } finally {
-      manualWritesRef.current--;
       setBusy(false);
-    }
-  };
-
-  const restoreVersion = async (version: number) => {
-    if (settingsRevisionRef.current !== savedSettingsRevisionRef.current) {
-      throw new Error("Bitte speichern Sie zuerst die geänderten Dokumenteinstellungen.");
-    }
-    const editableRevision = editableRevisionRef.current;
-    const settingsRevision = settingsRevisionRef.current;
-    const queue = autoSaveQueueRef.current;
-    if (!queue) throw new Error("Dokument-Speicherwarteschlange ist nicht verfügbar.");
-    manualWritesRef.current++;
-    setDirty(tabKey, true);
-    try {
-      await queue.run(async () => {
-        const result = await restoreDocumentVersion(csrfToken ?? "", documentId, version);
-        committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
-        setNotice(`Version ${result.version} wiederhergestellt – Entwurf aktualisiert.`);
-        const isCurrent = () => editableRevision === editableRevisionRef.current && settingsRevision === settingsRevisionRef.current;
-        if (isCurrent()) {
-          await refreshDocument(isCurrent);
-          if (isCurrent()) {
-            setDirty(tabKey, false);
-            setReloadKey((current) => current + 1);
-          }
-        }
-      });
-    } finally {
-      manualWritesRef.current--;
     }
   };
 
@@ -510,7 +430,8 @@ export function DocumentTab({ documentId }: Props) {
       />
 
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
-        <div hidden={activePanel !== "edit"} className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`}>
+        {activePanel === "edit" && (
+          <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`}>
             <div className="document-edit-main">
               {isPage && (
                 <IframeLayoutEditor
@@ -549,13 +470,12 @@ export function DocumentTab({ documentId }: Props) {
                     rows={12}
                     value={typeof flatEditables.body?.data.text === "string" ? String(flatEditables.body.data.text) : ""}
                     onChange={(event) => {
-                      editableRevisionRef.current++;
                       setFlatEditables((current) => ({
                         ...current,
                         body: { name: "body", type: "textarea", data: { text: event.target.value } },
                       }));
                       setEmailBodyDirty(true);
-                      setDirty(tabKey, true);
+                      setDirty(activeKey, true);
                     }}
                   />
                 </label>
@@ -647,7 +567,8 @@ export function DocumentTab({ documentId }: Props) {
                 </aside>
               </div>
             )}
-        </div>
+          </div>
+        )}
         {activePanel === "preview" && isPage && (
           <div className="document-preview-stage" data-device={previewDevice}>
             <iframe
@@ -664,7 +585,11 @@ export function DocumentTab({ documentId }: Props) {
         {activePanel === "versionen" && isPage && (
           <DocumentVersionsPanel
             documentId={documentId}
-            onRestore={restoreVersion}
+            onRestored={(version) => {
+              setNotice(`Version ${version} wiederhergestellt – Entwurf aktualisiert.`);
+              setReloadKey((current) => current + 1);
+              void refreshDocument().catch((err) => setError(messageOf(err)));
+            }}
           />
         )}
         {activePanel === "zeitplan" && (
@@ -759,29 +684,6 @@ function DocumentSettingsSidebar({
   onPatch: (patch: Partial<DocumentSettings>) => void;
   section: string;
 }) {
-  const [languages, setLanguages] = useState<Language[]>([]);
-  const [languageLoading, setLanguageLoading] = useState(false);
-  const [languageError, setLanguageError] = useState<string | null>(null);
-  const [languageRetry, setLanguageRetry] = useState(0);
-
-  useEffect(() => {
-    if (section !== "language") return;
-    let active = true;
-    setLanguageLoading(true);
-    setLanguageError(null);
-    void listLanguages()
-      .then((loaded) => {
-        if (active) setLanguages(loaded);
-      })
-      .catch((err) => {
-        if (active) setLanguageError(messageOf(err));
-      })
-      .finally(() => {
-        if (active) setLanguageLoading(false);
-      });
-    return () => { active = false; };
-  }, [section, languageRetry]);
-
   return (
     <>
       {document.type === "email" ? (
@@ -837,14 +739,10 @@ function DocumentSettingsSidebar({
           </section>
           <section className="document-settings-panel" hidden={section !== "language"}>
             <h3>Sprache</h3>
-            <DocumentLanguageSelect
-              value={settings.language}
-              languages={languages}
-              loading={languageLoading}
-              error={languageError}
-              onChange={(language) => onPatch({ language })}
-              onRetry={() => setLanguageRetry((current) => current + 1)}
-            />
+            <label>
+              Sprache
+              <input value={settings.language} onChange={(event) => onPatch({ language: event.target.value })} />
+            </label>
             {document.type === "page" || document.type === "snippet" ? (
               <DocumentTranslationsPanel documentId={document.id} />
             ) : null}
@@ -1148,11 +1046,12 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
 // draft (the preview shows it; publishing makes it live).
 function DocumentVersionsPanel({
   documentId,
-  onRestore,
+  onRestored,
 }: {
   documentId: number;
-  onRestore: (version: number) => Promise<void>;
+  onRestored: (version: number) => void;
 }) {
+  const csrfToken = useAuthStore((state) => state.csrfToken);
   const [versions, setVersions] = useState<DocumentVersion[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1170,7 +1069,8 @@ function DocumentVersionsPanel({
     setBusy(true);
     setError(null);
     try {
-      await onRestore(version.number);
+      const result = await restoreDocumentVersion(csrfToken ?? "", documentId, version.number);
+      onRestored(result.version);
       const history = await listDocumentVersions(documentId);
       setVersions(history);
     } catch (err) {
