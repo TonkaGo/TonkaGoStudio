@@ -62,6 +62,10 @@ Die Übersetzungsverwaltung gruppiert Texte nach Schlüssel und zeigt eine
 Spalte pro Sprache. Texte lassen sich zellenweise bearbeiten; Sprachen
 können ein- und ausgeblendet und Schlüssel gesucht werden. Löschen entfernt
 nach Bestätigung alle Sprachversionen des Schlüssels.
+Der Thumbnail-Editor bietet eine geordnete Liste von Bildtransformationen
+und zusätzliche Ausgabeformate. Dieser Zwischenstand ist nicht ausgerollt;
+Media-Query-Varianten und erweiterte Einstellungen fehlen noch. AVIF-Ausgabe
+setzt `avifenc` im Core voraus, AVIF-Eingaben werden noch nicht unterstützt.
 Im Klassen- und Feldsammlungseditor öffnet ein Klick auf den Wurzelknoten
 die Grundeinstellungen; dessen Kontextmenü dient zum Anlegen von Elementen.
 Feldtypen werden über das Kontextmenü des jeweiligen Feldes umgewandelt.
