@@ -11,9 +11,7 @@ interface EmailLogRow {
   document_id?: number;
   subject: string;
   recipients: string[];
-  status: "sent" | "error" | "unknown";
-  sent_by?: number;
-  actor_kind?: "system";
+  status: "sent" | "error";
   error?: string;
   sent_at: string;
 }
@@ -44,7 +42,6 @@ export function EmailLogTab() {
             <th>Betreff</th>
             <th>Empfänger</th>
             <th>Gesendet</th>
-            <th>Autor</th>
             <th>Dokument</th>
             <th></th>
           </tr>
@@ -52,11 +49,10 @@ export function EmailLogTab() {
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              <td>{row.status === "sent" ? "Gesendet" : row.status === "unknown" ? "Unklar – möglicherweise zugestellt" : "Fehlgeschlagen"}</td>
+              <td>{row.status === "sent" ? "✓" : "✗"}</td>
               <td>{row.subject}</td>
               <td>{row.recipients.join(", ")}</td>
               <td>{new Date(row.sent_at).toLocaleString("de-DE")}</td>
-              <td>{row.actor_kind === "system" ? "System" : row.sent_by != null ? `Benutzer ${row.sent_by}` : "Unbekannt"}</td>
               <td>
                 {row.document_id ? (
                   <a href={`/admin/documents/${row.document_id}`}>
@@ -71,7 +67,7 @@ export function EmailLogTab() {
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={7}>Noch keine Versendungen.</td>
+              <td colSpan={6}>Noch keine Versendungen.</td>
             </tr>
           )}
         </tbody>
