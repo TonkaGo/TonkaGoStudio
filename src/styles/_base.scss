@@ -14,12 +14,19 @@ body,
   height: 100%;
 }
 
+// Pimcore-like density: 13px base scales every rem-based size in the
+// studio down (fonts and spacing). Site templates keep their own
+// typography — this file styles the studio shell only.
+html {
+  font-size: 13px;
+}
+
 body {
   margin: 0;
   font-family: var(--tonkago-font-body);
   background: var(--tonkago-color-bg);
   color: var(--tonkago-color-text);
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
