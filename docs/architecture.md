@@ -89,24 +89,21 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
 
 ## 6. Editier-Flows
 
+- **Übersetzungen (`tabs/TranslationsTab.tsx`):** Texte werden nach Schlüssel
+  gruppiert und je Sprache in einer bearbeitbaren Tabellenspalte angezeigt.
+  Import und Export bleiben verfügbar; das Löschen betrifft alle Sprachen
+  eines Schlüssels und erfordert eine Bestätigung.
 - **Dokumente (`tabs/DocumentTab.tsx`):** Abschnitts-Navigation (Edit/
   Preview/Eigenschaften/Versionen/Extras/Workflow), Einstellungs-Sidebar,
   einklappbare Sidebar mit links angeordneter Symbolleiste, einem aktiven
   Abschnitt und einer Block-Palette für Klick und Drag-and-drop sowie
   randbündige Aktionsleiste,
-  Sprachauswahl aus installierten Sprachen mit Erhalt unbekannter Werte
-  und expliziter Fehlerbehandlung,
   **Iframe-Layout-Editor** (`IframeLayoutEditor.tsx`): rendert
   `/documents/{id}/preview` same-origin und injiziert pro Area eine
   Brick-Toolbar, pro Brick Feld-Widgets (inkl. WYSIWYG via `wysiwyg.ts`)
   und pro Editable-Marker Inline-Controls; Struktur-Änderungen mutieren
-  den Iframe-DOM direkt. Rich-Text-Eingaben aktualisieren den Tab-Zustand
-  sofort; nur der anschließende AutoSave wird verzögert. Der Editor ersetzt
-  die gerenderte Rich-Text-Platzierung, statt sie doppelt anzuzeigen.
-  Draft/AutoSave (Debounce → `POST /save`),
+  den Iframe-DOM direkt. Draft/AutoSave (Debounce → `POST /save`),
   Publish/Unpublish, Versions-Panel (Restore), Translations-Panel.
-  Der Bearbeitungsbereich bleibt bei einem Abschnittswechsel gemountet;
-  sein versteckter Iframe wird nicht durch ältere Vorschau-Daten ersetzt.
 - **Arbeitsbereich:** Bereichsübergreifend randbündige Tab-Leiste und
   unabhängig scrollender Inhalt; Dokumente, Assets, Objekte, Klassen und
   Feldsammlungen haben eine untere Aktionsleiste.
@@ -118,16 +115,13 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
   „Newsletter“ bezeichnet nur ein Beispiel-Template. Kontaktformulare und
   ihre MVC-Controller sind im Skeleton vorgesehen; die Verarbeitung wird
   nicht im Studio konfiguriert. Formularanbindung, Personalisierung und
-  Newsletter-Queue sind offen. Eine fehlende SMTP-Bestätigung wird als
-  unklarer Versand im E-Mail-Log angezeigt; beim manuellen Versand warnt
-  die API vor möglichen Duplikaten durch einen erneuten Versuch.
+  Newsletter-Queue sind offen.
 - **Objekte (`tabs/ObjectTab.tsx`):** Formular aus der
   Klassendefinition (inkl. lokalisierte Felder mit Sprach-Chips,
   Field-Collection-Editor). Die gemeinsame Abschnittsnavigation trennt
   Bearbeitung, Versionen, ElementExtras und Workflow; die Tabs des
   Klassenlayouts bleiben innerhalb der Bearbeitung. Optimistic Locking
-  (`base_version`), Publish/Unpublish und Restore. Die Versionshistorie
-  zeigt Systemaktionen getrennt von Benutzeraktionen und unbekannten Autoren.
+  (`base_version`), Publish/Unpublish und Restore.
 - **Klassen und Feldsammlungen:** Der gemeinsame Layouteditor bietet für
   Objekt-Relationsfelder eine Mehrfachauswahl vorhandener Objektklassen.
   Gespeicherte Namen und unbekannte Klassen bleiben sichtbar; eine leere
@@ -158,66 +152,18 @@ Editier-Controls direkt in den DOM:
 
 - Brick-Toolbar (Einfügen danach, Reihenfolge, Ausschneiden/Kopieren, Entfernen) und
   Brick-Feld-Widgets (Manifest-getrieben, `data-tonkago-*`-Marker).
-  Opt-in-Markierungen `data-tonkago-brick-field` platzieren Input, Textarea
-  oder WYSIWYG direkt im Layout. Ohne eindeutige Markierung oder für andere
-  Feldtypen bleiben die separaten Widgets erhalten; neu eingefügte Blocks
-  erhalten Inline-Markierungen erst nach Aktualisierung der Vorschau.
-  Link-Beschriftungen im Starterset bleiben während der Bearbeitung ohne
-  Navigation; das Ziel wird separat gewählt. Beim Bildwechsel aktualisiert
-  der Editor ein eindeutig markiertes Bild oder ein einzelnes unmarkiertes
-  Bild. Uneindeutige und responsive Bildplätze bleiben unverändert und
-  erhalten einen Hinweis auf die Aktualisierung nach manuellem Speichern.
-- Konfiguriert das Manifest `settings`, öffnet die Toolbar einen separaten
-  Dialog für Select- und Asset-Ordner-Werte. Die Ordnerauswahl prüft den
-  Zieltyp und den Zugriff; der Server prüft Einstellungen erneut beim
-  Speichern, Veröffentlichen und Wiederherstellen.
-- Für `assetlist`-Felder öffnet der Iframe-Editor eine separate Auswahl
-  mit dem gemeinsamen `ReferenceInput`. Arrays und ältere kommaseparierte
-  Werte bleiben lesbar, Änderungen werden als ID-Array übernommen.
-  Ungültige Listen bleiben unverändert. Im Galerie-Starterblock sind neue
-  Auswahlen auf Bilder beschränkt; ein Ordner hat weiterhin Vorrang.
-- Input- und Textarea-Marker erhalten native Textfelder innerhalb der
-  gerenderten Platzierung (`studio/inlineEditable.ts`). Sie erben die
-  Schrift des Layouts, melden Textänderungen an den Dokumentzustand und
-  passen ihre Größe an den Inhalt beziehungsweise die verfügbare Breite an.
-  Textarea-Marker sind auch innerhalb eines Absatzes gültiges HTML; das
-  Bearbeitungsfeld ersetzt den Vorschautext. Vorschau und öffentliche Seite
-  zeigen Zeilenumbrüche als `<br>`, wobei der Core Text escaped.
-- Dokument-Tabs bleiben beim Tabwechsel gemountet. Eine Warteschlange
-  serialisiert AutoSave und manuelle Schreibaktionen; neuere Eingaben werden
-  nicht durch den Abschluss älterer Schreibvorgänge als gespeichert markiert
-  oder durch einen anschließenden Reload überschrieben. Ungespeicherte
-  Dokumenteinstellungen verhindern das Wiederherstellen einer Version.
-  Der sichtbare Tab-Container füllt den Arbeitsbereich als Flex-Element;
-  ausgeblendete Dokument-Tabs nehmen keinen Platz ein.
 - WYSIWYG-Editables erhalten eine Quill-artige Toolbar
-  (`studio/wysiwyg.ts`) mit `document.execCommand`. Template-Editables
-  übernehmen Schrift, Farbe und Absatzabstände aus dem Seitenlayout; ihre
-  schwebende Toolbar erscheint beim Fokus und folgt im Tastaturpfad auf das
-  Eingabefeld. Markierte Brick-Felder nutzen denselben Inline-Editor,
-  nicht markierte die bisherige Editor-Darstellung.
-  Der HTML-Output wird beim Speichern **serverseitig** durch den
-  Allowlist-Sanitizer (`internal/core/htmlsan`) gereinigt.
-- Die interne Zielauswahl für Rich-Text und Link-Editables sowie
+  (`studio/wysiwyg.ts`) mit `document.execCommand`; der HTML-Output
+  wird beim Speichern **serverseitig** durch den Allowlist-Sanitizer
+  (`internal/core/htmlsan`) gereinigt.
+- Die interne Zielauswahl für Rich-Text, Link- und Bild-Editables sowie
   Link-Felder von Bricks speichert Dokumentlinks als
   `/_tonkago/document/{id}` und Assetlinks als `/asset/{id}`. Die öffentliche
   Dokumentroute leitet nur veröffentlichte Ziele zur aktuellen,
   siteabhängigen URL weiter; bestehende URLs bleiben unverändert.
-- Template-Link-Editables behalten den gerenderten Link samt Layoutklassen.
-  Seine Beschriftung wird einzeilig direkt im Link bearbeitet; Ziel und
-  interne Auswahl erscheinen beim Fokus in einer schwebenden Leiste. Im
-  Editor führt der Link nicht zur Navigation. Im Template kann der Link
-  stattdessen ein separates Bild-Editable umschließen.
-- Bild-Editables behalten das gerenderte Figure, einschließlich Thumbnail,
-  Bildunterschrift und Klassen. Ein fokussierbarer Bildbereich bietet
-  schwebende Felder für Alt-Text und Titel sowie ein Drop-Ziel für
-  Bild-Assets. Einstellungen aktualisieren das vorhandene Bild ohne
-  Neuaufbau; weitere gespeicherte Bilddaten bleiben erhalten. Die Thumbnail-
-  Vorgabe stammt aus dem Template und wird in der Vorschau mit den
-  Asset-Leserechten abgerufen. Früher gespeicherte Bild-Links werden nicht
-  mehr ausgegeben.
-- AutoSave: Eingaben aktualisieren den Tab-Zustand; der Draft-Save wird
-  verzögert und der Server dedupliziert per Content-Hash.
+- AutoSave: debounced Draft-Save; der Server dedupliziert per
+  Content-Hash. Save liest die Werte zum Save-Zeitpunkt aus dem
+  Iframe-DOM (ReferenceCMS-Prinzip: Zustand im Iframe, Dirty-Flags im Studio).
 
 ## 8. Styling
 

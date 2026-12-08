@@ -1,11 +1,11 @@
-// Translations tab of the Verwaltungsbereich: shared texts per key and
-// language, with CSV/XLIFF export and import.
 import { useEffect, useRef, useState } from "react";
 
 import { apiFetch, apiUrl } from "../../api/client";
 import { listLanguages, type Language } from "../../api/languages";
 import { listTranslations, type TranslationRow } from "../../api/translations";
 import { useAuthStore } from "../auth/authStore";
+import { Icon } from "../ui/Icon";
+import { uiConfirm } from "../ui/dialogs";
 import { messageOf } from "./messages";
 
 interface Draft {
@@ -14,36 +14,68 @@ interface Draft {
   text: string;
 }
 
+export function groupTranslations(rows: TranslationRow[]): Map<string, Map<string, string>> {
+  const grouped = new Map<string, Map<string, string>>();
+  for (const row of rows) {
+    let languages = grouped.get(row.key);
+    if (!languages) {
+      languages = new Map();
+      grouped.set(row.key, languages);
+    }
+    languages.set(row.language, row.text);
+  }
+  return grouped;
+}
+
 export function TranslationsTab() {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [translations, setTranslations] = useState<TranslationRow[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
-  const [draft, setDraft] = useState<Draft>({ key: "", language: "de", text: "" });
+  const [draft, setDraft] = useState<Draft>({ key: "", language: "", text: "" });
+  const [editing, setEditing] = useState<Draft | null>(null);
+  const [hiddenLanguages, setHiddenLanguages] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const load = () => {
-    void listTranslations()
-      .then(setTranslations)
-      .catch((err) => setError(messageOf(err)));
+  const load = async () => {
+    setTranslations(await listTranslations());
   };
 
   useEffect(() => {
-    load();
-    void listLanguages().then(setLanguages);
+    void Promise.all([listTranslations(), listLanguages()])
+      .then(([rows, availableLanguages]) => {
+        setTranslations(rows);
+        setLanguages(availableLanguages);
+        const defaultLanguage = availableLanguages.find((language) => language.is_default)
+          ?? availableLanguages[0];
+        setDraft((current) => ({ ...current, language: defaultLanguage?.code ?? "" }));
+      })
+      .catch((err) => setError(messageOf(err)));
   }, []);
 
-  const upsert = async () => {
+  const upsert = async (value: Draft, isNew: boolean) => {
+    if (isNew && translations.some((row) => row.key === value.key.trim() && row.language === value.language)
+      && !await uiConfirm(`Der Schlüssel „${value.key.trim()}“ ist in dieser Sprache bereits vorhanden. Text ersetzen?`, {
+        title: "Übersetzung ersetzen",
+        confirmLabel: "Ersetzen",
+      })) {
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      await apiFetch("/translations", { method: "POST", body: JSON.stringify(draft) }, csrfToken ?? "");
+      await apiFetch("/translations", { method: "POST", body: JSON.stringify(value) }, csrfToken ?? "");
       setNotice("Übersetzung gespeichert.");
-      setDraft({ key: "", language: draft.language, text: "" });
-      load();
+      if (isNew) {
+        setDraft((current) => ({ ...current, key: "", text: "" }));
+      } else {
+        setEditing(null);
+      }
+      await load();
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -52,12 +84,21 @@ export function TranslationsTab() {
   };
 
   const remove = async (key: string) => {
+    if (!await uiConfirm(`„${key}“ und alle zugehörigen Sprachversionen löschen?`, {
+      title: "Übersetzung löschen",
+      confirmLabel: "Löschen",
+      danger: true,
+    })) {
+      return;
+    }
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
-      await apiFetch(`/translations/${key}`, { method: "DELETE" }, csrfToken ?? "");
+      await apiFetch(`/translations/${encodeURIComponent(key)}`, { method: "DELETE" }, csrfToken ?? "");
+      setEditing(null);
       setNotice(`Übersetzung „${key}“ gelöscht.`);
-      load();
+      await load();
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -65,15 +106,13 @@ export function TranslationsTab() {
     }
   };
 
-  // exportFile downloads the file via fetch (session cookie) and
-  // triggers the browser save dialog.
   const exportFile = async (format: "csv" | "xliff") => {
     setBusy(true);
     setError(null);
     try {
-      const language = draft.language || "de";
+      const language = draft.language;
       const response = await fetch(
-        apiUrl(`/translations/export?format=${format}${format === "xliff" ? `&language=${language}` : ""}`),
+        apiUrl(`/translations/export?format=${format}${format === "xliff" ? `&language=${encodeURIComponent(language)}` : ""}`),
         { credentials: "include" },
       );
       if (!response.ok) {
@@ -95,7 +134,6 @@ export function TranslationsTab() {
     }
   };
 
-  // importFile posts the selected file (multipart) and shows counts.
   const importFile = async (file: File) => {
     setBusy(true);
     setError(null);
@@ -114,7 +152,7 @@ export function TranslationsTab() {
         throw new Error(body.error?.message ?? "Import fehlgeschlagen");
       }
       setNotice(`Import: ${body.imported ?? 0} übernommen, ${body.skipped ?? 0} übersprungen.`);
-      load();
+      await load();
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -125,84 +163,102 @@ export function TranslationsTab() {
     }
   };
 
+  const grouped = groupTranslations(translations);
+  const languageCodes = [...new Set([...languages.map((language) => language.code), ...translations.map((row) => row.language)])];
+  const visibleLanguages = languageCodes.filter((language) => !hiddenLanguages.includes(language));
+  const keys = [...grouped.keys()].filter((key) => key.toLocaleLowerCase().includes(search.toLocaleLowerCase())).sort();
+  const languageName = (code: string) => languages.find((language) => language.code === code)?.name ?? code;
+
   return (
     <div className="translations-tab">
-      <h2>Übersetzungen</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
-      <div className="user-form">
-        <label>
-          Schlüssel (z. B. footer.imprint)
-          <input value={draft.key} onChange={(event) => setDraft({ ...draft, key: event.target.value })} />
-        </label>
-        <label>
-          Sprache
-          <select value={draft.language} onChange={(event) => setDraft({ ...draft, language: event.target.value })}>
-            {languages.map((language) => (
-              <option key={language.code} value={language.code}>
-                {language.name} ({language.code})
-              </option>
+      <form className="translations-toolbar" onSubmit={(event) => {
+        event.preventDefault();
+        void upsert(draft, true);
+      }}>
+        <strong>Neue Übersetzung</strong>
+        <input aria-label="Neuer Schlüssel" placeholder="Schlüssel" value={draft.key} required disabled={editing !== null}
+          onChange={(event) => setDraft({ ...draft, key: event.target.value })} />
+        <select aria-label="Sprache für neue Übersetzung" value={draft.language} required disabled={editing !== null}
+          onChange={(event) => setDraft({ ...draft, language: event.target.value })}>
+          <option value="" disabled>Sprache wählen</option>
+          {languages.map((language) => <option key={language.code} value={language.code}>{language.name} ({language.code})</option>)}
+        </select>
+        <input aria-label="Neuer Übersetzungstext" placeholder="Text" value={draft.text} required disabled={editing !== null}
+          onChange={(event) => setDraft({ ...draft, text: event.target.value })} />
+        <button type="submit" disabled={busy || !draft.language || editing !== null}>+ Neu</button>
+        <input type="search" aria-label="Übersetzungen suchen" placeholder="Schlüssel suchen" value={search} disabled={editing !== null}
+          onChange={(event) => setSearch(event.target.value)} />
+        <details className="translations-language-filter">
+          <summary>Sprachen ein-/ausblenden</summary>
+          <div>
+            {languageCodes.map((code) => (
+              <label key={code}>
+                <input type="checkbox" checked={!hiddenLanguages.includes(code)} disabled={editing !== null} onChange={(event) => {
+                  setHiddenLanguages((current) => event.target.checked
+                    ? current.filter((item) => item !== code)
+                    : [...current, code]);
+                }} />
+                {languageName(code)} ({code})
+              </label>
             ))}
-          </select>
-        </label>
-        <label>
-          Text
-          <input value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.target.value })} />
-        </label>
-        <button type="button" disabled={busy} onClick={() => void upsert()}>
-          Speichern
-        </button>
+          </div>
+        </details>
+      </form>
+      {error && <p role="alert" className="translations-message">{error}</p>}
+      {notice && <p role="status" className="ok translations-message">{notice}</p>}
+      <div className="translations-grid">
+        <table>
+          <thead><tr>
+            <th>Schlüssel</th>
+            {visibleLanguages.map((code) => <th key={code}>{languageName(code)} <span>({code})</span></th>)}
+            <th>Aktionen</th>
+          </tr></thead>
+          <tbody>
+            {keys.map((key) => <tr key={key}>
+              <th scope="row">{key}</th>
+              {visibleLanguages.map((code) => <td key={code}>
+                {editing?.key === key && editing.language === code ? (
+                  <form className="translations-cell-edit" onSubmit={(event) => {
+                    event.preventDefault();
+                    void upsert(editing, false);
+                  }}>
+                    <input aria-label={`${key} – ${languageName(code)}`} value={editing.text} required
+                      onChange={(event) => setEditing({ ...editing, text: event.target.value })} autoFocus />
+                    <button type="submit" disabled={busy}>Speichern</button>
+                    <button type="button" disabled={busy} onClick={() => setEditing(null)}>Abbrechen</button>
+                  </form>
+                ) : (
+                  <button type="button" className="translations-cell" disabled={busy || editing !== null}
+                    aria-label={`${key} – ${languageName(code)} bearbeiten`}
+                    onClick={() => setEditing({ key, language: code, text: grouped.get(key)?.get(code) ?? "" })}>
+                    {grouped.get(key)?.get(code) || <span>Hinzufügen</span>}
+                  </button>
+                )}
+              </td>)}
+              <td><button type="button" className="translations-delete" disabled={busy || editing !== null}
+                aria-label={`${key} löschen`} onClick={() => void remove(key)}><Icon name="delete" /></button></td>
+            </tr>)}
+            {keys.length === 0 && <tr><td colSpan={visibleLanguages.length + 2}>Keine Übersetzungen gefunden.</td></tr>}
+          </tbody>
+        </table>
       </div>
-      <div className="translations-io">
-        <strong>Export / Import</strong>
-        <div className="actions">
-          <button type="button" disabled={busy} onClick={() => void exportFile("csv")}>
-            CSV exportieren (alle Sprachen)
-          </button>
-          <button type="button" disabled={busy} onClick={() => void exportFile("xliff")}>
-            XLIFF exportieren ({draft.language || "de"})
+      <footer className="translations-footer">
+        <div className="translations-io">
+          <button type="button" disabled={busy || editing !== null} onClick={() => void exportFile("csv")}>CSV-Export</button>
+          <button type="button" disabled={busy || !draft.language || editing !== null} onClick={() => void exportFile("xliff")}>
+            XLIFF-Export ({draft.language || "Sprache wählen"})
           </button>
           <label className="translations-import">
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".csv,.xlf,.xliff,text/csv,application/x-xliff+xml"
-              disabled={busy}
-              onChange={(event) => {
+            <input ref={fileInput} type="file" accept=".csv,.xlf,.xliff,text/csv,application/x-xliff+xml"
+              disabled={busy || editing !== null} onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file) {
-                  void importFile(file);
-                }
-              }}
-            />
-            Datei importieren (CSV / XLIFF)
+                if (file) void importFile(file);
+              }} />
+            CSV / XLIFF importieren
           </label>
         </div>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Schlüssel</th>
-            <th>Sprache</th>
-            <th>Text</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {translations.map((row) => (
-            <tr key={`${row.key}:${row.language}`}>
-              <td>{row.key}</td>
-              <td>{row.language}</td>
-              <td>{row.text}</td>
-              <td>
-                <button type="button" onClick={() => void remove(row.key)}>
-                  Löschen
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <span>{keys.length} Schlüssel</span>
+      </footer>
     </div>
   );
 }

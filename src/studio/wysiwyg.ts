@@ -26,16 +26,6 @@ function installEditorStyles(doc: Document): void {
       overflow: hidden;
       font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
     }
-    .tonkago-wysiwyg-inline {
-      position: relative;
-      overflow: visible;
-      color: inherit;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-      font: inherit;
-    }
     .tonkago-wysiwyg-toolbar {
       display: flex;
       align-items: center;
@@ -45,22 +35,6 @@ function installEditorStyles(doc: Document): void {
       padding: 6px 8px;
       border-bottom: 1px solid #e2e8ec;
       background: #f7f9fa;
-      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-    .tonkago-wysiwyg-inline .tonkago-wysiwyg-toolbar {
-      display: none;
-      position: absolute;
-      z-index: 100;
-      top: 100%;
-      left: 0;
-      width: max-content;
-      max-width: 100%;
-      border: 1px solid #cbd4da;
-      border-radius: 6px;
-      box-shadow: 0 2px 8px rgb(21 36 45 / 16%);
-    }
-    .tonkago-wysiwyg-inline:focus-within .tonkago-wysiwyg-toolbar {
-      display: flex;
     }
     .tonkago-wysiwyg-group {
       display: inline-flex;
@@ -122,11 +96,6 @@ function installEditorStyles(doc: Document): void {
       outline: none;
       overflow-wrap: anywhere;
     }
-    .tonkago-wysiwyg-inline .tonkago-wysiwyg-editor {
-      padding: 0;
-      background: transparent;
-      line-height: inherit;
-    }
     .tonkago-wysiwyg-editor:focus {
       box-shadow: inset 0 0 0 2px rgb(14 124 123 / 18%);
     }
@@ -135,13 +104,13 @@ function installEditorStyles(doc: Document): void {
       content: attr(data-placeholder);
       pointer-events: none;
     }
-    .tonkago-wysiwyg:not(.tonkago-wysiwyg-inline) .tonkago-wysiwyg-editor p { margin: 0 0 .65em; }
-    .tonkago-wysiwyg:not(.tonkago-wysiwyg-inline) .tonkago-wysiwyg-editor p:last-child { margin-bottom: 0; }
-    .tonkago-wysiwyg:not(.tonkago-wysiwyg-inline) .tonkago-wysiwyg-editor h1,
-    .tonkago-wysiwyg:not(.tonkago-wysiwyg-inline) .tonkago-wysiwyg-editor h2,
-    .tonkago-wysiwyg:not(.tonkago-wysiwyg-inline) .tonkago-wysiwyg-editor h3,
-    .tonkago-wysiwyg:not(.tonkago-wysiwyg-inline) .tonkago-wysiwyg-editor h4 { margin: .35em 0; line-height: 1.25; }
-    .tonkago-wysiwyg:not(.tonkago-wysiwyg-inline) .tonkago-wysiwyg-editor blockquote {
+    .tonkago-wysiwyg-editor p { margin: 0 0 .65em; }
+    .tonkago-wysiwyg-editor p:last-child { margin-bottom: 0; }
+    .tonkago-wysiwyg-editor h1,
+    .tonkago-wysiwyg-editor h2,
+    .tonkago-wysiwyg-editor h3,
+    .tonkago-wysiwyg-editor h4 { margin: .35em 0; line-height: 1.25; }
+    .tonkago-wysiwyg-editor blockquote {
       margin: .75em 0;
       padding: .2em 0 .2em 12px;
       border-left: 3px solid #0e7c7b;
@@ -166,12 +135,11 @@ export function buildWysiwygEditor(
   minHeight = "64px",
   styleTemplates: WysiwygStyle[] = [],
   selectInternalLink?: (onPick: (url: string) => void) => void,
-  inline = false,
 ): { editor: HTMLElement; setHTML: (html: string) => void } {
   installEditorStyles(doc);
 
   const wrapper = doc.createElement("div");
-  wrapper.className = inline ? "tonkago-wysiwyg tonkago-wysiwyg-inline" : "tonkago-wysiwyg";
+  wrapper.className = "tonkago-wysiwyg";
 
   const toolbar = doc.createElement("div");
   toolbar.className = "tonkago-wysiwyg-toolbar";
@@ -179,7 +147,7 @@ export function buildWysiwygEditor(
   toolbar.setAttribute("aria-label", "Text formatieren");
 
   const editor = doc.createElement("div");
-  editor.className = inline ? "tonkago-wysiwyg-editor tonkago-editable-wysiwyg" : "tonkago-wysiwyg-editor";
+  editor.className = "tonkago-wysiwyg-editor";
   editor.contentEditable = "true";
   editor.setAttribute("role", "textbox");
   editor.setAttribute("aria-label", placeholder);
@@ -195,6 +163,7 @@ export function buildWysiwygEditor(
   status.setAttribute("aria-live", "polite");
 
   let savedRange: Range | null = null;
+  let debounceTimer = 0;
   const saveSelection = () => {
     const selection = doc.getSelection();
     if (selection?.rangeCount && selection.anchorNode && editor.contains(selection.anchorNode)) {
@@ -283,7 +252,7 @@ export function buildWysiwygEditor(
   };
 
   const historyGroup = createGroup();
-  addButton(historyGroup, "undo", "Rückgängig", () => run("undo"));
+  addButton(historyGroup, "undo", "RÃ¼ckgÃ¤ngig", () => run("undo"));
   addButton(historyGroup, "redo", "Wiederholen", () => run("redo"));
   separator();
 
@@ -293,9 +262,9 @@ export function buildWysiwygEditor(
   styleSelect.title = "Formatvorlage";
   const options = [
     { value: "builtin:p", label: "Absatz", tag: "p", className: "" },
-    { value: "builtin:h2", label: "Überschrift 2", tag: "h2", className: "" },
-    { value: "builtin:h3", label: "Überschrift 3", tag: "h3", className: "" },
-    { value: "builtin:h4", label: "Überschrift 4", tag: "h4", className: "" },
+    { value: "builtin:h2", label: "Ãœberschrift 2", tag: "h2", className: "" },
+    { value: "builtin:h3", label: "Ãœberschrift 3", tag: "h3", className: "" },
+    { value: "builtin:h4", label: "Ãœberschrift 4", tag: "h4", className: "" },
     { value: "builtin:blockquote", label: "Zitat", tag: "blockquote", className: "" },
     { value: "builtin:pre", label: "Code", tag: "pre", className: "" },
   ];
@@ -338,22 +307,22 @@ export function buildWysiwygEditor(
   separator();
 
   const alignmentGroup = createGroup();
-  addButton(alignmentGroup, "format_align_left", "Linksbündig", () => run("justifyLeft"));
+  addButton(alignmentGroup, "format_align_left", "LinksbÃ¼ndig", () => run("justifyLeft"));
   addButton(alignmentGroup, "format_align_center", "Zentriert", () => run("justifyCenter"));
-  addButton(alignmentGroup, "format_align_right", "Rechtsbündig", () => run("justifyRight"));
+  addButton(alignmentGroup, "format_align_right", "RechtsbÃ¼ndig", () => run("justifyRight"));
   addButton(alignmentGroup, "format_align_justify", "Blocksatz", () => run("justifyFull"));
   separator();
 
   const listGroup = createGroup();
   addButton(listGroup, "format_list_numbered", "Nummerierte Liste", () => run("insertOrderedList"));
-  addButton(listGroup, "format_list_bulleted", "Aufzählung", () => run("insertUnorderedList"));
+  addButton(listGroup, "format_list_bulleted", "AufzÃ¤hlung", () => run("insertUnorderedList"));
   addButton(listGroup, "format_indent_decrease", "Einzug verkleinern", () => run("outdent"));
-  addButton(listGroup, "format_indent_increase", "Einzug vergrößern", () => run("indent"));
+  addButton(listGroup, "format_indent_increase", "Einzug vergrÃ¶ÃŸern", () => run("indent"));
   separator();
 
   const linkGroup = createGroup();
-  addButton(linkGroup, "link", "Link einfügen", () => {
-    const url = doc.defaultView?.prompt("Link-Ziel (https:// …):", "https://");
+  addButton(linkGroup, "link", "Link einfÃ¼gen", () => {
+    const url = doc.defaultView?.prompt("Link-Ziel (https:// â€¦):", "https://");
     if (url && url !== "https://") {
       run("createLink", url);
     }
@@ -387,21 +356,21 @@ export function buildWysiwygEditor(
     try {
       const clipboard = doc.defaultView?.navigator.clipboard;
       if (!clipboard) {
-        status.textContent = "Zwischenablage nicht verfügbar.";
+        status.textContent = "Zwischenablage nicht verfÃ¼gbar.";
         return;
       }
       await clipboard.writeText(text);
       status.textContent = "Text kopiert.";
     } catch (error) {
-      status.textContent = error instanceof Error ? `Kopieren nicht möglich: ${error.message}` : "Kopieren nicht möglich.";
+      status.textContent = error instanceof Error ? `Kopieren nicht mÃ¶glich: ${error.message}` : "Kopieren nicht mÃ¶glich.";
     }
   });
   addButton(clipboardGroup, "cut", "Markierung ausschneiden", () => run("cut"));
-  addButton(clipboardGroup, "content_paste", "Als Text einfügen", async () => {
+  addButton(clipboardGroup, "content_paste", "Als Text einfÃ¼gen", async () => {
     try {
       const clipboard = doc.defaultView?.navigator.clipboard;
       if (!clipboard) {
-        status.textContent = "Zwischenablage nicht verfügbar — alternativ Strg+V verwenden.";
+        status.textContent = "Zwischenablage nicht verfÃ¼gbar â€” alternativ Strg+V verwenden.";
         return;
       }
       const text = await clipboard.readText();
@@ -413,8 +382,8 @@ export function buildWysiwygEditor(
       status.textContent = "";
     } catch (error) {
       status.textContent = error instanceof Error
-        ? `Zwischenablage gesperrt: ${error.message} — alternativ Strg+V verwenden.`
-        : "Zwischenablage gesperrt — alternativ Strg+V verwenden.";
+        ? `Zwischenablage gesperrt: ${error.message} â€” alternativ Strg+V verwenden.`
+        : "Zwischenablage gesperrt â€” alternativ Strg+V verwenden.";
     }
   });
   addButton(clipboardGroup, "format_clear", "Formatierung entfernen", () => {
@@ -433,16 +402,15 @@ export function buildWysiwygEditor(
 
   doc.addEventListener("selectionchange", saveSelection);
   editor.addEventListener("input", () => {
-    emitChange();
+    if (debounceTimer) {
+      doc.defaultView?.clearTimeout(debounceTimer);
+    }
+    saveSelection();
+    debounceTimer = doc.defaultView?.setTimeout(() => onChange(editor.innerHTML), 300) ?? 0;
   });
 
-  if (inline) {
-    wrapper.appendChild(editor);
-    wrapper.appendChild(toolbar);
-  } else {
-    wrapper.appendChild(toolbar);
-    wrapper.appendChild(editor);
-  }
+  wrapper.appendChild(toolbar);
+  wrapper.appendChild(editor);
   wrapper.appendChild(status);
   container.appendChild(wrapper);
 
