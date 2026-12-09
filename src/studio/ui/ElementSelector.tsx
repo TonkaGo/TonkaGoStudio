@@ -22,6 +22,8 @@ interface Props {
   open: boolean;
   kinds?: ElementSelectorKind[];
   title?: string;
+  selectionError?: string | null;
+  closeOnPick?: boolean;
   onClose: () => void;
   onPick: (kind: ElementSelectorKind, id: number, path: string) => void;
 }
@@ -42,7 +44,7 @@ const KIND_LABELS: Record<ElementSelectorKind, string> = {
   object: "Objekte",
 };
 
-export function ElementSelector({ open, kinds, title, onClose, onPick }: Props) {
+export function ElementSelector({ open, kinds, title, selectionError, closeOnPick = true, onClose, onPick }: Props) {
   const allowed = kinds && kinds.length > 0 ? kinds : (["document", "asset", "object"] as ElementSelectorKind[]);
   const [kind, setKind] = useState<ElementSelectorKind>(allowed[0]);
   const [children, setChildren] = useState<Map<string, SelectorNode[]>>(new Map());
@@ -199,7 +201,7 @@ export function ElementSelector({ open, kinds, title, onClose, onPick }: Props) 
 
   const pick = (node: SelectorNode) => {
     onPick(node.kind, node.id, node.path);
-    onClose();
+    if (closeOnPick) onClose();
   };
 
   if (!open) {
@@ -278,6 +280,7 @@ export function ElementSelector({ open, kinds, title, onClose, onPick }: Props) 
           }}
         />
         {error && <p role="alert">{error}</p>}
+        {selectionError && <p role="alert">{selectionError}</p>}
         <div className="selector-tree">
           {hits !== null
             ? hits.map((hit) => (

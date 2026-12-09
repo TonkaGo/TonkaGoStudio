@@ -46,6 +46,65 @@ Link-Feldern von Bricks interne Dokumente und Assets ausgewählt werden.
 Bedienicons in Studio und Dokumentvorschau verwenden die lokal
 ausgelieferte Icon-Schrift; in der Vorschau übernehmen sie die
 Textfarbe ihres jeweiligen Bedienelements.
+Input, Textarea und WYSIWYG werden direkt
+an ihrer Position in der Vorschau bearbeitet. WYSIWYG verwendet das
+Template-Element und dessen Stil; die Formatierungsleiste erscheint bei
+Fokus und ist mit Alt+F10 erreichbar (Escape führt zum Text zurück).
+Einfügen über die Zwischenablage übernimmt im Inline-Modus aus
+Sicherheitsgründen nur Text; Drag-and-drop von Inhalt ist dort noch nicht
+verfügbar. AutoSave, manuelles Speichern, Veröffentlichen und Wiederherstellen
+werden pro offenem Dokument serialisiert. Ungespeicherte Dokument-Tabs bleiben
+bei Tabwechseln erhalten; bei ungespeicherten Änderungen warnt der Browser vor
+dem Verlassen der Seite. Gleichzeitige Bearbeitung in mehreren Browsern und
+ein Abbruch während eines bereits gestarteten Server-Requests sind damit
+nicht transaktional abgesichert.
+Editor und Vorschau verwenden denselben gespeicherten Arbeitsstand, auch wenn
+dieser absichtlich keine Editables enthält. Neue Dokumentversionen erhalten
+die Editable-Typen; alte Versionen ohne Typen können nicht sicher
+wiederhergestellt werden.
+Checkboxen speichern boolesche Werte und werden im Template mit
+`.Doc.Checkbox` platziert; `.Doc.Checked` liest ihren Zustand.
+`label` und `class` sind unterstützt, `reload` ist noch nicht verfügbar.
+Mehrfachauswahl (`.Doc.Multiselect`, Werte über `.Doc.MultiselectValues`)
+und Tabellen (`.Doc.Table`) sind im separaten Arbeitsstand bearbeitbar.
+Mehrfachauswahl-Optionen werden serverseitig nicht als Allowlist erzwungen.
+Zahlen (`.Doc.Numeric`) und Kalenderdaten (`.Doc.Date`) sind ebenfalls
+bearbeitbar. Numeric unterstützt Grenzen, Präzision und Default; ein leeres
+Pflichtfeld verhindert das Veröffentlichen im Studio. Diese Template-Optionen
+werden nicht serverseitig erzwungen: Dort werden nur Datenform und gültige
+Kalenderdaten geprüft. Date unterstützt die Ausgabe `YYYY-MM-DD` oder
+`DD.MM.YYYY`; weitere Pimcore-Optionen sind noch nicht umgesetzt.
+Ungültige Eingaben bleiben beim Wechsel des Dokumentbereichs erhalten und
+blockieren das Speichern, bis sie korrigiert sind.
+Das PDF-Editable (`.Doc.PDF`) kann vorhandene PDF-Assets auswählen, im
+Studio anzeigen und entfernen; andere Dateitypen werden abgewiesen.
+Save, Publish und Restore prüfen den Zugriff auf das Asset, und Entwurf
+und Live-Inhalt schützen es vor regulärem Löschen. Konvertierung anderer
+Dokumenttypen, generierte Vorschaubilder und Pimcore-Optionen wie
+`thumbnail` und `uploadPath` fehlen noch.
+Video (`.Doc.Video`) wählt ausschließlich lokale Video-Assets aus und bietet
+eine Player-Vorschau; Remote-URLs sowie Pimcore-spezifische Playeroptionen
+sind nicht unterstützt. Snippets (`.Doc.Snippet`) wählen ein Snippet-Dokument
+und binden dessen gerenderten Inhalt ein. Renderer, Auswahl und Lifecycle-
+Validierung sind integriert.
+Projekt-Renderlets werden mit `tonkago.WithRenderlet` unter einem statischen
+Namen registriert und in der Vorschau read-only dargestellt; beliebige
+Controller- oder URL-Aufrufe aus Templates sind nicht erlaubt.
+`.Doc.ScheduledBlock` zeigt Brick-Inhalte im halboffenen UTC-Zeitfenster
+`[visible_from, visible_until)`. Im Studio lassen sich Start und Ende je Brick
+setzen; unbeschränkte Grenzen sind erlaubt, ungültige oder umgekehrte
+Intervalle werden abgewiesen. Der öffentliche SSR-Cache ist bei geplanten
+Inhalten deaktiviert.
+`.Doc.Block` stellt wiederholbare, template-deklarierte Einträge bereit.
+Jeder Eintrag kann reguläre Editables mit einem stabilen, verschachtelten
+Namen platzieren. Für die Blockleiste müssen Templates `{{ $block.Marker }}`
+und innerhalb jedes Eintrags `{{ .Marker }}` ausgeben. Das Studio kann
+Einträge hinzufügen, entfernen und umsortieren; entfernte Feldwerte werden
+beim Speichern, Veröffentlichen oder Wiederherstellen bereinigt.
+Bilder können auch über die Asset-Auswahl gewählt werden. Der isolierte
+Browser-Harness liegt unter `/admin/tests/editables-browser.html`.
+Den isolierten WYSIWYG-Browsertest kann man bei laufendem Studio-Dev-Server
+unter `/admin/tests/wysiwyg-browser.html` mit „Tests ausführen“ starten.
 Dokumentreferenzen speichern die ID und leiten auf die aktuelle URL weiter.
 Vorhandene URLs werden nicht automatisch umgewandelt.
 E-Mail-Dokumente können separate Templates aus `site/emails/` mit Editables

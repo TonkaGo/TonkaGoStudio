@@ -12,6 +12,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { apiJson } from "../../../api/client";
 import { getAsset } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
+import { getObject } from "../../../api/endpoints";
 import type { WysiwygStyle } from "../../../api/documents";
 import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { BrickSettingsModal } from "./BrickSettingsModal";
@@ -28,11 +29,22 @@ function editorIcon(doc: Document, name: string): HTMLSpanElement {
   icon.textContent = getTonkaIcon(name);
   return icon;
 }
+import { attachInlineEditable } from "./inlineEditable";
+import { attachMultiselectEditable } from "./editableMultiselect";
+import { attachEditableTable } from "./editableTable";
+import { attachNumericDateEditable, type NumericDateKind, type NumericDateState } from "./editableNumericDate";
+import { attachRelationEditable, type RelationTarget } from "./editableRelation";
+import { attachVideoEditable } from "./editableVideo";
+import { moveBlockItem, parseBlockItemIDs } from "./editableBlock";
+import { localDateTimeValue, scheduledBlockInterval } from "./scheduledBlock";
+import { uiConfirm } from "../../ui/dialogs";
 
 interface BrickInstance {
   id: string;
   type: string;
   data: Record<string, unknown>;
+  visible_from?: string;
+  visible_until?: string;
 }
 
 // BrickField mirrors the manifest field of a brick extension.
@@ -56,6 +68,8 @@ export interface BrickTypeView {
 
 export interface IframeLayoutEditorHandle {
   addBrick: (area: string, type: string) => boolean;
+  validateEditables: (publish: boolean) => string | null;
+  numericDefaults: () => { name: string; type: NumericDateKind; data: { value: number | string | null } }[];
 }
 
 interface Props {
@@ -63,6 +77,7 @@ interface Props {
   areaData: Record<string, { bricks: BrickInstance[] }>;
   onChange: (areaData: Record<string, { bricks: BrickInstance[] }>) => void;
   onEditableChange: (name: string, type: string, patch: Record<string, unknown>) => void;
+  onInvalidEditable?: (name: string) => void;
   previewURL: string;
   reloadKey: number;
   brickTypes: BrickTypeView[];
@@ -84,7 +99,7 @@ const isImageDrag = (event: DragEvent): boolean => {
 // Custom editable types (disk-loaded bundles) carry their widget as
 // data-tonkago-editor-kind and fall back to the generic widget.
 function isBuiltInEditableKind(kind: string): boolean {
-  return ["input", "textarea", "wysiwyg", "image", "link", "select"].includes(kind);
+  return ["input", "textarea", "wysiwyg", "image", "link", "select", "core/checkbox", "core/multiselect", "core/table", "core/numeric", "core/date", "core/pdf", "core/video", "core/snippet", "core/renderlet", "core/relation", "core/relations", "core/block"].includes(kind);
 }
 
 // parseInternalTarget extracts the element of an internal link target
@@ -101,10 +116,11 @@ interface LinkEditState {
 }
 
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
-  { areas, areaData, onChange, onEditableChange, previewURL, reloadKey, brickTypes }, ref,
+  { areas, areaData, onChange, onEditableChange, onInvalidEditable, previewURL, reloadKey, brickTypes }, ref,
 ) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const frameLoadedRef = useRef(false);
+  const numericFieldsRef = useRef(new Map<string, { kind: NumericDateKind; read: () => NumericDateState; hasDefault: boolean }>());
   const areaDataRef = useRef(areaData);
   const brickTypesRef = useRef(brickTypes);
   const clipboardRef = useRef<BrickInstance | null>(null);
@@ -116,6 +132,21 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const [linkSelection, setLinkSelection] = useState<{ onPick: (url: string) => void } | null>(null);
   const [linkSelectionError, setLinkSelectionError] = useState<string | null>(null);
   const [linkEdit, setLinkEdit] = useState<LinkEditState | null>(null);
+  const [imageSelection, setImageSelection] = useState<{ onPick: (id: number) => void } | null>(null);
+  const [imageSelectionError, setImageSelectionError] = useState<string | null>(null);
+  const imageSelectionRef = useRef<{ onPick: (id: number) => void } | null>(null);
+  const [pdfSelection, setPDFSelection] = useState<{ onPick: (id: number) => void } | null>(null);
+  const [pdfSelectionError, setPDFSelectionError] = useState<string | null>(null);
+  const pdfSelectionRef = useRef<{ onPick: (id: number) => void } | null>(null);
+  const [videoSelection, setVideoSelection] = useState<{ onPick: (id: number) => void } | null>(null);
+  const [videoSelectionError, setVideoSelectionError] = useState<string | null>(null);
+  const videoSelectionRef = useRef<{ onPick: (id: number) => void } | null>(null);
+  const [snippetSelection, setSnippetSelection] = useState<{ onPick: (id: number) => void } | null>(null);
+  const [snippetSelectionError, setSnippetSelectionError] = useState<string | null>(null);
+  const snippetSelectionRef = useRef<{ onPick: (id: number) => void } | null>(null);
+  const [relationSelection, setRelationSelection] = useState<{ onPick: (target: RelationTarget) => void } | null>(null);
+  const relationSelectionRef = useRef<{ onPick: (target: RelationTarget) => void } | null>(null);
+  const [relationSelectionError, setRelationSelectionError] = useState<string | null>(null);
   const [thumbnailNames, setThumbnailNames] = useState<string[] | null>(null);
   const [thumbnailError, setThumbnailError] = useState<string | null>(null);
   const [brickSettings, setBrickSettings] = useState<{ area: string; brickID: string } | null>(null);
@@ -168,6 +199,90 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       setLinkSelectionError(null);
     } catch (error) {
       setLinkSelectionError(error instanceof Error ? error.message : "Link-Ziel konnte nicht ausgewählt werden.");
+    }
+  };
+  const chooseImage = async (id: number) => {
+    const selection = imageSelectionRef.current;
+    if (!selection) return;
+    try {
+      const asset = await getAsset(id);
+      if (imageSelectionRef.current !== selection) return;
+      if (asset.type !== "image") throw new Error("Bitte ein Bild auswählen.");
+      selection.onPick(id);
+      imageSelectionRef.current = null;
+      setImageSelection(null);
+      setImageSelectionError(null);
+    } catch (error) {
+      if (imageSelectionRef.current !== selection) return;
+      setImageSelectionError(error instanceof Error ? error.message : "Bild konnte nicht ausgewählt werden.");
+    }
+  };
+  const choosePDF = async (id: number) => {
+    const selection = pdfSelectionRef.current;
+    if (!selection) return;
+    try {
+      const asset = await getAsset(id);
+      if (pdfSelectionRef.current !== selection) return;
+      if (asset.type !== "document" || asset.mime_type !== "application/pdf") throw new Error("Bitte eine PDF-Datei auswählen.");
+      selection.onPick(id);
+      pdfSelectionRef.current = null;
+      setPDFSelection(null);
+      setPDFSelectionError(null);
+    } catch (error) {
+      if (pdfSelectionRef.current !== selection) return;
+      setPDFSelectionError(error instanceof Error ? error.message : "PDF konnte nicht ausgewählt werden.");
+    }
+  };
+  const chooseVideo = async (id: number) => {
+    const selection = videoSelectionRef.current;
+    if (!selection) return;
+    try {
+      const asset = await getAsset(id);
+      if (videoSelectionRef.current !== selection) return;
+      if (asset.type !== "video" || !asset.mime_type?.toLowerCase().startsWith("video/")) {
+        throw new Error("Bitte ein Video-Asset auswählen.");
+      }
+      selection.onPick(id);
+      videoSelectionRef.current = null;
+      setVideoSelection(null);
+      setVideoSelectionError(null);
+    } catch (error) {
+      if (videoSelectionRef.current !== selection) return;
+      setVideoSelectionError(error instanceof Error ? error.message : "Video konnte nicht ausgewählt werden.");
+    }
+  };
+  const chooseSnippet = async (id: number) => {
+    const selection = snippetSelectionRef.current;
+    if (!selection) return;
+    try {
+      const document = await getDocument(id);
+      if (snippetSelectionRef.current !== selection) return;
+      if (document.type !== "snippet") throw new Error("Bitte ein Snippet-Dokument auswählen.");
+      selection.onPick(id);
+      snippetSelectionRef.current = null;
+      setSnippetSelection(null);
+      setSnippetSelectionError(null);
+    } catch (error) {
+      if (snippetSelectionRef.current !== selection) return;
+      setSnippetSelectionError(error instanceof Error ? error.message : "Snippet konnte nicht ausgewählt werden.");
+    }
+  };
+  const chooseRelation = async (kind: ElementSelectorKind, id: number) => {
+    const selection = relationSelectionRef.current;
+    if (!selection) return;
+    try {
+      const type = kind === "document" ? (await getDocument(id)).type
+        : kind === "asset" ? (await getAsset(id)).type : (await getObject(id)).object.type;
+      if (relationSelectionRef.current !== selection) return;
+      if (type === "folder") throw new Error("Bitte ein Element statt eines Ordners auswählen.");
+      selection.onPick({ type: kind, id });
+      relationSelectionRef.current = null;
+      setRelationSelection(null);
+      setRelationSelectionError(null);
+    } catch (error) {
+      if (relationSelectionRef.current === selection) {
+        setRelationSelectionError(error instanceof Error ? error.message : "Element konnte nicht ausgewählt werden.");
+      }
     }
   };
 
@@ -245,6 +360,21 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       addBrick(area, type);
       return true;
     },
+    validateEditables: (publish) => {
+      if (!frameLoadedRef.current || !wysiwygStylesLoaded) return "Bitte warten, bis der Dokumenteditor geladen ist.";
+      for (const [name, field] of numericFieldsRef.current) {
+        const state = field.read();
+        if (!state.valid) return `Ungültiger Wert in „${name}“.`;
+        if (publish && state.requiredMissing) return `Das Pflichtfeld „${name}“ muss ausgefüllt werden.`;
+      }
+      return null;
+    },
+    numericDefaults: () => Array.from(numericFieldsRef.current, ([name, field]) => ({
+      name,
+      type: field.kind,
+      data: { value: field.read().value },
+      hasDefault: field.hasDefault,
+    })).filter((field) => field.hasDefault),
   }));
 
   const pasteBrick = (area: string) => {
@@ -371,6 +501,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     const brick = bricksOf(area).find((candidate) => candidate.id === brickID);
     const fieldType = brick && fieldsOf(brick.type).find((field) => field.name === name)?.type;
     let value: unknown = patch.text ?? "";
+    if (kind.startsWith("core/") || kind === "link") {
+      value = patch;
+    }
     if (fieldType === "assetlist" && typeof value === "string") {
       value = value.split(",").map((part) => part.trim()).filter(Boolean);
     }
@@ -434,6 +567,45 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       controls.appendChild(element);
     };
     button("add", "Block danach hinzufügen", (element) => showBrickMenu(areaEl, element, brick.id));
+    if (areaEl.dataset.tonkagoScheduledBlock === "true") {
+      button("◷", "Block-Zeitplan bearbeiten", () => {
+        const existing = brickEl.querySelector(".tonkago-brick-schedule");
+        if (existing) {
+          existing.remove();
+          return;
+        }
+        const panel = doc.createElement("div");
+        panel.className = "tonkago-brick-schedule";
+        panel.setAttribute("role", "group");
+        panel.setAttribute("aria-label", "Block-Zeitplan");
+        const from = doc.createElement("input");
+        from.type = "datetime-local";
+        from.value = localDateTimeValue(brick.visible_from);
+        from.setAttribute("aria-label", "Sichtbar ab");
+        const until = doc.createElement("input");
+        until.type = "datetime-local";
+        until.value = localDateTimeValue(brick.visible_until);
+        until.setAttribute("aria-label", "Sichtbar bis");
+        const error = doc.createElement("small");
+        error.setAttribute("role", "alert");
+        const apply = doc.createElement("button");
+        apply.type = "button";
+        apply.textContent = "Übernehmen";
+        apply.addEventListener("click", () => {
+          const result = scheduledBlockInterval(from.value, until.value);
+          if ("error" in result) {
+            error.textContent = result.error;
+            return;
+          }
+          write(area, bricksOf(area).map((item) => item.id === brick.id
+            ? { ...item, ...result.interval }
+            : item));
+          panel.remove();
+        });
+        panel.append(from, until, apply, error);
+        brickEl.appendChild(panel);
+      });
+    }
     if (brickTypesRef.current.find((type) => type.key === brick.type)?.settings?.length) {
       button("settings", "Block-Einstellungen", () => setBrickSettings({ area, brickID: brick.id }));
     }
@@ -500,6 +672,74 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     const kind = marker.getAttribute("data-tonkago-type") ?? "input";
     const value = marker.getAttribute("data-tonkago-value") ?? "";
     const placeholder = marker.getAttribute("data-tonkago-placeholder") ?? name;
+
+    if (kind === "core/renderlet") {
+      marker.title = `Renderlet: ${name}`;
+      marker.dataset.tonkagoRenderlet = "true";
+      return;
+    }
+
+    if (kind === "core/block") {
+      let ids: string[];
+      try {
+        ids = parseBlockItemIDs(marker.getAttribute("data-tonkago-data") ?? '{"items":[]}');
+      } catch {
+        marker.title = "Ungültige Block-Einträge";
+        marker.dataset.tonkagoInvalid = "true";
+        return;
+      }
+      const update = (next: string[]) => {
+        ids = next;
+        marker.setAttribute("data-tonkago-data", JSON.stringify({ items: next }));
+        patchEditable(marker, name, kind, { items: next });
+      };
+      const controls = doc.createElement("span");
+      controls.style.cssText = "display:inline-flex;gap:4px;align-items:center;margin:4px;padding:4px;border:1px dashed #888;";
+      const add = doc.createElement("button");
+      add.type = "button";
+      add.textContent = "Block hinzufügen";
+      add.disabled = ids.length >= 50;
+      add.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (ids.length >= 50) return;
+        let id = newBrickID();
+        while (ids.includes(id)) id = newBrickID();
+        update([...ids, id]);
+        add.disabled = ids.length >= 50;
+      });
+      controls.appendChild(add);
+      marker.appendChild(controls);
+
+      doc.querySelectorAll<HTMLElement>("[data-tonkago-block-item]").forEach((itemMarker) => {
+        if (itemMarker.getAttribute("data-tonkago-block-parent") !== name) return;
+        const id = itemMarker.getAttribute("data-tonkago-block-item") ?? "";
+        const itemControls = doc.createElement("span");
+        itemControls.style.cssText = "display:inline-flex;gap:3px;align-items:center;margin:3px;padding:3px;background:#fff;border:1px solid #888;";
+        const label = doc.createElement("span");
+        label.textContent = "Block";
+        itemControls.appendChild(label);
+        const makeItemButton = (text: string, action: () => void) => {
+          const button = doc.createElement("button");
+          button.type = "button";
+          button.textContent = text;
+          button.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            action();
+          });
+          itemControls.appendChild(button);
+        };
+        makeItemButton("↑", () => update(moveBlockItem(ids, id, -1)));
+        makeItemButton("↓", () => update(moveBlockItem(ids, id, 1)));
+        makeItemButton("Entfernen", () => {
+          update(ids.filter((itemID) => itemID !== id));
+          add.disabled = ids.length >= 50;
+        });
+        itemMarker.appendChild(itemControls);
+      });
+      return;
+    }
 
     if (kind === "image") {
       // Drop target: an asset dragged from the tree sets asset_id and
@@ -607,6 +847,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
        
       const showImage = (assetID: string) => {
         imageContainer.querySelectorAll("img, .tonkago-empty").forEach((el) => el.remove());
+        if (!assetID) return;
         const img = doc.createElement("img");
         img.src = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/content`;
         img.alt = String(imageData.alt ?? "");
@@ -614,7 +855,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         img.style.cssText = "max-width:100%;max-height:400px;height:auto;border-radius:3px;";
         imageContainer.appendChild(img);
       };
-      
+
       // Add alt, title and link inputs in settings
       const fields: [string, string][] = [
         ["alt", "Alternativtext"],
@@ -659,9 +900,26 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
          
         settingsContainer.appendChild(wrapper);
       }
+      const chooseImage = doc.createElement("button");
+      chooseImage.type = "button";
+      chooseImage.textContent = "Bild auswählen";
+      chooseImage.addEventListener("click", () => {
+        setImageSelectionError(null);
+        const selection = {
+          onPick: (id: number) => {
+            const assetID = String(id);
+            imageData = { ...imageData, asset_id: assetID };
+            marker.setAttribute("data-tonkago-value", assetID);
+            patchEditable(marker, name, "image", imageData);
+            showImage(assetID);
+          },
+        };
+        imageSelectionRef.current = selection;
+        setImageSelection(selection);
+      });
+      settingsContainer.appendChild(chooseImage);
       marker.appendChild(settingsContainer);
       marker.appendChild(imageContainer);
-       
       marker.addEventListener("dragover", (event) => {
         event.preventDefault();
         if (isImageDrag(event)) {
@@ -705,6 +963,132 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       if (existingAsset) {
         showImage(existingAsset);
       }
+      return;
+    }
+
+    if (kind === "core/checkbox" && marker.tagName === "INPUT") {
+      const checkbox = marker as HTMLInputElement;
+      checkbox.addEventListener("change", () => patchEditable(marker, name, kind, { checked: checkbox.checked }));
+      return;
+    }
+
+    if (kind === "core/pdf") {
+      const status = doc.createElement("span");
+      const choose = doc.createElement("button");
+      choose.type = "button";
+      choose.textContent = "PDF auswählen";
+      const clear = doc.createElement("button");
+      clear.type = "button";
+      clear.textContent = "PDF entfernen";
+      const preview = doc.createElement("object");
+      preview.type = "application/pdf";
+      preview.setAttribute("aria-label", `PDF-Vorschau ${name}`);
+      preview.style.cssText = "width:100%;height:400px;";
+      const show = (assetID: string) => {
+        marker.setAttribute("data-tonkago-value", assetID);
+        status.textContent = assetID ? `PDF #${assetID}` : "Kein PDF ausgewählt";
+        clear.disabled = !assetID;
+        preview.hidden = !assetID;
+        if (assetID) preview.data = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/content`;
+        else preview.removeAttribute("data");
+      };
+      show(value);
+      choose.addEventListener("click", () => {
+        setPDFSelectionError(null);
+        const selection = { onPick: (id: number) => {
+          const assetID = String(id);
+          show(assetID);
+          patchEditable(marker, name, kind, { asset_id: assetID });
+        } };
+        pdfSelectionRef.current = selection;
+        setPDFSelection(selection);
+      });
+      clear.addEventListener("click", () => {
+        show("");
+        patchEditable(marker, name, kind, { asset_id: "" });
+      });
+      marker.append(status, choose, clear, preview);
+      return;
+    }
+
+    if (kind === "core/video") {
+      attachVideoEditable(marker, (select) => {
+        setVideoSelectionError(null);
+        const selection = { onPick: (id: number) => select(String(id)) };
+        videoSelectionRef.current = selection;
+        setVideoSelection(selection);
+      }, (data) => patchEditable(marker, name, kind, { asset_id: data.asset_id }));
+      return;
+    }
+
+    if (kind === "core/snippet") {
+      const controls = doc.createElement("div");
+      const status = doc.createElement("span");
+      const choose = doc.createElement("button");
+      choose.type = "button";
+      choose.textContent = "Snippet auswählen";
+      const clear = doc.createElement("button");
+      clear.type = "button";
+      clear.textContent = "Snippet entfernen";
+      let documentID = value;
+      const show = (id: string) => {
+        documentID = id;
+        marker.setAttribute("data-tonkago-value", id);
+        status.textContent = id ? `Snippet #${id}` : "Kein Snippet ausgewählt";
+        clear.disabled = !id;
+      };
+      show(documentID);
+      choose.addEventListener("click", () => {
+        setSnippetSelectionError(null);
+        const selection = { onPick: (id: number) => {
+          const targetID = String(id);
+          show(targetID);
+          patchEditable(marker, name, kind, { document_id: targetID });
+        } };
+        snippetSelectionRef.current = selection;
+        setSnippetSelection(selection);
+      });
+      clear.addEventListener("click", () => {
+        show("");
+        patchEditable(marker, name, kind, { document_id: "" });
+      });
+      controls.append(status, choose, clear);
+      marker.appendChild(controls);
+      return;
+    }
+
+    if (kind === "core/relation" || kind === "core/relations") {
+      attachRelationEditable(marker, kind, (onPick) => {
+        setRelationSelectionError(null);
+        const selection = { onPick };
+        relationSelectionRef.current = selection;
+        setRelationSelection(selection);
+      }, (data) => patchEditable(marker, name, kind, data));
+      return;
+    }
+
+    if (kind === "core/numeric" || kind === "core/date") {
+      const widget = attachNumericDateEditable(marker, kind, (state) => {
+        if (state.valid) patchEditable(marker, name, kind, { value: state.value });
+        else onInvalidEditable?.(name);
+      });
+      numericFieldsRef.current.set(name, {
+        kind,
+        read: widget.read,
+        hasDefault: marker.getAttribute("data-tonkago-default-applied") === "true",
+      });
+      return;
+    }
+
+    if (kind === "core/multiselect" && marker.tagName === "SELECT") {
+      attachMultiselectEditable(marker as HTMLSelectElement, (values) => patchEditable(marker, name, kind, { values }));
+      return;
+    }
+
+    if (kind === "core/table") {
+      attachEditableTable(marker, (data) => patchEditable(marker, name, kind, data), () =>
+        uiConfirm("Zeile oder Spalte und ihre Inhalte wirklich löschen?", { danger: true }),
+      );
       return;
     }
 
@@ -807,10 +1191,18 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     // Custom editable types (disk-loaded bundles) declare their widget
     // as data-tonkago-editor-kind; unknown kinds fall back to input.
     if (kind === "wysiwyg") {
-      buildWysiwygEditor(doc, marker, value, (html) => {
+      const editor = marker.matches(".tonkago-editable-wysiwyg")
+        ? marker
+        : marker.querySelector<HTMLElement>(".tonkago-editable-wysiwyg") ?? marker;
+      buildWysiwygEditor(doc, editor, value, (html) => {
         marker.setAttribute("data-tonkago-value", html);
         patchEditable(marker, name, kind, { text: html });
-      }, placeholder, "80px", wysiwygStyles, selectInternalLink);
+      }, placeholder, "80px", wysiwygStyles, selectInternalLink, { inline: true });
+      return;
+    }
+
+    if (kind === "input" || kind === "textarea") {
+      attachInlineEditable(marker, kind, value, placeholder, (text) => patchEditable(marker, name, kind, { text }));
       return;
     }
 
@@ -875,6 +1267,13 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         .tonkago-brick-controls button:focus-visible, .tonkago-toolbar button:focus-visible { background: #4a4b4d; }
         .tonkago-toolbar button:disabled { opacity: .4; cursor: default; }
         .tonkago-brick-name { display: inline-flex; align-items: center; gap: 2px; padding: 0 7px 0 2px; border-right: 1px solid #555; }
+        .tonkago-brick-schedule {
+          display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0;
+          padding: 8px; border: 1px solid #bbb; border-radius: 5px; background: #fff;
+          color: #222; font: 12px/1.4 system-ui, sans-serif;
+        }
+        .tonkago-brick-schedule input { padding: 4px; border: 1px solid #aaa; border-radius: 3px; }
+        .tonkago-brick-schedule small { flex-basis: 100%; color: #9b1c1c; }
         .tonkago-brick-menu {
           position: absolute; z-index: 50; min-width: 180px; max-height: 280px; overflow: auto;
           padding: 4px; border: 1px solid #ddd; border-radius: 5px; background: white;
@@ -894,6 +1293,14 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
         .tonkago-link-controls button:hover, .tonkago-link-controls button:focus-visible { outline: 1px solid currentColor; }
         .tonkago-link-empty { opacity: .6; font-style: italic; }
+        .tonkago-inline-text {
+          box-sizing: border-box; max-width: 100%; padding: 0; border: 0;
+          outline: 1px dashed #4a7c8f; outline-offset: 2px;
+          color: inherit; background: transparent; font: inherit; letter-spacing: inherit;
+        }
+        .tonkago-inline-text:focus { outline: 2px solid #4a7c8f; }
+        textarea.tonkago-inline-text { display: block; width: 100%; min-height: 1lh; resize: none; overflow: hidden; }
+        .tonkago-inline-measure { position: absolute; visibility: hidden; white-space: pre; font: inherit; letter-spacing: inherit; }
       `;
       doc.head.appendChild(style);
     }
@@ -982,6 +1389,14 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     frameLoadedRef.current = false;
     closeBrickMenuRef.current?.();
     setBrickSettings(null);
+    imageSelectionRef.current = null;
+    setImageSelection(null);
+    setImageSelectionError(null);
+    pdfSelectionRef.current = null;
+    videoSelectionRef.current = null;
+    snippetSelectionRef.current = null;
+    setPDFSelection(null);
+    setPDFSelectionError(null);
   }, [previewURL, reloadKey]);
 
   useEffect(() => {
@@ -991,6 +1406,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
     const onLoad = () => {
       frameLoadedRef.current = true;
+      numericFieldsRef.current.clear();
       if (wysiwygStylesLoaded) {
         inject();
       }
@@ -1040,6 +1456,70 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         title="Internes Link-Ziel auswählen"
         onClose={() => setLinkSelection(null)}
         onPick={(kind, id) => { void chooseInternalLink(kind, id); }}
+      />
+      <ElementSelector
+        open={imageSelection !== null}
+        kinds={["asset"]}
+        title="Bild auswählen"
+        selectionError={imageSelectionError}
+        closeOnPick={false}
+        onClose={() => {
+          imageSelectionRef.current = null;
+          setImageSelection(null);
+          setImageSelectionError(null);
+        }}
+        onPick={(_kind, id) => { void chooseImage(id); }}
+      />
+      <ElementSelector
+        open={pdfSelection !== null}
+        kinds={["asset"]}
+        title="PDF auswählen"
+        selectionError={pdfSelectionError}
+        closeOnPick={false}
+        onClose={() => {
+          pdfSelectionRef.current = null;
+          setPDFSelection(null);
+          setPDFSelectionError(null);
+        }}
+        onPick={(_kind, id) => { void choosePDF(id); }}
+      />
+      <ElementSelector
+        open={videoSelection !== null}
+        kinds={["asset"]}
+        title="Video auswählen"
+        selectionError={videoSelectionError}
+        closeOnPick={false}
+        onClose={() => {
+          videoSelectionRef.current = null;
+          setVideoSelection(null);
+          setVideoSelectionError(null);
+        }}
+        onPick={(_kind, id) => { void chooseVideo(id); }}
+      />
+      <ElementSelector
+        open={snippetSelection !== null}
+        kinds={["document"]}
+        title="Snippet auswählen"
+        selectionError={snippetSelectionError}
+        closeOnPick={false}
+        onClose={() => {
+          snippetSelectionRef.current = null;
+          setSnippetSelection(null);
+          setSnippetSelectionError(null);
+        }}
+        onPick={(_kind, id) => { void chooseSnippet(id); }}
+      />
+      <ElementSelector
+        open={relationSelection !== null}
+        title="Element auswählen"
+        selectionError={relationSelectionError}
+        closeOnPick={false}
+        onClose={() => {
+          relationSelectionRef.current = null;
+          setRelationSelection(null);
+          setRelationSelectionError(null);
+        }}
+        onPick={(kind, id) => { void chooseRelation(kind, id); }}
       />
       {brickSettings && settingsBrick && settingsType && (
         <BrickSettingsModal

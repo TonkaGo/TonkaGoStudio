@@ -82,8 +82,9 @@ export async function createDocument(
   return apiJson<Document>("/documents", { method: "POST", body: JSON.stringify(input) }, csrfToken);
 }
 
-export async function getDocument(id: number): Promise<Document & { editables: DocumentEditableRow[] }> {
-  return apiJson<Document & { editables: DocumentEditableRow[] }>(`/documents/${id}`);
+export async function getDocument(id: number, options?: { workingEditables?: boolean }): Promise<Document & { editables: DocumentEditableRow[] }> {
+  const suffix = options?.workingEditables ? "?editables=working" : "";
+  return apiJson<Document & { editables: DocumentEditableRow[] }>(`/documents/${id}${suffix}`);
 }
 
 export async function updateDocumentSettings(
