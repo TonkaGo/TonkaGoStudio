@@ -10,6 +10,7 @@ import { useAuthStore } from "../auth/authStore";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { CreateObjectModal } from "./CreateObjectModal";
 import { useSidebarSearch } from "./sidebarSearch";
+import { useSdkStore } from "../sdk/sdkStore";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
@@ -28,6 +29,7 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
   const [createAt, setCreateAt] = useState<{ parentID: number | null; classID: number } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const openTab = useOpenTab();
+  const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
 
   const toggle = () => {
@@ -114,6 +116,16 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
     { label: node.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
     { label: "Löschen", action: () => void remove(), danger: true },
   );
+  // Native studio module menu items (bundle registrations via the SDK).
+  for (const spec of moduleMenus) {
+    if (spec.kind !== "object") {
+      continue;
+    }
+    items.push({
+      label: spec.label,
+      action: () => spec.action({ id: node.id, key: node.key, path: node.path, type: node.type }),
+    });
+  }
 
   const drop = async (sourceId: number) => {
     if (sourceId === node.id) {

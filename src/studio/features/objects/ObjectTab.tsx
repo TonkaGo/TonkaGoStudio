@@ -1,7 +1,7 @@
 // Object tab of the TonkaGo-Studio: create (ref 0) or edit an object with
 // a form generated from the class definition, versioned saving, publish
 // actions and the version history with restore.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import * as api from "../../../api/endpoints";
 import { listFieldCollections, type FieldCollection } from "../../../api/fieldcollections";
@@ -18,6 +18,7 @@ import { EditLockBanner } from "../../EditLockBanner";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { buildObjectData, parseCollectionEntries, type LocalizedData } from "./objectData";
 import { editorKindOf, builtinKindOf } from "./fieldTypes";
+import { useSdkStore } from "../../sdk/sdkStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 
@@ -818,6 +819,9 @@ function FieldInput({
 }) {
   const id = `field-${field.name}`;
   const kind = useEditorKind(field.type);
+  // Native studio module widgets (bundle registrations via the SDK)
+  // win over the generic kind widgets.
+  const moduleWidget = useSdkStore((state) => state.widgets[field.type]);
   const label = (
     <>
       {labelText}
@@ -827,7 +831,9 @@ function FieldInput({
   );
 
   let input;
-  switch (kind) {
+  if (moduleWidget) {
+    input = moduleWidget(field, value, (next) => onChange(field, next)) as ReactNode;
+  } else switch (kind) {
     case "reference":
       input = <ReferenceInput field={field} value={value} onChange={(next) => onChange(field, next)} />;
       break;

@@ -5,6 +5,7 @@ import * as api from "../api/endpoints";
 import type { PluginRegistration } from "../api/endpoints";
 import { useAuthStore } from "./auth/authStore";
 import { messageOf } from "./shared/messages";
+import { useSdkStore } from "./sdk/sdkStore";
 import { Icon } from "./ui/Icon";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
@@ -140,6 +141,8 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
           icon: "extension",
         }],
   );
+  // Native studio module nav entries (bundle JS via the studio SDK).
+  const moduleNav = useSdkStore((state) => state.nav);
 
   return (
     <div className="admin-navigation-backdrop" onClick={onClose}>
@@ -201,6 +204,21 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
                   })}
                 >
                   <Icon name={plugin.icon} /> {plugin.label}
+                </button>
+              ))}
+              {moduleNav.map((entry) => (
+                <button
+                  key={`module:${entry.key}`}
+                  type="button"
+                  className="admin-navigation-link"
+                  onClick={() => navigate({
+                    kind: "module",
+                    label: entry.label,
+                    title: entry.label,
+                    ref: entry.module,
+                  })}
+                >
+                  <Icon name={entry.icon || "extension"} /> {entry.label}
                 </button>
               ))}
             </div>

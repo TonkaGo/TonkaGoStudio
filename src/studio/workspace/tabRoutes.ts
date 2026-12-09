@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useTabsStore, type TabKind } from "./tabsStore";
+import { useSdkStore } from "../sdk/sdkStore";
 
 interface TabTarget {
   kind: TabKind;
@@ -56,6 +57,8 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/recyclebin";
     case "plugin":
       return `/admin/plugin-view/${encodeURIComponent(String(tab.ref))}`;
+    case "module":
+      return `/admin/module/${encodeURIComponent(String(tab.ref))}`;
     default:
       return "/admin";
   }
@@ -139,6 +142,13 @@ export function tabFromPath(pathname: string): TabTarget | null {
         } catch (error) {
           console.error("Invalid encoded plugin tab route:", error);
         }
+      }
+      return null;
+    case "module":
+      if (second) {
+        const moduleKey = decodeURIComponent(second);
+        const spec = useSdkStore.getState().tabs[moduleKey];
+        return { kind: "module", ref: moduleKey, title: spec?.title ?? moduleKey };
       }
       return null;
     default:
