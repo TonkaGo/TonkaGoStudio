@@ -49,6 +49,10 @@ export function LanguageTab({ code }: Props) {
   const [name, setName] = useState("");
   const [isDefault, setIsDefault] = useState(false);
   const [active, setActive] = useState(true);
+  // Fallbacks and the mandatory flag ride along unchanged: the update
+  // replaces the whole row, so the language editor must not lose them.
+  const [fallbacks, setFallbacks] = useState<string[]>([]);
+  const [isMandatory, setIsMandatory] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,6 +68,8 @@ export function LanguageTab({ code }: Props) {
           setName(found.name);
           setIsDefault(found.is_default);
           setActive(found.active);
+          setFallbacks(found.fallbacks ?? []);
+          setIsMandatory(found.is_mandatory);
         }
       })
       .catch((err) => setError(messageOf(err)));
@@ -80,6 +86,8 @@ export function LanguageTab({ code }: Props) {
           name,
           is_default: isDefault,
           active,
+          fallbacks: [],
+          is_mandatory: false,
         });
         setNotice(`Sprache „${created.name}“ angelegt.`);
         setDirty(activeKey, false);
@@ -87,7 +95,13 @@ export function LanguageTab({ code }: Props) {
         notifyTreeChanged();
         forceClose(activeKey);
       } else {
-        await updateLanguage(csrfToken ?? "", target, { name, is_default: isDefault, active });
+        await updateLanguage(csrfToken ?? "", target, {
+          name,
+          is_default: isDefault,
+          active,
+          fallbacks,
+          is_mandatory: isMandatory,
+        });
         setNotice("Sprache gespeichert.");
         setDirty(activeKey, false);
         notifyTreeChanged();
