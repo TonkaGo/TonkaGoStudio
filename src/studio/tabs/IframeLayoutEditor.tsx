@@ -14,6 +14,7 @@ import { getAsset } from "../../api/assets";
 import { getDocument } from "../../api/documents";
 import type { WysiwygStyle } from "../../api/documents";
 import { ElementSelector, type ElementSelectorKind } from "../ui/ElementSelector";
+import { BrickSettingsModal } from "./BrickSettingsModal";
 
 interface BrickInstance {
   id: string;
@@ -26,6 +27,7 @@ export interface BrickField {
   name: string;
   label?: string;
   type: string;
+  options?: { value: string; label: string }[];
 }
 
 import { buildWysiwygEditor } from "../wysiwyg";
@@ -36,6 +38,7 @@ export interface BrickTypeView {
   label: string;
   description?: string;
   fields: BrickField[];
+  settings?: BrickField[];
 }
 
 export interface IframeLayoutEditorHandle {
@@ -78,9 +81,28 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const [wysiwygStylesLoaded, setWysiwygStylesLoaded] = useState(false);
   const [linkSelection, setLinkSelection] = useState<{ onPick: (url: string) => void } | null>(null);
   const [linkSelectionError, setLinkSelectionError] = useState<string | null>(null);
+  const [thumbnailNames, setThumbnailNames] = useState<string[] | null>(null);
+  const [thumbnailError, setThumbnailError] = useState<string | null>(null);
+  const [brickSettings, setBrickSettings] = useState<{ area: string; brickID: string } | null>(null);
 
   areaDataRef.current = areaData;
   brickTypesRef.current = brickTypes;
+
+  useEffect(() => {
+    if (!brickTypes.some((brick) => brick.settings?.some((setting) => setting.type === "thumbnail"))) return;
+    let active = true;
+    void apiJson<{ name: string }[]>("/thumbnails")
+      .then((configs) => {
+        if (active) {
+          setThumbnailNames(configs.map((config) => config.name));
+          setThumbnailError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) setThumbnailError(error instanceof Error ? error.message : "Thumbnail-Konfigurationen konnten nicht geladen werden.");
+      });
+    return () => { active = false; };
+  }, [brickTypes]);
 
   const selectInternalLink = (onPick: (url: string) => void) => {
     setLinkSelectionError(null);
@@ -385,6 +407,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       controls.appendChild(element);
     };
     button("+", "Block danach hinzufügen", (element) => showBrickMenu(areaEl, element, brick.id));
+    if (brickTypesRef.current.find((type) => type.key === brick.type)?.settings?.length) {
+      button("⚙", "Block-Einstellungen", () => setBrickSettings({ area, brickID: brick.id }));
+    }
     button("↑", "Block nach oben", () => moveBrick(area, brick.id, -1));
     button("↓", "Block nach unten", () => moveBrick(area, brick.id, 1));
     button("✂", "Block ausschneiden", () => cutBrick(area, brick.id));
@@ -766,6 +791,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   useEffect(() => {
     frameLoadedRef.current = false;
     closeBrickMenuRef.current?.();
+    setBrickSettings(null);
   }, [previewURL, reloadKey]);
 
   useEffect(() => {
@@ -787,6 +813,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewURL, reloadKey, wysiwygStylesLoaded, wysiwygStyles, areas, brickTypes]);
 
+  const settingsBrick = brickSettings && bricksOf(brickSettings.area).find((brick) => brick.id === brickSettings.brickID);
+  const settingsType = settingsBrick && brickTypes.find((type) => type.key === settingsBrick.type);
+
   return (
     <div className="iframe-editor">
       {wysiwygStylesError && (
@@ -795,6 +824,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         </div>
       )}
       {linkSelectionError && <p role="alert">{linkSelectionError}</p>}
+      {thumbnailError && <p role="alert">Thumbnails konnten nicht geladen werden: {thumbnailError}</p>}
       {clipboard && (
         <div className="clipboard-hint">
           Brick „{clipboard.type}“ in der Zwischenablage — Einfügen in der Ziel-Area.
@@ -813,6 +843,23 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         onClose={() => setLinkSelection(null)}
         onPick={(kind, id) => { void chooseInternalLink(kind, id); }}
       />
+      {brickSettings && settingsBrick && settingsType && (
+        <BrickSettingsModal
+          key={`${brickSettings.area}:${brickSettings.brickID}`}
+          label={settingsType.label || settingsType.key}
+          settings={settingsType.settings ?? []}
+          data={settingsBrick.data}
+          thumbnailNames={thumbnailNames}
+          thumbnailError={thumbnailError}
+          onClose={() => setBrickSettings(null)}
+          onApply={(values) => {
+            write(brickSettings.area, bricksOf(brickSettings.area).map((brick) =>
+              brick.id === brickSettings.brickID ? { ...brick, data: { ...brick.data, ...values } } : brick,
+            ));
+            setBrickSettings(null);
+          }}
+        />
+      )}
     </div>
   );
 });
