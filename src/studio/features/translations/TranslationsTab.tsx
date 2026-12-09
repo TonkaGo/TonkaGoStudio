@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
-import { apiFetch, apiUrl } from "../../api/client";
-import { listLanguages, type Language } from "../../api/languages";
-import { listTranslations, type TranslationRow } from "../../api/translations";
-import { useAuthStore } from "../auth/authStore";
-import { Icon } from "../ui/Icon";
-import { uiConfirm } from "../ui/dialogs";
-import { messageOf } from "./messages";
+import { apiFetch, apiUrl } from "../../../api/client";
+import { listLanguages, type Language } from "../../../api/languages";
+import { listTranslations, type TranslationRow } from "../../../api/translations";
+import { useAuthStore } from "../../auth/authStore";
+import { Icon } from "../../ui/Icon";
+import { uiConfirm } from "../../ui/dialogs";
+import { messageOf } from "../../shared/messages";
 
 interface Draft {
   key: string;

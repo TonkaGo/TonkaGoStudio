@@ -2,17 +2,18 @@
 // changing the stored shape of object data.
 import { useEffect, useState } from "react";
 
-import * as api from "../../api/endpoints";
-import { listFieldCollections } from "../../api/fieldcollections";
-import type { Class, ClassField, ClassLayoutNode } from "../../api/types";
-import type { FieldType } from "../../api/endpoints";
-import { useAuthStore } from "../auth/authStore";
-import { useTabsStore } from "../workspace/tabsStore";
-import { notifyTreeChanged } from "../tree/SidebarSection";
-import { messageOf } from "./messages";
-import { useOpenTab } from "../workspace/tabRoutes";
+import * as api from "../../../api/endpoints";
+import { listFieldCollections } from "../../../api/fieldcollections";
+import type { Class, ClassField, ClassLayoutNode } from "../../../api/types";
+import type { FieldType } from "../../../api/endpoints";
+import { useAuthStore } from "../../auth/authStore";
+import { useTabsStore } from "../../workspace/tabsStore";
+import { notifyTreeChanged } from "../../tree/SidebarSection";
+import { messageOf } from "../../shared/messages";
+import { useOpenTab } from "../../workspace/tabRoutes";
 import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
-import { uiConfirm } from "../ui/dialogs";
+import { uiConfirm } from "../../ui/dialogs";
+import { ActionFooter } from "../../ui/ActionFooter";
 
 interface Props {
   classId: number; // 0 creates a new class
@@ -286,19 +287,16 @@ export function ClassTab({ classId }: Props) {
           </div>
         )}
       </div>
-      <footer className="document-action-footer" aria-label="Klassenaktionen">
-        <div className="document-action-info">
+      <ActionFooter label="Klassenaktionen" info={
           <strong>{classId === 0 ? name || "Neue Klasse" : name}</strong>
-        </div>
-        <div className="document-toolbar-actions">
+        }>
           <button type="button" disabled={busy} onClick={() => void save()}>
             Speichern
           </button>
           <button type="button" className="context-danger" disabled={busy} onClick={() => void discard()}>
             Verwerfen
           </button>
-        </div>
-      </footer>
+      </ActionFooter>
     </div>
   );
 }

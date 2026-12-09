@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 
-import { apiFetch } from "../../api/client";
+import { apiFetch } from "../../../api/client";
 import {
   assetContentURL,
   deleteAsset,
@@ -16,18 +16,19 @@ import {
   type Asset,
   type AssetMetadata,
   type AssetVersionRow,
-} from "../../api/assets";
-import { useAuthStore } from "../auth/authStore";
-import { useTabsStore } from "../workspace/tabsStore";
-import { useOpenTab } from "../workspace/tabRoutes";
-import { messageOf } from "./messages";
+} from "../../../api/assets";
+import { useAuthStore } from "../../auth/authStore";
+import { useTabsStore } from "../../workspace/tabsStore";
+import { useOpenTab } from "../../workspace/tabRoutes";
+import { messageOf } from "../../shared/messages";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
-import { Icon } from "../ui/Icon";
-import { ElementExtras } from "../ElementExtras";
-import { useEditLock } from "../useEditLock";
-import { EditLockBanner } from "../EditLockBanner";
-import { WorkflowStatus } from "./WorkflowStatus";
-import { SectionSubnav, type SectionNavItem } from "../ui/SectionSubnav";
+import { Icon } from "../../ui/Icon";
+import { ActionFooter } from "../../ui/ActionFooter";
+import { ElementExtras } from "../../ElementExtras";
+import { useEditLock } from "../../useEditLock";
+import { EditLockBanner } from "../../EditLockBanner";
+import { WorkflowStatus } from "../../shared/WorkflowStatus";
+import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 
 interface Props {
   assetId: number;
@@ -255,12 +256,10 @@ export function AssetTab({ assetId }: Props) {
             </div>
           )}
         </div>
-        <footer className="document-action-footer" aria-label="Assetaktionen">
-          <div className="document-action-info">
+        <ActionFooter label="Assetaktionen" info={<>
             <strong title={asset.path}>{asset.path}</strong>
             {isDirty && <span>Ungespeicherte Änderungen</span>}
-          </div>
-          <div className="document-toolbar-actions">
+          </>}>
             {section === "metadaten" && (
               <>
                 <button type="button" disabled={busy} onClick={() => void save()}>Speichern</button>
@@ -270,8 +269,7 @@ export function AssetTab({ assetId }: Props) {
             {section === "bearbeiten" && isImage && (
               <button type="button" disabled={busy} onClick={() => void saveEdit()}>Als neue Version speichern</button>
             )}
-          </div>
-        </footer>
+        </ActionFooter>
       </div>
     </div>
   );

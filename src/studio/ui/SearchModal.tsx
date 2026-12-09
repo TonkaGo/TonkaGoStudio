@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useOpenTab } from "../workspace/tabRoutes";
-import { messageOf } from "../tabs/messages";
+import { messageOf } from "../shared/messages";
 
 interface Props {
   open: boolean;

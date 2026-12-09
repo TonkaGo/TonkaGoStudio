@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 
-import { ObjectTab } from "../src/studio/tabs/ObjectTab";
+import { ObjectTab } from "../src/studio/features/objects/ObjectTab";
 
 test("existing objects have the shared section navigation", () => {
   const html = renderToStaticMarkup(

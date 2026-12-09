@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { getAsset, listAssetChildren } from "../../api/assets";
-import { ElementSelector } from "../ui/ElementSelector";
+import { getAsset, listAssetChildren } from "../../../api/assets";
+import { ElementSelector } from "../../ui/ElementSelector";
 import type { BrickField } from "./IframeLayoutEditor";
 
 interface Props {

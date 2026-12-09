@@ -7,15 +7,16 @@ import {
   deleteFieldCollection,
   listFieldCollections,
   updateFieldCollection,
-} from "../../api/fieldcollections";
-import { listClasses, listFieldTypes, type FieldType } from "../../api/endpoints";
-import type { Class, ClassField, ClassLayoutNode } from "../../api/types";
-import { useAuthStore } from "../auth/authStore";
-import { messageOf } from "./messages";
-import { notifyTreeChanged } from "../tree/SidebarSection";
-import { useOpenTab } from "../workspace/tabRoutes";
-import { useTabsStore } from "../workspace/tabsStore";
-import { uiConfirm } from "../ui/dialogs";
+} from "../../../api/fieldcollections";
+import { listClasses, listFieldTypes, type FieldType } from "../../../api/endpoints";
+import type { Class, ClassField, ClassLayoutNode } from "../../../api/types";
+import { useAuthStore } from "../../auth/authStore";
+import { messageOf } from "../../shared/messages";
+import { notifyTreeChanged } from "../../tree/SidebarSection";
+import { useOpenTab } from "../../workspace/tabRoutes";
+import { useTabsStore } from "../../workspace/tabsStore";
+import { uiConfirm } from "../../ui/dialogs";
+import { ActionFooter } from "../../ui/ActionFooter";
 import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
 import { nextFieldName, removeLayoutField, renameLayoutField, splitList, toEditable } from "./ClassTab";
 
@@ -235,12 +236,10 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
           onRemoveField={removeField}
         />
       </div>
-      <footer className="document-action-footer" aria-label="Feldsammlungsaktionen">
-        <div className="document-action-info">
+      <ActionFooter label="Feldsammlungsaktionen" info={<>
           <strong>{title || key || "Neue Feldsammlung"}</strong>
           {isDirty && <span>Ungespeicherte Änderungen</span>}
-        </div>
-        <div className="document-toolbar-actions">
+        </>}>
           <button type="button" disabled={busy} onClick={() => void save()}>
             Speichern
           </button>
@@ -252,8 +251,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
           <button type="button" className="context-danger" disabled={busy} onClick={() => void discard()}>
             Verwerfen
           </button>
-        </div>
-      </footer>
+      </ActionFooter>
     </div>
   );
 }

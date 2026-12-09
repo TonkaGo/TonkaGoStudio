@@ -28,6 +28,8 @@ src/styles/
     ├── _tree.scss           # Bäume, Kontextmenüs, Drag-Bänder, Lock-Marker
     ├── _tabs.scss           # Tab-Leiste
     ├── _forms.scss          # generische Tab-Inhalte: Aktionen, Formulare, Tabellen
+    ├── _action-footer.scss  # gemeinsame untere Aktionsleiste
+    ├── _plugin.scss         # Plugin-Workspace und Iframe
     ├── _document-editor.scss# Seiten-Editor, Vorschau, Versionen, Link-Editor
     ├── _asset-editor.scss   # Asset-Tab, E-Mail-Body
     ├── _class-editor.scss   # Klassen-Editor + Layout-Designer

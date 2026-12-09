@@ -3,12 +3,12 @@
 // batch actions (CSV export, delete). A row click opens the asset tab.
 import { useCallback, useEffect, useState } from "react";
 
-import { assetGrid, deleteAsset, type Asset } from "../../api/assets";
-import { useAuthStore } from "../auth/authStore";
-import { useOpenTab } from "../workspace/tabRoutes";
-import { deleteSequential, exportCSV, failureSummary } from "./gridBatch";
-import { messageOf } from "./messages";
-import { Icon } from "../ui/Icon";
+import { assetGrid, deleteAsset, type Asset } from "../../../api/assets";
+import { useAuthStore } from "../../auth/authStore";
+import { useOpenTab } from "../../workspace/tabRoutes";
+import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
+import { messageOf } from "../../shared/messages";
+import { Icon } from "../../ui/Icon";
 
 const TYPE_FILTERS: { value: string; label: string }[] = [
   { value: "", label: "Alle" },

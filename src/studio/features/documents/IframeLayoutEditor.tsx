@@ -9,11 +9,11 @@
 // resolves the brick by id at event time, and inject() only processes
 // elements that have not been decorated yet.
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { apiJson } from "../../api/client";
-import { getAsset } from "../../api/assets";
-import { getDocument } from "../../api/documents";
-import type { WysiwygStyle } from "../../api/documents";
-import { ElementSelector, type ElementSelectorKind } from "../ui/ElementSelector";
+import { apiJson } from "../../../api/client";
+import { getAsset } from "../../../api/assets";
+import { getDocument } from "../../../api/documents";
+import type { WysiwygStyle } from "../../../api/documents";
+import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { BrickSettingsModal } from "./BrickSettingsModal";
 
 interface BrickInstance {
@@ -30,7 +30,7 @@ export interface BrickField {
   options?: { value: string; label: string }[];
 }
 
-import { buildWysiwygEditor } from "../wysiwyg";
+import { buildWysiwygEditor } from "../../wysiwyg";
 
 // BrickTypeView is one registered brick type as served by GET /bricks.
 export interface BrickTypeView {

@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { apiJson } from "../../api/client";
 import type { User } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
-import { messageOf } from "../tabs/messages";
+import { messageOf } from "../shared/messages";
 
 export function ProfileMenu({ user }: { user: User }) {
   const navigate = useNavigate();

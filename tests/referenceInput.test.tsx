@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ReferenceInput } from "../src/studio/ui/ReferenceInput";
-import { CollectionEditor } from "../src/studio/tabs/ObjectTab";
+import { CollectionEditor } from "../src/studio/features/objects/ObjectTab";
 
 test("shows both legacy and typed references without discarding them", () => {
   const html = renderToStaticMarkup(<ReferenceInput

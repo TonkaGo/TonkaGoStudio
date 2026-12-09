@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { Class } from "../src/api/types";
-import { AllowedClassesSelector, FieldInspector, updateAllowedClasses, updateAllowedKinds, type EditableField } from "../src/studio/tabs/ClassLayoutEditor";
+import { AllowedClassesSelector, FieldInspector, updateAllowedClasses, updateAllowedKinds, type EditableField } from "../src/studio/features/schema/ClassLayoutEditor";
 
 const classes: Class[] = [
   { id: 1, key: "artikel", name: "Artikel", definition: { fields: [] } },

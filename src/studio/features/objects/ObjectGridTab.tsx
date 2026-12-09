@@ -5,12 +5,12 @@
 // (CSV export, delete). A row click opens the object tab.
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { deleteObject, listClasses, objectGrid, type ObjectGridRow } from "../../api/endpoints";
-import type { Class, ClassField } from "../../api/types";
-import { useAuthStore } from "../auth/authStore";
-import { useOpenTab } from "../workspace/tabRoutes";
-import { deleteSequential, exportCSV, failureSummary } from "./gridBatch";
-import { messageOf } from "./messages";
+import { deleteObject, listClasses, objectGrid, type ObjectGridRow } from "../../../api/endpoints";
+import type { Class, ClassField } from "../../../api/types";
+import { useAuthStore } from "../../auth/authStore";
+import { useOpenTab } from "../../workspace/tabRoutes";
+import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
+import { messageOf } from "../../shared/messages";
 
 // gridColumns picks the dynamic columns of a class definition: text,
 // date, select and relation-ish fields render well in a table; blocks

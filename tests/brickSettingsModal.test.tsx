@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BrickSettingsModal } from "../src/studio/tabs/BrickSettingsModal";
+import { BrickSettingsModal } from "../src/studio/features/documents/BrickSettingsModal";
 
 test("shows gallery settings and a selected thumbnail", () => {
   const html = renderToStaticMarkup(<BrickSettingsModal label="Galerie" settings={[

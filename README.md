@@ -109,13 +109,20 @@ src/
     ├── auth/authStore.ts       # Session-State + CSRF-Token, Login/Logout
     ├── workspace/              # Mehrfenster-System: tabsStore (Zustand) + tabRoutes (URL-Sync) + WorkspaceTabs (Rendern)
     ├── tree/                   # Dokument-/Asset-/Objekt-Bäume (lazy, Drag&Drop, Kontextmenüs)
-    ├── tabs/                   # Editor-Tabs: Document, Asset, Object, Class (+ Layout-Designer), Grids, Verwaltungs-Tabs
-    ├── ui/                     # ProfileMenu, SearchModal, ElementSelector, NotificationBell, Icons
+    ├── features/               # Fachbereiche: documents, assets, objects, schema, thumbnails,
+    │                           # translations und administration; zugehörige Editor-Bausteine
+    ├── shared/                 # fachbereichsübergreifende Hilfsfunktionen und WorkflowStatus
+    ├── ui/                     # wiederverwendbare UI-Bausteine, Dialoge und Icons
     ├── ElementExtras.tsx       # Properties/Tags/Notizen/Abhängigkeiten/Zeitplan (alle drei Elementtypen)
     ├── useEditLock.ts          # Edit-Lock: Acquire beim ersten Edit, Renewal, Release beim Schließen
     ├── useStudioEvents.ts      # SSE (/admin/api/v1/events) → Tree-Refresh
     └── wysiwyg.ts              # Rich-Text-Editor-Bausteine für den Iframe-Layout-Editor
 ```
+
+Kompilierte Bundles können eigene Menüpunkte und separate Plugin-Tabs
+registrieren. Ihre Inhalte laufen weiterhin im Iframe; Erweiterungspunkte
+für eigene React-Abschnitte innerhalb bestehender Editoren sind noch nicht
+definiert.
 
 ## Build & Auslieferung
 

@@ -4,29 +4,29 @@
 // tabs only) and offers an explicit discard.
 import { useState } from "react";
 
-import { AssetGridTab } from "../tabs/AssetGridTab";
-import { AssetTab } from "../tabs/AssetTab";
-import { AdminModuleLandingTab } from "../tabs/AdminModuleLandingTab";
-import { ClassTab } from "../tabs/ClassTab";
-import { DocumentTab } from "../tabs/DocumentTab";
-import { DashboardTab } from "../tabs/DashboardTab";
-import { LanguageTab } from "../tabs/LanguageTab";
-import { ObjectGridTab } from "../tabs/ObjectGridTab";
-import { ObjectTab } from "../tabs/ObjectTab";
-import { SettingsTab } from "../tabs/SettingsTab";
-import { ThumbnailsTab } from "../tabs/ThumbnailsTab";
-import { RecycleBinTab } from "../tabs/RecycleBinTab";
-import { RolesTab } from "../tabs/RolesTab";
-import { TagsTab } from "../tabs/TagsTab";
-import { PredefinedPropertiesTab } from "../tabs/PredefinedPropertiesTab";
-import { FieldCollectionsTab } from "../tabs/FieldCollectionsTab";
-import { EmailLogTab } from "../tabs/EmailLogTab";
-import { TranslationsTab } from "../tabs/TranslationsTab";
-import { UsersTab } from "../tabs/UsersTab";
+import { AssetGridTab } from "../features/assets/AssetGridTab";
+import { AssetTab } from "../features/assets/AssetTab";
+import { AdminModuleLandingTab } from "./AdminModuleLandingTab";
+import { ClassTab } from "../features/schema/ClassTab";
+import { DocumentTab } from "../features/documents/DocumentTab";
+import { DashboardTab } from "./DashboardTab";
+import { LanguageTab } from "../features/administration/LanguageTab";
+import { ObjectGridTab } from "../features/objects/ObjectGridTab";
+import { ObjectTab } from "../features/objects/ObjectTab";
+import { SettingsTab } from "../features/administration/SettingsTab";
+import { ThumbnailsTab } from "../features/thumbnails/ThumbnailsTab";
+import { RecycleBinTab } from "../features/administration/RecycleBinTab";
+import { RolesTab } from "../features/administration/RolesTab";
+import { TagsTab } from "../features/administration/TagsTab";
+import { PredefinedPropertiesTab } from "../features/administration/PredefinedPropertiesTab";
+import { FieldCollectionsTab } from "../features/schema/FieldCollectionsTab";
+import { EmailLogTab } from "../features/administration/EmailLogTab";
+import { TranslationsTab } from "../features/translations/TranslationsTab";
+import { UsersTab } from "../features/administration/UsersTab";
 import { useTabsStore } from "./tabsStore";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
 import { uiAlert, uiConfirm } from "../ui/dialogs";
-import { PluginTab } from "../tabs/PluginTab";
+import { PluginTab } from "./PluginTab";
 
 // closeGuard blocks the close when the tab has unsaved changes: it
 // warns and leaves the tab open so nothing can get lost.
@@ -101,6 +101,7 @@ export function WorkspaceTabs() {
       }${active?.kind === "object" ? " workspace-object" : ""}${
         active?.kind === "class" || active?.kind === "fieldcollections" ? " workspace-class" : ""
       }${active?.kind === "asset" ? " workspace-asset" : ""
+      }${active?.kind === "plugin" ? " workspace-plugin" : ""
       }`}
     >
       <div className="tabstrip" role="tablist">
@@ -142,6 +143,7 @@ export function WorkspaceTabs() {
         }${active?.kind === "object" ? " tab-content-object" : ""}${
           active?.kind === "class" || active?.kind === "fieldcollections" ? " tab-content-class" : ""
         }${active?.kind === "asset" ? " tab-content-asset" : ""
+        }${active?.kind === "plugin" ? " tab-content-plugin" : ""
         }`}
       >
         {active?.kind === "dashboard" && <DashboardTab />}
