@@ -562,8 +562,46 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.style.flexDirection = "column";
       marker.style.gap = "12px";
       marker.style.maxWidth = "600px";
+      
+      // Image display area (declared early for use in actions)
+      const imageContainer = doc.createElement("div");
+      imageContainer.style.cssText = "border:2px dashed #4a7c8f;border-radius:4px;padding:16px;background:#fafafa;min-height:150px;display:flex;align-items:center;justify-content:center;position:relative;";
+      
+      // Create actions bar at the top
+      const actionsContainer = doc.createElement("div");
+      actionsContainer.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;";
+      
+      const actions = [
+        { label: "✂ Zuschnitt", title: "Zuschnitt" },
+        { label: "📍 Marker", title: "Marker und Hotspots bearbeiten" },
+        { label: "🔍 Öffnen", title: "Öffnen" },
+        { label: "🌳 Im Baum", title: "Im Baum anzeigen" },
+        { label: "🔎 Suche", title: "Suche" },
+        { label: "⬆ Hochladen", title: "Hochladen" },
+        { label: "🗑 Leer", title: "Bild entfernen" },
+      ];
+      
+      for (const action of actions) {
+        const btn = doc.createElement("button");
+        btn.type = "button";
+        btn.textContent = action.label;
+        btn.title = action.title;
+        btn.style.cssText = "padding:4px 8px;font-size:11px;background:#e8e8e8;border:1px solid #999;border-radius:3px;cursor:pointer;color:#333;white-space:nowrap;";
+        btn.addEventListener("click", () => {
+          if (action.title === "Bild entfernen") {
+            imageData = { ...imageData, asset_id: "" };
+            marker.setAttribute("data-tonkago-value", "");
+            onEditableChange(name, "image", imageData);
+            imageContainer.innerHTML = "";
+          }
+          // Other actions would be implemented as needed
+        });
+        actionsContainer.appendChild(btn);
+      }
+      
+      marker.appendChild(actionsContainer);
        
-      // Create settings section at the top
+      // Create settings section
       const settingsContainer = doc.createElement("div");
       settingsContainer.style.cssText = "background:#f5f5f5;border:1px solid #ddd;border-radius:4px;padding:12px;";
        
@@ -573,10 +611,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       settingsHeader.style.cssText = "font-weight:bold;font-size:12px;margin-bottom:8px;color:#333;";
       settingsContainer.appendChild(settingsHeader);
        
-      // Image display area
-      const imageContainer = doc.createElement("div");
-      imageContainer.style.cssText = "border:2px dashed #4a7c8f;border-radius:4px;padding:16px;background:#fafafa;min-height:150px;display:flex;align-items:center;justify-content:center;position:relative;";
-      
       const showImage = (assetID: string) => {
         imageContainer.querySelectorAll("img, .tonkago-empty").forEach((el) => el.remove());
         const img = doc.createElement("img");
