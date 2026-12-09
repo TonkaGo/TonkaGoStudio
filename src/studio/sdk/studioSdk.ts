@@ -4,13 +4,14 @@
 // registries plus studio services (tabs, toasts, tree refresh,
 // session). The loader imports the bundle-delivered modules and runs
 // their init function.
-import { Fragment, createElement } from "react";
+import { Fragment, createElement, useState } from "react";
 import type { ReactNode } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
 import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { useToastStore } from "../ui/toastStore";
+import { SectionSubnav, type SectionSubnavProps } from "../ui/SectionSubnav";
 import { useSdkStore, type ModuleFieldWidget, type ModuleMenuSpec, type ModuleNavSpec, type ModuleTabSpec } from "./sdkStore";
 
 export interface StudioSession {
@@ -27,7 +28,9 @@ export interface StudioSdk {
   // importing React, so the app keeps one React instance.
   h: typeof createElement;
   Fragment: typeof Fragment;
+  useState: typeof useState;
   render: (container: Element, node: ReactNode) => () => void;
+  SectionSubnav: (props: SectionSubnavProps) => ReactNode;
   // Registries.
   registerTab: (spec: ModuleTabSpec) => void;
   registerNav: (spec: ModuleNavSpec) => void;
@@ -63,6 +66,8 @@ export function getStudioSdk(): StudioSdk {
     version: 1,
     h: createElement,
     Fragment,
+    useState,
+    SectionSubnav,
     render: (container, node) => {
       const root: Root = createRoot(container);
       root.render(node);

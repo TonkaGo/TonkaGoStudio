@@ -5,7 +5,7 @@ import * as api from "../api/endpoints";
 import type { PluginRegistration } from "../api/endpoints";
 import { useAuthStore } from "./auth/authStore";
 import { messageOf } from "./shared/messages";
-import { useSdkStore } from "./sdk/sdkStore";
+import { useSdkStore, type ModuleNavSpec } from "./sdk/sdkStore";
 import { Icon } from "./ui/Icon";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
@@ -78,12 +78,32 @@ const adminGroups: AdminGroup[] = [
   },
 ];
 
+export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: ModuleNavSpec[]) {
+  const replacedPlugins = new Set(moduleNav.map((entry) => entry.replacesPlugin).filter(Boolean));
+  return plugins.filter((plugin) => !replacedPlugins.has(plugin.key)).flatMap((plugin) =>
+    plugin.navigation?.length
+      ? plugin.navigation.map((item) => ({
+          label: item.label,
+          title: item.label,
+          route: item.route,
+          icon: item.icon || "extension",
+        }))
+      : [{
+          label: plugin.name,
+          title: plugin.name,
+          route: `/admin/plugins/${plugin.key}`,
+          icon: "extension",
+        }],
+  );
+}
+
 export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const [plugins, setPlugins] = useState<PluginRegistration[]>([]);
   const [pluginError, setPluginError] = useState<string | null>(null);
   const [cacheMessage, setCacheMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const moduleNav = useSdkStore((state) => state.nav);
 
   useEffect(() => {
     if (!open) {
@@ -126,24 +146,7 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
     }
   };
 
-  const pluginLinks = plugins.flatMap((plugin) =>
-    plugin.navigation?.length
-      ? plugin.navigation.map((item) => ({
-          label: item.label,
-          title: item.label,
-          route: item.route,
-          icon: item.icon || "extension",
-        }))
-      : [{
-          label: plugin.name,
-          title: plugin.name,
-          route: `/admin/plugins/${plugin.key}`,
-          icon: "extension",
-        }],
-  );
-  // Native studio module nav entries (bundle JS via the studio SDK).
-  const moduleNav = useSdkStore((state) => state.nav);
-
+  const pluginLinks = pluginNavigationLinks(plugins, moduleNav);
   return (
     <div className="admin-navigation-backdrop" onClick={onClose}>
       <nav
@@ -190,7 +193,7 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
             </h3>
             <div className="admin-navigation-links">
               {pluginError && <p role="alert">{pluginError}</p>}
-              {!pluginError && pluginLinks.length === 0 && <p className="tree-empty">Keine Erweiterungen installiert</p>}
+              {!pluginError && pluginLinks.length === 0 && moduleNav.length === 0 && <p className="tree-empty">Keine Erweiterungen installiert</p>}
               {pluginLinks.map((plugin) => (
                 <button
                   key={plugin.route}

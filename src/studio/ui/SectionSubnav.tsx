@@ -8,6 +8,15 @@ export interface SectionNavItem<Key extends string = string> {
   icon?: string;
 }
 
+export interface SectionSubnavProps<Key extends string = string> {
+  items: SectionNavItem<Key>[];
+  activeKey: Key;
+  onSelect: (key: Key) => void;
+  ariaLabel: string;
+  controlsId?: string;
+  showLabels?: "active" | "all";
+}
+
 export function SectionSubnav<Key extends string>({
   items,
   activeKey,
@@ -15,14 +24,7 @@ export function SectionSubnav<Key extends string>({
   ariaLabel,
   controlsId,
   showLabels = "active",
-}: {
-  items: SectionNavItem<Key>[];
-  activeKey: Key;
-  onSelect: (key: Key) => void;
-  ariaLabel: string;
-  controlsId?: string;
-  showLabels?: "active" | "all";
-}) {
+}: SectionSubnavProps<Key>) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {

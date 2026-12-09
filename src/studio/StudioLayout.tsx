@@ -12,7 +12,9 @@ import { ObjectTree } from "./tree/ObjectTree";
 import { useSidebarSearch } from "./tree/sidebarSearch";
 import { useStudioEvents } from "./useStudioEvents";
 import { bindSdkNavigator, loadStudioModules } from "./sdk/studioSdk";
-import { listPlugins } from "../api/endpoints";
+import { useSdkStore } from "./sdk/sdkStore";
+import { listPlugins, type PluginRegistration } from "../api/endpoints";
+import { PluginRail, pluginRailItems } from "./PluginRail";
 import { NotificationBell } from "./ui/NotificationBell";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { Icon } from "./ui/Icon";
@@ -20,7 +22,7 @@ import { SearchModal } from "./ui/SearchModal";
 import { UploadProgressModal } from "./UploadProgressModal";
 import { PluginBridgeHost } from "./PluginBridgeHost";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
-import { tabFromPath, useTabLocation } from "./workspace/tabRoutes";
+import { tabFromPath, useOpenTab, useTabLocation } from "./workspace/tabRoutes";
 import { type TabKind, useTabsStore } from "./workspace/tabsStore";
 
 export type StudioArea = "content" | "admin" | "plugins";
@@ -48,11 +50,14 @@ export function StudioLayout() {
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
   const navigate = useNavigate();
+  const openTab = useOpenTab();
   const [area, setArea] = useState<StudioArea>(
     user?.perspective === "admin" ? "admin" : "content",
   );
   const [contentSection, setContentSection] = useState<ContentSection>("documents");
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const [plugins, setPlugins] = useState<PluginRegistration[]>([]);
+  const moduleNav = useSdkStore((state) => state.nav);
   const activeTab = useTabsStore((state) => state.tabs.find((tab) => tab.key === state.activeKey));
   const query = useSidebarSearch((state) => state.query);
   const setQuery = useSidebarSearch((state) => state.setQuery);
@@ -66,12 +71,20 @@ export function StudioLayout() {
     if (!user) {
       return;
     }
+    let active = true;
     const unbind = bindSdkNavigator((path) => navigate(path));
     void loadStudioModules(
-      () => listPlugins(),
+      async () => {
+        const registered = await listPlugins();
+        if (active) setPlugins(registered);
+        return registered;
+      },
       (url) => import(/* @vite-ignore */ url),
     ).catch((err) => console.warn("studio modules failed", err));
-    return unbind;
+    return () => {
+      active = false;
+      unbind();
+    };
   }, [user, navigate]);
 
   // Every tab has its own URL: navigating opens the tab, a reload
@@ -92,7 +105,7 @@ export function StudioLayout() {
     const target = tabFromPath(location.pathname);
     if (target && adminKinds.includes(target.kind)) {
       setArea("admin");
-    } else if (target?.kind === "plugin") {
+    } else if (target?.kind === "plugin" || target?.kind === "module") {
       setArea("plugins");
     }
   }, [location.pathname]);
@@ -102,7 +115,7 @@ export function StudioLayout() {
     }
     if (adminKinds.includes(activeTab.kind)) {
       setArea("admin");
-    } else if (activeTab.kind === "plugin") {
+    } else if (activeTab.kind === "plugin" || activeTab.kind === "module") {
       setArea("plugins");
     } else if (activeTab.kind === "document") {
       setContentSection("documents");
@@ -149,22 +162,16 @@ export function StudioLayout() {
             >
               <Icon name="settings" />
             </button>
-            <button
-              type="button"
-              className={`studio-rail-button ${area === "plugins" ? "rail-button-active" : ""}`}
-              aria-label="Erweiterungen und Plugins"
-              title="Erweiterungen und Plugins"
-              aria-pressed={area === "plugins"}
-              aria-expanded={adminMenuOpen && area === "plugins"}
-              aria-controls="admin-navigation-menu"
-              onClick={() => {
-                setArea("plugins");
-                setAdminMenuOpen(true);
-              }}
-            >
-              <Icon name="extension" />
-            </button>
           </div>
+          <PluginRail
+            items={pluginRailItems(plugins, moduleNav)}
+            activeTab={area === "plugins" ? activeTab : undefined}
+            onOpen={(item) => {
+              setAdminMenuOpen(false);
+              setArea("plugins");
+              openTab({ kind: item.kind, ref: item.ref, title: item.label });
+            }}
+          />
           <div className="studio-rail-group studio-rail-content">
             <button
               type="button"
@@ -237,7 +244,7 @@ export function StudioLayout() {
       <AdminNavigationMenu
         open={adminMenuOpen}
         onClose={() => setAdminMenuOpen(false)}
-        onNavigate={(kind) => setArea(kind === "plugin" ? "plugins" : "admin")}
+        onNavigate={(kind) => setArea(kind === "plugin" || kind === "module" ? "plugins" : "admin")}
       />
       <UploadProgressModal />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
