@@ -532,33 +532,98 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       } catch {
         imageData = {};
       }
+      
+      marker.style.display = "flex";
+      marker.style.flexDirection = "column";
+      marker.style.gap = "12px";
+      marker.style.maxWidth = "600px";
+       
+      // Create settings section at the top
+      const settingsContainer = doc.createElement("div");
+      settingsContainer.style.cssText = "background:#f5f5f5;border:1px solid #ddd;border-radius:4px;padding:12px;";
+       
+      // Settings header
+      const settingsHeader = doc.createElement("div");
+      settingsHeader.textContent = "⚙ Einstellungen";
+      settingsHeader.style.cssText = "font-weight:bold;font-size:12px;margin-bottom:8px;color:#333;";
+      settingsContainer.appendChild(settingsHeader);
+       
+      // Image display area
+      const imageContainer = doc.createElement("div");
+      imageContainer.style.cssText = "border:2px dashed #4a7c8f;border-radius:4px;padding:16px;background:#fafafa;min-height:150px;display:flex;align-items:center;justify-content:center;position:relative;";
+      
       const showImage = (assetID: string) => {
-        marker.querySelectorAll("img, .tonkago-empty").forEach((el) => el.remove());
+        imageContainer.querySelectorAll("img, .tonkago-empty").forEach((el) => el.remove());
         const img = doc.createElement("img");
         img.src = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/content`;
         img.alt = String(imageData.alt ?? "");
         img.title = String(imageData.title ?? "");
-        img.style.cssText = "max-width:100%;display:block;";
-        marker.appendChild(img);
+        img.style.cssText = "max-width:100%;max-height:400px;height:auto;border-radius:3px;";
+        imageContainer.appendChild(img);
       };
-      const existingAsset = String(imageData.asset_id ?? "");
-      if (existingAsset) {
-        marker.style.display = "inline-block";
-        showImage(existingAsset);
+      
+      // Add alt, title and link inputs in settings
+      const fields: [string, string][] = [
+        ["alt", "Alternativtext"],
+        ["title", "Titel"],
+        ["link", "Verlinkung (URL)"],
+      ];
+      for (const [field, label] of fields) {
+        const wrapper = doc.createElement("div");
+        wrapper.style.cssText = "margin-bottom:8px;";
+         
+        const labelEl = doc.createElement("label");
+        labelEl.textContent = label;
+        labelEl.style.cssText = "display:block;font-size:11px;color:#666;margin-bottom:3px;font-weight:500;";
+        wrapper.appendChild(labelEl);
+         
+        const input = doc.createElement("input");
+        input.value = String(imageData[field] ?? "");
+        input.placeholder = label;
+        input.setAttribute("data-field", field);
+        input.style.cssText = "display:block;width:100%;padding:6px;font-size:12px;border:1px solid #ccc;border-radius:3px;box-sizing:border-box;";
+        input.addEventListener("input", () => {
+          imageData = { ...imageData, [field]: input.value };
+          onEditableChange(name, "image", imageData);
+          if (field !== "link") {
+            showImage(String(imageData.asset_id ?? ""));
+          }
+        });
+        wrapper.appendChild(input);
+         
+        if (field === "link") {
+          const choose = doc.createElement("button");
+          choose.type = "button";
+          choose.textContent = "Internes Link-Ziel auswählen";
+          choose.style.cssText = "width:100%;padding:5px;margin-top:4px;font-size:11px;background:#e8f4f8;border:1px solid #4a7c8f;border-radius:3px;cursor:pointer;color:#333;";
+          choose.addEventListener("click", () => selectInternalLink((url) => {
+            input.value = url;
+            imageData = { ...imageData, link: url };
+            onEditableChange(name, "image", imageData);
+          }));
+          wrapper.appendChild(choose);
+        }
+         
+        settingsContainer.appendChild(wrapper);
       }
-      marker.style.display = "inline-block";
+      marker.appendChild(settingsContainer);
+      marker.appendChild(imageContainer);
+       
       marker.addEventListener("dragover", (event) => {
         event.preventDefault();
         if (isImageDrag(event)) {
-          marker.style.outline = "2px dashed #4a7c8f";
+          imageContainer.style.background = "#e8f4f8";
+          imageContainer.style.borderColor = "#2d5a6f";
         }
       });
       marker.addEventListener("dragleave", () => {
-        marker.style.outline = "";
+        imageContainer.style.background = "#fafafa";
+        imageContainer.style.borderColor = "#4a7c8f";
       });
       marker.addEventListener("drop", (event) => {
         event.preventDefault();
-        marker.style.outline = "";
+        imageContainer.style.background = "#fafafa";
+        imageContainer.style.borderColor = "#4a7c8f";
         const assetID = event.dataTransfer?.getData("text/tonkago-asset");
         const id = assetID ? String(Number(assetID)) : "";
         if (!id || id === "NaN" || !isImageDrag(event)) {
@@ -569,38 +634,34 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         onEditableChange(name, "image", imageData);
         showImage(id);
       });
-      // editor-style image fields: alt, title and link.
-      const fields: [string, string][] = [
-        ["alt", "Alternativtext"],
-        ["title", "Titel"],
-        ["link", "Verlinkung (URL)"],
-      ];
-      for (const [field, label] of fields) {
-        const input = doc.createElement("input");
-        input.value = String(imageData[field] ?? "");
-        input.placeholder = label;
-        input.setAttribute("data-field", field);
-        input.style.cssText = "display:block;width:100%;margin-top:4px;font-size:12px;";
-        input.addEventListener("input", () => {
-          imageData = { ...imageData, [field]: input.value };
-          onEditableChange(name, "image", imageData);
-          if (field !== "link") {
-            showImage(String(imageData.asset_id ?? ""));
-          }
-        });
-        marker.appendChild(input);
-        if (field === "link") {
-          const choose = doc.createElement("button");
-          choose.type = "button";
-          choose.textContent = "Internes Bild-Link-Ziel auswählen";
-          choose.addEventListener("click", () => selectInternalLink((url) => {
-            input.value = url;
-            imageData = { ...imageData, link: url };
-            onEditableChange(name, "image", imageData);
-          }));
-          marker.appendChild(choose);
-        }
+      
+      // Alt-text input area at the bottom
+      const altContainer = doc.createElement("div");
+      altContainer.style.cssText = "background:#fff;border:1px solid #ddd;border-radius:4px;padding:12px;";
+       
+      const altLabel = doc.createElement("label");
+      altLabel.textContent = "Alternativtext";
+      altLabel.style.cssText = "display:block;font-size:11px;color:#666;margin-bottom:4px;font-weight:500;";
+      altContainer.appendChild(altLabel);
+       
+      const altInput = doc.createElement("textarea");
+      altInput.value = String(imageData.alt ?? "");
+      altInput.placeholder = "Alternativtext eingeben";
+      altInput.style.cssText = "display:block;width:100%;padding:8px;font-size:12px;border:1px solid #ccc;border-radius:3px;box-sizing:border-box;min-height:60px;resize:vertical;font-family:inherit;";
+      altInput.addEventListener("input", () => {
+        imageData = { ...imageData, alt: altInput.value };
+        onEditableChange(name, "image", imageData);
+      });
+      altContainer.appendChild(altInput);
+       
+      marker.appendChild(altContainer);
+      
+      // Show existing image if present
+      const existingAsset = String(imageData.asset_id ?? "");
+      if (existingAsset) {
+        showImage(existingAsset);
       }
+      return;
       return;
     }
 
@@ -619,29 +680,60 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
 
     if (kind === "link") {
-      const label = doc.createElement("input");
-      label.value = value;
-      label.placeholder = "Beschriftung";
-      label.setAttribute("aria-label", "Link-Beschriftung");
-      const target = doc.createElement("input");
-      target.value = marker.getAttribute("data-tonkago-target") ?? "";
-      target.placeholder = "Link-Ziel";
-      target.setAttribute("aria-label", "Link-Ziel");
-      const update = () => {
-        marker.setAttribute("data-tonkago-value", label.value);
-        marker.setAttribute("data-tonkago-target", target.value);
-        onEditableChange(name, "link", { label: label.value, target: target.value });
+      // The rendered anchor stays as the visual; two icon buttons
+      // follow it: open the internal target and edit the link.
+      const controls = doc.createElement("span");
+      controls.className = "tonkago-link-controls";
+      const iconButton = (title: string, path: string, onClick: () => void) => {
+        const button = doc.createElement("button");
+        button.type = "button";
+        button.title = title;
+        button.setAttribute("aria-label", title);
+        button.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+        button.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onClick();
+        });
+        controls.appendChild(button);
+        return button;
       };
-      label.addEventListener("input", update);
-      target.addEventListener("input", update);
-      const choose = doc.createElement("button");
-      choose.type = "button";
-      choose.textContent = "Internes Ziel auswählen";
-      choose.addEventListener("click", () => selectInternalLink((url) => {
-        target.value = url;
-        update();
-      }));
-      marker.append(label, target, choose);
+      const openTarget = iconButton("Internes Ziel öffnen",
+        '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', () => {
+          const internal = parseInternalTarget(marker.getAttribute("data-tonkago-target") ?? "");
+          if (internal) void openInternalTarget(internal.kind, internal.id);
+        });
+      iconButton("Link bearbeiten", '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', () => {
+        setLinkEdit({
+          label: marker.getAttribute("data-tonkago-value") ?? "",
+          target: marker.getAttribute("data-tonkago-target") ?? "",
+          apply: (next) => {
+            marker.setAttribute("data-tonkago-value", next.label);
+            marker.setAttribute("data-tonkago-target", next.target);
+            let anchor = marker.querySelector("a");
+            if (!anchor) {
+              marker.querySelector(".tonkago-link-empty")?.remove();
+              anchor = doc.createElement("a");
+              marker.insertBefore(anchor, controls);
+            }
+            anchor.textContent = next.label || next.target;
+            anchor.setAttribute("href", next.target);
+            syncControls();
+            onEditableChange(name, "link", { label: next.label, target: next.target });
+          },
+        });
+      });
+      const syncControls = () => {
+        openTarget.style.display = parseInternalTarget(marker.getAttribute("data-tonkago-target") ?? "") ? "" : "none";
+        if (!marker.querySelector("a") && !marker.querySelector(".tonkago-link-empty")) {
+          const empty = doc.createElement("span");
+          empty.className = "tonkago-link-empty";
+          empty.textContent = placeholder || "Link";
+          marker.insertBefore(empty, controls);
+        }
+      };
+      marker.appendChild(controls);
+      syncControls();
       return;
     }
 
