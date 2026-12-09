@@ -34,17 +34,26 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   horizontale Tab-Leiste für Editorabschnitte. Sie wird in Dokument-, Asset-
   und Objekt-Editoren sowie für responsive Thumbnail-Media-Queries genutzt,
   inklusive Tastaturnavigation und zugänglichen Tab-Panel-Referenzen.
+  Native Bundle-Module können dieselbe Komponente als `sdk.SectionSubnav`
+  mit pluginseitigem Zustand über `sdk.useState` verwenden.
   `WorkspaceTabs` bleibt davon getrennt und verwaltet geöffnete Elemente.
 - **Ordner:** `studio/features/` bündelt Editoren und ihre Hilfsbausteine
   nach Fachbereich. `studio/shared/` enthält fachübergreifende Logik,
   `studio/ui/` wiederverwendbare UI-Bausteine und `studio/workspace/`
   Tabverwaltung und eigenständige Workspace-Ansichten.
 - **Erweiterungen:** Kompilierte Bundles liefern Navigationseinträge und
-  eigene Workspace-Tabs mit sandboxed Iframe. Die Studio-URL
+  eigene Workspace-Tabs als native Studio-Module oder mit sandboxed Iframe. Die Studio-URL
   `/admin/plugin-view/<kodierte-Plugin-Route>` ist von der tatsächlichen
   Plugin-Route getrennt, sodass Neuladen die SPA statt des Iframe-Inhalts
-  lädt. Frei injizierbare React-Tabs innerhalb bestehender Editoren sind
-  noch kein definierter Erweiterungspunkt.
+  lädt. Native Module definieren ihre Untertabs selbst über das Studio-SDK;
+  mit `replacesPlugin` kann ein registrierter nativer Menüeintrag die
+  Iframe-Einträge des Bundles ausblenden; ohne diesen Eintrag bleibt die
+  Iframe-Navigation als Rückfall erhalten. Ein optierter `sidebar`-Eintrag
+  öffnet das Plugin direkt über einen Button in der linken Icon-Leiste;
+  native Ersetzungen unterdrücken doppelte Iframe-Buttons. Iframe-Plugins
+  verwalten ihre eigene Oberfläche. Frei injizierbare
+  React-Tabs innerhalb bestehender Editoren sind noch kein definierter
+  Erweiterungspunkt.
 - **`ActionFooter`** vereinheitlicht die Aktionsleisten von Dokumenten,
   Assets, Klassen und Feldsammlungen. `ModalHost` hält den Tastaturfokus
   im Dialog und gibt ihn nach Abschluss der Dialogwarteschlange zurück.

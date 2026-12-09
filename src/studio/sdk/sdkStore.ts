@@ -29,8 +29,12 @@ export interface ModuleNavSpec {
   key: string;
   label: string;
   icon?: string;
+  // Show this entry as a direct button in the Studio icon rail.
+  sidebar?: boolean;
   // module is the registered tab kind the entry opens.
   module: string;
+  // Hide this bundle's iframe navigation while this entry is registered.
+  replacesPlugin?: string;
   // parent groups the entry under the extensions section (same value
   // as the manifest navigation parent).
   parent?: string;

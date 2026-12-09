@@ -43,6 +43,9 @@ oder über die Dokumentauswahl setzen; Link-Dokumente bleiben innerhalb einer
 Site relativ und nutzen für andere Sites deren Hauptdomain, sofern vorhanden.
 Im Dokumenteditor können in Rich-Text, Link- und Bild-Editables sowie
 Link-Feldern von Bricks interne Dokumente und Assets ausgewählt werden.
+Bedienicons in Studio und Dokumentvorschau verwenden die lokal
+ausgelieferte Icon-Schrift; in der Vorschau übernehmen sie die
+Textfarbe ihres jeweiligen Bedienelements.
 Dokumentreferenzen speichern die ID und leiten auf die aktuelle URL weiter.
 Vorhandene URLs werden nicht automatisch umgewandelt.
 E-Mail-Dokumente können separate Templates aus `site/emails/` mit Editables
@@ -119,10 +122,18 @@ src/
     └── wysiwyg.ts              # Rich-Text-Editor-Bausteine für den Iframe-Layout-Editor
 ```
 
-Kompilierte Bundles können eigene Menüpunkte und separate Plugin-Tabs
-registrieren. Ihre Inhalte laufen weiterhin im Iframe; Erweiterungspunkte
-für eigene React-Abschnitte innerhalb bestehender Editoren sind noch nicht
-definiert.
+Kompilierte Bundles können eigene Menüpunkte und Plugin-Tabs registrieren.
+Neben Iframe-Seiten unterstützen native Studio-Module eigene React-Inhalte.
+Sie können über `sdk.SectionSubnav` und `sdk.useState` selbst verwaltete
+Untertabs mit der gemeinsamen Studio-Tab-Leiste aufbauen; bestehende
+Iframe-Seiten bleiben unverändert. Ein nativer Menüeintrag kann die
+Iframe-Navigation seines Bundles ersetzen; falls das Modul nicht lädt,
+bleibt die Iframe-Navigation verfügbar. Details stehen in `docs/bundles.md`
+des Core-Repositories.
+
+Plugins können optional einen eigenen Button in der linken Icon-Leiste
+registrieren, der ihren Arbeitsbereich direkt öffnet. Ohne geladenes natives
+Modul bleibt ein entsprechend markierter Iframe-Eintrag als Rückfall nutzbar.
 
 ## Build & Auslieferung
 
