@@ -42,6 +42,9 @@ export async function search(query: string): Promise<SearchResult> {
 
 export interface FieldType {
   name: string;
+  label: string;
+  group: string;
+  editor_kind: string;
   requires_options: boolean;
 }
 

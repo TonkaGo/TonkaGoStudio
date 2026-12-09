@@ -1,0 +1,28 @@
+// Plugin bridge: toasts that bundles raise through the iframe bridge.
+.plugin-bridge-toasts {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.plugin-bridge-toast {
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--radius, 8px);
+  background: #202124;
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
+  font: 13px/1.4 system-ui, sans-serif;
+  max-width: 22rem;
+
+  &.toast-error {
+    background: #8f2f2f;
+  }
+
+  &.toast-success {
+    background: #2f6b43;
+  }
+}
