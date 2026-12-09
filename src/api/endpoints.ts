@@ -58,6 +58,7 @@ export interface PluginNavigationItem {
   icon?: string;
   parent?: string;
   route: string;
+  sidebar?: boolean;
 }
 
 export interface PluginRegistration {

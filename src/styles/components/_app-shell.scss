@@ -107,6 +107,17 @@
   gap: var(--tonkago-space-1);
 }
 
+.studio-rail-plugins {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+
+  .studio-rail-button {
+    flex-shrink: 0;
+  }
+}
+
 .studio-rail-button {
   width: 2.5rem;
   height: 2.5rem;
