@@ -46,6 +46,7 @@ Link-Feldern von Bricks interne Dokumente und Assets ausgewählt werden.
 Bedienicons in Studio und Dokumentvorschau verwenden die lokal
 ausgelieferte Icon-Schrift; in der Vorschau übernehmen sie die
 Textfarbe ihres jeweiligen Bedienelements.
+Die Anmeldeseite zeigt statt des Texttitels das Tonka-Logo.
 Input, Textarea und WYSIWYG werden direkt
 an ihrer Position in der Vorschau bearbeitet. WYSIWYG verwendet das
 Template-Element und dessen Stil; die Formatierungsleiste erscheint bei
