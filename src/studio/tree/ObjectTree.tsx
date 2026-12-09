@@ -161,8 +161,8 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
         {node.type === "folder" ? (
-          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded}>
-            {expanded ? "▾" : "▸"}
+          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${node.key} ${expanded ? "einklappen" : "ausklappen"}`}>
+            <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
           </button>
         ) : <span className="tree-toggle" aria-hidden="true" />}
         <button

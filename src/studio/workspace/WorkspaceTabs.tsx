@@ -26,6 +26,7 @@ import { UsersTab } from "../features/administration/UsersTab";
 import { useTabsStore } from "./tabsStore";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
 import { uiAlert, uiConfirm } from "../ui/dialogs";
+import { Icon } from "../ui/Icon";
 import { PluginTab } from "./PluginTab";
 import { ModuleTab } from "./ModuleTab";
 
@@ -133,7 +134,7 @@ export function WorkspaceTabs() {
                 void closeGuard(tab.title, tab.dirty, tab.key);
               }}
             >
-              ×
+              <Icon name="close" aria-hidden />
             </button>
           </div>
         ))}

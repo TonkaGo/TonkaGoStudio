@@ -558,8 +558,8 @@ function ResponsiveVariantPanel({
         </label>
         <div className="thumbnail-variant-order">
           <span>Reihenfolge</span>
-          <button type="button" disabled={index === 0} onClick={() => onMove(-1)} aria-label="Variante nach oben">↑</button>
-          <button type="button" disabled={index === count - 1} onClick={() => onMove(1)} aria-label="Variante nach unten">↓</button>
+          <button type="button" disabled={index === 0} onClick={() => onMove(-1)} aria-label="Variante nach oben"><Icon name="arrow_upward" aria-hidden /></button>
+          <button type="button" disabled={index === count - 1} onClick={() => onMove(1)} aria-label="Variante nach unten"><Icon name="arrow_downward" aria-hidden /></button>
           <button type="button" className="thumbnail-remove-button" onClick={onRemove}>Entfernen</button>
         </div>
       </div>
@@ -679,9 +679,9 @@ function TransformationsEditor({
         <div className="thumbnail-transform" key={index}>
           <div className="thumbnail-transform-header">
             <strong>{transformLabels[step.type] ?? step.type}</strong>
-            <button type="button" disabled={index === 0} onClick={() => moveStep(index, -1)} aria-label="Transformation nach oben">↑</button>
-            <button type="button" disabled={index === transformations.length - 1} onClick={() => moveStep(index, 1)} aria-label="Transformation nach unten">↓</button>
-            <button type="button" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label="Transformation entfernen">×</button>
+            <button type="button" disabled={index === 0} onClick={() => moveStep(index, -1)} aria-label="Transformation nach oben"><Icon name="arrow_upward" aria-hidden /></button>
+            <button type="button" disabled={index === transformations.length - 1} onClick={() => moveStep(index, 1)} aria-label="Transformation nach unten"><Icon name="arrow_downward" aria-hidden /></button>
+            <button type="button" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label="Transformation entfernen"><Icon name="close" aria-hidden /></button>
           </div>
           {["cover", "resize", "contain", "crop", "scale_width"].includes(step.type) && <label>Breite
             <input type="number" min="1" max="8192" value={step.width ?? 0}

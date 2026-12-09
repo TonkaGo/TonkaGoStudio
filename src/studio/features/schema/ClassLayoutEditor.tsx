@@ -359,7 +359,7 @@ export function ClassLayoutEditor({
                 aria-label={expanded ? "Einklappen" : "Ausklappen"}
                 onClick={() => setCollapsed((current) => togglePath(current, pathKey))}
               >
-                {expanded ? "▾" : "▸"}
+                <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
               </button>
             ) : <span className="tree-toggle class-layout-tree-toggle-empty" />}
             <button
@@ -691,7 +691,7 @@ function RelationRestrictions({ field, classes, onPatch }: {
               />
               <button type="button" aria-expanded={open} onClick={() => setExpanded(open ? null : kind)}>
                 <span>{label}</span>
-                <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+                <Icon name={open ? "expand_more" : "chevron_right"} aria-hidden />
               </button>
             </div>
             {open && (

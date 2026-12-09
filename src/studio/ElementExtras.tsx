@@ -385,8 +385,8 @@ function PropertyList({
         <div key={property.key} className={`extras-property ${property.inherited ? "extras-inherited" : ""}`}>
           <span className="extras-key">
             {property.key}
-            {property.inheritable && <span title="Vererbt an Unterordner">↓</span>}
-            {property.inherited && <span title={`Geerbt von ${property.source_path}`}>↖</span>}
+            {property.inheritable && <span title="Vererbt an Unterordner" aria-label="Vererbt an Unterordner"><Icon name="arrow_downward" aria-hidden /></span>}
+            {property.inherited && <span title={`Geerbt von ${property.source_path}`} aria-label={`Geerbt von ${property.source_path}`}><Icon name="north_west" aria-hidden /></span>}
           </span>
           {property.inherited ? (
             <span className="extras-value">{property.data}</span>

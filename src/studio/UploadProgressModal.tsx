@@ -2,6 +2,7 @@
 // upload succeeded the modal closes itself shortly after the last file
 // (errors stay visible until the user closes the modal).
 import { useEffect, useState } from "react";
+import { Icon } from "./ui/Icon";
 
 interface UploadEntry {
   file: string;
@@ -78,8 +79,8 @@ export function UploadProgressModal() {
         <ul>
           {entries.map((entry) => (
             <li key={entry.file}>
-              {entry.status === "done" && <span className="upload-done">✓</span>}
-              {entry.status === "error" && <span className="upload-error">✕</span>}
+              {entry.status === "done" && <span className="upload-done" role="img" aria-label="Hochgeladen"><Icon name="check" aria-hidden /></span>}
+              {entry.status === "error" && <span className="upload-error" role="img" aria-label="Fehler"><Icon name="close" aria-hidden /></span>}
               {entry.status === "pending" && <span className="upload-pending">…</span>}
               {" "}
               {entry.file}

@@ -7,6 +7,7 @@ import { apiFetch, apiJson } from "../../../api/client";
 import { assignUserRole, listRoles, listUserRoles, unassignUserRole, type RoleView } from "../../../api/roles";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
+import { Icon } from "../../ui/Icon";
 
 interface StudioUser {
   id: number;
@@ -136,7 +137,7 @@ export function UsersTab() {
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <button type="button" onClick={() => setShowCreate(!showCreate)}>
-        {showCreate ? "Abbrechen" : "+ Neuer Benutzer"}
+        {showCreate ? "Abbrechen" : <><Icon name="add" aria-hidden /> Neuer Benutzer</>}
       </button>
       {showCreate && (
         <div className="user-form">

@@ -12,6 +12,7 @@ import {
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
+import { Icon } from "../../ui/Icon";
 
 const PROPERTY_TYPES = [
   { value: "text", label: "Text" },
@@ -127,7 +128,7 @@ export function PredefinedPropertiesTab() {
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <button type="button" className="sidebar-action" onClick={startCreate}>
-        + Neue Definition
+        <Icon name="add" aria-hidden /> Neue Definition
       </button>
       {editingId !== null && (
         <div className="predefined-form">
@@ -223,7 +224,7 @@ export function PredefinedPropertiesTab() {
                   aria-label={`Definition ${definition.name} löschen`}
                   onClick={() => void remove(definition)}
                 >
-                  ×
+                  <Icon name="close" aria-hidden />
                 </button>
               </td>
             </tr>

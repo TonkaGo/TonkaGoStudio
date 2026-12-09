@@ -178,8 +178,8 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
         {asset.type === "folder" ? (
-          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded}>
-            {expanded ? "▾" : "▸"}
+          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${asset.filename} ${expanded ? "einklappen" : "ausklappen"}`}>
+            <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
           </button>
         ) : <span className="tree-toggle" aria-hidden="true" />}
         <button

@@ -3,6 +3,7 @@
 // remove, cut/copy/paste and HTML5 drag & drop reordering
 // (ARCHITECTURE.md §6.2).
 import { useState } from "react";
+import { Icon } from "../../ui/Icon";
 
 interface Props {
   areas: string[];
@@ -129,7 +130,7 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
             onClick={() => areas.length > 0 && addBrick(areas[0], type)}
             title={`Brick „${type}“ in der ersten Area hinzufügen`}
           >
-            + {type}
+            <Icon name="add" aria-hidden /> {type}
           </button>
         ))}
       </div>
@@ -161,8 +162,8 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
                 <div className="brick-head">
                   <strong>{brick.type}</strong>
                   <span className="brick-actions">
-                    <button type="button" onClick={() => moveBrick(area, index, -1)} aria-label="nach oben">↑</button>
-                    <button type="button" onClick={() => moveBrick(area, index, 1)} aria-label="nach unten">↓</button>
+                    <button type="button" onClick={() => moveBrick(area, index, -1)} aria-label="nach oben"><Icon name="arrow_upward" aria-hidden /></button>
+                    <button type="button" onClick={() => moveBrick(area, index, 1)} aria-label="nach unten"><Icon name="arrow_downward" aria-hidden /></button>
                     <button type="button" onClick={() => copyBrick(area, brick.id)}>Kopieren</button>
                     <button type="button" onClick={() => cutBrick(area, brick.id)}>Ausschneiden</button>
                     <button type="button" onClick={() => removeBrick(area, brick.id)} className="context-danger">Entfernen</button>
