@@ -15,6 +15,8 @@ import { getDocument } from "../../../api/documents";
 import type { WysiwygStyle } from "../../../api/documents";
 import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { BrickSettingsModal } from "./BrickSettingsModal";
+import { LinkEditModal } from "./LinkEditModal";
+import { useTabsStore } from "../../workspace/tabsStore";
 
 interface BrickInstance {
   id: string;
@@ -74,6 +76,20 @@ function isBuiltInEditableKind(kind: string): boolean {
   return ["input", "textarea", "wysiwyg", "image", "link", "select"].includes(kind);
 }
 
+// parseInternalTarget extracts the element of an internal link target
+// (`/_tonkago/document/<id>` or `/asset/<id>`); other targets are external.
+function parseInternalTarget(target: string): { kind: "document" | "asset"; id: number } | null {
+  const match = /^\/(?:_tonkago\/document|asset)\/(\d+)/.exec(target);
+  if (!match) return null;
+  return { kind: target.startsWith("/asset/") ? "asset" : "document", id: Number(match[1]) };
+}
+
+interface LinkEditState {
+  label: string;
+  target: string;
+  apply: (next: { label: string; target: string }) => void;
+}
+
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
   { areas, areaData, onChange, onEditableChange, previewURL, reloadKey, brickTypes }, ref,
 ) {
@@ -89,6 +105,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const [wysiwygStylesLoaded, setWysiwygStylesLoaded] = useState(false);
   const [linkSelection, setLinkSelection] = useState<{ onPick: (url: string) => void } | null>(null);
   const [linkSelectionError, setLinkSelectionError] = useState<string | null>(null);
+  const [linkEdit, setLinkEdit] = useState<LinkEditState | null>(null);
   const [thumbnailNames, setThumbnailNames] = useState<string[] | null>(null);
   const [thumbnailError, setThumbnailError] = useState<string | null>(null);
   const [brickSettings, setBrickSettings] = useState<{ area: string; brickID: string } | null>(null);
@@ -115,6 +132,14 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const selectInternalLink = (onPick: (url: string) => void) => {
     setLinkSelectionError(null);
     setLinkSelection({ onPick });
+  };
+  const openInternalTarget = async (kind: "document" | "asset", id: number) => {
+    try {
+      const path = kind === "document" ? (await getDocument(id)).path : (await getAsset(id)).path;
+      useTabsStore.getState().openTab({ kind, title: path.split("/").filter(Boolean).pop() ?? path, ref: id });
+    } catch (error) {
+      setLinkSelectionError(error instanceof Error ? error.message : "Link-Ziel konnte nicht geöffnet werden.");
+    }
   };
   const chooseInternalLink = async (kind: ElementSelectorKind, id: number) => {
     const selection = linkSelection;
@@ -635,26 +660,16 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         showImage(id);
       });
       
-      // Alt-text input area at the bottom
-      const altContainer = doc.createElement("div");
-      altContainer.style.cssText = "background:#fff;border:1px solid #ddd;border-radius:4px;padding:12px;";
-       
-      const altLabel = doc.createElement("label");
-      altLabel.textContent = "Alternativtext";
-      altLabel.style.cssText = "display:block;font-size:11px;color:#666;margin-bottom:4px;font-weight:500;";
-      altContainer.appendChild(altLabel);
-       
+      // Alt-text input at the bottom - simple and plain
       const altInput = doc.createElement("textarea");
       altInput.value = String(imageData.alt ?? "");
       altInput.placeholder = "Alternativtext eingeben";
-      altInput.style.cssText = "display:block;width:100%;padding:8px;font-size:12px;border:1px solid #ccc;border-radius:3px;box-sizing:border-box;min-height:60px;resize:vertical;font-family:inherit;";
+      altInput.style.cssText = "display:block;width:100%;padding:8px;font-size:12px;border:none;border-bottom:1px solid #ddd;box-sizing:border-box;min-height:40px;resize:none;font-family:inherit;background:transparent;";
       altInput.addEventListener("input", () => {
         imageData = { ...imageData, alt: altInput.value };
         onEditableChange(name, "image", imageData);
       });
-      altContainer.appendChild(altInput);
-       
-      marker.appendChild(altContainer);
+      marker.appendChild(altInput);
       
       // Show existing image if present
       const existingAsset = String(imageData.asset_id ?? "");
@@ -732,6 +747,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           marker.insertBefore(empty, controls);
         }
       };
+      marker.addEventListener("click", (event) => {
+        if ((event.target as Element).closest("a")) event.preventDefault();
+      });
       marker.appendChild(controls);
       syncControls();
       return;
@@ -808,6 +826,14 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
         .tonkago-brick-menu button:hover, .tonkago-brick-menu button:focus-visible { background: #f0ece8; }
         .tonkago-brick-menu small { display: block; color: #666; }
+        .tonkago-link-controls { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: middle; }
+        .tonkago-link-controls button {
+          display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+          padding: 0; border: 1px solid #c9b8f0; border-radius: 6px; background: #fff; color: #6d28d9;
+          cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
+        }
+        .tonkago-link-controls button:hover, .tonkago-link-controls button:focus-visible { background: #f3edfd; }
+        .tonkago-link-empty { opacity: .6; font-style: italic; }
       `;
       doc.head.appendChild(style);
     }
@@ -939,6 +965,15 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         title="Layout-Bearbeitung"
         className="layout-frame"
       />
+      {linkEdit && (
+        <LinkEditModal
+          label={linkEdit.label}
+          target={linkEdit.target}
+          onSelectInternal={selectInternalLink}
+          onClose={() => setLinkEdit(null)}
+          onApply={(next) => { linkEdit.apply(next); setLinkEdit(null); }}
+        />
+      )}
       <ElementSelector
         open={linkSelection !== null}
         kinds={["document", "asset"]}
