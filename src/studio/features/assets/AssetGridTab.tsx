@@ -96,11 +96,10 @@ export function AssetGridTab() {
     }
   };
 
-  const sortIndicator = (column: SortColumn): string => {
-    if (sort !== column) {
-      return "↕";
-    }
-    return dir === "asc" ? "↑" : "↓";
+  const sortIndicator = (column: SortColumn) => {
+    const active = sort === column;
+    const label = !active ? "Nicht sortiert" : dir === "asc" ? "Aufsteigend" : "Absteigend";
+    return <span role="img" aria-label={label}><Icon name={!active ? "unfold_more" : dir === "asc" ? "arrow_upward" : "arrow_downward"} aria-hidden /></span>;
   };
 
   // toggleRow flips one row's selection.
@@ -253,13 +252,13 @@ export function AssetGridTab() {
       </table>
       <div className="grid-pagination">
         <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          ‹ Zurück
+          <Icon name="keyboard_arrow_left" aria-hidden /> Zurück
         </button>
         <span>
           Seite {page} / {pages}
         </span>
         <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-          Weiter ›
+          Weiter <Icon name="keyboard_arrow_right" aria-hidden />
         </button>
       </div>
     </div>

@@ -75,6 +75,11 @@ Properties in `_variables.scss` (Palette aus dem Logo: Espresso
 **Keine hartcodierten Farben in Komponenten-Styles** — neue Farben
 gehören als Token in `_variables.scss`.
 
+Bedienicons verwenden die lokal gebündelte Material-Symbols-Schrift,
+in React über `Icon`, in der Dokumentvorschau über die dort injizierten
+Iframe-Styles. Die Symbole erben die Farbe des Bedienelements; Icon-Buttons
+erhalten eine zugängliche Beschriftung.
+
 ## 4. Neue Komponente anlegen
 
 1. `components/_<name>.scss` anlegen, oben die beiden `@use`-Zeilen.

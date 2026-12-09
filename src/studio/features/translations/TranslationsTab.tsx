@@ -176,7 +176,7 @@ export function TranslationsTab() {
         </select>
         <input aria-label="Neuer Übersetzungstext" placeholder="Text" value={draft.text} required disabled={editing !== null}
           onChange={(event) => setDraft({ ...draft, text: event.target.value })} />
-        <button type="submit" disabled={busy || !draft.language || editing !== null}>+ Neu</button>
+        <button type="submit" disabled={busy || !draft.language || editing !== null}><Icon name="add" aria-hidden /> Neu</button>
         <input type="search" aria-label="Übersetzungen suchen" placeholder="Schlüssel suchen" value={search} disabled={editing !== null}
           onChange={(event) => setSearch(event.target.value)} />
         <details className="translations-language-filter">

@@ -7,6 +7,7 @@ import { deleteTag, listTags, saveTag, type Tag } from "../../../api/elements";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
+import { Icon } from "../../ui/Icon";
 
 // TagNode is a tag with its children in presentation order.
 interface TagNode {
@@ -149,7 +150,7 @@ export function TagsTab() {
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <button type="button" className="sidebar-action" onClick={() => startCreate(null)}>
-        + Neuer Tag
+        <Icon name="add" aria-hidden /> Neuer Tag
       </button>
       <div className="tags-tree">
         {rows.map(({ node, depth }) => {
@@ -193,11 +194,11 @@ export function TagsTab() {
                     {labelOf(tag)}
                     {tag.parent_id !== null && <span className="tree-hint"> (Kind)</span>}
                   </span>
-                  <button type="button" className="tree-row-action" onClick={() => startCreate(tag.id)}>
-                    +
+                  <button type="button" className="tree-row-action" aria-label={`Unter-Tag für ${tag.name} anlegen`} onClick={() => startCreate(tag.id)}>
+                    <Icon name="add" aria-hidden />
                   </button>
-                  <button type="button" className="tree-row-action" onClick={() => startEdit(tag)}>
-                    ✎
+                  <button type="button" className="tree-row-action" aria-label={`Tag ${tag.name} bearbeiten`} onClick={() => startEdit(tag)}>
+                    <Icon name="edit" aria-hidden />
                   </button>
                   <button
                     type="button"
@@ -205,7 +206,7 @@ export function TagsTab() {
                     aria-label={`Tag ${tag.name} löschen`}
                     onClick={() => void remove(tag)}
                   >
-                    ×
+                    <Icon name="close" aria-hidden />
                   </button>
                 </>
               )}

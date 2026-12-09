@@ -260,8 +260,8 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
     >
       <div className={`tree-row ${dropPos === "into" ? "tree-drag-over" : ""}`}>
         {document.type !== "link" && (document.child_count ?? 0) > 0 ? (
-          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded}>
-            {expanded ? "▾" : "▸"}
+          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${document.key} ${expanded ? "einklappen" : "ausklappen"}`}>
+            <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
           </button>
         ) : <span className="tree-toggle" aria-hidden="true" />}
         <button
@@ -390,7 +390,7 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
             sequence.current += 1;
             onPending(false);
             onChange(null);
-          }}>×</button>
+          }}><Icon name="close" aria-hidden /></button>
         )}
         <button type="button" aria-label={`${label} auswählen`} onClick={() => setSelectorOpen(true)}>
           <Icon name="folder_open" />

@@ -20,6 +20,7 @@ import type { Class } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
+import { Icon } from "../../ui/Icon";
 
 const ELEMENT_GROUPS: { type: WorkspaceGrant["element_type"]; label: string }[] = [
   { type: "document", label: "Dokumente" },
@@ -178,7 +179,7 @@ export function RolesTab() {
       <div className="roles-layout">
         <div className="roles-list">
           <button type="button" className="sidebar-action" onClick={startCreate}>
-            + Neue Rolle
+            <Icon name="add" aria-hidden /> Neue Rolle
           </button>
           <ul>
             {roles.map((role) => (
@@ -203,7 +204,7 @@ export function RolesTab() {
                     });
                   }}
                 >
-                  ×
+                  <Icon name="close" aria-hidden />
                 </button>
               </li>
             ))}
@@ -298,7 +299,7 @@ export function RolesTab() {
                           }))
                         }
                       >
-                        + Pfad
+                        <Icon name="add" aria-hidden /> Pfad
                       </button>
                     </h4>
                     {rows.length > 0 && (
@@ -341,7 +342,7 @@ export function RolesTab() {
                                     }))
                                   }
                                 >
-                                  ×
+                                  <Icon name="close" aria-hidden />
                                 </button>
                               </td>
                             </tr>

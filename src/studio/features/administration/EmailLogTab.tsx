@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { apiJson } from "../../../api/client";
 import { messageOf } from "../../shared/messages";
+import { Icon } from "../../ui/Icon";
 
 interface EmailLogRow {
   id: number;
@@ -49,7 +50,7 @@ export function EmailLogTab() {
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              <td>{row.status === "sent" ? "✓" : "✗"}</td>
+              <td><span role="img" aria-label={row.status === "sent" ? "Gesendet" : "Fehler"}><Icon name={row.status === "sent" ? "check" : "close"} aria-hidden /></span></td>
               <td>{row.subject}</td>
               <td>{row.recipients.join(", ")}</td>
               <td>{new Date(row.sent_at).toLocaleString("de-DE")}</td>
