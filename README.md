@@ -62,10 +62,22 @@ Die Übersetzungsverwaltung gruppiert Texte nach Schlüssel und zeigt eine
 Spalte pro Sprache. Texte lassen sich zellenweise bearbeiten; Sprachen
 können ein- und ausgeblendet und Schlüssel gesucht werden. Löschen entfernt
 nach Bestätigung alle Sprachversionen des Schlüssels.
-Der Thumbnail-Editor bietet eine geordnete Liste von Bildtransformationen
-und zusätzliche Ausgabeformate. Dieser Zwischenstand ist nicht ausgerollt;
-Media-Query-Varianten und erweiterte Einstellungen fehlen noch. AVIF-Ausgabe
-setzt `avifenc` im Core voraus, AVIF-Eingaben werden noch nicht unterstützt.
+Der Thumbnail-Editor bietet eine geordnete Liste von Bildtransformationen,
+zusätzliche Ausgabeformate, responsive Media-Query-Varianten sowie Optionen
+für Farbprofile, Metadaten, Cropbox, Animation, SVG-Rasterung und Download.
+Responsive Varianten werden über sortierbare Media-Query-Tabs mit
+Geräte-Presets gewählt. Größe und Zuschnitt werden pro Variante über
+Transformationen festgelegt; ohne Schritte bleibt bei 1× die Originalgröße
+erhalten. Qualität, Pixeldichte und die weiteren erweiterten Bildoptionen
+gelten für alle Varianten. Bisherige Größen-/Moduseinstellungen werden beim
+Laden im Editor in Transformationen überführt; alte variantenbezogene
+Overrides globaler Optionen entfallen. Die Umstellung wird erst beim
+Speichern übernommen und kann Größe oder Ausschnitt ändern. Die Tab-Leiste
+nutzt die wiederverwendbare `SectionSubnav`-Komponente.
+SVG-Uploads werden vor Speicherung bereinigt; Rasterung ist per
+`rsvg-convert` begrenzt. AVIF-Ausgabe setzt `avifenc`, ICC-Verarbeitung
+ImageMagick und Metadaten-Erhalt `exiftool` im Core voraus. AVIF-Eingaben
+werden noch nicht unterstützt.
 Im Klassen- und Feldsammlungseditor öffnet ein Klick auf den Wurzelknoten
 die Grundeinstellungen; dessen Kontextmenü dient zum Anlegen von Elementen.
 Feldtypen werden über das Kontextmenü des jeweiligen Feldes umgewandelt.

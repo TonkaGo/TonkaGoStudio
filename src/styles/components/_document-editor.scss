@@ -19,6 +19,26 @@
 
 // --- documents ---
 
+.brick-settings-modal {
+  .brick-setting {
+    display: grid;
+    gap: var(--tonkago-space-1);
+    margin: var(--tonkago-space-3) 0;
+  }
+}
+
+.brick-setting-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+}
+
+.brick-settings-actions {
+  display: flex;
+  gap: var(--tonkago-space-2);
+}
+
 .document-action-footer {
   position: sticky;
   bottom: 0;
