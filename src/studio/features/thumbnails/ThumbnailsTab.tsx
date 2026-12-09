@@ -1,12 +1,13 @@
 import { useEffect, useId, useState } from "react";
 
-import { apiFetch, apiJson } from "../../api/client";
-import { useAuthStore } from "../auth/authStore";
-import { notifyTreeChanged } from "../tree/SidebarSection";
-import { useOpenTab } from "../workspace/tabRoutes";
-import { useTabsStore } from "../workspace/tabsStore";
-import { messageOf } from "./messages";
-import { SectionSubnav, type SectionNavItem } from "../ui/SectionSubnav";
+import { apiFetch, apiJson } from "../../../api/client";
+import { useAuthStore } from "../../auth/authStore";
+import { notifyTreeChanged } from "../../tree/SidebarSection";
+import { useOpenTab } from "../../workspace/tabRoutes";
+import { useTabsStore } from "../../workspace/tabsStore";
+import { messageOf } from "../../shared/messages";
+import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
+import { Icon } from "../../ui/Icon";
 
 interface ThumbnailConfigRow {
   id: number;
@@ -366,7 +367,7 @@ function ThumbnailConfigForm({
             showLabels="all"
           />
           <div className="thumbnail-responsive-add">
-            <span className="material-symbols-rounded" aria-hidden="true">add</span>
+            <span aria-hidden="true"><Icon name="add" /></span>
             <select
               aria-label="Responsive Variante hinzufügen"
               value=""
@@ -585,7 +586,7 @@ function ResponsiveVariantPanel({
         </div>
       ) : (
         <p className="thumbnail-inherited-note">
-          <span className="material-symbols-rounded" aria-hidden="true">link</span>
+          <span aria-hidden="true"><Icon name="link" /></span>
           Übernimmt die Transformationen der Standardausgabe.
         </p>
       )}

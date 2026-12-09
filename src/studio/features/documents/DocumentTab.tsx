@@ -2,8 +2,8 @@
 // preview, editable layout, and collapsible document settings.
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { apiFetch } from "../../api/client";
-import { getAsset, type Asset } from "../../api/assets";
+import { apiFetch } from "../../../api/client";
+import { getAsset, type Asset } from "../../../api/assets";
 import {
   getDocument,
   listDocumentTranslations,
@@ -15,18 +15,19 @@ import {
   updateDocumentSettings,
   type Document,
   type DocumentVersion,
-} from "../../api/documents";
+} from "../../../api/documents";
 import { IframeLayoutEditor, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
-import { useAuthStore } from "../auth/authStore";
-import { useTabsStore } from "../workspace/tabsStore";
-import { messageOf } from "./messages";
-import { ElementExtras, type ExtrasSection } from "../ElementExtras";
-import { ElementSelector } from "../ui/ElementSelector";
-import { useEditLock } from "../useEditLock";
-import { EditLockBanner } from "../EditLockBanner";
-import { WorkflowStatus } from "./WorkflowStatus";
-import { SectionSubnav } from "../ui/SectionSubnav";
-import { Icon } from "../ui/Icon";
+import { useAuthStore } from "../../auth/authStore";
+import { useTabsStore } from "../../workspace/tabsStore";
+import { messageOf } from "../../shared/messages";
+import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
+import { ElementSelector } from "../../ui/ElementSelector";
+import { useEditLock } from "../../useEditLock";
+import { EditLockBanner } from "../../EditLockBanner";
+import { WorkflowStatus } from "../../shared/WorkflowStatus";
+import { SectionSubnav } from "../../ui/SectionSubnav";
+import { Icon } from "../../ui/Icon";
+import { ActionFooter } from "../../ui/ActionFooter";
 
 // Link target modes of a link document (editor-style): external URL,
 // mailto: address or an internal reference to a document/asset by ID —
@@ -622,14 +623,12 @@ export function DocumentTab({ documentId }: Props) {
           ))}
         </div>
       )}
-      <footer className="document-action-footer" aria-label="Dokumentaktionen">
-        <div className="document-action-info">
+      <ActionFooter label="Dokumentaktionen" info={<>
           <strong title={document.path}>{document.path}</strong>
           <span>{document.type}</span>
           {document.published && <span className="document-published">Veröffentlicht</span>}
           {isDirty && <span>Ungespeicherte Änderungen</span>}
-        </div>
-        <div className="document-toolbar-actions">
+        </>}>
           {document.type !== "folder" && (
             <button type="button" disabled={busy} onClick={() => void saveDocument()}>
               <Icon name="save" /> {isEditable ? "Entwurf speichern" : "Speichern"}
@@ -663,8 +662,7 @@ export function DocumentTab({ documentId }: Props) {
           <button type="button" className="primary" disabled={busy} onClick={() => void publish()}>
             <Icon name="publish" /> Veröffentlichen
           </button>
-        </div>
-      </footer>
+      </ActionFooter>
     </div>
   );
 }

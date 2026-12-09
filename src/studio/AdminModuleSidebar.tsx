@@ -5,7 +5,7 @@ import * as api from "../api/endpoints";
 import { listFieldCollections, type FieldCollection } from "../api/fieldcollections";
 import { listLanguages, type Language } from "../api/languages";
 import type { Class } from "../api/types";
-import { messageOf } from "./tabs/messages";
+import { messageOf } from "./shared/messages";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
 

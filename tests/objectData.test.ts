@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import type { ClassDefinition } from "../src/api/types";
-import { buildObjectData } from "../src/studio/tabs/objectData";
+import { buildObjectData } from "../src/studio/features/objects/objectData";
 
 test("keeps every localized value while building an object save payload", () => {
   const definition: ClassDefinition = {

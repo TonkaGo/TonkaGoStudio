@@ -35,6 +35,19 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   und Objekt-Editoren sowie für responsive Thumbnail-Media-Queries genutzt,
   inklusive Tastaturnavigation und zugänglichen Tab-Panel-Referenzen.
   `WorkspaceTabs` bleibt davon getrennt und verwaltet geöffnete Elemente.
+- **Ordner:** `studio/features/` bündelt Editoren und ihre Hilfsbausteine
+  nach Fachbereich. `studio/shared/` enthält fachübergreifende Logik,
+  `studio/ui/` wiederverwendbare UI-Bausteine und `studio/workspace/`
+  Tabverwaltung und eigenständige Workspace-Ansichten.
+- **Erweiterungen:** Kompilierte Bundles liefern Navigationseinträge und
+  eigene Workspace-Tabs mit sandboxed Iframe. Die Studio-URL
+  `/admin/plugin-view/<kodierte-Plugin-Route>` ist von der tatsächlichen
+  Plugin-Route getrennt, sodass Neuladen die SPA statt des Iframe-Inhalts
+  lädt. Frei injizierbare React-Tabs innerhalb bestehender Editoren sind
+  noch kein definierter Erweiterungspunkt.
+- **`ActionFooter`** vereinheitlicht die Aktionsleisten von Dokumenten,
+  Assets, Klassen und Feldsammlungen. `ModalHost` hält den Tastaturfokus
+  im Dialog und gibt ihn nach Abschluss der Dialogwarteschlange zurück.
 
 ## 2. Routing & URL-Sync
 
@@ -103,11 +116,11 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
 
 ## 6. Editier-Flows
 
-- **Übersetzungen (`tabs/TranslationsTab.tsx`):** Texte werden nach Schlüssel
+- **Übersetzungen (`features/translations/TranslationsTab.tsx`):** Texte werden nach Schlüssel
   gruppiert und je Sprache in einer bearbeitbaren Tabellenspalte angezeigt.
   Import und Export bleiben verfügbar; das Löschen betrifft alle Sprachen
   eines Schlüssels und erfordert eine Bestätigung.
-- **Dokumente (`tabs/DocumentTab.tsx`):** Abschnitts-Navigation (Edit/
+- **Dokumente (`features/documents/DocumentTab.tsx`):** Abschnitts-Navigation (Edit/
   Preview/Eigenschaften/Versionen/Extras/Workflow), Einstellungs-Sidebar,
   einklappbare Sidebar mit links angeordneter Symbolleiste, einem aktiven
   Abschnitt und einer Block-Palette für Klick und Drag-and-drop sowie
@@ -130,7 +143,7 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
   ihre MVC-Controller sind im Skeleton vorgesehen; die Verarbeitung wird
   nicht im Studio konfiguriert. Formularanbindung, Personalisierung und
   Newsletter-Queue sind offen.
-- **Objekte (`tabs/ObjectTab.tsx`):** Formular aus der
+- **Objekte (`features/objects/ObjectTab.tsx`):** Formular aus der
   Klassendefinition (inkl. lokalisierte Felder mit Sprach-Chips,
   Field-Collection-Editor). Die gemeinsame Abschnittsnavigation trennt
   Bearbeitung, Versionen, ElementExtras und Workflow; die Tabs des
@@ -151,7 +164,7 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
   statt ihren Inhalt still durch eine leere Sammlung zu ersetzen.
   Elementarten im Feldinspektor gruppieren ihre aufklappbaren Untertypen;
   beim Abwählen der letzten Elementart gilt wieder „alle erlaubt“.
-- **Assets (`tabs/AssetTab.tsx`):** Vorschau, Metadaten (alt/fokus),
+- **Assets (`features/assets/AssetTab.tsx`):** Vorschau, Metadaten (alt/fokus),
   Bild bearbeiten (Crop/Resize/Fokus → neue Version), Versionen,
   Workflow, ElementExtras.
 - **ElementExtras (`ElementExtras.tsx`):** gemeinsames Panel für alle

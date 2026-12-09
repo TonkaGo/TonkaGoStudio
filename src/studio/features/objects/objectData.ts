@@ -1,4 +1,4 @@
-import type { ClassDefinition, ClassField } from "../../api/types";
+import type { ClassDefinition, ClassField } from "../../../api/types";
 
 export type LocalizedData = Record<string, Record<string, string>>;
 

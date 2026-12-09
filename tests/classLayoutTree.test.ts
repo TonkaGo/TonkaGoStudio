@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { applyLayoutDrop, moveLayoutNode } from "../src/studio/tabs/classLayoutTree";
+import { applyLayoutDrop, moveLayoutNode } from "../src/studio/features/schema/classLayoutTree";
 import type { ClassLayoutNode } from "../src/api/types";
 
 describe("applyLayoutDrop", () => {

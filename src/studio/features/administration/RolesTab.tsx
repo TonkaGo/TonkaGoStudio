@@ -14,11 +14,11 @@ import {
   type RolePermission,
   type RoleView,
   type WorkspaceGrant,
-} from "../../api/roles";
-import { listClasses } from "../../api/endpoints";
-import type { Class } from "../../api/types";
-import { useAuthStore } from "../auth/authStore";
-import { messageOf } from "./messages";
+} from "../../../api/roles";
+import { listClasses } from "../../../api/endpoints";
+import type { Class } from "../../../api/types";
+import { useAuthStore } from "../../auth/authStore";
+import { messageOf } from "../../shared/messages";
 
 const ELEMENT_GROUPS: { type: WorkspaceGrant["element_type"]; label: string }[] = [
   { type: "document", label: "Dokumente" },

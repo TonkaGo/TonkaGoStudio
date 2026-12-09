@@ -3,8 +3,8 @@
 // settings.manage.
 import { useEffect, useState } from "react";
 
-import { apiJson } from "../../api/client";
-import { messageOf } from "./messages";
+import { apiJson } from "../../../api/client";
+import { messageOf } from "../../shared/messages";
 
 interface EmailLogRow {
   id: number;

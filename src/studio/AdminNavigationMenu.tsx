@@ -4,7 +4,7 @@ import { apiFetch } from "../api/client";
 import * as api from "../api/endpoints";
 import type { PluginRegistration } from "../api/endpoints";
 import { useAuthStore } from "./auth/authStore";
-import { messageOf } from "./tabs/messages";
+import { messageOf } from "./shared/messages";
 import { Icon } from "./ui/Icon";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";

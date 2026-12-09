@@ -2,9 +2,9 @@
 // rendered as inputs.
 import { useEffect, useState } from "react";
 
-import { apiFetch, apiJson } from "../../api/client";
-import { useAuthStore } from "../auth/authStore";
-import { messageOf } from "./messages";
+import { apiFetch, apiJson } from "../../../api/client";
+import { useAuthStore } from "../../auth/authStore";
+import { messageOf } from "../../shared/messages";
 
 interface SettingEntry {
   key: string;

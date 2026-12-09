@@ -3,22 +3,22 @@
 // actions and the version history with restore.
 import { useEffect, useState } from "react";
 
-import * as api from "../../api/endpoints";
-import { listFieldCollections, type FieldCollection } from "../../api/fieldcollections";
-import { listLanguages } from "../../api/languages";
-import { listTranslations } from "../../api/translations";
-import type { Class, ClassDefinition, ClassField, ClassLayoutNode, ObjectDetail, ObjectNode, Version } from "../../api/types";
-import { useAuthStore } from "../auth/authStore";
-import { useOpenTab } from "../workspace/tabRoutes";
-import { useTabsStore } from "../workspace/tabsStore";
-import { messageOf } from "./messages";
-import { WorkflowStatus } from "./WorkflowStatus";
-import { useEditLock } from "../useEditLock";
-import { EditLockBanner } from "../EditLockBanner";
-import { ElementExtras, type ExtrasSection } from "../ElementExtras";
+import * as api from "../../../api/endpoints";
+import { listFieldCollections, type FieldCollection } from "../../../api/fieldcollections";
+import { listLanguages } from "../../../api/languages";
+import { listTranslations } from "../../../api/translations";
+import type { Class, ClassDefinition, ClassField, ClassLayoutNode, ObjectDetail, ObjectNode, Version } from "../../../api/types";
+import { useAuthStore } from "../../auth/authStore";
+import { useOpenTab } from "../../workspace/tabRoutes";
+import { useTabsStore } from "../../workspace/tabsStore";
+import { messageOf } from "../../shared/messages";
+import { WorkflowStatus } from "../../shared/WorkflowStatus";
+import { useEditLock } from "../../useEditLock";
+import { EditLockBanner } from "../../EditLockBanner";
+import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { buildObjectData, parseCollectionEntries, type LocalizedData } from "./objectData";
-import { SectionSubnav, type SectionNavItem } from "../ui/SectionSubnav";
-import { ReferenceInput } from "../ui/ReferenceInput";
+import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
+import { ReferenceInput } from "../../ui/ReferenceInput";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
 

@@ -1,4 +1,4 @@
-import type { ClassLayoutNode } from "../../api/types";
+import type { ClassLayoutNode } from "../../../api/types";
 
 export type LayoutDragItem =
   | { kind: "palette"; node: ClassLayoutNode }

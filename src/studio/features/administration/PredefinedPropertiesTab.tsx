@@ -8,9 +8,9 @@ import {
   listPredefinedProperties,
   savePredefinedProperty,
   type PredefinedProperty,
-} from "../../api/elements";
-import { useAuthStore } from "../auth/authStore";
-import { messageOf } from "./messages";
+} from "../../../api/elements";
+import { useAuthStore } from "../../auth/authStore";
+import { messageOf } from "../../shared/messages";
 
 const PROPERTY_TYPES = [
   { value: "text", label: "Text" },
