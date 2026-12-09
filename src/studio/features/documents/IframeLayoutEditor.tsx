@@ -66,6 +66,14 @@ const isImageDrag = (event: DragEvent): boolean => {
   return mime === "" || mime.startsWith("image/");
 };
 
+// isBuiltInEditableKind reports whether the marker type is one of the
+// core editable types with a dedicated editor branch in injectEditable.
+// Custom editable types (disk-loaded bundles) carry their widget as
+// data-tonkago-editor-kind and fall back to the generic widget.
+function isBuiltInEditableKind(kind: string): boolean {
+  return ["input", "textarea", "wysiwyg", "image", "link", "select"].includes(kind);
+}
+
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
   { areas, areaData, onChange, onEditableChange, previewURL, reloadKey, brickTypes }, ref,
 ) {
@@ -639,6 +647,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
 
     // Rich text editor for wysiwyg markers (editor-style editing in
     // the real page), input for one-line, textarea for plain multiline.
+    // Custom editable types (disk-loaded bundles) declare their widget
+    // as data-tonkago-editor-kind; unknown kinds fall back to input.
     if (kind === "wysiwyg") {
       buildWysiwygEditor(doc, marker, value, (html) => {
         marker.setAttribute("data-tonkago-value", html);
@@ -647,7 +657,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return;
     }
 
-    const isMultiline = kind === "textarea";
+    const declaredKind = marker.getAttribute("data-tonkago-editor-kind") ?? "";
+    const isMultiline = kind === "textarea" || (!isBuiltInEditableKind(kind) && declaredKind === "textarea");
     let widget: HTMLInputElement | HTMLTextAreaElement;
     if (isMultiline) {
       const textarea = doc.createElement("textarea");

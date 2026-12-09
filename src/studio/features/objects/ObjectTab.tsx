@@ -17,6 +17,7 @@ import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { buildObjectData, parseCollectionEntries, type LocalizedData } from "./objectData";
+import { editorKindOf, builtinKindOf } from "./fieldTypes";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 
@@ -765,7 +766,39 @@ function translateLayoutText(
   return fallback?.trim() || (showMissingKey ? key : "") || "";
 }
 
+// useEditorKind resolves the widget kind of a field type: the builtin
+// fallback renders immediately, the descriptor (bundles, custom types)
+// refines it as soon as the registry index is loaded. Special widget
+// shapes that the generic kinds cannot express keep dedicated kinds.
+function useEditorKind(fieldType: string): string {
+  const [kind, setKind] = useState(() => {
+    if (fieldType === "gender" || fieldType === "multiselect" || fieldType === "email") {
+      return fieldType;
+    }
+    return builtinKindOf(fieldType);
+  });
+  useEffect(() => {
+    if (fieldType === "gender" || fieldType === "multiselect" || fieldType === "email") {
+      setKind(fieldType);
+      return;
+    }
+    let active = true;
+    void editorKindOf(fieldType).then((resolved) => {
+      if (active) {
+        setKind(resolved);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [fieldType]);
+  return kind;
+}
+
 // FieldInput renders the editor for one field of the class definition.
+// The widget kind comes from the field type descriptor (editor_kind);
+// special widget shapes (email, gender, multiselect) keep their own
+// cases, custom types render with the declared generic widget.
 function FieldInput({
   field,
   labelText,
@@ -784,6 +817,7 @@ function FieldInput({
   onChange: (field: ClassField, value: string) => void;
 }) {
   const id = `field-${field.name}`;
+  const kind = useEditorKind(field.type);
   const label = (
     <>
       {labelText}
@@ -793,15 +827,11 @@ function FieldInput({
   );
 
   let input;
-  switch (field.type) {
-    case "relation":
-    case "relations":
-    case "asset":
-    case "assets":
+  switch (kind) {
+    case "reference":
       input = <ReferenceInput field={field} value={value} onChange={(next) => onChange(field, next)} />;
       break;
     case "textarea":
-    case "wysiwyg":
       input = (
         <textarea rows={4} id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />
       );
@@ -810,8 +840,6 @@ function FieldInput({
       input = <input type="email" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
       break;
     case "checkbox":
-    case "newsletteractive":
-    case "newsletterconfirmed":
       input = (
         <input
           type="checkbox"
@@ -882,7 +910,7 @@ function FieldInput({
     case "number":
       input = <input type="number" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
       break;
-    case "fieldcollection": {
+    case "collection": {
       let entries: { type: string; data: Record<string, unknown> }[];
       try {
         entries = parseCollectionEntries(value);
