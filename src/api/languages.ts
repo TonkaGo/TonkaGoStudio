@@ -8,7 +8,8 @@ export interface Language {
   name: string;
   is_default: boolean;
   active: boolean;
-  fallback: string | null;
+  fallbacks: string[];
+  is_mandatory: boolean;
 }
 
 export async function listLanguages(): Promise<Language[]> {
@@ -17,7 +18,7 @@ export async function listLanguages(): Promise<Language[]> {
 
 export async function createLanguage(
   csrfToken: string,
-  input: { code: string; name: string; is_default: boolean; active: boolean },
+  input: { code: string; name: string; is_default: boolean; active: boolean; fallbacks?: string[]; is_mandatory?: boolean },
 ): Promise<Language> {
   return apiJson<Language>("/languages", { method: "POST", body: JSON.stringify(input) }, csrfToken);
 }
@@ -25,7 +26,7 @@ export async function createLanguage(
 export async function updateLanguage(
   csrfToken: string,
   code: string,
-  input: { name: string; is_default: boolean; active: boolean },
+  input: { name: string; is_default: boolean; active: boolean; fallbacks?: string[]; is_mandatory?: boolean },
 ): Promise<Language> {
   return apiJson<Language>(`/languages/${code}`, { method: "PUT", body: JSON.stringify(input) }, csrfToken);
 }
