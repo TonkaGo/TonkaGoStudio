@@ -1,3 +1,5 @@
+import { useRef, type KeyboardEvent } from "react";
+
 import { Icon } from "./Icon";
 
 export interface SectionNavItem<Key extends string = string> {
@@ -21,23 +23,42 @@ export function SectionSubnav<Key extends string>({
   controlsId?: string;
   showLabels?: "active" | "all";
 }) {
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (items.length === 0) return;
+    let target = index;
+    if (event.key === "ArrowRight") target = (index + 1) % items.length;
+    else if (event.key === "ArrowLeft") target = (index - 1 + items.length) % items.length;
+    else if (event.key === "Home") target = 0;
+    else if (event.key === "End") target = items.length - 1;
+    else return;
+    event.preventDefault();
+    onSelect(items[target].key);
+    tabRefs.current[target]?.focus();
+  };
+
   return (
     <nav
       className={`document-subnav${showLabels === "all" ? " document-subnav-labels-all" : ""}`}
       role="tablist"
       aria-label={ariaLabel}
     >
-      {items.map((item) => (
+      {items.map((item, index) => (
         <button
           key={item.key}
           type="button"
+          id={controlsId ? `${controlsId}-tab-${index}` : undefined}
           role="tab"
           aria-selected={activeKey === item.key}
           aria-controls={controlsId}
           aria-label={item.label}
           title={item.label}
+          tabIndex={activeKey === item.key ? 0 : -1}
           className={`document-subnav-item${activeKey === item.key ? " document-subnav-item-active" : ""}`}
           onClick={() => onSelect(item.key)}
+          onKeyDown={(event) => handleKeyDown(event, index)}
+          ref={(element) => { tabRefs.current[index] = element; }}
         >
           {item.icon && <Icon name={item.icon} />}
           <span className="document-subnav-label">{item.label}</span>

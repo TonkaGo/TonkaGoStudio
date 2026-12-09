@@ -30,6 +30,11 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   `UploadProgressModal` und `SearchModal`.
 - **Bereiche:** `area`-State (`content` | `admin`) — initiale Area aus
   `user.perspective`, URL-Sync schaltet automatisch um.
+- **`SectionSubnav`** (`studio/ui/SectionSubnav.tsx`) ist die gemeinsame
+  horizontale Tab-Leiste für Editorabschnitte. Sie wird in Dokument-, Asset-
+  und Objekt-Editoren sowie für responsive Thumbnail-Media-Queries genutzt,
+  inklusive Tastaturnavigation und zugänglichen Tab-Panel-Referenzen.
+  `WorkspaceTabs` bleibt davon getrennt und verwaltet geöffnete Elemente.
 
 ## 2. Routing & URL-Sync
 
@@ -56,9 +61,15 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
 
 ## 4. API-Layer
 
-- Der Thumbnail-Editor sendet eine geordnete Transformationsliste an die
-  Thumbnail-API; eine leere Liste verwendet den bisherigen Einzelmodus.
-  Responsive Varianten und erweiterte Bildoptionen sind noch nicht angebunden.
+- Der Thumbnail-Editor sendet allgemeine Ausgabeoptionen, Gruppe und
+  Beschreibung sowie Media-Query-Varianten mit optionalen eigenen
+  Transformationslisten an die Thumbnail-API. Ohne eigene Liste wird die
+  Standardliste übernommen; eine leere Liste erhält im Pipeline-Modus bei
+  1× die Originalgröße. Bisherige Größen-/Moduskonfigurationen werden für
+  den Editor beim Laden in Transformationen überführt und Varianten-Overrides
+  globaler Optionen einschließlich Qualität entfernt. In der Datenbank
+  werden diese Änderungen erst beim Speichern übernommen. Responsive Quellen
+  werden für Image-Editables und Bild-Bricks im `<picture>`-Element ausgegeben.
 - **`api/client.ts`** ist die Zentrale: `apiFetch`/`apiJson` mit
   `credentials: "include"`, `X-CSRF-Token`-Header (aus `authStore`),
   `ApiError` (status/code/message/fields) und 401 → `tonkago:unauthorized`.
@@ -155,6 +166,8 @@ Editier-Controls direkt in den DOM:
 
 - Brick-Toolbar (Einfügen danach, Reihenfolge, Ausschneiden/Kopieren, Entfernen) und
   Brick-Feld-Widgets (Manifest-getrieben, `data-tonkago-*`-Marker).
+- Ein manifestgesteuertes Einstellungsmodal bietet Select-, Asset-Ordner-
+  und Thumbnail-Auswahl; die Vorschau wird nach dem Speichern aktualisiert.
 - WYSIWYG-Editables erhalten eine Quill-artige Toolbar
   (`studio/wysiwyg.ts`) mit `document.execCommand`; der HTML-Output
   wird beim Speichern **serverseitig** durch den Allowlist-Sanitizer
