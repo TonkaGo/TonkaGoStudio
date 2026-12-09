@@ -91,22 +91,10 @@ export async function uploadAsset(csrfToken: string, parentId: number | null, fi
     form.append("parent_id", String(parentId));
   }
   form.append("file", file);
-  const response = await fetch(assetUploadURL(), {
+  const response = await apiFetch("/assets/upload", {
     method: "POST",
-    headers: { "X-CSRF-Token": csrfToken },
-    credentials: "include",
     body: form,
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    const error = body.error ?? {};
-    throw new (await import("./client")).ApiError(
-      response.status,
-      error.code ?? "internal_error",
-      error.message ?? "Upload fehlgeschlagen",
-      error.fields ?? {},
-    );
-  }
+  }, csrfToken);
   return (await response.json()) as Asset;
 }
 
@@ -142,5 +130,19 @@ export async function moveAsset(csrfToken: string, id: number, parentId: number 
   await apiFetch(`/assets/${id}/move`, {
     method: "POST",
     body: JSON.stringify({ parent_id: parentId }),
+  }, csrfToken);
+}
+
+export async function renameAsset(csrfToken: string, id: number, filename: string): Promise<void> {
+  await apiFetch(`/assets/${id}/rename`, {
+    method: "POST",
+    body: JSON.stringify({ filename }),
+  }, csrfToken);
+}
+
+export async function setAssetLocked(csrfToken: string, id: number, locked: boolean): Promise<void> {
+  await apiFetch(`/assets/${id}/lock`, {
+    method: "POST",
+    body: JSON.stringify({ locked }),
   }, csrfToken);
 }

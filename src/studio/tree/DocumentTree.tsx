@@ -13,14 +13,18 @@ import {
   listRootDocuments,
   listSites,
   lockDocument,
+  moveDocument,
   reorderDocuments,
   renameDocument,
+  saveDocumentSite,
   type Document,
   type DocumentSite,
 } from "../../api/documents";
+import { ApiError } from "../../api/client";
 import { listLanguages } from "../../api/languages";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { useOpenTab } from "../workspace/tabRoutes";
+import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 import { ElementSelector } from "../ui/ElementSelector";
@@ -122,16 +126,7 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
 
   // moveTo sends the move call for one document below a new parent.
   const moveTo = async (sourceID: number, parentID: number | null) => {
-    const response = await fetch(`/admin/api/v1/documents/${sourceID}/move`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-      credentials: "include",
-      body: JSON.stringify({ parent_id: parentID }),
-    });
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(body.error?.message ?? "Verschieben fehlgeschlagen");
-    }
+    await moveDocument(csrfToken ?? "", sourceID, parentID);
   };
 
   const moveInto = async (sourceID: number) => {
@@ -446,30 +441,22 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
     setError(null);
     try {
       const domainList = siteDomainList(mainDomain, additionalDomains);
-      const response = await fetch(site ? `/admin/api/v1/sites/${site.id}` : "/admin/api/v1/sites", {
-        method: site ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-        credentials: "include",
-        body: JSON.stringify({
-          root_document_id: document.id,
-          domains: domainList,
-          error_document_id: errorDocumentID,
-          error_documents: errorDocuments,
-          redirect_to_main_domain: redirectToMainDomain,
-          is_default: isDefault,
-        }),
+      await saveDocumentSite(csrfToken ?? "", site?.id ?? null, {
+        root_document_id: document.id,
+        domains: domainList,
+        error_document_id: errorDocumentID,
+        error_documents: errorDocuments,
+        redirect_to_main_domain: redirectToMainDomain,
+        is_default: isDefault,
       });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        if (response.status === 409) {
-          throw new Error("Die Domain ist bereits zugeordnet oder die Site wurde zwischenzeitlich geändert. Bitte prüfen und erneut versuchen.");
-        }
-        throw new Error(body.error?.message ?? "Speichern fehlgeschlagen");
-      }
       notifyTreeChanged();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Speichern fehlgeschlagen");
+      if (err instanceof ApiError && err.status === 409) {
+        setError("Die Domain ist bereits zugeordnet oder die Site wurde zwischenzeitlich geändert. Bitte prüfen und erneut versuchen.");
+      } else {
+        setError(messageOf(err));
+      }
     } finally {
       setBusy(false);
     }
@@ -682,20 +669,11 @@ function MainNode({ onReload }: { onReload: () => void }) {
 
   const moveToRoot = async (sourceID: number) => {
     try {
-      const response = await fetch(`/admin/api/v1/documents/${sourceID}/move`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-        credentials: "include",
-        body: JSON.stringify({ parent_id: null }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.error?.message ?? "Verschieben fehlgeschlagen");
-      }
+      await moveDocument(csrfToken ?? "", sourceID, null);
       notifyTreeChanged();
       onReload();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Verschieben fehlgeschlagen", { title: "Verschieben fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: "Verschieben fehlgeschlagen" });
     }
   };
 

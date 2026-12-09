@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { apiFetch, apiUrl } from "../../../api/client";
+import { apiFetch } from "../../../api/client";
 import { listLanguages, type Language } from "../../../api/languages";
 import { listTranslations, type TranslationRow } from "../../../api/translations";
 import { useAuthStore } from "../../auth/authStore";
@@ -111,13 +111,9 @@ export function TranslationsTab() {
     setError(null);
     try {
       const language = draft.language;
-      const response = await fetch(
-        apiUrl(`/translations/export?format=${format}${format === "xliff" ? `&language=${encodeURIComponent(language)}` : ""}`),
-        { credentials: "include" },
+      const response = await apiFetch(
+        `/translations/export?format=${format}${format === "xliff" ? `&language=${encodeURIComponent(language)}` : ""}`,
       );
-      if (!response.ok) {
-        throw new Error(`Export fehlgeschlagen (${response.status})`);
-      }
       const blob = await response.blob();
       const disposition = response.headers.get("Content-Disposition") ?? "";
       const match = /filename="([^"]+)"/.exec(disposition);
@@ -141,16 +137,11 @@ export function TranslationsTab() {
     try {
       const form = new FormData();
       form.append("file", file);
-      const response = await fetch(apiUrl("/translations/import"), {
+      const response = await apiFetch("/translations/import", {
         method: "POST",
-        headers: { "X-CSRF-Token": csrfToken ?? "" },
-        credentials: "include",
         body: form,
-      });
-      const body = (await response.json()) as { imported?: number; skipped?: number; error?: { message?: string } };
-      if (!response.ok) {
-        throw new Error(body.error?.message ?? "Import fehlgeschlagen");
-      }
+      }, csrfToken ?? undefined);
+      const body = (await response.json()) as { imported?: number; skipped?: number };
       setNotice(`Import: ${body.imported ?? 0} übernommen, ${body.skipped ?? 0} übersprungen.`);
       await load();
     } catch (err) {

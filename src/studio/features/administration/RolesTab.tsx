@@ -19,6 +19,7 @@ import { listClasses } from "../../../api/endpoints";
 import type { Class } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
+import { uiConfirm } from "../../ui/dialogs";
 
 const ELEMENT_GROUPS: { type: WorkspaceGrant["element_type"]; label: string }[] = [
   { type: "document", label: "Dokumente" },
@@ -195,9 +196,11 @@ export function RolesTab() {
                   className="tree-row-action"
                   aria-label={`Rolle ${role.name} löschen`}
                   onClick={() => {
-                    if (window.confirm(`Rolle „${role.name}“ löschen?`)) {
-                      void remove(role);
-                    }
+                    void uiConfirm(`Rolle „${role.name}“ löschen?`, { title: "Löschen", confirmLabel: "Löschen", danger: true }).then((confirmed) => {
+                      if (confirmed) {
+                        void remove(role);
+                      }
+                    });
                   }}
                 >
                   ×

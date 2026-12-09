@@ -10,10 +10,13 @@ import {
   listAssetChildren,
   uploadAsset,
   deleteAsset,
+  renameAsset,
+  setAssetLocked,
   type Asset,
 } from "../../api/assets";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { useOpenTab } from "../workspace/tabRoutes";
+import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 
@@ -80,27 +83,17 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
     if (!newFilename || newFilename === asset.filename) {
       return;
     }
-    const response = await fetch(`/admin/api/v1/assets/${asset.id}/rename`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-      credentials: "include",
-      body: JSON.stringify({ filename: newFilename }),
-    });
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      void uiAlert(body.error?.message ?? "Umbenennen fehlgeschlagen", { title: "Umbenennen fehlgeschlagen" });
+    try {
+      await renameAsset(csrfToken ?? "", asset.id, newFilename);
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: "Umbenennen fehlgeschlagen" });
       return;
     }
     notifyTreeChanged();
   };
 
   const toggleLock = async () => {
-    await fetch(`/admin/api/v1/assets/${asset.id}/lock`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-      credentials: "include",
-      body: JSON.stringify({ locked: !asset.locked }),
-    });
+    await setAssetLocked(csrfToken ?? "", asset.id, !asset.locked);
     notifyTreeChanged();
   };
 

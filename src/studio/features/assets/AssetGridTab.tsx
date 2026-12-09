@@ -9,6 +9,7 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
+import { uiConfirm } from "../../ui/dialogs";
 
 const TYPE_FILTERS: { value: string; label: string }[] = [
   { value: "", label: "Alle" },
@@ -140,7 +141,7 @@ export function AssetGridTab() {
     if (selected.size === 0) {
       return;
     }
-    if (!window.confirm(`${selected.size} Asset(s) löschen? Gesperrte oder Elemente mit Abhängigkeiten werden abgewiesen.`)) {
+    if (!(await uiConfirm(`${selected.size} Asset(s) löschen? Gesperrte oder Elemente mit Abhängigkeiten werden abgewiesen.`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
       return;
     }
     setBatchBusy(true);

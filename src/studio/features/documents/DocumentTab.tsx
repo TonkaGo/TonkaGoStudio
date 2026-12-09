@@ -6,6 +6,7 @@ import { apiFetch } from "../../../api/client";
 import { getAsset, type Asset } from "../../../api/assets";
 import {
   getDocument,
+  listDocumentAreas,
   listDocumentTranslations,
   listDocumentVersions,
   linkDocumentTranslation,
@@ -28,6 +29,7 @@ import { WorkflowStatus } from "../../shared/WorkflowStatus";
 import { SectionSubnav } from "../../ui/SectionSubnav";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
+import { uiConfirm } from "../../ui/dialogs";
 
 // Link target modes of a link document (editor-style): external URL,
 // mailto: address or an internal reference to a document/asset by ID —
@@ -227,10 +229,7 @@ export function DocumentTab({ documentId }: Props) {
     setFlatEditables(flats);
     setEmailBodyDirty(false);
 
-    void fetch(`/admin/api/v1/documents/areas?template=${encodeURIComponent(loaded.template || "")}`, {
-      credentials: "include",
-    })
-      .then((response) => response.json())
+    void listDocumentAreas(loaded.template || "")
       .then((body) => setAreas(body.areas ?? ["content"]))
       .catch(() => setAreas(["content"]));
 
@@ -651,9 +650,11 @@ export function DocumentTab({ documentId }: Props) {
                 <Icon name="send" /> Test senden
               </button>
               <button type="button" disabled={busy} onClick={() => {
-                if (window.confirm(`E-Mail an die Empfänger des Dokuments versenden? (${settings.email_to})`)) {
-                  void sendEmail("");
-                }
+                void uiConfirm(`E-Mail an die Empfänger des Dokuments versenden? (${settings.email_to})`, { title: "E-Mail senden", confirmLabel: "Senden" }).then((confirmed) => {
+                  if (confirmed) {
+                    void sendEmail("");
+                  }
+                });
               }}>
                 <Icon name="send" /> Senden
               </button>
@@ -1061,7 +1062,7 @@ function DocumentVersionsPanel({
   }, [documentId]);
 
   const restore = async (version: DocumentVersion) => {
-    if (!window.confirm(`Version ${version.number} (${version.kind}) als Arbeitsentwurf wiederherstellen?`)) {
+    if (!(await uiConfirm(`Version ${version.number} (${version.kind}) als Arbeitsentwurf wiederherstellen?`, { title: "Wiederherstellen", confirmLabel: "Wiederherstellen" }))) {
       return;
     }
     setBusy(true);
