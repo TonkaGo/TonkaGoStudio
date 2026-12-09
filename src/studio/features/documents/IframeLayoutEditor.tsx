@@ -660,11 +660,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         showImage(id);
       });
       
-      // Alt-text input at the bottom - simple and plain
-      const altInput = doc.createElement("textarea");
+      // Alt-text input at the bottom - simple input field
+      const altInput = doc.createElement("input");
+      altInput.type = "text";
       altInput.value = String(imageData.alt ?? "");
       altInput.placeholder = "Alternativtext eingeben";
-      altInput.style.cssText = "display:block;width:100%;padding:8px;font-size:12px;border:none;border-bottom:1px solid #ddd;box-sizing:border-box;min-height:40px;resize:none;font-family:inherit;background:transparent;";
+      altInput.style.cssText = "display:block;width:100%;padding:4px;font-size:12px;border:none;border-bottom:1px solid #ddd;box-sizing:border-box;background:transparent;";
       altInput.addEventListener("input", () => {
         imageData = { ...imageData, alt: altInput.value };
         onEditableChange(name, "image", imageData);
