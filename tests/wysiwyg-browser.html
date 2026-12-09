@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>WYSIWYG browser tests</title></head>
+<body>
+<button id="run" type="button">Tests ausführen</button>
+<pre id="result">Bereit</pre>
+<iframe id="preview" title="Test preview" style="width: 900px; height: 600px"></iframe>
+<script type="module">
+  import { buildWysiwygEditor } from "../src/studio/wysiwyg.ts";
+
+  const result = document.getElementById("result");
+  const frame = document.getElementById("preview");
+  const assert = (condition, message) => {
+    if (!condition) throw new Error(message);
+  };
+  const load = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  frame.srcdoc = `
+    <style>
+      .layout > .tonkago-editable-wysiwyg { font: 22px/1.5 Georgia; color: rgb(120, 10, 20); }
+      .layout > .tonkago-editable-wysiwyg p { margin: 17px 0; }
+    </style>
+    <div class="layout">
+      <div id="first" class="tonkago-editable-wysiwyg"><p>Hallo Welt</p></div>
+      <div id="second" class="tonkago-editable-wysiwyg"></div>
+    </div>
+    <div id="normal"></div>`;
+  document.getElementById("run").addEventListener("click", async () => {
+  try {
+    await load;
+    const doc = frame.contentDocument;
+    const first = doc.getElementById("first");
+    const second = doc.getElementById("second");
+    const changes = [];
+    let chooseLink;
+    buildWysiwygEditor(doc, first, "<p>Hallo Welt</p>", (html) => changes.push(html),
+      "Text", "80px", [], (pick) => { chooseLink = pick; }, { inline: true });
+    buildWysiwygEditor(doc, second, "", () => {}, "Leer", "80px", [], undefined, { inline: true });
+    const normal = buildWysiwygEditor(doc, doc.getElementById("normal"), "<p>Normal</p>",
+      () => {}, "Normal");
+    const toolbars = doc.querySelectorAll(".tonkago-wysiwyg-inline-toolbar");
+    const style = frame.contentWindow.getComputedStyle(first);
+    assert(style.fontSize === "22px" && style.color === "rgb(120, 10, 20)", "Theme style lost");
+    assert(frame.contentWindow.getComputedStyle(first.querySelector("p")).marginTop === "17px",
+      "Theme paragraph style lost");
+    assert(first.innerHTML === "<p>Hallo Welt</p>", "Content was duplicated or changed");
+    assert(normal.editor.classList.contains("tonkago-wysiwyg-editor"), "Normal editor changed");
+
+    frame.contentWindow.focus();
+    first.focus();
+    assert(!toolbars[0].hidden && toolbars[1].hidden, "Wrong toolbar visible");
+    const selection = doc.getSelection();
+    const range = doc.createRange();
+    range.setStart(first.querySelector("p").firstChild, 0);
+    range.setEnd(first.querySelector("p").firstChild, 5);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    doc.dispatchEvent(new Event("selectionchange"));
+    toolbars[0].querySelector('[aria-label="Fett"]').click();
+    assert(first.innerHTML.includes("<b>Hallo</b>"), "Bold formatting failed");
+    assert(changes.at(-1) === first.innerHTML, "Formatting change was not reported");
+    const text = first.querySelector("p").lastChild;
+    range.setStart(text, 1);
+    range.setEnd(text, 5);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    doc.dispatchEvent(new Event("selectionchange"));
+    toolbars[0].querySelector('[aria-label="Internen Link auswählen"]').click();
+    assert(typeof chooseLink === "function", "Internal link selector did not open");
+    chooseLink("/_tonkago/document/7");
+    const link = first.querySelector('a[href="/_tonkago/document/7"]');
+    assert(link?.textContent === "Welt", "Internal link did not preserve the selection");
+    const click = new frame.contentWindow.MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    assert(click.defaultPrevented, "Editing a link navigated away");
+
+    second.focus();
+    assert(toolbars[0].hidden && !toolbars[1].hidden, "Toolbar did not follow focus");
+    second.dispatchEvent(new frame.contentWindow.KeyboardEvent("keydown", {
+      key: "F10", altKey: true, bubbles: true, cancelable: true,
+    }));
+    assert(toolbars[1].contains(doc.activeElement), "Keyboard toolbar access failed");
+    doc.activeElement.dispatchEvent(new frame.contentWindow.KeyboardEvent("keydown", {
+      key: "Escape", bubbles: true, cancelable: true,
+    }));
+    assert(doc.activeElement === second, "Keyboard return to editor failed");
+
+    const clipboard = new frame.contentWindow.DataTransfer();
+    clipboard.setData("text/plain", "Text <img src=x onerror=alert(1)>\nZeile");
+    clipboard.setData("text/html", "<img src=x onerror=alert(1)>");
+    const paste = new frame.contentWindow.ClipboardEvent("paste", {
+      bubbles: true, cancelable: true, clipboardData: clipboard,
+    });
+    second.dispatchEvent(paste);
+    assert(paste.defaultPrevented && !second.querySelector("img"), "HTML paste was not blocked");
+    assert(second.innerText.includes("<img src=x onerror=alert(1)>") &&
+      second.innerText.includes("Zeile"), "Plain text paste failed");
+    const drop = new frame.contentWindow.Event("drop", { bubbles: true, cancelable: true });
+    second.dispatchEvent(drop);
+    assert(drop.defaultPrevented, "Rich content drop was not blocked");
+    result.textContent = "PASS";
+  } catch (error) {
+    result.textContent = `FAIL: ${error instanceof Error ? error.message : String(error)}`;
+    throw error;
+  }
+  }, { once: true });
+</script>
+</body>
+</html>

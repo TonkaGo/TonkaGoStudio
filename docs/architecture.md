@@ -54,6 +54,75 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   verwalten ihre eigene Oberfläche. Frei injizierbare
   React-Tabs innerhalb bestehender Editoren sind noch kein definierter
   Erweiterungspunkt.
+- **Inline-Text-Editables:** `inlineEditable.ts` ersetzt
+  den Inhalt der eingebauten Input- und Textarea-Marker durch native
+  Textfelder und meldet Eingaben über den bestehenden Editable-Callback.
+  Custom-Editable-Widgets bleiben unverändert. Im Bearbeitungsmodus rendert
+  der Core Textarea-Inhalt mit einem Inline-Element, damit verschachtelte
+  Absätze nicht vom HTML-Parser aus dem Marker herausgelöst werden; die
+  Live-Ausgabe bleibt unverändert. WYSIWYG rendert seinen Bearbeitungsmarker
+  direkt am öffentlichen Wurzelelement und nutzt den expliziten Inline-Modus
+  von `wysiwyg.ts`: Die Werkzeugleiste liegt außerhalb des Inhalts und
+  Änderungen werden über denselben Callback gemeldet. Die normalen
+  WYSIWYG-Einsatzstellen behalten ihren bisherigen Editor. Im Inline-Modus
+  wird ausschließlich Klartext aus der Zwischenablage eingefügt und
+  Inhalts-Drop unterbunden; die serverseitige HTML-Allowlist gilt weiterhin.
+  Weitere Editable-Typen sind noch offen.
+- **Dokument-Schreibvorgänge:** Pro geöffnetem Dokument serialisiert
+  `autosaveQueue.ts` AutoSave, Speichern, Veröffentlichen und Wiederherstellen.
+  Neuere ausstehende AutoSave-Werte ersetzen ältere, und Revisionszähler
+  verhindern, dass eine ältere Antwort neuere Eingaben als gespeichert
+  markiert. Offene Dokument-Tabs bleiben bei Tabwechseln gemountet; eine
+  Browserwarnung schützt beim Verlassen mit ungespeicherten Änderungen.
+  Die Warteschlange koordiniert keine getrennten Browser und kann einen
+  bereits begonnenen Server-Request beim Schließen nicht zurücknehmen.
+  Editor und Vorschau laden beide den Arbeitsstand, mit Live-Fallback nur
+  wenn kein Entwurf existiert. Eine Datenbankmarkierung unterscheidet leere
+  Entwürfe von fehlenden. Neue Dokumentversions-Snapshots speichern zu jedem
+  Editable seinen Typ; ältere Snapshots ohne Typen werden nicht restauriert.
+  Eingebaute Checkboxen verwenden intern `core/checkbox` (außerhalb der
+  erlaubten Plugin-Key-Syntax), damit ein Plugin namens `checkbox` unverändert
+  bleibt. `label` und `class` werden im Editmodus gerendert; `reload=true`
+  wird ausdrücklich abgewiesen, solange ein verlustfreier Reload fehlt.
+  `core/multiselect` speichert geordnete Zeichenketten und erhält auch
+  entfernte Template-Optionen; `core/table` speichert eine begrenzte
+  rechteckige Textmatrix. Beide werden serverseitig für Save, Publish und
+  Restore validiert. Die Mehrfachauswahl validiert keine Template-Allowlist.
+  `core/numeric` und `core/date` speichern eine Zahl bzw. ein Kalenderdatum
+  oder `null`. Save, Publish und Restore prüfen serverseitig Datenform und
+  Datum; Numeric-Grenzen, Präzision und Pflichtfeld werden nur im Studio
+  geprüft, da Template-Optionen dem Service nicht vertrauenswürdig vorliegen.
+  Ungültige Eingaben blockieren Speichern und Veröffentlichen; der verborgene Editor bleibt
+  bei Bereichswechseln gemountet, damit diese Eingaben erhalten bleiben.
+  Ein angezeigter Numeric-Default wird beim Speichern übernommen, wenn noch
+  kein Wert existiert. Eine gespeicherte `null` bleibt dagegen leer.
+  `core/pdf` speichert eine kanonische Asset-ID oder eine leere Zeichenkette.
+  Der Service prüft PDF-Typ und Leserecht bei Save, Publish und Restore;
+  Abhängigkeiten aus Entwurf und Live-Inhalt schützen vor regulärem Löschen.
+  Die öffentliche Ausgabe verwendet die originale Asset-URL, keine
+  Bild-Thumbnail-URL. Eine erzwungene Löschung kann eine ungültige
+  Referenz hinterlassen.
+  `core/video` speichert eine kanonische Asset-ID oder eine leere
+  Zeichenkette und prüft bei Save, Publish und Restore den lokalen
+  Video-Assettyp sowie `video/*`-MIME. Die Studio-Auswahl zeigt eine
+  lokale Player-Vorschau; Remote-Quellen sind nicht zugelassen.
+  `core/snippet` speichert eine Dokument-ID oder leer. Die Studio-Auswahl
+  akzeptiert nur Snippet-Dokumente; Service und Preview prüfen Zieltyp und
+  Dokumentzugriff. Die Vorschau und öffentliche Ausgabe rendern den
+  Snippet-Content vor dem Layout-Head, begrenzen Rekursion und deaktivieren
+  den SSR-Cache für Seiten mit Snippets. Beide Editables schützen ihre
+  referenzierten Ziele über Live- und Draft-Abhängigkeiten.
+  `core/renderlet` ist read-only und ruft ausschließlich explizit mit
+  `WithRenderlet` registrierte Projekt-Callbacks unter einem festen Namen auf;
+  Controller- und URL-Auflösung sind nicht template-gesteuert.
+  `.Doc.ScheduledBlock` nutzt Brick-Areas mit optionalen UTC-Grenzen
+  `visible_from` und `visible_until`; das Zeitfenster ist links inklusive und
+  rechts exklusiv. Studio validiert die Eingabe, der Service prüft sie
+  nochmals beim Speichern, Veröffentlichen und Wiederherstellen. Seiten mit
+  geplanten Blöcken umgehen den SSR-Cache.
+  Tabellenlöschungen nutzen den gemeinsamen Bestätigungsdialog. Die
+  Bildauswahl prüft den Asset-Typ vor Übernahme und hält den Dialog bei
+  einem Fehler geöffnet.
 - **`ActionFooter`** vereinheitlicht die Aktionsleisten von Dokumenten,
   Assets, Klassen und Feldsammlungen. `ModalHost` hält den Tastaturfokus
   im Dialog und gibt ihn nach Abschluss der Dialogwarteschlange zurück.
