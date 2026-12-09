@@ -1,9 +1,9 @@
 import { useMemo, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
-import type { FieldType } from "../../api/endpoints";
-import type { Class, ClassLayoutNode } from "../../api/types";
-import { Icon } from "../ui/Icon";
-import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
+import type { FieldType } from "../../../api/endpoints";
+import type { Class, ClassLayoutNode } from "../../../api/types";
+import { Icon } from "../../ui/Icon";
+import { TreeContextMenu, type MenuItem } from "../../tree/SidebarSection";
 import {
   applyLayoutDrop,
   collectLayoutFields,

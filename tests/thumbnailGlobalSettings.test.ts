@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { convertLegacyPipeline, prepareThumbnailConfig, setVariantProcessing, useGlobalThumbnailOptions } from "../src/studio/tabs/ThumbnailsTab";
+import { convertLegacyPipeline, prepareThumbnailConfig, setVariantProcessing, useGlobalThumbnailOptions } from "../src/studio/features/thumbnails/ThumbnailsTab";
 
 test("removes variant-specific global settings while retaining processing", () => {
   const variants = [{

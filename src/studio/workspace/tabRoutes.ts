@@ -55,7 +55,7 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
     case "recyclebin":
       return "/admin/recyclebin";
     case "plugin":
-      return String(tab.ref);
+      return `/admin/plugin-view/${encodeURIComponent(String(tab.ref))}`;
     default:
       return "/admin";
   }
@@ -64,13 +64,11 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
 // tabFromPath parses an admin URL back into a tab target.
 export function tabFromPath(pathname: string): TabTarget | null {
   const segments = pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+  // React Router removes the /admin basename from useLocation().pathname.
+  if (segments[0] !== "admin") segments.unshift("admin");
   // Tolerate a doubled prefix such as /admin/admin/objects/2.
   while (segments[0] === "admin" && segments[1] === "admin") {
     segments.shift();
-  }
-  // segments[0] === "admin"
-  if (segments[0] !== "admin") {
-    return null;
   }
   const rest = segments.slice(1);
   if (rest.length === 0) {
@@ -128,6 +126,21 @@ export function tabFromPath(pathname: string): TabTarget | null {
         return { kind: "plugin", ref: route, title: label };
       }
       return null;
+    case "plugin-view":
+      if (second) {
+        try {
+          const route = decodeURIComponent(second);
+          if (!route) {
+            console.error("Empty plugin tab route");
+            return null;
+          }
+          const label = route.startsWith("/admin/plugins/") ? route.slice("/admin/plugins/".length) : route;
+          return { kind: "plugin", ref: route, title: label.split("/").join(" / ") };
+        } catch (error) {
+          console.error("Invalid encoded plugin tab route:", error);
+        }
+      }
+      return null;
     default:
       return { kind: "dashboard", ref: 0, title: "Dashboard" };
   }
@@ -154,6 +167,6 @@ export function useOpenTab() {
   const navigate = useNavigate();
   return (tab: { kind: TabKind; ref: number | string; title: string }) => {
     useTabsStore.getState().openTab(tab);
-    navigate(pathForTab(tab));
+    navigate(pathForTab(tab).replace(/^\/admin(?=\/|$)/, "") || "/");
   };
 }

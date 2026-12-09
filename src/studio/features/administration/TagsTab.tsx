@@ -3,9 +3,9 @@
 // happens in the element editors (ElementExtras).
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { deleteTag, listTags, saveTag, type Tag } from "../../api/elements";
-import { useAuthStore } from "../auth/authStore";
-import { messageOf } from "./messages";
+import { deleteTag, listTags, saveTag, type Tag } from "../../../api/elements";
+import { useAuthStore } from "../../auth/authStore";
+import { messageOf } from "../../shared/messages";
 
 // TagNode is a tag with its children in presentation order.
 interface TagNode {

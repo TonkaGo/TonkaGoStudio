@@ -20,9 +20,10 @@ wird diese Datei bei neuen Konventionen mitgepflegt.
 
 - Code/Bezeichner/Commits Englisch; **UI-Texte Deutsch**.
 - React-Funktionskomponenten mit Hooks, kein Klassen-Komponenten-Code.
-- Ein Editor-Tab = eine Datei in `src/studio/tabs/`; gemeinsame
-  Bausteine (ElementExtras, WorkflowStatus, EditLockBanner) werden
-  geteilt, nicht kopiert.
+- Fachliche Tabs und ihre Hilfsbausteine liegen gemeinsam unter
+  `src/studio/features/<fachbereich>/`. Workspace-Ansichten liegen in
+  `workspace/`, fachübergreifende Logik in `shared/` und wiederverwendbare
+  UI-Bausteine in `ui/`. Gemeinsame Bausteine werden geteilt, nicht kopiert.
 - Direkte DOM-Injektion in den Preview-Iframe nur über
   `IframeLayoutEditor.tsx` (+ `wysiwyg.ts`); serverseitig gerenderte
   Marker (`data-tonkago-*`) sind der Vertrag.
@@ -35,7 +36,7 @@ wird diese Datei bei neuen Konventionen mitgepflegt.
 - Mutierende Calls übergeben den CSRF-Token (aus `authStore`) explizit.
 - Pro Domain ein Wrapper-Modul in `src/api/`; neue Endpoints bekommen
   typisierte Funktionen, keine Inline-URLs in Komponenten.
-- Fehler: `messageOf(err)` aus `tabs/messages.ts` rendert API-Meldungen;
+- Fehler: `messageOf(err)` aus `shared/messages.ts` rendert API-Meldungen;
   Roh-`alert` nur für Bestätigungen (`window.confirm`).
 
 ## 3. State
@@ -52,6 +53,8 @@ wird diese Datei bei neuen Konventionen mitgepflegt.
 
 - Props klein halten; cross-Tab-Navigation über `useOpenTab()`
   (`workspace/tabRoutes.ts`) — Tabs sind keyed `${kind}:${ref}`.
+- Gemeinsame Aktionsleisten mit `ActionFooter` umsetzen; Dialoge über
+  `uiAlert`, `uiConfirm` und `uiPrompt` statt neuer nativer Dialoge öffnen.
 - Edit-Lock: `useEditLock(kind, id)` im Tab mounten; Acquire beim
   ersten Edit, Release beim Unmount (keepalive), fremder Holder →
   `EditLockBanner` mit Takeover.

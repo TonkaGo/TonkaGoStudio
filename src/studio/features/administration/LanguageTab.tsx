@@ -2,12 +2,12 @@
 // configured language.
 import { useEffect, useState } from "react";
 
-import { deleteLanguage, updateLanguage, createLanguage, listLanguages } from "../../api/languages";
-import { useAuthStore } from "../auth/authStore";
-import { useOpenTab } from "../workspace/tabRoutes";
-import { useTabsStore } from "../workspace/tabsStore";
-import { notifyTreeChanged } from "../tree/SidebarSection";
-import { messageOf } from "./messages";
+import { deleteLanguage, updateLanguage, createLanguage, listLanguages } from "../../../api/languages";
+import { useAuthStore } from "../../auth/authStore";
+import { useOpenTab } from "../../workspace/tabRoutes";
+import { useTabsStore } from "../../workspace/tabsStore";
+import { notifyTreeChanged } from "../../tree/SidebarSection";
+import { messageOf } from "../../shared/messages";
 
 interface Props {
   code: string; // empty string creates a new language

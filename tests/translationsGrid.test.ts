@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { groupTranslations } from "../src/studio/tabs/TranslationsTab";
+import { groupTranslations } from "../src/studio/features/translations/TranslationsTab";
 
 test("groups translations by key without losing language variants", () => {
   const grouped = groupTranslations([

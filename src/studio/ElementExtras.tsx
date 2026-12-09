@@ -24,7 +24,7 @@ import {
   type Tag,
 } from "../api/elements";
 import { useAuthStore } from "./auth/authStore";
-import { messageOf } from "./tabs/messages";
+import { messageOf } from "./shared/messages";
 import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
 

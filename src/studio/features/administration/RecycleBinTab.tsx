@@ -2,10 +2,10 @@
 // elements with restore to the original path and permanent purge.
 import { useEffect, useState } from "react";
 
-import { apiFetch, apiJson } from "../../api/client";
-import { useAuthStore } from "../auth/authStore";
-import { messageOf } from "./messages";
-import { Icon } from "../ui/Icon";
+import { apiFetch, apiJson } from "../../../api/client";
+import { useAuthStore } from "../../auth/authStore";
+import { messageOf } from "../../shared/messages";
+import { Icon } from "../../ui/Icon";
 
 interface RecycleBinRow {
   id: number;

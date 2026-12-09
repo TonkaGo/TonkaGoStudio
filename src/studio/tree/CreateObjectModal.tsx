@@ -9,7 +9,7 @@ import { useAuthStore } from "../auth/authStore";
 import { notifyTreeChanged } from "./SidebarSection";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { Icon } from "../ui/Icon";
-import { messageOf } from "../tabs/messages";
+import { messageOf } from "../shared/messages";
 
 interface Props {
   parentID: number | null;

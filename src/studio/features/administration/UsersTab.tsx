@@ -2,11 +2,11 @@
 // active flag) and password resets. Requires the users.manage permission.
 import { useEffect, useState } from "react";
 
-import { ApiError } from "../../api/client";
-import { apiFetch, apiJson } from "../../api/client";
-import { assignUserRole, listRoles, listUserRoles, unassignUserRole, type RoleView } from "../../api/roles";
-import { useAuthStore } from "../auth/authStore";
-import { messageOf } from "./messages";
+import { ApiError } from "../../../api/client";
+import { apiFetch, apiJson } from "../../../api/client";
+import { assignUserRole, listRoles, listUserRoles, unassignUserRole, type RoleView } from "../../../api/roles";
+import { useAuthStore } from "../../auth/authStore";
+import { messageOf } from "../../shared/messages";
 
 interface StudioUser {
   id: number;
