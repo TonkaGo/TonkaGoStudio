@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
+import logoUrl from "../ui/tonka-logo.png";
 import { useAuthStore } from "./authStore";
 
 export function LoginView() {
@@ -35,7 +36,9 @@ export function LoginView() {
 
   return (
     <main className="login">
-      <h1>TonkaGo</h1>
+      <h1 className="login-brand">
+        <img src={logoUrl} alt="TonkaGo" width={44} height={44} />
+      </h1>
       {error && (
         <p role="alert" className="login-error">
           {error}
