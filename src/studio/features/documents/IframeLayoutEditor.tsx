@@ -15,7 +15,7 @@ import { getDocument } from "../../../api/documents";
 import type { WysiwygStyle } from "../../../api/documents";
 import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { BrickSettingsModal } from "./BrickSettingsModal";
-import { LinkEditModal } from "./LinkEditModal";
+import { LinkEditModal, readLinkValues, type LinkValues } from "./LinkEditModal";
 import { useTabsStore } from "../../workspace/tabsStore";
 
 interface BrickInstance {
@@ -85,9 +85,8 @@ function parseInternalTarget(target: string): { kind: "document" | "asset"; id: 
 }
 
 interface LinkEditState {
-  label: string;
-  target: string;
-  apply: (next: { label: string; target: string }) => void;
+  values: LinkValues;
+  apply: (next: LinkValues) => void;
 }
 
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
@@ -563,43 +562,82 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.style.gap = "12px";
       marker.style.maxWidth = "600px";
       
-      // Image display area (declared early for use in actions)
+      // Image display area with context menu
       const imageContainer = doc.createElement("div");
       imageContainer.style.cssText = "border:2px dashed #4a7c8f;border-radius:4px;padding:16px;background:#fafafa;min-height:150px;display:flex;align-items:center;justify-content:center;position:relative;";
       
-      // Create actions bar at the top
-      const actionsContainer = doc.createElement("div");
-      actionsContainer.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;";
+      // Helper to show/hide the menu
+      let menuOpen = false;
+      
+      // Create context menu button (3 dots) top-right
+      const menuBtn = doc.createElement("button");
+      menuBtn.type = "button";
+      menuBtn.textContent = "⋮";
+      menuBtn.title = "Bildoptionen";
+      menuBtn.style.cssText = "position:absolute;top:8px;right:8px;background:#fff;border:1px solid #ccc;border-radius:3px;padding:2px 6px;cursor:pointer;font-size:14px;color:#333;z-index:10;";
+      
+      // Create dropdown menu
+      const dropdownMenu = doc.createElement("div");
+      dropdownMenu.style.cssText = "display:none;position:absolute;top:30px;right:8px;background:#fff;border:1px solid #ccc;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,0.15);z-index:20;min-width:200px;";
       
       const actions = [
-        { label: "✂ Zuschnitt", title: "Zuschnitt" },
-        { label: "📍 Marker", title: "Marker und Hotspots bearbeiten" },
-        { label: "🔍 Öffnen", title: "Öffnen" },
-        { label: "🌳 Im Baum", title: "Im Baum anzeigen" },
-        { label: "🔎 Suche", title: "Suche" },
-        { label: "⬆ Hochladen", title: "Hochladen" },
-        { label: "🗑 Leer", title: "Bild entfernen" },
+        { label: "✂ Zuschnitt", key: "crop" },
+        { label: "📍 Marker", key: "marker" },
+        { label: "🔍 Öffnen", key: "open" },
+        { label: "🌳 Im Baum", key: "tree" },
+        { label: "🔎 Suche", key: "search" },
+        { label: "⬆ Hochladen", key: "upload" },
+        { label: "🗑 Leer", key: "clear" },
       ];
       
+      const closeMenu = () => {
+        dropdownMenu.style.display = "none";
+        menuOpen = false;
+      };
+      
       for (const action of actions) {
-        const btn = doc.createElement("button");
-        btn.type = "button";
-        btn.textContent = action.label;
-        btn.title = action.title;
-        btn.style.cssText = "padding:4px 8px;font-size:11px;background:#e8e8e8;border:1px solid #999;border-radius:3px;cursor:pointer;color:#333;white-space:nowrap;";
-        btn.addEventListener("click", () => {
-          if (action.title === "Bild entfernen") {
+        const item = doc.createElement("div");
+        item.textContent = action.label;
+        item.style.cssText = "padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #eee;";
+        item.addEventListener("mouseenter", () => {
+          item.style.background = "#f0f0f0";
+        });
+        item.addEventListener("mouseleave", () => {
+          item.style.background = "transparent";
+        });
+        item.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (action.key === "clear") {
             imageData = { ...imageData, asset_id: "" };
             marker.setAttribute("data-tonkago-value", "");
             onEditableChange(name, "image", imageData);
-            imageContainer.innerHTML = "";
+            // Clear image but keep container
+            imageContainer.querySelectorAll("img").forEach((el) => el.remove());
           }
-          // Other actions would be implemented as needed
+          closeMenu();
         });
-        actionsContainer.appendChild(btn);
+        dropdownMenu.appendChild(item);
       }
       
-      marker.appendChild(actionsContainer);
+      menuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        menuOpen = !menuOpen;
+        dropdownMenu.style.display = menuOpen ? "block" : "none";
+      });
+      
+      // Close menu when clicking outside (use capture phase)
+      doc.addEventListener(
+        "click",
+        (e) => {
+          if (menuOpen && e.target !== menuBtn && !dropdownMenu.contains(e.target as Node)) {
+            closeMenu();
+          }
+        },
+        true
+      );
+      
+      imageContainer.appendChild(menuBtn);
+      imageContainer.appendChild(dropdownMenu);
        
       // Create settings section
       const settingsContainer = doc.createElement("div");
@@ -712,7 +750,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         showImage(existingAsset);
       }
       return;
-      return;
     }
 
     if (kind === "select") {
@@ -754,12 +791,21 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           if (internal) void openInternalTarget(internal.kind, internal.id);
         });
       iconButton("Link bearbeiten", '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', () => {
+        let current: unknown = null;
+        try {
+          current = JSON.parse(marker.getAttribute("data-tonkago-data") ?? "null");
+        } catch {
+          current = null;
+        }
+        const values = readLinkValues(current);
+        values.label = marker.getAttribute("data-tonkago-value") ?? values.label;
+        values.target = marker.getAttribute("data-tonkago-target") ?? values.target;
         setLinkEdit({
-          label: marker.getAttribute("data-tonkago-value") ?? "",
-          target: marker.getAttribute("data-tonkago-target") ?? "",
+          values,
           apply: (next) => {
             marker.setAttribute("data-tonkago-value", next.label);
             marker.setAttribute("data-tonkago-target", next.target);
+            marker.setAttribute("data-tonkago-data", JSON.stringify(next));
             let anchor = marker.querySelector("a");
             if (!anchor) {
               marker.querySelector(".tonkago-link-empty")?.remove();
@@ -767,9 +813,19 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
               marker.insertBefore(anchor, controls);
             }
             anchor.textContent = next.label || next.target;
-            anchor.setAttribute("href", next.target);
+            const query = next.parameters.replace(/^[?]/, "");
+            const hash = next.anchor.replace(/^#/, "");
+            anchor.setAttribute("href", next.target + (query ? `?${query}` : "") + (hash ? `#${hash}` : ""));
+            const optional: [string, string][] = [
+              ["target", next.window], ["title", next.title], ["accesskey", next.accesskey],
+              ["rel", next.rel], ["tabindex", next.tabindex],
+            ];
+            for (const [attribute, value] of optional) {
+              if (value) anchor.setAttribute(attribute, value);
+              else anchor.removeAttribute(attribute);
+            }
             syncControls();
-            onEditableChange(name, "link", { label: next.label, target: next.target });
+            onEditableChange(name, "link", { ...next });
           },
         });
       });
@@ -1002,8 +1058,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       />
       {linkEdit && (
         <LinkEditModal
-          label={linkEdit.label}
-          target={linkEdit.target}
+          values={linkEdit.values}
           onSelectInternal={selectInternalLink}
           onClose={() => setLinkEdit(null)}
           onApply={(next) => { linkEdit.apply(next); setLinkEdit(null); }}
