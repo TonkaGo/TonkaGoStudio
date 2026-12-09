@@ -17,6 +17,17 @@ import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelec
 import { BrickSettingsModal } from "./BrickSettingsModal";
 import { LinkEditModal, readLinkValues, type LinkValues } from "./LinkEditModal";
 import { useTabsStore } from "../../workspace/tabsStore";
+import { getTonkaIcon } from "../../ui/tonka-icons";
+
+const iconFontURL = new URL("../../ui/material-symbols-subset.woff2", import.meta.url).href;
+
+function editorIcon(doc: Document, name: string): HTMLSpanElement {
+  const icon = doc.createElement("span");
+  icon.className = "tonkago-editor-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = getTonkaIcon(name);
+  return icon;
+}
 
 interface BrickInstance {
   id: string;
@@ -427,26 +438,26 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     controls.setAttribute("aria-label", `Block ${brick.type}`);
     const handle = doc.createElement("span");
     handle.className = "tonkago-brick-name";
-    handle.textContent = `⋮⋮ ${brickTypesRef.current.find((type) => type.key === brick.type)?.label || brick.type}`;
+    handle.append(editorIcon(doc, "drag"), doc.createTextNode(brickTypesRef.current.find((type) => type.key === brick.type)?.label || brick.type));
     controls.appendChild(handle);
-    const button = (label: string, title: string, handler: (element: HTMLButtonElement) => void) => {
+    const button = (icon: string, title: string, handler: (element: HTMLButtonElement) => void) => {
       const element = doc.createElement("button");
-      element.textContent = label;
+      element.appendChild(editorIcon(doc, icon));
       element.type = "button";
       element.title = title;
       element.setAttribute("aria-label", title);
       element.addEventListener("click", () => handler(element));
       controls.appendChild(element);
     };
-    button("+", "Block danach hinzufügen", (element) => showBrickMenu(areaEl, element, brick.id));
+    button("add", "Block danach hinzufügen", (element) => showBrickMenu(areaEl, element, brick.id));
     if (brickTypesRef.current.find((type) => type.key === brick.type)?.settings?.length) {
-      button("⚙", "Block-Einstellungen", () => setBrickSettings({ area, brickID: brick.id }));
+      button("settings", "Block-Einstellungen", () => setBrickSettings({ area, brickID: brick.id }));
     }
-    button("↑", "Block nach oben", () => moveBrick(area, brick.id, -1));
-    button("↓", "Block nach unten", () => moveBrick(area, brick.id, 1));
-    button("✂", "Block ausschneiden", () => cutBrick(area, brick.id));
-    button("▣", "Block kopieren", () => copyBrick(area, brick.id));
-    button("×", "Block entfernen", () => removeBrick(area, brick.id));
+    button("move-up", "Block nach oben", () => moveBrick(area, brick.id, -1));
+    button("move-down", "Block nach unten", () => moveBrick(area, brick.id, 1));
+    button("cut", "Block ausschneiden", () => cutBrick(area, brick.id));
+    button("copy", "Block kopieren", () => copyBrick(area, brick.id));
+    button("close", "Block entfernen", () => removeBrick(area, brick.id));
     brickEl.insertBefore(controls, brickEl.firstChild);
 
     // Inline inputs for the brick fields, driven by the extension
@@ -572,8 +583,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       // Create context menu button (3 dots) top-right
       const menuBtn = doc.createElement("button");
       menuBtn.type = "button";
-      menuBtn.textContent = "⋮";
+      menuBtn.appendChild(editorIcon(doc, "menu"));
       menuBtn.title = "Bildoptionen";
+      menuBtn.setAttribute("aria-label", "Bildoptionen");
       menuBtn.style.cssText = "position:absolute;top:8px;right:8px;background:#fff;border:1px solid #ccc;border-radius:3px;padding:2px 6px;cursor:pointer;font-size:14px;color:#333;z-index:10;";
       
       // Create dropdown menu
@@ -581,13 +593,13 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       dropdownMenu.style.cssText = "display:none;position:absolute;top:30px;right:8px;background:#fff;border:1px solid #ccc;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,0.15);z-index:20;min-width:200px;";
       
       const actions = [
-        { label: "✂ Zuschnitt", key: "crop" },
-        { label: "📍 Marker", key: "marker" },
-        { label: "🔍 Öffnen", key: "open" },
-        { label: "🌳 Im Baum", key: "tree" },
-        { label: "🔎 Suche", key: "search" },
-        { label: "⬆ Hochladen", key: "upload" },
-        { label: "🗑 Leer", key: "clear" },
+        { label: "Zuschnitt", key: "crop", icon: "crop" },
+        { label: "Marker", key: "marker", icon: "marker" },
+        { label: "Öffnen", key: "open", icon: "open" },
+        { label: "Im Baum", key: "tree", icon: "tree" },
+        { label: "Suche", key: "search", icon: "search" },
+        { label: "Hochladen", key: "upload", icon: "upload" },
+        { label: "Leer", key: "clear", icon: "delete" },
       ];
       
       const closeMenu = () => {
@@ -597,8 +609,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       
       for (const action of actions) {
         const item = doc.createElement("div");
-        item.textContent = action.label;
-        item.style.cssText = "padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #eee;";
+        item.append(editorIcon(doc, action.icon), doc.createTextNode(action.label));
+        item.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #eee;";
         item.addEventListener("mouseenter", () => {
           item.style.background = "#f0f0f0";
         });
@@ -645,8 +657,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
        
       // Settings header
       const settingsHeader = doc.createElement("div");
-      settingsHeader.textContent = "⚙ Einstellungen";
-      settingsHeader.style.cssText = "font-weight:bold;font-size:12px;margin-bottom:8px;color:#333;";
+      settingsHeader.append(editorIcon(doc, "settings"), doc.createTextNode("Einstellungen"));
+      settingsHeader.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:bold;font-size:12px;margin-bottom:8px;color:#333;";
       settingsContainer.appendChild(settingsHeader);
        
       const showImage = (assetID: string) => {
@@ -771,12 +783,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       // follow it: open the internal target and edit the link.
       const controls = doc.createElement("span");
       controls.className = "tonkago-link-controls";
-      const iconButton = (title: string, path: string, onClick: () => void) => {
+      const iconButton = (title: string, iconText: string, onClick: () => void) => {
         const button = doc.createElement("button");
         button.type = "button";
         button.title = title;
         button.setAttribute("aria-label", title);
-        button.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+        button.appendChild(editorIcon(doc, iconText));
         button.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -786,11 +798,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         return button;
       };
       const openTarget = iconButton("Internes Ziel öffnen",
-        '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', () => {
+        "folder-open", () => {
           const internal = parseInternalTarget(marker.getAttribute("data-tonkago-target") ?? "");
           if (internal) void openInternalTarget(internal.kind, internal.id);
         });
-      iconButton("Link bearbeiten", '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', () => {
+      iconButton("Link bearbeiten", "pencil", () => {
         let current: unknown = null;
         try {
           current = JSON.parse(marker.getAttribute("data-tonkago-data") ?? "null");
@@ -893,6 +905,19 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const style = doc.createElement("style");
       style.id = "tonkago-brick-editor-style";
       style.textContent = `
+        @font-face {
+          font-family: "TonkaGo Link Icons";
+          font-style: normal;
+          font-weight: 200;
+          font-display: block;
+          src: url("${iconFontURL}") format("woff2");
+        }
+        .tonkago-editor-icon {
+          font-family: "TonkaGo Link Icons"; font-size: 19px; font-weight: 200; font-style: normal;
+          line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap;
+          font-feature-settings: "liga"; font-variation-settings: "FILL" 0, "wght" 200, "GRAD" 0, "opsz" 24;
+          display: inline-block; vertical-align: middle;
+        }
         .tonkago-brick-controls, .tonkago-toolbar {
           display: inline-flex; align-items: center; gap: 2px; margin: 0 0 6px;
           padding: 3px 5px; border-radius: 5px; background: #202124; color: #fff;
@@ -905,7 +930,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         .tonkago-brick-controls button:hover, .tonkago-toolbar button:hover,
         .tonkago-brick-controls button:focus-visible, .tonkago-toolbar button:focus-visible { background: #4a4b4d; }
         .tonkago-toolbar button:disabled { opacity: .4; cursor: default; }
-        .tonkago-brick-name { padding: 0 7px 0 2px; border-right: 1px solid #555; }
+        .tonkago-brick-name { display: inline-flex; align-items: center; gap: 2px; padding: 0 7px 0 2px; border-right: 1px solid #555; }
         .tonkago-brick-menu {
           position: absolute; z-index: 50; min-width: 180px; max-height: 280px; overflow: auto;
           padding: 4px; border: 1px solid #ddd; border-radius: 5px; background: white;
@@ -920,10 +945,10 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         .tonkago-link-controls { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: middle; }
         .tonkago-link-controls button {
           display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
-          padding: 0; border: 1px solid #c9b8f0; border-radius: 6px; background: #fff; color: #6d28d9;
-          cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
+          padding: 0; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit;
+          cursor: pointer;
         }
-        .tonkago-link-controls button:hover, .tonkago-link-controls button:focus-visible { background: #f3edfd; }
+        .tonkago-link-controls button:hover, .tonkago-link-controls button:focus-visible { outline: 1px solid currentColor; }
         .tonkago-link-empty { opacity: .6; font-style: italic; }
       `;
       doc.head.appendChild(style);
@@ -958,8 +983,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const toolbar = doc.createElement("div");
         toolbar.className = "tonkago-toolbar";
         const plus = doc.createElement("button");
-        plus.textContent = "+ Block";
+        plus.append(editorIcon(doc, "add"), doc.createTextNode(" Block"));
         plus.type = "button";
+        plus.setAttribute("aria-label", "Block hinzufügen");
         plus.addEventListener("click", () => showBrickMenu(areaEl, plus));
         toolbar.appendChild(plus);
         const paste = doc.createElement("button");

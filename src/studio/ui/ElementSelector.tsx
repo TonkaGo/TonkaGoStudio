@@ -14,6 +14,7 @@ import {
 import { listChildren as listObjectChildren, listRoots as listRootObjects } from "../../api/endpoints";
 import type { ObjectNode } from "../../api/types";
 import { quickSearch, type QuickSearchHit } from "../../api/search";
+import { Icon } from "./Icon";
 
 export type ElementSelectorKind = "document" | "asset" | "object";
 
@@ -226,7 +227,7 @@ export function ElementSelector({ open, kinds, title, onClose, onPick }: Props) 
               toggle(node);
             }}
           >
-            {node.expandable ? (isOpen ? "▾" : "▸") : "·"}
+            {node.expandable ? <Icon name={isOpen ? "expand_more" : "chevron_right"} aria-hidden /> : "·"}
           </span>
           <span className="selector-label">
             {node.key}

@@ -5,6 +5,7 @@ import { getDocument } from "../../api/documents";
 import { getObject, listClasses } from "../../api/endpoints";
 import type { ClassField } from "../../api/types";
 import { ElementSelector, type ElementSelectorKind } from "./ElementSelector";
+import { Icon } from "./Icon";
 
 interface Reference {
   type: ElementSelectorKind;
@@ -136,7 +137,7 @@ export function ReferenceInput({ field, value, onChange }: { field: ClassField; 
       {references.map((ref, index) => (
         <div className="reference-input-item" key={`${ref.type}:${ref.id}:${index}`}>
           <span>{ref.type}: {paths[`${ref.type}:${ref.id}`] ?? `#${ref.id}`}</span>
-          <button type="button" onClick={() => remove(index)} aria-label="Relation entfernen">×</button>
+          <button type="button" onClick={() => remove(index)} aria-label="Relation entfernen"><Icon name="close" aria-hidden /></button>
         </div>
       ))}
       {(parseError || error) && <p role="alert">{parseError || error}</p>}

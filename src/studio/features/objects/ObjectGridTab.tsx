@@ -12,6 +12,7 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
+import { Icon } from "../../ui/Icon";
 
 // gridColumns picks the dynamic columns of a class definition: text,
 // date, select and relation-ish fields render well in a table; blocks
@@ -173,11 +174,11 @@ export function ObjectGridTab() {
     }
   };
 
-  const sortIndicator = (column: string): string => {
-    if (order !== `${column} asc` && order !== `${column} desc`) {
-      return "↕";
-    }
-    return order.endsWith("asc") ? "↑" : "↓";
+  const sortIndicator = (column: string) => {
+    const active = order === `${column} asc` || order === `${column} desc`;
+    const ascending = order.endsWith("asc");
+    const label = !active ? "Nicht sortiert" : ascending ? "Aufsteigend" : "Absteigend";
+    return <span role="img" aria-label={label}><Icon name={!active ? "unfold_more" : ascending ? "arrow_upward" : "arrow_downward"} aria-hidden /></span>;
   };
 
   // toggleRow flips one row's selection.
@@ -279,7 +280,7 @@ export function ObjectGridTab() {
         <span className="grid-total">{total} Objekte</span>
         <span className="grid-spacer" />
         <button type="button" onClick={() => setShowColumns(!showColumns)}>
-          Spalten ▾
+          Spalten <Icon name="expand_more" aria-hidden />
         </button>
         <button type="button" disabled={rows.length === 0} onClick={exportPageCSV}>
           CSV exportieren (Seite)
@@ -374,13 +375,13 @@ export function ObjectGridTab() {
       </table>
       <div className="grid-pagination">
         <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          ‹ Zurück
+          <Icon name="keyboard_arrow_left" aria-hidden /> Zurück
         </button>
         <span>
           Seite {page} / {pages}
         </span>
         <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-          Weiter ›
+          Weiter <Icon name="keyboard_arrow_right" aria-hidden />
         </button>
       </div>
     </div>

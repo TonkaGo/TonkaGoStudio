@@ -1103,7 +1103,7 @@ function DocumentVersionsPanel({
                 {version.number}
                 {version.restored_from !== null && (
                   <span className="tree-hint" title={`Wiederhergestellt aus Version ${version.restored_from}`}>
-                    ↩{version.restored_from}
+                    <Icon name="undo" aria-hidden />{version.restored_from}
                   </span>
                 )}
               </td>

@@ -21,6 +21,7 @@ import { editorKindOf, builtinKindOf } from "./fieldTypes";
 import { useSdkStore } from "../../sdk/sdkStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ReferenceInput } from "../../ui/ReferenceInput";
+import { Icon } from "../../ui/Icon";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
 
@@ -1006,7 +1007,7 @@ export function CollectionEditor({
               <strong>{entry.type}</strong>
               {collection?.title && <span className="tree-hint"> {collection.title}</span>}
               <button type="button" className="tree-row-action" aria-label="Eintrag entfernen" onClick={() => removeEntry(index)}>
-                ×
+                <Icon name="close" aria-hidden />
               </button>
             </div>
             {entryFields.map((entryField) => {
@@ -1106,7 +1107,7 @@ export function CollectionEditor({
             ))}
           </select>
           <button type="button" onClick={addEntry}>
-            + Eintrag
+            <Icon name="add" aria-hidden /> Eintrag
           </button>
         </div>
       )}

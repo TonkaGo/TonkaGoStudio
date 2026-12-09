@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useTabsStore, type TabKind } from "../workspace/tabsStore";
+import { Icon } from "../ui/Icon";
 
 export function SidebarSection({
   title,
@@ -99,7 +100,7 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
         onMouseLeave={() => setSubmenuOpen(false)}
       >
         <button type="button" className="menu-submenu-trigger" aria-haspopup="true" aria-expanded={submenuOpen}>
-          {item.label} <span aria-hidden>▸</span>
+          {item.label} <Icon name="chevron_right" aria-hidden />
         </button>
         <div className={`menu-submenu${containsNestedMenu ? " menu-submenu-parent" : ""}`}>
           {item.children.map((child) => (

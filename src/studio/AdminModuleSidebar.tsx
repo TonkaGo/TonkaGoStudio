@@ -6,6 +6,7 @@ import { listFieldCollections, type FieldCollection } from "../api/fieldcollecti
 import { listLanguages, type Language } from "../api/languages";
 import type { Class } from "../api/types";
 import { messageOf } from "./shared/messages";
+import { Icon } from "./ui/Icon";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
 
@@ -123,7 +124,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
             title={createTarget.title}
             onClick={() => open(createTarget)}
           >
-            +
+            <Icon name="add" aria-hidden />
           </button>
         )}
       </header>
