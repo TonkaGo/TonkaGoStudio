@@ -27,7 +27,9 @@ export function apiUrl(path: string): string {
 export async function apiFetch(path: string, init: RequestInit = {}, csrfToken?: string): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
-  if (init.body !== undefined && !headers.has("Content-Type")) {
+  // FormData sets its own multipart boundary; only JSON bodies default
+  // to the JSON content type.
+  if (init.body !== undefined && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   if (csrfToken) {

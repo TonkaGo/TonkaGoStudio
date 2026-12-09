@@ -260,6 +260,20 @@ export async function deleteObject(csrfToken: string, id: number): Promise<void>
   await apiFetch(`/objects/${id}`, { method: "DELETE" }, csrfToken);
 }
 
+export async function renameObject(csrfToken: string, id: number, key: string): Promise<void> {
+  await apiFetch(`/objects/${id}/rename`, {
+    method: "POST",
+    body: JSON.stringify({ key }),
+  }, csrfToken);
+}
+
+export async function setObjectLocked(csrfToken: string, id: number, locked: boolean): Promise<void> {
+  await apiFetch(`/objects/${id}/lock`, {
+    method: "POST",
+    body: JSON.stringify({ locked }),
+  }, csrfToken);
+}
+
 // --- tree move ---
 
 export async function moveObject(csrfToken: string, id: number, parentId: number | null): Promise<void> {

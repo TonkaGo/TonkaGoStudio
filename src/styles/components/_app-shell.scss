@@ -38,7 +38,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--tonkago-color-primary);
-  color: #fff;
+  color: var(--tonkago-color-text-inverse, #fff);
   font-weight: 600;
   cursor: pointer;
 }

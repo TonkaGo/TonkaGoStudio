@@ -10,6 +10,7 @@ import { useAuthStore } from "../auth/authStore";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { CreateObjectModal } from "./CreateObjectModal";
 import { useSidebarSearch } from "./sidebarSearch";
+import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 import { useOpenTab } from "../workspace/tabRoutes";
@@ -51,30 +52,15 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
       return;
     }
     try {
-      await fetch(`/admin/api/v1/objects/${node.id}/rename`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-        credentials: "include",
-        body: JSON.stringify({ key: newKey }),
-      }).then(async (response) => {
-        if (!response.ok) {
-          const body = await response.json().catch(() => ({}));
-          throw new Error(body.error?.message ?? "Umbenennen fehlgeschlagen");
-        }
-      });
+      await api.renameObject(csrfToken ?? "", node.id, newKey);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Umbenennen fehlgeschlagen", { title: "Umbenennen fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: "Umbenennen fehlgeschlagen" });
     }
   };
 
   const toggleLock = async () => {
-    await fetch(`/admin/api/v1/objects/${node.id}/lock`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-      credentials: "include",
-      body: JSON.stringify({ locked: !node.locked }),
-    });
+    await api.setObjectLocked(csrfToken ?? "", node.id, !node.locked);
     notifyTreeChanged();
   };
 
@@ -82,18 +68,12 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
     if (!(await uiConfirm(`„${node.path}“ löschen?`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
       return;
     }
-    await fetch(`/admin/api/v1/objects/${node.id}`, {
-      method: "DELETE",
-      headers: { "X-CSRF-Token": csrfToken ?? "" },
-      credentials: "include",
-    }).then(async (response) => {
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        void uiAlert(body.error?.message ?? "Löschen fehlgeschlagen", { title: "Löschen fehlgeschlagen" });
-        return;
-      }
+    try {
+      await api.deleteObject(csrfToken ?? "", node.id);
       notifyTreeChanged();
-    });
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: "Löschen fehlgeschlagen" });
+    }
   };
 
   // classMenuItems builds the hover submenu: classes grouped by
@@ -140,21 +120,10 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
       return;
     }
     try {
-      await fetch(`/admin/api/v1/objects/${sourceId}/move`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-        credentials: "include",
-        body: JSON.stringify({ parent_id: node.id }),
-      }).then(async (response) => {
-        if (!response.ok) {
-          const body = await response.json().catch(() => ({}));
-          void uiAlert(body.error?.message ?? "Verschieben fehlgeschlagen", { title: "Verschieben fehlgeschlagen" });
-          return;
-        }
-        notifyTreeChanged();
-      });
+      await api.moveObject(csrfToken ?? "", sourceId, node.id);
+      notifyTreeChanged();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Verschieben fehlgeschlagen", { title: "Verschieben fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: "Verschieben fehlgeschlagen" });
     }
   };
 
@@ -329,20 +298,11 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
 
   const moveToRoot = async (sourceID: number) => {
     try {
-      const response = await fetch(`/admin/api/v1/objects/${sourceID}/move`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-        credentials: "include",
-        body: JSON.stringify({ parent_id: null }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.error?.message ?? "Verschieben fehlgeschlagen");
-      }
+      await api.moveObject(csrfToken ?? "", sourceID, null);
       notifyTreeChanged();
       onReload();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Verschieben fehlgeschlagen", { title: "Verschieben fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: "Verschieben fehlgeschlagen" });
     }
   };
 

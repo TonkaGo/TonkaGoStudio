@@ -185,6 +185,36 @@ export async function deleteDocument(csrfToken: string, id: number): Promise<voi
   await apiFetch(`/documents/${id}`, { method: "DELETE" }, csrfToken);
 }
 
+export async function moveDocument(csrfToken: string, id: number, parentId: number | null): Promise<void> {
+  await apiFetch(`/documents/${id}/move`, {
+    method: "POST",
+    body: JSON.stringify({ parent_id: parentId }),
+  }, csrfToken);
+}
+
+// listDocumentAreas returns the area names a template declares.
+export async function listDocumentAreas(template: string): Promise<{ areas: string[] }> {
+  return apiJson<{ areas: string[] }>(`/documents/areas?template=${encodeURIComponent(template)}`);
+}
+
+export interface DocumentSiteInput {
+  root_document_id: number;
+  domains: string[];
+  error_document_id?: number | null;
+  error_documents?: Record<string, number> | null;
+  redirect_to_main_domain?: boolean;
+  is_default?: boolean;
+}
+
+// saveDocumentSite creates or updates the site definition of a home
+// document (root, domains, error documents, default flag).
+export async function saveDocumentSite(csrfToken: string, siteId: number | null, input: DocumentSiteInput): Promise<void> {
+  await apiFetch(siteId ? `/sites/${siteId}` : "/sites", {
+    method: siteId ? "PUT" : "POST",
+    body: JSON.stringify(input),
+  }, csrfToken);
+}
+
 // reorderDocuments writes the sibling order of one parent's children:
 // the ids in their new order become sort_index 0..n.
 export async function reorderDocuments(csrfToken: string, parentId: number | null, ids: number[]): Promise<void> {

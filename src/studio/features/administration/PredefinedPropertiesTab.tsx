@@ -11,6 +11,7 @@ import {
 } from "../../../api/elements";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
+import { uiConfirm } from "../../ui/dialogs";
 
 const PROPERTY_TYPES = [
   { value: "text", label: "Text" },
@@ -98,7 +99,7 @@ export function PredefinedPropertiesTab() {
   };
 
   const remove = async (definition: PredefinedProperty) => {
-    if (!window.confirm(`Vordefinierte Property „${definition.name}“ löschen?`)) {
+    if (!(await uiConfirm(`Vordefinierte Property „${definition.name}“ löschen?`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
       return;
     }
     setError(null);

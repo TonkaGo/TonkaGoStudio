@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { deleteTag, listTags, saveTag, type Tag } from "../../../api/elements";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
+import { uiConfirm } from "../../ui/dialogs";
 
 // TagNode is a tag with its children in presentation order.
 interface TagNode {
@@ -104,7 +105,7 @@ export function TagsTab() {
   };
 
   const remove = async (tag: Tag) => {
-    if (!window.confirm(`Tag „${tag.name}“ löschen? Zugeordnete Elemente verlieren den Tag.`)) {
+    if (!(await uiConfirm(`Tag „${tag.name}“ löschen? Zugeordnete Elemente verlieren den Tag.`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
       return;
     }
     setError(null);
