@@ -10,7 +10,7 @@
 
   &.chip-active {
     background: var(--tonkago-color-primary);
-    color: #fff;
+    color: var(--tonkago-color-text-inverse, #fff);
     border-color: var(--tonkago-color-primary);
   }
 }

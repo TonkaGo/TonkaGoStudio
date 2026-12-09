@@ -17,7 +17,7 @@
     height: 32rem;
     border: 1px solid var(--tonkago-color-border);
     border-radius: var(--tonkago-radius-md);
-    background: #fff;
+    background: var(--tonkago-color-surface, #fff);
   }
 
   video {
@@ -117,7 +117,7 @@
     margin: -9px 0 0 -9px;
     border: 2px solid var(--tonkago-color-primary);
     border-radius: 50%;
-    box-shadow: 0 0 0 2px #fff;
+    box-shadow: 0 0 0 2px var(--tonkago-color-surface, #fff);
   }
 }
 

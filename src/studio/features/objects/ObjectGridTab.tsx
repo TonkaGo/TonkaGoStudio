@@ -11,6 +11,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
+import { uiConfirm } from "../../ui/dialogs";
 
 // gridColumns picks the dynamic columns of a class definition: text,
 // date, select and relation-ish fields render well in a table; blocks
@@ -226,7 +227,7 @@ export function ObjectGridTab() {
     if (selected.size === 0) {
       return;
     }
-    if (!window.confirm(`${selected.size} Objekt(e) löschen? Objekte mit Kindern oder Abhängigkeiten werden abgewiesen.`)) {
+    if (!(await uiConfirm(`${selected.size} Objekt(e) löschen? Objekte mit Kindern oder Abhängigkeiten werden abgewiesen.`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
       return;
     }
     setBatchBusy(true);

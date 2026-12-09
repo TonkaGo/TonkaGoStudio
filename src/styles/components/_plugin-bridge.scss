@@ -11,18 +11,18 @@
 
 .plugin-bridge-toast {
   padding: 0.55rem 0.9rem;
-  border-radius: var(--radius, 8px);
-  background: #202124;
-  color: #fff;
+  border-radius: var(--tonkago-radius-md, 8px);
+  background: var(--tonkago-color-surface-inverse, #33241a);
+  color: var(--tonkago-color-text-inverse, #fffdf9);
   box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
-  font: 13px/1.4 system-ui, sans-serif;
+  font: 13px/1.4 var(--tonkago-font-body, system-ui, sans-serif);
   max-width: 22rem;
 
   &.toast-error {
-    background: #8f2f2f;
+    background: var(--tonkago-color-danger, #b00020);
   }
 
   &.toast-success {
-    background: #2f6b43;
+    background: var(--tonkago-color-success, #1a7f37);
   }
 }

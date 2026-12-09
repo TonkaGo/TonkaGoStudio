@@ -73,25 +73,17 @@ export function CreateObjectModal({ parentID, initialClassId, onClose }: Props) 
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/admin/api/v1/objects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken ?? "" },
-        credentials: "include",
-        body: JSON.stringify(
-          folderMode
-            ? { kind: "folder", key: key.trim(), parent_id: parentID }
-            : { kind: "object", key: key.trim(), class: selected!.key || selected!.name, parent_id: parentID },
-        ),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(body.error?.message ?? "Anlegen fehlgeschlagen");
-      }
+      const created = await api.createObject(
+        csrfToken ?? "",
+        folderMode
+          ? { kind: "folder", key: key.trim(), parent_id: parentID }
+          : { kind: "object", key: key.trim(), class: selected!.key || selected!.name, parent_id: parentID },
+      );
       notifyTreeChanged();
-      openTab({ kind: "object", title: body.path || key.trim(), ref: body.id });
+      openTab({ kind: "object", title: created.path || key.trim(), ref: created.id });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Anlegen fehlgeschlagen");
+      setError(messageOf(err));
     } finally {
       setBusy(false);
     }
