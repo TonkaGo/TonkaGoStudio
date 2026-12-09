@@ -15,6 +15,7 @@ import {
   type Asset,
 } from "../../api/assets";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
@@ -31,6 +32,7 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
   const [dragOver, setDragOver] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const openTab = useOpenTab();
+  const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
 
   const toggle = () => {
@@ -130,6 +132,16 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
     { label: asset.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
     { label: "Löschen", action: () => void remove(), danger: true },
   );
+  // Native studio module menu items (bundle registrations via the SDK).
+  for (const spec of moduleMenus) {
+    if (spec.kind !== "asset") {
+      continue;
+    }
+    items.push({
+      label: spec.label,
+      action: () => spec.action({ id: asset.id, key: asset.filename, path: asset.path, type: asset.type }),
+    });
+  }
 
   const dropMove = async (sourceId: number) => {
     if (sourceId === asset.id) {

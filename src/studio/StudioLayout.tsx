@@ -1,7 +1,7 @@
 // The TonkaGo-Studio workspace: navigation on the left (content tree or
 // the Verwaltungsbereich), multi-tab workspace on the right.
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { useAuthStore } from "./auth/authStore";
 import { AdminModuleSidebar } from "./AdminModuleSidebar";
@@ -11,6 +11,8 @@ import { DocumentTree } from "./tree/DocumentTree";
 import { ObjectTree } from "./tree/ObjectTree";
 import { useSidebarSearch } from "./tree/sidebarSearch";
 import { useStudioEvents } from "./useStudioEvents";
+import { bindSdkNavigator, loadStudioModules } from "./sdk/studioSdk";
+import { listPlugins } from "../api/endpoints";
 import { NotificationBell } from "./ui/NotificationBell";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { Icon } from "./ui/Icon";
@@ -45,6 +47,7 @@ const adminKinds: TabKind[] = [
 export function StudioLayout() {
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
+  const navigate = useNavigate();
   const [area, setArea] = useState<StudioArea>(
     user?.perspective === "admin" ? "admin" : "content",
   );
@@ -56,6 +59,20 @@ export function StudioLayout() {
   const [searchOpen, setSearchOpen] = useState(false);
   // Live updates: element events from the server refresh the trees.
   useStudioEvents(user !== null);
+
+  // Native studio modules (D4): load the bundle modules once the user
+  // is known; the SDK's tab navigation rides on the router.
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+    const unbind = bindSdkNavigator((path) => navigate(path));
+    void loadStudioModules(
+      () => listPlugins(),
+      (url) => import(/* @vite-ignore */ url),
+    ).catch((err) => console.warn("studio modules failed", err));
+    return unbind;
+  }, [user, navigate]);
 
   // Every tab has its own URL: navigating opens the tab, a reload
   // restores it (and the matching area) from the path.
