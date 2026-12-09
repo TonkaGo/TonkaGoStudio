@@ -1,18 +1,14 @@
 // Plugin bridge host: the studio side of the bundle iframe bridge
-// (ARCHITECTURE.md §Erweiterbarkeit). Renders bridge toasts and the
-// element selector for plugin requests; mounted once in the layout.
+// (ARCHITECTURE.md §Erweiterbarkeit). Renders toasts (shared with the
+// studio SDK) and the element selector for plugin requests; mounted
+// once in the layout.
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuthStore } from "./auth/authStore";
 import { useOpenTab } from "./workspace/tabRoutes";
 import { initPluginBridge, type BridgeSession, type PickedElement } from "./pluginBridge";
 import { ElementSelector, type ElementSelectorKind } from "./ui/ElementSelector";
-
-interface BridgeToast {
-  id: number;
-  message: string;
-  kind: string;
-}
+import { useToastStore } from "./ui/toastStore";
 
 interface SelectRequest {
   kinds: ElementSelectorKind[];
@@ -22,7 +18,7 @@ interface SelectRequest {
 export function PluginBridgeHost() {
   const user = useAuthStore((state) => state.user);
   const openTab = useOpenTab();
-  const [toasts, setToasts] = useState<BridgeToast[]>([]);
+  const toasts = useToastStore((state) => state.toasts);
   const [selectRequest, setSelectRequest] = useState<SelectRequest | null>(null);
 
   useEffect(() => {
@@ -44,11 +40,7 @@ export function PluginBridgeHost() {
         return session;
       },
       toast: (message, kind) => {
-        const id = Date.now() + Math.random();
-        setToasts((current) => [...current, { id, message, kind }]);
-        window.setTimeout(() => {
-          setToasts((current) => current.filter((toast) => toast.id !== id));
-        }, 4000);
+        useToastStore.getState().push(message, kind);
       },
       refreshTrees: () => {
         // Same signal the SSE hub uses; every open tree reloads.

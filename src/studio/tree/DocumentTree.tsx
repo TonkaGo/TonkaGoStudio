@@ -23,6 +23,7 @@ import {
 import { ApiError } from "../../api/client";
 import { listLanguages } from "../../api/languages";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
@@ -68,6 +69,7 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
   const [createKind, setCreateKind] = useState<string | null>(null);
   const [dropPos, setDropPos] = useState<DropPos | null>(null);
   const openTab = useOpenTab();
+  const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
 
   const toggle = () => {
@@ -195,6 +197,16 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
     { label: document.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
     { label: "Löschen", action: () => void remove(), danger: true },
   );
+  // Native studio module menu items (bundle registrations via the SDK).
+  for (const spec of moduleMenus) {
+    if (spec.kind !== "document") {
+      continue;
+    }
+    items.push({
+      label: spec.label,
+      action: () => spec.action({ id: document.id, key: document.key, path: document.path, type: document.type }),
+    });
+  }
 
   // onRowDragOver tracks the drop band (before/after/into) of a
   // document drag for the visual feedback and the drop action.

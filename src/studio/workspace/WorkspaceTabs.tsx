@@ -27,6 +27,7 @@ import { useTabsStore } from "./tabsStore";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
 import { uiAlert, uiConfirm } from "../ui/dialogs";
 import { PluginTab } from "./PluginTab";
+import { ModuleTab } from "./ModuleTab";
 
 // closeGuard blocks the close when the tab has unsaved changes: it
 // warns and leaves the tab open so nothing can get lost.
@@ -177,6 +178,7 @@ export function WorkspaceTabs() {
         {active?.kind === "object-grid" && <ObjectGridTab />}
         {active?.kind === "document" && <DocumentTab documentId={Number(active.ref)} />}
         {active?.kind === "plugin" && <PluginTab route={String(active.ref)} />}
+        {active?.kind === "module" && <ModuleTab moduleRef={String(active.ref)} />}
         {active?.dirty && active.kind !== "dashboard" && active.kind !== "class" && active.kind !== "document" && active.kind !== "object" && active.kind !== "asset" && active.kind !== "fieldcollections" && (
           <p className="dirty-hint">Ungespeicherte Änderungen – erst speichern.</p>
         )}
