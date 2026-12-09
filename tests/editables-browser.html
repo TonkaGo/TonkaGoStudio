@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Editable browser tests</title></head>
+<body>
+<div id="root"></div>
+<pre id="changes"></pre>
+<script type="module">
+  import React from "react";
+  import { createRoot } from "react-dom/client";
+  import { IframeLayoutEditor } from "../src/studio/features/documents/IframeLayoutEditor.tsx";
+  import { ModalHost } from "../src/studio/ui/ModalHost.tsx";
+
+  const assets = [
+    { id: 1, filename: "bild.png", path: "/bild.png", type: "image" },
+    { id: 2, filename: "test.pdf", path: "/test.pdf", type: "document" },
+  ];
+  const editor = React.createRef();
+  window.editableTestEditor = editor;
+  window.fetch = async (input) => {
+    const url = String(input);
+    let data;
+    if (url.endsWith("/wysiwyg/styles")) data = [];
+    else if (url.endsWith("/assets")) data = assets;
+    else if (url.endsWith("/assets/1")) data = assets[0];
+    else if (url.endsWith("/assets/2")) data = assets[1];
+    else return new Response("Unbekannte Testanfrage", { status: 404 });
+    return Response.json(data);
+  };
+  createRoot(document.getElementById("root")).render(React.createElement(React.Fragment, null,
+    React.createElement(IframeLayoutEditor, {
+      areas: [],
+      ref: editor,
+      areaData: {},
+      onChange: () => {},
+      onEditableChange: (...args) => { document.getElementById("changes").textContent = JSON.stringify(args); },
+      onInvalidEditable: (name) => { document.getElementById("changes").textContent = JSON.stringify(["invalid", name]); },
+      previewURL: "/admin/tests/editables-preview.html",
+      reloadKey: 0,
+      brickTypes: [],
+    }),
+    React.createElement(ModalHost),
+  ));
+</script>
+</body>
+</html>

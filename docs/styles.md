@@ -97,3 +97,8 @@ erhalten eine zugängliche Beschriftung.
 -IFrame-Styles (`.tonkago-*` im Layout-Editor) gehören in die Partial
   der Komponente, die sie injiziert — sie werden mit dem Studio-Bundle
   ausgeliefert und wirken im same-origin Preview-Iframe.
+- Der Editable-Arbeitsstand injiziert die Inline-Textfeldregeln zusammen
+  mit den übrigen Iframe-Editorregeln; sie übernehmen Schrift und Farbe
+  aus dem Kundentemplate. Der Inline-WYSIWYG-Modus verändert das Styling des
+  eigentlichen Textes nicht und zeigt seine Werkzeugleiste außerhalb des
+  Layoutflusses. Diese Regeln wirken nicht im öffentlichen Layout.

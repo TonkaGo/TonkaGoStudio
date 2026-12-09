@@ -2,7 +2,7 @@
 // below. Dirty tabs never close silently — the close button warns and
 // keeps the tab open; a right-click menu closes tabs in bulk (clean
 // tabs only) and offers an explicit discard.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AssetGridTab } from "../features/assets/AssetGridTab";
 import { AssetTab } from "../features/assets/AssetTab";
@@ -62,6 +62,16 @@ export function WorkspaceTabs() {
   const [menu, setMenu] = useState<{ x: number; y: number; key: string } | null>(null);
 
   const active = tabs.find((tab) => tab.key === activeKey);
+
+  useEffect(() => {
+    if (!tabs.some((tab) => tab.dirty)) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [tabs]);
 
   const menuItems = (key: string): MenuItem[] => {
     const others = tabs.filter((tab) => tab.key !== key).map((tab) => tab.key);
@@ -177,7 +187,11 @@ export function WorkspaceTabs() {
         {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
         {active?.kind === "asset-grid" && <AssetGridTab />}
         {active?.kind === "object-grid" && <ObjectGridTab />}
-        {active?.kind === "document" && <DocumentTab documentId={Number(active.ref)} />}
+        {tabs.filter((tab) => tab.kind === "document").map((tab) => (
+          <div key={tab.key} className="document-tab-container" hidden={active?.key !== tab.key}>
+            <DocumentTab documentId={Number(tab.ref)} />
+          </div>
+        ))}
         {active?.kind === "plugin" && <PluginTab route={String(active.ref)} />}
         {active?.kind === "module" && <ModuleTab moduleRef={String(active.ref)} />}
         {active?.dirty && active.kind !== "dashboard" && active.kind !== "class" && active.kind !== "document" && active.kind !== "object" && active.kind !== "asset" && active.kind !== "fieldcollections" && (
