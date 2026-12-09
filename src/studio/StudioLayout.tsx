@@ -16,6 +16,7 @@ import { ProfileMenu } from "./ui/ProfileMenu";
 import { Icon } from "./ui/Icon";
 import { SearchModal } from "./ui/SearchModal";
 import { UploadProgressModal } from "./UploadProgressModal";
+import { PluginBridgeHost } from "./PluginBridgeHost";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
 import { tabFromPath, useTabLocation } from "./workspace/tabRoutes";
 import { type TabKind, useTabsStore } from "./workspace/tabsStore";
@@ -223,6 +224,7 @@ export function StudioLayout() {
       />
       <UploadProgressModal />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <PluginBridgeHost />
     </div>
   );
 }

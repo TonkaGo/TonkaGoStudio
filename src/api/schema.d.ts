@@ -165,7 +165,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Registered field types of the schema */
+        /** Registered field types of the schema (descriptors) */
         get: operations["listFieldTypes"];
         put?: never;
         post?: never;
@@ -959,7 +959,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Field types with their option requirement */
+            /** @description Field type descriptors for the generic studio widgets */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -967,6 +967,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         name?: string;
+                        label?: string;
+                        group?: string;
+                        editor_kind?: string;
                         requires_options?: boolean;
                     }[];
                 };
