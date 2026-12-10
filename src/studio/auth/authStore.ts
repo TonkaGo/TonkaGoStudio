@@ -1,6 +1,7 @@
 // Auth state of the TonkaGo-Studio: the current user, the CSRF token of
 // the session and the actions around login/logout. The CSRF token must be
 // refreshed from auth/me after backend session changes.
+import { t } from "../i18n";
 import { create } from "zustand";
 
 import * as api from "../../api/endpoints";
@@ -28,7 +29,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     const token = get().csrfToken;
     if (!token) {
-      throw new Error("Abmelden nicht möglich: CSRF-Token fehlt.");
+      throw new Error(t("login.logout_csrf_missing"));
     }
     await api.logout(token);
     set({ user: null, csrfToken: null, ready: true });

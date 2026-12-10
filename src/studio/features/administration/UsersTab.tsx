@@ -1,5 +1,6 @@
 // Users tab of the Verwaltungsbereich: list, create, edit (profile +
 // active flag) and password resets. Requires the users.manage permission.
+import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
 import { ApiError } from "../../../api/client";
@@ -20,6 +21,7 @@ interface StudioUser {
 }
 
 export function UsersTab() {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [users, setUsers] = useState<StudioUser[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +84,7 @@ export function UsersTab() {
       }, csrfToken ?? "");
       setNewUser({ username: "", email: "", display_name: "", password: "", is_admin: false });
       setShowCreate(false);
-      setNotice("Benutzer angelegt.");
+      setNotice(t("users.created"));
       load();
     } catch (err) {
       setError(messageOf(err));
@@ -106,7 +108,7 @@ export function UsersTab() {
         }),
       }, csrfToken ?? "");
       setEditing(null);
-      setNotice("Benutzer gespeichert.");
+      setNotice(t("users.saved"));
       load();
     } catch (err) {
       setError(messageOf(err));
@@ -115,7 +117,7 @@ export function UsersTab() {
 
   const resetPassword = async (user: StudioUser) => {
     if (newPassword.length < 8) {
-      setError("Das Passwort muss mindestens 8 Zeichen haben.");
+      setError(t("users.password_min"));
       return;
     }
     setError(null);
@@ -125,36 +127,36 @@ export function UsersTab() {
         body: JSON.stringify({ password: newPassword }),
       }, csrfToken ?? "");
       setNewPassword("");
-      setNotice(`Passwort für ${user.username} gesetzt.`);
+      setNotice(t("users.password_set", { username: user.username }));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Aktion fehlgeschlagen.");
+      setError(err instanceof ApiError ? err.message : t("users.action_failed"));
     }
   };
 
   return (
     <div className="users-tab">
-      <h2>Benutzer</h2>
+      <h2>{t("users.title")}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <button type="button" onClick={() => setShowCreate(!showCreate)}>
-        {showCreate ? "Abbrechen" : <><Icon name="add" aria-hidden /> Neuer Benutzer</>}
+        {showCreate ? t("common.cancel") : <><Icon name="add" aria-hidden /> {t("users.new")}</>}
       </button>
       {showCreate && (
         <div className="user-form">
           <label>
-            Benutzername
+            {t("users.username")}
             <input value={newUser.username} onChange={(event) => setNewUser({ ...newUser, username: event.target.value })} />
           </label>
           <label>
-            E-Mail
+            {t("users.email")}
             <input value={newUser.email} onChange={(event) => setNewUser({ ...newUser, email: event.target.value })} />
           </label>
           <label>
-            Anzeigename
+            {t("users.display_name")}
             <input value={newUser.display_name} onChange={(event) => setNewUser({ ...newUser, display_name: event.target.value })} />
           </label>
           <label>
-            Initiales Passwort (min. 8 Zeichen)
+            {t("users.initial_password")}
             <input
               type="password"
               value={newUser.password}
@@ -167,20 +169,20 @@ export function UsersTab() {
               checked={newUser.is_admin}
               onChange={(event) => setNewUser({ ...newUser, is_admin: event.target.checked })}
             />
-            Administrator
+            {t("users.administrator")}
           </label>
           <button type="button" onClick={() => void create()}>
-            Anlegen
+            {t("common.create")}
           </button>
         </div>
       )}
       <table>
         <thead>
           <tr>
-            <th>Benutzer</th>
-            <th>E-Mail</th>
+            <th>{t("users.title")}</th>
+            <th>{t("users.email")}</th>
             <th>Admin</th>
-            <th>Aktiv</th>
+            <th>{t("users.active")}</th>
             <th></th>
           </tr>
         </thead>
@@ -195,7 +197,7 @@ export function UsersTab() {
               <td>{user.active ? "✓" : ""}</td>
               <td>
                 <button type="button" onClick={() => setEditing({ ...user })}>
-                  Bearbeiten
+                  {t("common.edit")}
                 </button>
               </td>
             </tr>
@@ -204,20 +206,20 @@ export function UsersTab() {
       </table>
       {editing && (
         <div className="user-form">
-          <h3>{editing.username} bearbeiten</h3>
+          <h3>{editing.username} {t("users.edit_suffix")}</h3>
           <label>
-            E-Mail
+            {t("users.email")}
             <input value={editing.email} onChange={(event) => setEditing({ ...editing, email: event.target.value })} />
           </label>
           <label>
-            Anzeigename
+            {t("users.display_name")}
             <input
               value={editing.display_name}
               onChange={(event) => setEditing({ ...editing, display_name: event.target.value })}
             />
           </label>
           <label>
-            Sprache
+            {t("users.language")}
             <input value={editing.language} onChange={(event) => setEditing({ ...editing, language: event.target.value })} />
           </label>
           <label className="checkbox">
@@ -226,18 +228,18 @@ export function UsersTab() {
               checked={editing.active}
               onChange={(event) => setEditing({ ...editing, active: event.target.checked })}
             />
-            Aktiv (deaktivierte Benutzer können sich nicht anmelden)
+            {t("users.active_hint")}
           </label>
           <div className="actions">
             <button type="button" onClick={() => void saveEditing()}>
-              Speichern
+              {t("common.save")}
             </button>
             <button type="button" onClick={() => setEditing(null)}>
-              Abbrechen
+              {t("common.cancel")}
             </button>
           </div>
-          <h4>Rollen</h4>
-          {roles.length === 0 && <p className="hint">Keine Rollen vorhanden (Verwaltung → Rollen &amp; Rechte).</p>}
+          <h4>{t("users.roles")}</h4>
+          {roles.length === 0 && <p className="hint">{t("users.no_roles")}</p>}
           {roles.map((role) => (
             <label key={role.id} className="checkbox">
               <input
@@ -249,13 +251,13 @@ export function UsersTab() {
               {role.description && <span className="tree-hint"> — {role.description}</span>}
             </label>
           ))}
-          <h4>Passwort zurücksetzen</h4>
+          <h4>{t("users.reset_password")}</h4>
           <label>
-            Neues Passwort (min. 8 Zeichen)
+            {t("users.new_password_hint")}
             <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
           </label>
           <button type="button" onClick={() => void resetPassword(editing)}>
-            Passwort setzen
+            {t("users.set_password")}
           </button>
         </div>
       )}

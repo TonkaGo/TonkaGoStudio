@@ -2,6 +2,7 @@
 // children, drag & drop moving, right-click context menu (Anlegen:
 // Seite/Snippet/Link/Ordner, rename, lock, delete, Zur Startseite
 // umwandeln) and refresh on tree changes.
+import { t, useT } from "../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
@@ -23,12 +24,16 @@ import {
 import { ApiError } from "../../api/client";
 import { listLanguages } from "../../api/languages";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { useSidebarSearch } from "./sidebarSearch";
+import { TreeChildSearch, TreePager, usePagedList, useTreePageSize } from "./treePager";
+import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 import { ElementSelector } from "../ui/ElementSelector";
+import { Modal } from "../ui/Modal";
 
 interface DocNodeProps {
   document: Document;
@@ -62,12 +67,16 @@ function docIcon(type: string, home: boolean): string {
 }
 
 function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
+  const t = useT();
   const [children, setChildren] = useState<Document[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [siteModal, setSiteModal] = useState(false);
   const [createKind, setCreateKind] = useState<string | null>(null);
   const [dropPos, setDropPos] = useState<DropPos | null>(null);
+  const pageSize = useTreePageSize();
+  const [childQuery, setChildQuery] = useState("");
+  const pagedChildren = usePagedList(children ?? [], childQuery, pageSize, (item) => item.key);
   const openTab = useOpenTab();
   const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -97,7 +106,7 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
   });
 
   const rename = async () => {
-    const newKey = await uiPrompt("Neuer Schlüssel", document.key, { title: "Umbenennen" });
+    const newKey = await uiPrompt(t("tree.rename_prompt"), document.key, { title: t("common.rename") });
     if (!newKey || newKey === document.key) {
       return;
     }
@@ -105,7 +114,7 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
       await renameDocument(csrfToken ?? "", document.id, newKey);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Umbenennen fehlgeschlagen", { title: "Umbenennen fehlgeschlagen" });
+      void uiAlert(err instanceof Error ? err.message : t("tree.rename_failed"), { title: t("tree.rename_failed") });
     }
   };
 
@@ -115,14 +124,14 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
   };
 
   const remove = async () => {
-    if (!(await uiConfirm(`„${document.path}“ löschen?`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
+    if (!(await uiConfirm(t("tree.delete_confirm", { path: document.path }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     try {
       await deleteDocument(csrfToken ?? "", document.id);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Löschen fehlgeschlagen", { title: "Löschen fehlgeschlagen" });
+      void uiAlert(err instanceof Error ? err.message : t("tree.delete_failed"), { title: t("tree.delete_failed") });
     }
   };
 
@@ -136,7 +145,7 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
       await moveTo(sourceID, document.id);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Verschieben fehlgeschlagen", { title: "Verschieben fehlgeschlagen" });
+      void uiAlert(err instanceof Error ? err.message : t("tree.move_failed"), { title: t("tree.move_failed") });
     }
   };
 
@@ -167,7 +176,7 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
       await reorderDocuments(csrfToken ?? "", parentId, order);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Sortieren fehlgeschlagen", { title: "Sortieren fehlgeschlagen" });
+      void uiAlert(err instanceof Error ? err.message : t("tree.reorder_failed"), { title: t("tree.reorder_failed") });
     }
   };
 
@@ -175,27 +184,27 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
   // Links can't hold children (backend refuses moves under them).
   if (document.type !== "link") {
     items.push({
-      label: "Anlegen",
+      label: t("common.create"),
       children: (["page", "snippet", "link", "folder", "email"] as const).map((kind) => ({
         label:
           kind === "page"
-            ? "Seite"
+            ? t("tree.kind_page")
             : kind === "snippet"
               ? "Snippet"
               : kind === "link"
                 ? "Link"
                 : kind === "email"
-                  ? "E-Mail"
-                  : "Ordner",
+                  ? t("tree.kind_email")
+                  : t("tree.kind_folder"),
         action: () => setCreateKind(kind),
       })),
     });
   }
   items.push(
-    { label: "Zur Startseite umwandeln", action: () => setSiteModal(true) },
-    { label: "Umbenennen", action: () => void rename() },
+    { label: t("tree.convert_home"), action: () => setSiteModal(true) },
+    { label: t("common.rename"), action: () => void rename() },
     { label: document.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
-    { label: "Löschen", action: () => void remove(), danger: true },
+    { label: t("common.delete"), action: () => void remove(), danger: true },
   );
   // Native studio module menu items (bundle registrations via the SDK).
   for (const spec of moduleMenus) {
@@ -260,7 +269,7 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
     >
       <div className={`tree-row ${dropPos === "into" ? "tree-drag-over" : ""}`}>
         {document.type !== "link" && (document.child_count ?? 0) > 0 ? (
-          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${document.key} ${expanded ? "einklappen" : "ausklappen"}`}>
+          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${document.key} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
           </button>
         ) : <span className="tree-toggle" aria-hidden="true" />}
@@ -281,15 +290,21 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
         >
           <Icon name={docIcon(document.type, homeIDs.has(document.id))} /> <span className="tree-node-name">{document.key}</span>
           {document.published && <span className="tree-published">●</span>}
-          {document.locked && <span className="tree-lock-icon" title="Gesperrt"><Icon name="lock" /></span>}
+          {document.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
       </div>
       {expanded && children !== null && (
-        <ul>
-          {children.map((child) => (
-            <DocNode key={child.id} document={child} homeIDs={homeIDs} onReload={onReload} />
-          ))}
-        </ul>
+        <>
+          {(pagedChildren.pages > 1 || childQuery !== "") && (
+            <TreeChildSearch name={document.key} value={childQuery} onChange={setChildQuery} />
+          )}
+          <ul>
+            {pagedChildren.visible.map((child) => (
+              <DocNode key={child.id} document={child} homeIDs={homeIDs} onReload={onReload} />
+            ))}
+          </ul>
+          <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
+        </>
       )}
       {menu && <TreeContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
       {siteModal && <SiteRootModal document={document} onClose={() => setSiteModal(false)} />}
@@ -309,7 +324,7 @@ export function siteDomainList(mainDomain: string, additionalDomains: string): s
   const main = mainDomain.trim();
   const additional = additionalDomains.split("\n").map((domain) => domain.trim()).filter(Boolean);
   if (!main && additional.length > 0) {
-    throw new Error("Bitte eine Hauptdomain für die zusätzlichen Domains eingeben.");
+    throw new Error(t("tree.main_domain_required"));
   }
   return main ? [main, ...additional] : [];
 }
@@ -320,6 +335,7 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
   onChange: (id: number | null) => void;
   onPending: (pending: boolean) => void;
 }) {
+  const t = useT();
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [path, setPath] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -335,7 +351,7 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
           if (active) setPath(page.path);
         })
         .catch((err) => {
-          if (active) setError(err instanceof Error ? err.message : "Fehlerdokument konnte nicht geladen werden.");
+          if (active) setError(err instanceof Error ? err.message : t("tree.errordoc_load_failed"));
         });
     }
     return () => { active = false; };
@@ -343,7 +359,7 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
 
   const choose = async (id: number) => {
     if (!Number.isSafeInteger(id) || id < 1) {
-      setError("Ungültige Dokument-ID.");
+      setError(t("tree.invalid_document_id"));
       return;
     }
     const request = ++sequence.current;
@@ -351,11 +367,11 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
     setError(null);
     try {
       const page = await getDocument(id);
-      if (page.type !== "page") throw new Error("Bitte eine Seite als Fehlerdokument auswählen.");
+      if (page.type !== "page") throw new Error(t("tree.errordoc_must_be_page"));
       if (request === sequence.current) onChange(page.id);
     } catch (err) {
       if (request === sequence.current) {
-        setError(err instanceof Error ? err.message : "Seite konnte nicht ausgewählt werden.");
+        setError(err instanceof Error ? err.message : t("tree.errordoc_pick_failed"));
       }
     } finally {
       if (request === sequence.current) onPending(false);
@@ -378,21 +394,21 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
           event.preventDefault();
           event.stopPropagation();
           if (!event.dataTransfer.types.includes("text/tonkago-document")) {
-            setError("Bitte eine Seite aus dem Dokumentbaum ziehen.");
+            setError(t("tree.drop_page_hint"));
             return;
           }
           void choose(Number(event.dataTransfer.getData("text/tonkago-document")));
         }}
       >
-        <span className="site-error-document-path">{value === null ? "Seite hier ablegen" : path || `#${value}`}</span>
+        <span className="site-error-document-path">{value === null ? t("tree.drop_page_here") : path || `#${value}`}</span>
         {value !== null && (
-          <button type="button" aria-label={`${label} entfernen`} onClick={() => {
+          <button type="button" aria-label={t("tree.errordoc_remove", { label: label })} onClick={() => {
             sequence.current += 1;
             onPending(false);
             onChange(null);
           }}><Icon name="close" aria-hidden /></button>
         )}
-        <button type="button" aria-label={`${label} auswählen`} onClick={() => setSelectorOpen(true)}>
+        <button type="button" aria-label={t("tree.errordoc_select", { label: label })} onClick={() => setSelectorOpen(true)}>
           <Icon name="folder_open" />
         </button>
       </div>
@@ -404,6 +420,7 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
 }
 
 function SiteRootModal({ document, onClose }: { document: Document; onClose: () => void }) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [site, setSite] = useState<DocumentSite | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -442,10 +459,10 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
         }
         setLoaded(true);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Sites konnten nicht geladen werden."));
+      .catch((err) => setError(err instanceof Error ? err.message : t("tree.sites_load_failed")));
     void listLanguages()
       .then((loaded) => setLanguages(loaded.filter((language) => language.active)))
-      .catch((err) => setError(err instanceof Error ? err.message : "Sprachen konnten nicht geladen werden."));
+      .catch((err) => setError(err instanceof Error ? err.message : t("tree.languages_load_failed")));
   }, [document.id]);
 
   const save = async () => {
@@ -465,7 +482,7 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
       onClose();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        setError("Die Domain ist bereits zugeordnet oder die Site wurde zwischenzeitlich geändert. Bitte prüfen und erneut versuchen.");
+        setError(t("tree.domain_conflict"));
       } else {
         setError(messageOf(err));
       }
@@ -475,15 +492,21 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
   };
 
   return (
-    <div className="modal-backdrop site-modal-backdrop" onClick={onClose} onDragOver={(event) => event.stopPropagation()} onDrop={(event) => event.stopPropagation()}>
-      <div className="modal site-modal" role="dialog" aria-label={site ? "Startseite bearbeiten" : "Zur Startseite umwandeln"} onClick={(event) => event.stopPropagation()}>
-        <h3>{site ? `Startseite „${document.key}“ bearbeiten` : `„${document.key}“ zur Startseite umwandeln`}</h3>
+    <Modal title={site ? t("tree.home_edit_title", { key: document.key }) : t("tree.convert_home_title", { key: document.key })}
+      onClose={onClose} className="modal-form site-modal" backdropClassName="site-modal-backdrop" blockDragEvents footer={
+        <>
+          <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+          <button type="button" className="primary" disabled={busy || !loaded || pendingInputs.size > 0} onClick={() => void save()}>
+            {site ? t("common.save") : t("tree.set_home")}
+          </button>
+        </>
+      }>
         <label className="field">
-          <span>Hauptdomain</span>
+          <span>{t("tree.main_domain")}</span>
           <input value={mainDomain} onChange={(event) => setMainDomain(event.target.value)} placeholder="example.com" />
         </label>
         <label className="field">
-          <span>Zusätzliche Domains (eine pro Zeile)</span>
+          <span>{t("tree.additional_domains")}</span>
           <textarea
             rows={3}
             value={additionalDomains}
@@ -492,12 +515,12 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
           />
         </label>
         <label className="field checkbox-line">
-          <span>Als Standard-Startseite verwenden</span>
+          <span>{t("tree.use_default_home")}</span>
           <input type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
         </label>
-        <p>Ohne Auswahl dient die oberste Startseite im Baum als Standard.</p>
+        <p>{t("tree.default_home_hint")}</p>
         <label className="field checkbox-line">
-          <span>Zusätzliche Domains zur Hauptdomain umleiten</span>
+          <span>{t("tree.redirect_domains")}</span>
           <input
             type="checkbox"
             checked={redirectToMainDomain}
@@ -505,11 +528,11 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
           />
         </label>
         <fieldset className="field">
-          <legend>Fehlerdokumente</legend>
-          <ErrorDocumentInput label="Standard-Fehlerdokument" value={errorDocumentID} onChange={setErrorDocumentID}
+          <legend>{t("tree.errordocuments")}</legend>
+          <ErrorDocumentInput label={t("tree.default_errordoc")} value={errorDocumentID} onChange={setErrorDocumentID}
             onPending={(pending) => setInputPending("default", pending)} />
             {languages.map((language) => (
-              <ErrorDocumentInput key={language.code} label={`Fehlerdokument ${language.name} (${language.code})`}
+              <ErrorDocumentInput key={language.code} label={t("tree.language_errordoc", { name: language.name, code: language.code })}
                 value={errorDocuments[language.code] ?? null}
                 onPending={(pending) => setInputPending(language.code, pending)}
                 onChange={(value) => {
@@ -526,20 +549,14 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
             ))}
         </fieldset>
         {error && <p role="alert">{error}</p>}
-        <div className="modal-actions">
-          <button type="button" onClick={onClose}>Abbrechen</button>
-          <button type="button" className="primary" disabled={busy || !loaded || pendingInputs.size > 0} onClick={() => void save()}>
-            {site ? "Speichern" : "Startseite festlegen"}
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 
 // CreateDocumentModal is the "Anlegen" flow of the document tree: type
 // (Seite/Snippet/Link/Ordner), name and — for root nodes — the site.
 function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { parentID: number | null; siteID: number; initialKind: string | null; onClose: () => void }) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const [sites, setSites] = useState<{ id: number; name: string; key: string }[]>([]);
@@ -574,7 +591,7 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
 
   const create = async () => {
     if (!key.trim()) {
-      setError("Bitte einen Namen eingeben.");
+      setError(t("tree.name_required"));
       return;
     }
     setBusy(true);
@@ -591,18 +608,23 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
       openTab({ kind: "document", title: created.path || created.key, ref: created.id });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Anlegen fehlgeschlagen");
+      setError(err instanceof Error ? err.message : t("tree.create_failed"));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Dokument anlegen" onClick={(event) => event.stopPropagation()}>
-        <h3>{labels[kind]} anlegen</h3>
+    <Modal title={t("tree.create_title", { kind: labels[kind] })} onClose={onClose} className="modal-form" footer={
+      <>
+        <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+        <button type="button" className="primary" disabled={busy || !key.trim()} onClick={() => void create()}>
+          {t("tree.create_and_open")}
+        </button>
+      </>
+    }>
         <label className="field">
-          <span>Typ</span>
+          <span>{t("common.type")}</span>
           <div className="class-groups">
             {(["page", "snippet", "link", "folder"] as const).map((option) => (
               <button
@@ -629,9 +651,10 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
           </label>
         )}
         <label className="field">
-          <span>Name (Schlüssel)</span>
+          <span>{t("tree.name_key")}</span>
           <input
             autoFocus
+            data-modal-autofocus
             value={key}
             onChange={(event) => setKey(event.target.value)}
             onKeyDown={(event) => {
@@ -639,18 +662,11 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
                 void create();
               }
             }}
-            placeholder="z. B. ueber-uns"
+            placeholder={t("tree.key_example")}
           />
         </label>
         {error && <p role="alert">{error}</p>}
-        <div className="modal-actions">
-          <button type="button" onClick={onClose}>Abbrechen</button>
-          <button type="button" className="primary" disabled={busy || !key.trim()} onClick={() => void create()}>
-            OK — anlegen und öffnen
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -659,6 +675,7 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
 // "move to root level", offers Anlegen via right-click and opens the
 // default site's home page on click.
 function MainNode({ onReload }: { onReload: () => void }) {
+  const t = useT();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [createRoot, setCreateRoot] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -675,7 +692,7 @@ function MainNode({ onReload }: { onReload: () => void }) {
   const openHome = () => {
     const site = sites.find((row) => row.is_effective_default);
     if (site?.root_document_id) {
-      openTab({ kind: "document", title: "Startseite", ref: site.root_document_id });
+      openTab({ kind: "document", title: t("tree.home"), ref: site.root_document_id });
     }
   };
 
@@ -685,7 +702,7 @@ function MainNode({ onReload }: { onReload: () => void }) {
       notifyTreeChanged();
       onReload();
     } catch (err) {
-      void uiAlert(messageOf(err), { title: "Verschieben fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: t("tree.move_failed") });
     }
   };
 
@@ -719,7 +736,7 @@ function MainNode({ onReload }: { onReload: () => void }) {
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
-          <Icon name="home" /> <span className="tree-node-name">Startseite</span>
+          <Icon name="home" /> <span className="tree-node-name">{t("tree.home")}</span>
         </button>
       </div>
       {menu && (
@@ -728,7 +745,7 @@ function MainNode({ onReload }: { onReload: () => void }) {
           y={menu.y}
           items={[
             {
-              label: "Anlegen",
+              label: t("common.create"),
               children: (["page", "snippet", "link", "folder", "email"] as const).map((kind) => ({
                 label:
                   kind === "page"
@@ -755,8 +772,14 @@ function MainNode({ onReload }: { onReload: () => void }) {
 }
 
 export function DocumentTree() {
+  const t = useT();
+  const openTab = useOpenTab();
+  const query = useSidebarSearch((state) => state.query);
+  const pageSize = useTreePageSize();
   const [roots, setRoots] = useState<Document[]>([]);
   const [homeIDs, setHomeIDs] = useState<Set<number>>(new Set());
+  const [results, setResults] = useState<QuickSearchHit[] | null>(null);
+  const pagedHits = usePagedList(results ?? [], "", pageSize);
 
   const load = useCallback(() => {
     void listRootDocuments().then(setRoots);
@@ -768,19 +791,55 @@ export function DocumentTree() {
   useEffect(load, [load]);
   useTreeRefresh(load);
 
+  // The shared sidebar search field lists flat document hits (quick
+  // search over all documents the caller may view).
+  useEffect(() => {
+    if (query.trim() === "") {
+      setResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void quickSearch(query.trim(), 50)
+        .then((hits) => setResults(hits.filter((hit) => hit.kind === "document")))
+        .catch(() => setResults(null));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
   const pagesDirty = useSectionDirty(["document"]);
 
   return (
     <div className="tree">
-      <SidebarSection title="Seiten" dirty={pagesDirty}>
-        <ul>
-          <MainNode onReload={load} />
-          {roots.map((document) => (
-            <DocNode key={document.id} document={document} homeIDs={homeIDs} onReload={load} />
-          ))}
-          {roots.length === 0 && <li className="tree-empty">Keine Seiten</li>}
-        </ul>
-      </SidebarSection>
+      {results ? (
+        <>
+          <ul>
+            {pagedHits.visible.map((hit) => (
+              <li key={hit.id}>
+                <button
+                  type="button"
+                  className="tree-label"
+                  onClick={() => openTab({ kind: "document", title: hit.path, ref: hit.id })}
+                >
+                  <Icon name="description" /> {hit.path}
+                  {hit.published && <span className="tree-published">●</span>}
+                </button>
+              </li>
+            ))}
+            {results.length === 0 && <li className="tree-empty">{t("tree.no_hits")}</li>}
+          </ul>
+          <TreePager page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
+        </>
+      ) : (
+        <SidebarSection title={t("tree.pages_section")} dirty={pagesDirty}>
+          <ul>
+            <MainNode onReload={load} />
+            {roots.map((document) => (
+              <DocNode key={document.id} document={document} homeIDs={homeIDs} onReload={load} />
+            ))}
+            {roots.length === 0 && <li className="tree-empty">{t("tree.no_pages")}</li>}
+          </ul>
+        </SidebarSection>
+      )}
     </div>
   );
 }

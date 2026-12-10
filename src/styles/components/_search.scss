@@ -1,28 +1,6 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
-// --- Search modal (global quick search) ---
-.search-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 12vh;
-  z-index: 300;
-}
-
-.search-modal {
-  background: var(--tonkago-color-surface, #fff);
-  border-radius: var(--tonkago-radius, 8px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-  width: min(640px, 90vw);
-  max-height: 60vh;
-  overflow: auto;
-  padding: var(--tonkago-space-3, 12px);
-}
-
 .search-modal-input {
   width: 100%;
   font-size: 1.05rem;

@@ -1,7 +1,23 @@
+import { useT } from "../../i18n";
 import { useState } from "react";
 import { getAsset, listAssetChildren } from "../../../api/assets";
-import { ElementSelector } from "../../ui/ElementSelector";
+import { getDocument } from "../../../api/documents";
+import { getObject, listClasses } from "../../../api/endpoints";
+import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
+import { Modal } from "../../ui/Modal";
 import type { BrickField } from "./IframeLayoutEditor";
+
+interface ElementValue {
+  type: ElementSelectorKind;
+  id: number;
+}
+
+function isElementValue(value: unknown): value is ElementValue {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const ref = value as Record<string, unknown>;
+  return (ref.type === "asset" || ref.type === "document" || ref.type === "object") &&
+    typeof ref.id === "number" && Number.isSafeInteger(ref.id) && ref.id > 0;
+}
 
 interface Props {
   label: string;
@@ -9,20 +25,28 @@ interface Props {
   data: Record<string, unknown>;
   thumbnailNames: string[] | null;
   thumbnailError: string | null;
-  onApply: (values: Record<string, string>) => void;
+  onApply: (values: Record<string, unknown>) => void;
   onClose: () => void;
 }
 
 export function BrickSettingsModal({ label, settings, data, thumbnailNames, thumbnailError, onApply, onClose }: Props) {
+  const t = useT();
   const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(settings.map((field) => {
+    Object.fromEntries(settings.filter((field) => field.type !== "element").map((field) => {
       const value = data[field.name];
       return [field.name, typeof value === "string" ? value : ""];
     })),
   );
+  const [elements, setElements] = useState<Record<string, ElementValue | null>>(() =>
+    Object.fromEntries(settings.filter((field) => field.type === "element").map((field) => {
+      const value = data[field.name];
+      return [field.name, isElementValue(value) ? value : null];
+    })),
+  );
   const [paths, setPaths] = useState<Record<string, string>>({});
   const [invalidFields, setInvalidFields] = useState<string[]>(() =>
-    settings.filter((field) => data[field.name] != null && typeof data[field.name] !== "string").map((field) => field.name),
+    settings.filter((field) => data[field.name] != null &&
+      (field.type === "element" ? !isElementValue(data[field.name]) : typeof data[field.name] !== "string")).map((field) => field.name),
   );
   const [selecting, setSelecting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,17 +62,50 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
     setChecking(true);
     try {
       const asset = await getAsset(id);
-      if (asset.type !== "folder") throw new Error("Bitte einen Asset-Ordner auswählen.");
+      if (asset.type !== "folder") throw new Error(t("bricks.pick_asset_folder"));
       await listAssetChildren(id);
       setValue(name, String(id));
       setPaths((current) => ({ ...current, [name]: asset.path }));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Asset-Ordner konnte nicht ausgewählt werden.");
+      setError(reason instanceof Error ? reason.message : t("bricks.asset_folder_pick_failed"));
     } finally {
       setChecking(false);
     }
   };
 
+  const chooseElement = async (field: BrickField, kind: ElementSelectorKind, id: number, path: string) => {
+    setChecking(true);
+    try {
+      if (field.allowed?.length && !field.allowed.includes(kind)) throw new Error(t("selector.kind_not_allowed"));
+      if (kind === "asset") {
+        const asset = await getAsset(id);
+        if (field.allowed_asset_types?.length && !field.allowed_asset_types.includes(asset.type)) throw new Error(t("selector.asset_type_not_allowed"));
+      } else if (kind === "document") {
+        const document = await getDocument(id);
+        if (field.allowed_document_types?.length && !field.allowed_document_types.includes(document.type)) throw new Error(t("selector.document_type_not_allowed"));
+      } else {
+        const detail = await getObject(id);
+        if (field.allowed_object_types?.length && !field.allowed_object_types.includes(detail.object.type)) throw new Error(t("bricks.object_type_not_allowed"));
+        if (detail.object.type === "object" && field.allowed_classes?.length) {
+          const classes = await listClasses();
+          const objectClass = classes.find((item) => item.id === detail.object.class_id);
+          if (!objectClass || !field.allowed_classes.some((allowed) => allowed === objectClass.name || allowed === objectClass.key)) {
+            throw new Error(t("selector.class_not_allowed"));
+          }
+        }
+      }
+      setElements((current) => ({ ...current, [field.name]: { type: kind, id } }));
+      setPaths((current) => ({ ...current, [field.name]: path }));
+      setInvalidFields((current) => current.filter((name) => name !== field.name));
+      setError(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t("selector.pick_failed"));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const selectingField = settings.find((field) => field.name === selecting);
   const invalidSelect = settings.some((field) =>
     (field.type === "select" && values[field.name] !== "" &&
       !field.options?.some((option) => option.value === values[field.name])) ||
@@ -59,55 +116,71 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
 
   return (
     <>
-      <div className="search-modal-backdrop" role="presentation" onClick={onClose}>
-        <div className="search-modal brick-settings-modal" role="dialog" aria-modal="true"
-          aria-label={`Block-Einstellungen: ${label}`} onClick={(event) => event.stopPropagation()}>
-          <h3>Block-Einstellungen: {label}</h3>
+      <Modal title={t("bricks.settings_title", { label })} onClose={onClose} className="brick-settings-modal" footer={
+        <>
+          <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+          <button type="button" className="primary" disabled={checking || invalidSelect || invalidFields.length > 0 || thumbnailUnavailable}
+            onClick={() => onApply({ ...values, ...elements })}>{t("common.apply")}</button>
+        </>
+      }>
           {settings.map((field) => (
             <div key={field.name} className="brick-setting">
               <span>{field.label || field.name}</span>
               {field.type === "select" ? (
                 <select aria-label={field.label || field.name} value={values[field.name]} onChange={(event) => setValue(field.name, event.target.value)}>
-                  <option value="">— Keine Auswahl —</option>
+                  <option value="">{t("bricks.no_selection")}</option>
                   {values[field.name] && !field.options?.some((option) => option.value === values[field.name]) && (
-                    <option value={values[field.name]} disabled>{values[field.name]} (nicht mehr verfügbar)</option>
+                    <option value={values[field.name]} disabled>{values[field.name]} {t("bricks.unavailable")}</option>
                   )}
                   {field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               ) : field.type === "thumbnail" ? (
                 <select aria-label={field.label || field.name} value={values[field.name]} disabled={thumbnailNames === null}
                   onChange={(event) => setValue(field.name, event.target.value)}>
-                  <option value="">{thumbnailNames === null ? "Thumbnails werden geladen …" : "Standard (thumb)"}</option>
+                  <option value="">{thumbnailNames === null ? t("thumbnails.loading") : "Standard (thumb)"}</option>
                   {thumbnailNames !== null && values[field.name] && !thumbnailNames.includes(values[field.name]) && (
-                    <option value={values[field.name]} disabled>{values[field.name]} (nicht mehr verfügbar)</option>
+                    <option value={values[field.name]} disabled>{values[field.name]} {t("bricks.unavailable")}</option>
                   )}
                   {thumbnailNames?.map((name) => <option key={name} value={name}>{name}</option>)}
                 </select>
+              ) : field.type === "element" ? (
+                <span className="brick-setting-folder">
+                  <span>{elements[field.name] ? paths[field.name] || `${elements[field.name]?.type} #${elements[field.name]?.id}` : t("bricks.no_element_selected")}</span>
+                  <button type="button" disabled={checking} onClick={() => setSelecting(field.name)}>{t("selector.pick_element")}</button>
+                  {(elements[field.name] || invalidFields.includes(field.name)) &&
+                    <button type="button" disabled={checking} onClick={() => {
+                      setElements((current) => ({ ...current, [field.name]: null }));
+                      setInvalidFields((current) => current.filter((name) => name !== field.name));
+                    }}>{t("common.remove")}</button>}
+                </span>
               ) : field.type === "asset_folder" ? (
                 <span className="brick-setting-folder">
-                  <span>{values[field.name] ? paths[field.name] || `Asset-Ordner #${values[field.name]}` : "Kein Ordner ausgewählt"}</span>
-                  <button type="button" disabled={checking} onClick={() => setSelecting(field.name)}>Ordner auswählen</button>
+                  <span>{values[field.name] ? paths[field.name] || t("bricks.asset_folder_label", { name: values[field.name] }) : t("bricks.no_folder_selected")}</span>
+                  <button type="button" disabled={checking} onClick={() => setSelecting(field.name)}>{t("bricks.choose_folder")}</button>
                   {(values[field.name] || invalidFields.includes(field.name)) &&
-                    <button type="button" disabled={checking} onClick={() => setValue(field.name, "")}>Entfernen</button>}
+                    <button type="button" disabled={checking} onClick={() => setValue(field.name, "")}>{t("common.remove")}</button>}
                 </span>
-              ) : <span role="alert">Unbekannter Einstellungstyp: {field.type}</span>}
+              ) : <span role="alert">{t("bricks.unknown_setting_type")} {field.type}</span>}
             </div>
           ))}
-          {invalidSelect && <p role="alert">Eine gespeicherte Auswahl ist nicht mehr verfügbar. Bitte korrigieren.</p>}
-          {invalidFields.length > 0 && <p role="alert">Ungültige Einstellungen: {invalidFields.join(", ")}. Bitte korrigieren.</p>}
+          {invalidSelect && <p role="alert">{t("bricks.invalid_saved_selection")}</p>}
+          {invalidFields.length > 0 && <p role="alert">{t("bricks.invalid_settings", { fields: invalidFields.join(", ") })}</p>}
           {error && <p role="alert">{error}</p>}
-          {thumbnailError && thumbnailUnavailable && <p role="alert">Thumbnails konnten nicht geladen werden: {thumbnailError}</p>}
-          <p className="hint">Die Seitenvorschau aktualisiert sich nach dem Speichern des Dokuments.</p>
-          <div className="brick-settings-actions">
-            <button type="button" disabled={checking || invalidSelect || invalidFields.length > 0 || thumbnailUnavailable}
-              onClick={() => onApply(values)}>Übernehmen</button>
-            <button type="button" onClick={onClose}>Abbrechen</button>
-          </div>
-        </div>
-      </div>
-      <ElementSelector open={selecting !== null} kinds={["asset"]} title="Asset-Ordner auswählen"
+          {thumbnailError && thumbnailUnavailable && <p role="alert">{t("thumbnails.load_failed")} {thumbnailError}</p>}
+          <p className="hint">{t("bricks.preview_after_save_hint")}</p>
+      </Modal>
+      <ElementSelector open={selecting !== null} kinds={selectingField?.type === "element" ? selectingField.allowed : ["asset"]}
+        filters={selectingField?.type === "element" ? { types: {
+          asset: selectingField.allowed_asset_types?.length ? selectingField.allowed_asset_types : undefined,
+          document: selectingField.allowed_document_types?.length ? selectingField.allowed_document_types : undefined,
+          object: selectingField.allowed_object_types?.length ? selectingField.allowed_object_types : undefined,
+        }, classes: selectingField.allowed_classes } : { types: { asset: ["folder"] } }}
+        title={selectingField?.type === "element" ? t("selector.pick_element") : t("bricks.choose_asset_folder")}
         onClose={() => setSelecting(null)}
-        onPick={(_kind, id) => { if (selecting) void chooseFolder(selecting, id); }} />
+        onPick={(kind, id, path) => {
+          if (selectingField?.type === "element") void chooseElement(selectingField, kind, id, path);
+          else if (selecting) void chooseFolder(selecting, id);
+        }} />
     </>
   );
 }

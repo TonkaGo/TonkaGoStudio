@@ -7,6 +7,20 @@ import { useSdkStore } from "../src/studio/sdk/sdkStore";
 import { loadStudioModules, getStudioSdk } from "../src/studio/sdk/studioSdk";
 import { pathForTab, tabFromPath } from "../src/studio/workspace/tabRoutes";
 import { pluginNavigationLinks } from "../src/studio/AdminNavigationMenu";
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "common.type": "Typ",
+    "documents.navigation": "Navigation",
+    "schema.tab": "Tab",
+    "thumbnails.media_new": "Neu",
+    "translations.add_button": "Neu",
+  },
+}));
 
 describe("studio sdk", () => {
   test("registries reject empty or malformed registrations", () => {

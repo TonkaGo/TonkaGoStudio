@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 export type EditableTableData = { data: string[][] };
 
 const maxBytes = 1024 * 1024;
@@ -99,17 +100,17 @@ export function attachEditableTable(
       rows[0].forEach((_, col) => {
         const cell = doc.createElement("td");
         cell.append(
-          button(`Spalte ${col + 1} nach links`, () => {
+          button(t("documents.table_col_left", { col: col + 1 }), () => {
             const next = copy();
             next.forEach((row) => { [row[col - 1], row[col]] = [row[col], row[col - 1]]; });
             if (commit(next)) redraw();
           }, col === 0),
-          button(`Spalte ${col + 1} nach rechts`, () => {
+          button(t("documents.table_col_right", { col: col + 1 }), () => {
             const next = copy();
             next.forEach((row) => { [row[col + 1], row[col]] = [row[col], row[col + 1]]; });
             if (commit(next)) redraw();
           }, col === rows[0].length - 1),
-          button(`Spalte ${col + 1} löschen`, () => {
+          button(t("documents.table_col_delete", { col: col + 1 }), () => {
             const before = JSON.stringify(rows);
             void confirmDelete().then((confirmed) => {
               if (!confirmed) return;
@@ -131,17 +132,17 @@ export function attachEditableTable(
       const tr = doc.createElement("tr");
       const controls = doc.createElement("td");
       controls.append(
-        button(`Zeile ${rowIndex + 1} nach oben`, () => {
+        button(t("documents.table_row_up", { rowIndex: rowIndex + 1 }), () => {
           const next = copy();
           [next[rowIndex - 1], next[rowIndex]] = [next[rowIndex], next[rowIndex - 1]];
           if (commit(next)) redraw();
         }, rowIndex === 0),
-        button(`Zeile ${rowIndex + 1} nach unten`, () => {
+        button(t("documents.table_row_down", { rowIndex: rowIndex + 1 }), () => {
           const next = copy();
           [next[rowIndex + 1], next[rowIndex]] = [next[rowIndex], next[rowIndex + 1]];
           if (commit(next)) redraw();
         }, rowIndex === rows.length - 1),
-        button(`Zeile ${rowIndex + 1} löschen`, () => {
+        button(t("documents.table_row_delete", { rowIndex: rowIndex + 1 }), () => {
           const before = JSON.stringify(rows);
           void confirmDelete().then((confirmed) => {
             if (!confirmed) return;
@@ -160,7 +161,7 @@ export function attachEditableTable(
         const td = doc.createElement("td");
         const input = doc.createElement("textarea");
         input.value = cell;
-        input.setAttribute("aria-label", `Zeile ${rowIndex + 1}, Spalte ${col + 1}`);
+        input.setAttribute("aria-label", t("documents.table_cell_aria", { rowIndex: rowIndex + 1, col: col + 1 }));
         input.addEventListener("input", () => {
           const next = copy();
           next[rowIndex][col] = input.value;

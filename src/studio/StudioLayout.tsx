@@ -1,5 +1,6 @@
 // The TonkaGo-Studio workspace: navigation on the left (content tree or
 // the Verwaltungsbereich), multi-tab workspace on the right.
+import { useT } from "./i18n";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -47,6 +48,7 @@ const adminKinds: TabKind[] = [
 ];
 
 export function StudioLayout() {
+  const t = useT();
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
   const navigate = useNavigate();
@@ -136,7 +138,7 @@ export function StudioLayout() {
   return (
     <div className="studio">
       <div className="studio-body">
-        <nav className="studio-sidebar-rail" aria-label="Studio-Navigation">
+        <nav className="studio-sidebar-rail" aria-label={t("layout.nav_aria")}>
           <div className="studio-rail-group">
             <img className="studio-brand" src={`${import.meta.env.BASE_URL}favicon-96x96.png`} alt="TonkaGo Studio" />
             <ProfileMenu user={user} />
@@ -144,8 +146,8 @@ export function StudioLayout() {
             <button
               type="button"
               className="studio-rail-button"
-              aria-label="Globale Suche"
-              title="Globale Suche (Strg+K)"
+              aria-label={t("search.title")}
+              title={t("search.open_hint")}
               onClick={() => setSearchOpen(true)}
             >
               <Icon name="search" />
@@ -153,8 +155,8 @@ export function StudioLayout() {
             <button
               type="button"
               className={`studio-rail-button ${area === "admin" || adminMenuOpen ? "rail-button-active" : ""}`}
-              aria-label="Systemeinstellungen"
-              title="Verwaltung"
+              aria-label={t("settings.title")}
+              title={t("layout.administration")}
               aria-pressed={area === "admin"}
               aria-expanded={adminMenuOpen}
               aria-controls="admin-navigation-menu"
@@ -176,8 +178,8 @@ export function StudioLayout() {
             <button
               type="button"
               className={`studio-rail-button ${area === "content" && contentSection === "documents" ? "rail-button-active" : ""}`}
-              aria-label="Seiten"
-              title="Seiten"
+              aria-label={t("layout.nav_pages")}
+              title={t("layout.nav_pages")}
               aria-pressed={area === "content" && contentSection === "documents"}
               onClick={() => {
                 setContentSection("documents");
@@ -202,8 +204,8 @@ export function StudioLayout() {
             <button
               type="button"
               className={`studio-rail-button ${area === "content" && contentSection === "objects" ? "rail-button-active" : ""}`}
-              aria-label="Objekte"
-              title="Objekte"
+              aria-label={t("layout.nav_objects")}
+              title={t("layout.nav_objects")}
               aria-pressed={area === "content" && contentSection === "objects"}
               onClick={() => {
                 setContentSection("objects");
@@ -219,7 +221,7 @@ export function StudioLayout() {
             <input
               type="search"
               className="tree-search"
-              placeholder="Suchen …"
+              placeholder={t("search.placeholder")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />

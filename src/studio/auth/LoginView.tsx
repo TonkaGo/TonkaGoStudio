@@ -1,5 +1,6 @@
 // Login view of the TonkaGo-Studio: talks to POST /admin/api/v1/auth/login
 // and forwards successful logins to the studio workspace.
+import { useT } from "../i18n";
 import { FormEvent, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
@@ -8,6 +9,7 @@ import logoUrl from "../ui/tonka-logo.png";
 import { useAuthStore } from "./authStore";
 
 export function LoginView() {
+  const t = useT();
   const login = useAuthStore((state) => state.login);
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
@@ -28,7 +30,7 @@ export function LoginView() {
       await login(username, password);
       navigate("/", { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Anmeldung fehlgeschlagen.");
+      setError(err instanceof ApiError ? err.message : t("login.failed"));
     } finally {
       setBusy(false);
     }
@@ -46,7 +48,7 @@ export function LoginView() {
       )}
       <form onSubmit={(event) => void submit(event)}>
         <label>
-          Benutzername
+          {t("login.username")}
           <input
             name="username"
             value={username}
@@ -56,7 +58,7 @@ export function LoginView() {
           />
         </label>
         <label>
-          Passwort
+          {t("login.password")}
           <input
             type="password"
             name="password"

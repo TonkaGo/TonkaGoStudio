@@ -1,11 +1,14 @@
 // Document tab of the TonkaGo-Studio with section navigation, inline
 // preview, editable layout, and collapsible document settings.
+import { useT } from "../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { apiFetch } from "../../../api/client";
+import { apiFetch, apiJson } from "../../../api/client";
 import { getAsset, type Asset } from "../../../api/assets";
 import {
+  discardDocumentDraft,
   getDocument,
+  getDocumentDraft,
   listDocumentAreas,
   listDocumentTranslations,
   listDocumentVersions,
@@ -30,6 +33,7 @@ import { SectionSubnav } from "../../ui/SectionSubnav";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { uiConfirm } from "../../ui/dialogs";
+import { Modal } from "../../ui/Modal";
 import { createAutosaveQueue } from "./autosaveQueue";
 
 // Link target modes of a link document (editor-style): external URL,
@@ -47,11 +51,11 @@ type PreviewDevice = "mobile-landscape" | "mobile-portrait" | "tablet" | "deskto
 class EditableValidationError extends Error {}
 
 const DEFAULT_TEMPLATE = "site/pages/default.html";
-const PREVIEW_DEVICES: { key: PreviewDevice; label: string; title: string }[] = [
-  { key: "mobile-landscape", label: "Mobil quer", title: "Mobil quer (844 × 390)" },
-  { key: "mobile-portrait", label: "Mobil hochformat", title: "Mobil hochformat (390 × 844)" },
-  { key: "tablet", label: "Tablet", title: "Tablet (768 × 1024)" },
-  { key: "desktop", label: "Desktop", title: "Desktop – verfügbare Breite" },
+const previewDevices = (t: (text: string) => string): { key: PreviewDevice; label: string; title: string }[] => [
+  { key: "mobile-landscape", label: t("documents.device_mobile_landscape"), title: t("documents.device_mobile_landscape_title") },
+  { key: "mobile-portrait", label: t("documents.device_mobile_portrait"), title: t("documents.device_mobile_portrait_title") },
+  { key: "tablet", label: t("documents.device_tablet"), title: t("documents.device_tablet_title") },
+  { key: "desktop", label: t("documents.device_desktop"), title: t("documents.device_desktop_title") },
 ];
 
 // DocumentSettings is the settings form state of a document tab (SEO,
@@ -96,7 +100,9 @@ const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
 });
 
 export function DocumentTab({ documentId }: Props) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const studioLanguage = useAuthStore((state) => state.user?.language);
   const tabKey = `document:${documentId}`;
   const setDirty = useTabsStore((state) => state.setDirty);
   const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === tabKey && tab.dirty));
@@ -111,11 +117,14 @@ export function DocumentTab({ documentId }: Props) {
   const editorRef = useRef<IframeLayoutEditorHandle>(null);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   const [settings, setSettings] = useState<DocumentSettings>(emptySettings());
-  // Flat editables placed by the page template ({{ .Doc.Input ... }}):
+  // Flat editables placed by the page template ({{ .Doc.Editable.Input ... }}):
   // name → row with type and data; the iframe editor patches them.
   const [flatEditables, setFlatEditables] = useState<Record<string, { name: string; type: string; data: Record<string, unknown> }>>({});
   const [areas, setAreas] = useState<string[]>(["content"]);
   const [brickTypes, setBrickTypes] = useState<BrickTypeView[]>([]);
+  // Resume offer for an autosave draft with work the plain working
+  // chain lacks (rule 3, §5.7); the value is the draft's updated_at.
+  const [draftOffer, setDraftOffer] = useState<string | null>(null);
   const [pageTemplates, setPageTemplates] = useState<{ name: string; label: string }[]>([]);
   const [emailTemplates, setEmailTemplates] = useState<{ name: string; label: string }[]>([]);
 
@@ -137,11 +146,13 @@ export function DocumentTab({ documentId }: Props) {
   // The brick registry lives on disk server-side; the studio reads it
   // through the API (extension labels drive the toolbars).
   useEffect(() => {
+    let active = true;
     apiFetch("/bricks")
       .then((response) => response.json())
-      .then((body: BrickTypeView[]) => setBrickTypes(body ?? []))
-      .catch(() => setBrickTypes([]));
-  }, []);
+      .then((body: BrickTypeView[]) => { if (active) setBrickTypes(body ?? []); })
+      .catch((err) => { if (active) setError(messageOf(err)); });
+    return () => { active = false; };
+  }, [studioLanguage]);
   const [areaData, setAreaData] = useState<Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }>>({});
   const [error, setError] = useState<string | null>(null);
   const [editableValidationError, setEditableValidationError] = useState<string | null>(null);
@@ -149,6 +160,43 @@ export function DocumentTab({ documentId }: Props) {
   const [busy, setBusy] = useState(false);
   const [emailBodyDirty, setEmailBodyDirty] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [autoSaveEnabled, setAutoSaveEnabled] = useState<boolean | null>(null);
+  const autoSaveEnabledRef = useRef<boolean | null>(null);
+  const autoSaveSettingsRequestRef = useRef(0);
+  const translateRef = useRef(t);
+  translateRef.current = t;
+  const refreshAutoSaveSetting = useCallback(async () => {
+    const request = ++autoSaveSettingsRequestRef.current;
+    try {
+      const entries = await apiJson<{ key: string; value: unknown }[]>("/settings");
+      const value = entries.find((entry) => entry.key === "documents.autosave_enabled")?.value;
+      if (typeof value !== "boolean") throw new Error(translateRef.current("documents.autosave_setting_invalid"));
+      if (request === autoSaveSettingsRequestRef.current) {
+        autoSaveEnabledRef.current = value;
+        setAutoSaveEnabled(value);
+        return value;
+      }
+      return autoSaveEnabledRef.current === true;
+    } catch (err) {
+      if (request === autoSaveSettingsRequestRef.current) {
+        autoSaveEnabledRef.current = null;
+        setAutoSaveEnabled(null);
+        setError(translateRef.current("AutoSave-Einstellung konnte nicht geladen werden: {error}", { error: messageOf(err) }));
+      }
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (document?.type !== "page" && document?.type !== "snippet") return;
+    const refresh = () => { void refreshAutoSaveSetting(); };
+    refresh();
+    window.addEventListener("tonkago:settings-changed", refresh);
+    return () => {
+      autoSaveSettingsRequestRef.current++;
+      window.removeEventListener("tonkago:settings-changed", refresh);
+    };
+  }, [document?.type, refreshAutoSaveSetting]);
   // AutoSave (editor-style): edit changes reach the server draft after
   // a short debounce; identical content is skipped server-side by the
   // version content hash. The first payload write after loading is
@@ -167,22 +215,25 @@ export function DocumentTab({ documentId }: Props) {
     const queue = createAutosaveQueue(
       async ({ payload, revision }: { payload: string; revision: number }) => {
         if (revision <= committedRevisionRef.current) return;
-        await apiFetch(`/documents/${documentId}/save`, { method: "POST", body: payload }, csrfRef.current ?? "");
+        if (!await refreshAutoSaveSetting()) return;
+        // AutoSave writes the private draft (rule 3): no version, the
+        // explicit save or publish later discards it.
+        await apiFetch(`/documents/${documentId}/draft`, { method: "PUT", body: payload }, csrfRef.current ?? "");
         committedRevisionRef.current = Math.max(committedRevisionRef.current, revision);
       },
       ({ revision }) => {
-        if (manualWritesRef.current === 0 && revision === editableRevisionRef.current && settingsRevisionRef.current === savedSettingsRevisionRef.current) {
+        if (autoSaveEnabledRef.current && revision <= committedRevisionRef.current && manualWritesRef.current === 0 && revision === editableRevisionRef.current && settingsRevisionRef.current === savedSettingsRevisionRef.current) {
           setDirty(tabKey, false);
         }
       },
-      (err) => setError(`Automatisches Speichern fehlgeschlagen: ${messageOf(err)}`),
+      (err) => setError(t("documents.autosave_failed", { error: messageOf(err) })),
     );
     autoSaveQueueRef.current = queue;
     return () => {
       queue.dispose();
       if (autoSaveQueueRef.current === queue) autoSaveQueueRef.current = null;
     };
-  }, [documentId, setDirty, tabKey]);
+  }, [documentId, refreshAutoSaveSetting, setDirty, tabKey]);
 
   // buildEditablesPayload serializes the brick areas plus the template
   // placed flat editables for save and publish.
@@ -218,7 +269,7 @@ export function DocumentTab({ documentId }: Props) {
   const invalidFlatEditable = (name: string) => {
     editableRevisionRef.current++;
     setDirty(tabKey, true);
-    setEditableValidationError(`Ungültiger Wert in „${name}“.`);
+    setEditableValidationError(t("documents.invalid_value", { name: name }));
   };
 
   // changeAreaData receives the next brick areas from the layout editor
@@ -318,6 +369,7 @@ export function DocumentTab({ documentId }: Props) {
       loadedForRef.current = documentId;
       return;
     }
+    if (autoSaveEnabled !== true) return;
     const revision = editableRevisionRef.current;
     if (revision <= committedRevisionRef.current) return;
     const payload = JSON.stringify({ editables: buildEditablesPayload() });
@@ -326,7 +378,26 @@ export function DocumentTab({ documentId }: Props) {
       autoSaveQueueRef.current?.submit({ payload, revision });
     }, 1200);
     return () => window.clearTimeout(timer);
-  }, [areaData, flatEditables, documentId, document, csrfToken]);
+  }, [areaData, flatEditables, documentId, document, csrfToken, autoSaveEnabled]);
+
+  // Resume offer: announce an autosave draft whose content differs from
+  // the plain working chain; the detail response already carries it, so
+  // resuming only dismisses the dialog and discarding deletes the draft.
+  useEffect(() => {
+    if (document?.type !== "page" && document?.type !== "snippet") return;
+    let active = true;
+    void getDocumentDraft(documentId)
+      .then((draft) => {
+        if (!active) return;
+        if (draft && draft.differs === true) {
+          setDraftOffer(draft.updated_at);
+          return;
+        }
+        setDraftOffer(null);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [documentId, document, reloadKey]);
 
   if (!document) {
     return <div className="document-tab">{error && <p role="alert">{error}</p>}</div>;
@@ -357,7 +428,7 @@ export function DocumentTab({ documentId }: Props) {
         if (validation) throw new EditableValidationError(validation);
       }
       const queue = autoSaveQueueRef.current;
-      if (!queue) throw new Error("Dokument-Speicherwarteschlange ist nicht verfügbar.");
+      if (!queue) throw new Error(t("documents.queue_unavailable"));
       await queue.run(async () => {
         if (isEditable) {
           const validation = editorRef.current ? editorRef.current.validateEditables(false) : "Dokumenteditor ist nicht verfügbar.";
@@ -377,12 +448,12 @@ export function DocumentTab({ documentId }: Props) {
           }, csrfToken ?? "");
           const result = await response.json() as { version: number };
           committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
-          setNotice(`Gespeichert (Version ${result.version}).`);
+          setNotice(t("documents.saved_version", { version: result.version }));
         } else {
           const bodyPending = document.type === "email" && emailBodyDirty;
           setNotice(bodyPending
-            ? "Einstellungen gespeichert. Der geänderte E-Mail-Body wird erst beim Veröffentlichen übernommen."
-            : "Einstellungen gespeichert.");
+            ? t("documents.settings_saved_email_body")
+            : t("settings.saved"));
           if (bodyPending) return;
         }
         if (manualWritesRef.current === 1 && editableRevision === editableRevisionRef.current && settingsRevision === settingsRevisionRef.current) {
@@ -401,6 +472,19 @@ export function DocumentTab({ documentId }: Props) {
     }
   };
 
+  // discardAutoSaveDraft deletes the autosave draft and reloads the
+  // document so editor and preview fall back to the working chain.
+  const discardAutoSaveDraft = async () => {
+    setDraftOffer(null);
+    try {
+      await discardDocumentDraft(csrfToken ?? "", documentId);
+      setReloadKey((current) => current + 1);
+      await refreshDocument().catch(() => undefined);
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+
   // sendEmail delivers the email document (testTo: Test send to one
   // address instead of the envelope recipients).
   const sendEmail = async (testTo: string) => {
@@ -414,9 +498,9 @@ export function DocumentTab({ documentId }: Props) {
       }, csrfToken ?? "");
       const result = await response.json() as { status?: string };
       if (result.status === "sent") {
-        setNotice("E-Mail versendet.");
+        setNotice(t("documents.email_sent"));
       } else {
-        setNotice("Versand fehlgeschlagen (siehe E-Mail-Log).");
+        setNotice(t("documents.email_send_failed"));
       }
     } catch (err) {
       setError(messageOf(err));
@@ -439,7 +523,7 @@ export function DocumentTab({ documentId }: Props) {
         if (validation) throw new EditableValidationError(validation);
       }
       const queue = autoSaveQueueRef.current;
-      if (!queue) throw new Error("Dokument-Speicherwarteschlange ist nicht verfügbar.");
+      if (!queue) throw new Error(t("documents.queue_unavailable"));
       await queue.run(async () => {
         if (isEditable) {
           const validation = editorRef.current ? editorRef.current.validateEditables(true) : "Dokumenteditor ist nicht verfügbar.";
@@ -456,7 +540,7 @@ export function DocumentTab({ documentId }: Props) {
         }
         const result = await publishDocument(csrfToken ?? "", documentId, buildEditablesPayload());
         committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
-        setNotice(`Veröffentlicht (Version ${result.version}).`);
+        setNotice(t("objects.published_version", { version: result.version }));
         const isCurrent = () => editableRevision === editableRevisionRef.current && settingsRevision === settingsRevisionRef.current;
         if (isCurrent() && manualWritesRef.current === 1) {
           await refreshDocument(isCurrent);
@@ -479,12 +563,12 @@ export function DocumentTab({ documentId }: Props) {
 
   const restoreVersion = async (version: number) => {
     if (settingsRevisionRef.current !== savedSettingsRevisionRef.current) {
-      throw new Error("Bitte speichern Sie zuerst die geänderten Dokumenteinstellungen.");
+      throw new Error(t("documents.save_settings_first"));
     }
     const editableRevision = editableRevisionRef.current;
     const settingsRevision = settingsRevisionRef.current;
     const queue = autoSaveQueueRef.current;
-    if (!queue) throw new Error("Dokument-Speicherwarteschlange ist nicht verfügbar.");
+    if (!queue) throw new Error(t("documents.queue_unavailable"));
     manualWritesRef.current++;
     setDirty(tabKey, true);
     setBusy(true);
@@ -496,13 +580,13 @@ export function DocumentTab({ documentId }: Props) {
         if (isCurrent()) {
           await refreshDocument(isCurrent);
           if (isCurrent()) {
-            setNotice(`Version ${result.version} wiederhergestellt – Entwurf aktualisiert.`);
+            setNotice(t("documents.restored_draft_updated", { version: result.version }));
             setDirty(tabKey, false);
             setReloadKey((current) => current + 1);
             return;
           }
         }
-        setNotice(`Version ${result.version} wiederhergestellt. Neuere Änderungen bleiben erhalten und können den wiederhergestellten Entwurf überschreiben.`);
+        setNotice(t("documents.restored_keep_newer", { version: result.version }));
       });
     } finally {
       manualWritesRef.current--;
@@ -511,25 +595,25 @@ export function DocumentTab({ documentId }: Props) {
   };
 
   const panelTabs: { key: DocumentPanel; label: string; icon: string }[] = [
-    { key: "edit", label: "Bearbeiten", icon: "edit" },
-    ...(isPage ? [{ key: "preview" as const, label: "Vorschau", icon: "visibility" }] : []),
-    { key: "eigenschaften", label: "Eigenschaften", icon: "tune" },
+    { key: "edit", label: t("common.edit"), icon: "edit" },
+    ...(isPage ? [{ key: "preview" as const, label: t("common.preview"), icon: "visibility" }] : []),
+    { key: "eigenschaften", label: t("extras.properties"), icon: "tune" },
     ...(isPage ? [{ key: "versionen" as const, label: "Versionen", icon: "history" }] : []),
-    { key: "zeitplan", label: "Zeitplan", icon: "schedule" },
-    { key: "abhaengigkeiten", label: "Abhängigkeiten", icon: "account_tree" },
-    { key: "notizen", label: "Notizen", icon: "notes" },
-    { key: "tags", label: "Tags", icon: "sell" },
-    { key: "workflow", label: "Workflow", icon: "checklist" },
+    { key: "zeitplan", label: t("extras.schedule"), icon: "schedule" },
+    { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
+    { key: "notizen", label: t("extras.notes"), icon: "notes" },
+    { key: "tags", label: t("extras.tags"), icon: "sell" },
+    { key: "workflow", label: t("workflow.title"), icon: "checklist" },
   ];
 
   const settingsSections = document.type === "email"
-    ? [{ key: "email", icon: "mail", label: "E-Mail-Einstellungen" }]
+    ? [{ key: "email", icon: "mail", label: t("documents.email_settings") }]
     : [
-        ...(isPage ? [{ key: "blocks", icon: "add", label: "Bereiche hinzufügen" }] : []),
-        { key: "content", icon: "tune", label: "Inhaltseinstellungen" },
-        { key: "language", icon: "language", label: "Sprache" },
-        { key: "seo", icon: "search", label: "SEO" },
-        { key: "navigation", icon: "menu", label: "Navigation" },
+        ...(isPage ? [{ key: "blocks", icon: "add", label: t("documents.add_areas") }] : []),
+        { key: "content", icon: "tune", label: t("documents.content_settings") },
+        { key: "language", icon: "language", label: t("documents.language") },
+        { key: "seo", icon: "search", label: t("documents.seo") },
+        { key: "navigation", icon: "menu", label: t("documents.navigation") },
       ];
   const selectedSection = settingsSections.some((item) => item.key === settingsSection)
     ? settingsSection
@@ -546,7 +630,7 @@ export function DocumentTab({ documentId }: Props) {
         items={panelTabs}
         activeKey={activePanel}
         onSelect={setActivePanel}
-        ariaLabel="Seitenbereiche"
+        ariaLabel={t("documents.sections_aria")}
         controlsId="document-panel-content"
       />
 
@@ -556,6 +640,7 @@ export function DocumentTab({ documentId }: Props) {
               {isPage && (
                 <IframeLayoutEditor
                   ref={editorRef}
+                  documentId={document.id}
                   areas={areas}
                   areaData={areaData}
                   onChange={changeAreaData}
@@ -571,13 +656,14 @@ export function DocumentTab({ documentId }: Props) {
                   document={document}
                   settings={settings}
                   onPatch={patchSettings}
-                  onSaved={() => setNotice("Link-Ziel gespeichert.")}
+                  onSaved={() => setNotice(t("documents.link_target_saved"))}
                 />
               )}
               {document.type === "email" && (
                 isEmailTemplate ? (
                   <IframeLayoutEditor
                     ref={editorRef}
+                    documentId={document.id}
                     areas={areas}
                     areaData={areaData}
                     onChange={changeAreaData}
@@ -588,7 +674,7 @@ export function DocumentTab({ documentId }: Props) {
                     brickTypes={brickTypes}
                   />
                 ) : <label className="email-body-editor">
-                  Mail-Body
+                  {t("documents.mail_body")}
                   <textarea
                     rows={12}
                     value={typeof flatEditables.body?.data.text === "string" ? String(flatEditables.body.data.text) : ""}
@@ -605,15 +691,15 @@ export function DocumentTab({ documentId }: Props) {
                 </label>
               )}
               {document.type === "folder" && (
-                <p className="hint">Ordner: Seiten und Links sammeln; die Navigation zeigt ihn als Gruppe mit seinen Kindern.</p>
+                <p className="hint">{t("documents.folder_hint")}</p>
               )}
               {document.type === "link" && (
-                <p className="hint">Interne Link-Ziele folgen Verschiebungen und Umbenennungen über die gespeicherte ID.</p>
+                <p className="hint">{t("documents.internal_link_hint")}</p>
               )}
             </div>
             {(isPage || document.type === "link" || document.type === "email") && (
               <div className="document-settings-container">
-                <div className="document-settings-rail" aria-label="Dokumenteinstellungen">
+                <div className="document-settings-rail" aria-label={t("documents.settings_aria")}>
                   {settingsSections.map((item) => (
                     <button
                       key={item.key}
@@ -632,27 +718,27 @@ export function DocumentTab({ documentId }: Props) {
                   ))}
                   <button
                     type="button"
-                    aria-label={settingsOpen ? "Dokumenteinstellungen einklappen" : "Dokumenteinstellungen öffnen"}
+                    aria-label={settingsOpen ? t("documents.settings_collapse") : t("documents.settings_expand")}
                     aria-expanded={settingsOpen}
-                    title={settingsOpen ? "Dokumenteinstellungen einklappen" : "Dokumenteinstellungen öffnen"}
+                    title={settingsOpen ? t("documents.settings_collapse") : t("documents.settings_expand")}
                     onClick={() => setSettingsOpen((open) => !open)}
                   >
                     <Icon name="tune" />
                   </button>
                 </div>
-                <aside hidden={!settingsOpen} className="document-settings-sidebar" aria-label="Dokumenteinstellungen">
+                <aside hidden={!settingsOpen} className="document-settings-sidebar" aria-label={t("documents.settings_aria")}>
                   {selectedSection === "blocks" ? (
                     <section className="document-settings-panel">
-                      <h3>Bereiche hinzufügen</h3>
-                      <p className="hint">Block in einen Bereich ziehen oder per Klick hinzufügen.</p>
+                      <h3>{t("documents.add_areas")}</h3>
+                      <p className="hint">{t("documents.drop_block_hint")}</p>
                       <label>
-                        Zielbereich
+                        {t("documents.target_area")}
                         <select value={selectedArea} onChange={(event) => setBrickArea(event.target.value)}>
                           {areas.map((area) => <option key={area} value={area}>{area}</option>)}
                         </select>
                       </label>
                       {brickInsertError && <p role="alert">{brickInsertError}</p>}
-                      {brickTypes.length === 0 && <p className="hint">Keine Blöcke verfügbar.</p>}
+                      {brickTypes.length === 0 && <p className="hint">{t("documents.no_bricks")}</p>}
                       <div className="document-brick-palette">
                         {brickTypes.map((brick) => (
                           <button
@@ -698,7 +784,7 @@ export function DocumentTab({ documentId }: Props) {
               key={reloadKey}
               className="document-preview-frame"
               src={`${previewURL}?r=${reloadKey}`}
-              title={`Vorschau: ${document.path}`}
+              title={t("documents.preview_title", { path: document.path })}
             />
           </div>
         )}
@@ -727,8 +813,8 @@ export function DocumentTab({ documentId }: Props) {
         {activePanel === "workflow" && <WorkflowStatus kind="document" id={documentId} />}
       </div>
       {activePanel === "preview" && isPage && (
-        <div className="document-preview-toolbar" role="group" aria-label="Vorschaugröße">
-          {PREVIEW_DEVICES.map((device) => (
+        <div className="document-preview-toolbar" role="group" aria-label={t("documents.preview_size")}>
+          {previewDevices(t).map((device) => (
             <button
               key={device.key}
               type="button"
@@ -742,15 +828,15 @@ export function DocumentTab({ documentId }: Props) {
           ))}
         </div>
       )}
-      <ActionFooter label="Dokumentaktionen" info={<>
+      <ActionFooter label={t("documents.actions")} info={<>
           <strong title={document.path}>{document.path}</strong>
           <span>{document.type}</span>
-          {document.published && <span className="document-published">Veröffentlicht</span>}
-          {isDirty && <span>Ungespeicherte Änderungen</span>}
+          {document.published && <span className="document-published">{t("documents.published_badge")}</span>}
+          {isDirty && <span>{t("common.unsaved")}</span>}
         </>}>
           {document.type !== "folder" && (
             <button type="button" disabled={busy} onClick={() => void saveDocument()}>
-              <Icon name="save" /> {isEditable ? "Entwurf speichern" : "Speichern"}
+              <Icon name="save" /> {isEditable ? t("documents.save_draft") : t("common.save")}
             </button>
           )}
           {document.type === "email" && (
@@ -758,32 +844,48 @@ export function DocumentTab({ documentId }: Props) {
               <button
                 type="button"
                 disabled={busy}
-                title="Versendet an eine Test-Adresse statt der Empfänger"
+                title={t("documents.send_test_hint")}
                 onClick={() => {
-                  const testTo = window.prompt("Test-Empfänger (E-Mail):", "test@example.com");
+                  const testTo = window.prompt(t("documents.test_recipient_prompt"), "test@example.com");
                   if (!testTo) {
                     return;
                   }
                   void sendEmail(testTo);
                 }}
               >
-                <Icon name="send" /> Test senden
+                <Icon name="send" /> {t("documents.send_test")}
               </button>
               <button type="button" disabled={busy} onClick={() => {
-                void uiConfirm(`E-Mail an die Empfänger des Dokuments versenden? (${settings.email_to})`, { title: "E-Mail senden", confirmLabel: "Senden" }).then((confirmed) => {
+                void uiConfirm(t("documents.send_confirm", { recipients: settings.email_to }), { title: t("documents.send_email"), confirmLabel: "Senden" }).then((confirmed) => {
                   if (confirmed) {
                     void sendEmail("");
                   }
                 });
               }}>
-                <Icon name="send" /> Senden
+                <Icon name="send" /> {t("documents.send")}
               </button>
             </>
           )}
           <button type="button" className="primary" disabled={busy} onClick={() => void publish()}>
-            <Icon name="publish" /> Veröffentlichen
+            <Icon name="publish" /> {t("documents.publish")}
           </button>
       </ActionFooter>
+      {draftOffer && (
+        <Modal
+          title={t("documents.autosave_draft_title")}
+          onClose={() => setDraftOffer(null)}
+          footer={(
+            <>
+              <button type="button" onClick={() => void discardAutoSaveDraft()}>{t("common.discard")}</button>
+              <button type="button" className="primary" onClick={() => setDraftOffer(null)}>{t("documents.keep_draft")}</button>
+            </>
+          )}
+        >
+          <p>
+            {t("documents.autosave_draft_offer", { date: new Date(draftOffer).toLocaleString("de-DE") })}
+          </p>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -803,47 +905,48 @@ function DocumentSettingsSidebar({
   onPatch: (patch: Partial<DocumentSettings>) => void;
   section: string;
 }) {
+  const t = useT();
   return (
     <>
       {document.type === "email" ? (
         <section className="document-settings-panel">
-          <h3>E-Mail-Einstellungen</h3>
+          <h3>{t("documents.email_settings")}</h3>
           <label>
-            E-Mail-Template
+            {t("documents.email_template")}
             <select value={settings.template.startsWith("site/emails/") ? settings.template : ""} onChange={(event) => onPatch({ template: event.target.value })}>
-              <option value="">Bisheriger E-Mail-Body</option>
+              <option value="">{t("documents.keep_current_body")}</option>
               {settings.template.startsWith("site/emails/") && !emailTemplates.some((template) => template.name === settings.template) && (
                 <option value={settings.template}>{settings.template}</option>
               )}
               {emailTemplates.map((template) => <option key={template.name} value={template.name}>{template.label}</option>)}
             </select>
           </label>
-          <p className="hint">Template-Wechsel mit „Speichern“ übernehmen.</p>
+          <p className="hint">{t("documents.template_save_hint")}</p>
           {settings.template.startsWith("site/emails/") && (
-            <p className="hint">E-Mail-Links und Bilder benötigen aktuell absolute URLs. Relative interne Ziele blockieren den Versand.</p>
+            <p className="hint">{t("documents.absolute_urls_hint")}</p>
           )}
           <label>
-            Betreff
+            {t("documents.email_subject")}
             <input value={settings.email_subject} onChange={(event) => onPatch({ email_subject: event.target.value })} />
           </label>
           <label>
-            Von
+            {t("documents.email_from")}
             <input value={settings.email_from} onChange={(event) => onPatch({ email_from: event.target.value })} />
           </label>
           <label>
-            An
+            {t("documents.email_to")}
             <input value={settings.email_to} onChange={(event) => onPatch({ email_to: event.target.value })} />
           </label>
           <label>
             Reply-To
             <input value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
           </label>
-          <p className="hint">Der Body wird beim Veröffentlichen übernommen; E-Mail-Dokumente sind nicht öffentlich.</p>
+          <p className="hint">{t("documents.body_publish_hint")}</p>
         </section>
       ) : (
         <>
           <section className="document-settings-panel" hidden={section !== "content"}>
-            <h3>Inhaltseinstellungen</h3>
+            <h3>{t("documents.content_settings")}</h3>
             <label>
               Template
               <select value={settings.template} onChange={(event) => onPatch({ template: event.target.value })}>
@@ -857,9 +960,9 @@ function DocumentSettingsSidebar({
             </label>
           </section>
           <section className="document-settings-panel" hidden={section !== "language"}>
-            <h3>Sprache</h3>
+            <h3>{t("documents.language")}</h3>
             <label>
-              Sprache
+              {t("documents.language")}
               <input value={settings.language} onChange={(event) => onPatch({ language: event.target.value })} />
             </label>
             {document.type === "page" || document.type === "snippet" ? (
@@ -869,11 +972,11 @@ function DocumentSettingsSidebar({
           <section className="document-settings-panel" hidden={section !== "seo"}>
             <h3>SEO</h3>
             <label>
-              SEO-Titel
+              {t("documents.seo_title")}
               <input value={settings.seo_title} onChange={(event) => onPatch({ seo_title: event.target.value })} />
             </label>
             <label>
-              SEO-Beschreibung
+              {t("documents.seo_description")}
               <textarea value={settings.seo_description} onChange={(event) => onPatch({ seo_description: event.target.value })} rows={3} />
             </label>
             <label>
@@ -886,13 +989,13 @@ function DocumentSettingsSidebar({
             </label>
           </section>
           <section className="document-settings-panel" hidden={section !== "navigation"}>
-            <h3>Navigation</h3>
+            <h3>{t("documents.navigation")}</h3>
             <label>
-              Navigationsname
+              {t("documents.nav_name")}
               <input value={settings.nav_name} onChange={(event) => onPatch({ nav_name: event.target.value })} />
             </label>
             <label>
-              Navigationstitel
+              {t("documents.nav_title")}
               <input value={settings.nav_title} onChange={(event) => onPatch({ nav_title: event.target.value })} />
             </label>
             <label className="checkbox">
@@ -901,7 +1004,7 @@ function DocumentSettingsSidebar({
                 checked={settings.nav_hidden}
                 onChange={(event) => onPatch({ nav_hidden: event.target.checked })}
               />
-              In Navigation verstecken
+              {t("documents.hide_navigation")}
             </label>
           </section>
         </>
@@ -920,6 +1023,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
   onPatch: (patch: Partial<DocumentSettings>) => void;
   onSaved: () => void;
 }) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [mode, setMode] = useState<LinkMode>(() =>
     settings.link_document_id !== null ? "document"
@@ -938,7 +1042,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
     if (mode === "document" && settings.link_document_id !== null) {
       void getDocument(settings.link_document_id)
         .then((row) => setTargetPath(row.path))
-        .catch(() => setTargetPath(`Dokument #${settings.link_document_id}`));
+        .catch(() => setTargetPath(t("documents.target_fallback", { id: settings.link_document_id ?? "" })));
     } else if (mode === "asset" && settings.link_asset_id !== null) {
       void getAsset(settings.link_asset_id)
         .then((row: Asset) => setTargetPath(row.path || row.filename))
@@ -986,12 +1090,12 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
 
   return (
     <div className="link-editor">
-      <h3><Icon name="link" /> Link-Ziel</h3>
+      <h3><Icon name="link" /> {t("documents.link_target")}</h3>
       <div className="class-groups">
         {([
           ["url", "public", "URL"],
-          ["mailto", "mail", "E-Mail"],
-          ["document", "description", "Seite"],
+          ["mailto", "mail", t("documents.kind_email")],
+          ["document", "description", t("documents.kind_page")],
           ["asset", "image", "Asset"],
         ] as const).map(([option, icon, label]) => (
           <button
@@ -1006,7 +1110,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
       </div>
       {(mode === "url" || mode === "mailto") && (
         <label className="field">
-          <span>{mode === "url" ? "URL (http/https)" : "E-Mail-Adresse"}</span>
+          <span>{mode === "url" ? "URL (http/https)" : t("documents.email_address")}</span>
           <input
             value={url}
             placeholder={mode === "url" ? "https://example.com" : "name@example.com"}
@@ -1024,20 +1128,20 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
             <span>
               <Icon name={mode === "document" ? "description" : "image"} />{" "}
               <code>{targetPath}</code>
-              <small> — verknüpft über ID #{mode === "document" ? settings.link_document_id : settings.link_asset_id}</small>
+              <small> {t("documents.linked_by_id")}{mode === "document" ? settings.link_document_id : settings.link_asset_id}</small>
             </span>
           ) : (
-            <span className="hint">Seite/Asset hier hineinziehen oder auswählen — gespeichert wird die ID, angezeigt der Pfad.</span>
+            <span className="hint">{t("documents.link_drop_hint")}</span>
           )}
           <button type="button" onClick={() => setSelectorOpen(true)}>
-            {mode === "document" ? "Seite wählen" : "Asset wählen"}
+            {mode === "document" ? t("documents.pick_page") : t("documents.pick_asset")}
           </button>
         </div>
       )}
       <ElementSelector
         open={selectorOpen}
         kinds={mode === "document" ? ["document"] : ["asset"]}
-        title={mode === "document" ? "Link-Ziel Seite wählen" : "Link-Ziel Asset wählen"}
+        title={mode === "document" ? t("documents.link_pick_page") : t("documents.link_pick_asset")}
         onClose={() => setSelectorOpen(false)}
         onPick={(kind, id) => {
           if (kind === "document") {
@@ -1052,7 +1156,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button type="button" className="primary" disabled={busy} onClick={() => void save()}>
-          Link speichern
+          {t("documents.save_link")}
         </button>
       </div>
     </div>
@@ -1063,6 +1167,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
 // translations): group members per language, link via the element
 // selector, unlink per member.
 function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [members, setMembers] = useState<Document[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -1106,20 +1211,20 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
   if (!show) {
     return (
       <button type="button" onClick={() => setShow(true)}>
-        Übersetzungen anzeigen
+        {t("documents.show_translations")}
       </button>
     );
   }
 
   return (
     <div className="document-translations">
-      <h3>Übersetzungen</h3>
+      <h3>{t("documents.translations_section")}</h3>
       {error && <p role="alert">{error}</p>}
       <table className="versions-table">
         <thead>
           <tr>
-            <th>Sprache</th>
-            <th>Pfad</th>
+            <th>{t("documents.language")}</th>
+            <th>{t("common.path")}</th>
             <th></th>
           </tr>
         </thead>
@@ -1131,10 +1236,10 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
               <td>
                 {member.id !== documentId ? (
                   <button type="button" onClick={() => void unlink(member.id)}>
-                    Verknüpfung aufheben
+                    {t("documents.unlink")}
                   </button>
                 ) : (
-                  <span className="hint">dieses Dokument</span>
+                  <span className="hint">{t("documents.this_document")}</span>
                 )}
               </td>
             </tr>
@@ -1143,16 +1248,16 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
       </table>
       <div className="actions">
         <button type="button" onClick={() => setSelectorOpen(true)}>
-          Seite verknüpfen …
+          {t("documents.link_page")}
         </button>
         <button type="button" onClick={() => setShow(false)}>
-          Ausblenden
+          {t("documents.hide_translation")}
         </button>
       </div>
       <ElementSelector
         open={selectorOpen}
         kinds={["document"]}
-        title="Übersetzung verknüpfen"
+        title={t("documents.link_translation")}
         onClose={() => setSelectorOpen(false)}
         onPick={(_kind, id) => void link(id)}
       />
@@ -1172,6 +1277,7 @@ function DocumentVersionsPanel({
   onRestore: (version: number) => Promise<void>;
   documentBusy: boolean;
 }) {
+  const t = useT();
   const [versions, setVersions] = useState<DocumentVersion[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1183,7 +1289,7 @@ function DocumentVersionsPanel({
   }, [documentId]);
 
   const restore = async (version: DocumentVersion) => {
-    if (!(await uiConfirm(`Version ${version.number} (${version.kind}) als Arbeitsentwurf wiederherstellen?`, { title: "Wiederherstellen", confirmLabel: "Wiederherstellen" }))) {
+    if (!(await uiConfirm(t("documents.restore_version_confirm", { number: version.number, kind: version.kind }), { title: t("common.restore"), confirmLabel: t("common.restore") }))) {
       return;
     }
     setBusy(true);
@@ -1204,15 +1310,15 @@ function DocumentVersionsPanel({
 
   return (
     <div className="document-versions">
-      <h3>Versionshistorie</h3>
+      <h3>{t("documents.version_history")}</h3>
       {error && <p role="alert">{error}</p>}
       <table className="versions-table">
         <thead>
           <tr>
-            <th>Version</th>
-            <th>Art</th>
-            <th>Erstellt</th>
-            <th>Notiz</th>
+            <th>{t("documents.version")}</th>
+            <th>{t("common.kind")}</th>
+            <th>{t("common.created_at")}</th>
+            <th>{t("documents.version_note")}</th>
             <th></th>
           </tr>
         </thead>
@@ -1232,14 +1338,14 @@ function DocumentVersionsPanel({
               <td>{version.note ?? ""}</td>
               <td>
                 <button type="button" disabled={busy || documentBusy} onClick={() => void restore(version)}>
-                  Wiederherstellen
+                  {t("common.restore")}
                 </button>
               </td>
             </tr>
           ))}
           {versions.length === 0 && (
             <tr>
-              <td colSpan={5}>Noch keine Versionen gespeichert.</td>
+              <td colSpan={5}>{t("documents.no_versions")}</td>
             </tr>
           )}
         </tbody>

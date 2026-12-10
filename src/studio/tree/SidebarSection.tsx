@@ -1,5 +1,5 @@
 // Sidebar section and shared tree context menu.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useTabsStore, type TabKind } from "../workspace/tabsStore";
 import { Icon } from "../ui/Icon";
@@ -56,6 +56,26 @@ export function TreeContextMenu({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ top: y, left: x });
+
+  // Keep the fixed menu inside the viewport: shift it left/up when it
+  // would overflow the window edge.
+  useLayoutEffect(() => {
+    const menu = ref.current;
+    if (!menu) {
+      return;
+    }
+    const rect = menu.getBoundingClientRect();
+    let top = y;
+    let left = x;
+    if (rect.right > window.innerWidth - 8) {
+      left = Math.max(8, window.innerWidth - rect.width - 8);
+    }
+    if (rect.bottom > window.innerHeight - 8) {
+      top = Math.max(8, window.innerHeight - rect.height - 8);
+    }
+    setPosition({ top, left });
+  }, [x, y, items]);
 
   useEffect(() => {
     const close = (event: MouseEvent) => {
@@ -77,7 +97,7 @@ export function TreeContextMenu({
   }, [onClose]);
 
   return (
-    <div ref={ref} className="tree-context-menu" style={{ top: y, left: x }}>
+    <div ref={ref} className="tree-context-menu" style={{ top: position.top, left: position.left }}>
       {items.map((item) => (
         <MenuRow key={item.label} item={item} onClose={onClose} />
       ))}
@@ -88,6 +108,31 @@ export function TreeContextMenu({
 // MenuRow renders one entry, with a hover submenu when it has children.
 function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
   const [submenuOpen, setSubmenuOpen] = useState(false);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [flip, setFlip] = useState(false);
+
+  // Open the submenu to the left when the right edge is too close, and
+  // lift it up when it would run past the bottom of the window.
+  useLayoutEffect(() => {
+    if (!submenuOpen) {
+      return;
+    }
+    const host = hostRef.current;
+    if (!host) {
+      return;
+    }
+    const rect = host.getBoundingClientRect();
+    setFlip(window.innerWidth - rect.right < 200);
+    const sub = host.querySelector<HTMLElement>(".menu-submenu");
+    if (sub) {
+      const subRect = sub.getBoundingClientRect();
+      const maxBottom = window.innerHeight - 8;
+      if (subRect.bottom > maxBottom) {
+        const delta = Math.max(maxBottom - subRect.bottom, 8 - subRect.top);
+        sub.style.top = `${sub.offsetTop + delta}px`;
+      }
+    }
+  }, [submenuOpen]);
   if (item.heading) {
     return <div className="menu-heading">{item.label}</div>;
   }
@@ -95,7 +140,8 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
     const containsNestedMenu = item.children.some((child) => child.children && child.children.length > 0);
     return (
       <div
-        className={`menu-submenu-host${submenuOpen ? " is-open" : ""}`}
+        ref={hostRef}
+        className={`menu-submenu-host${submenuOpen ? " is-open" : ""}${flip ? " submenu-flip" : ""}`}
         onMouseEnter={() => setSubmenuOpen(true)}
         onMouseLeave={() => setSubmenuOpen(false)}
       >

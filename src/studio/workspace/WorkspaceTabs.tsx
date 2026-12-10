@@ -2,6 +2,7 @@
 // below. Dirty tabs never close silently — the close button warns and
 // keeps the tab open; a right-click menu closes tabs in bulk (clean
 // tabs only) and offers an explicit discard.
+import { t, useT } from "../i18n";
 import { useEffect, useState } from "react";
 
 import { AssetGridTab } from "../features/assets/AssetGridTab";
@@ -35,8 +36,8 @@ import { ModuleTab } from "./ModuleTab";
 async function closeGuard(title: string, dirty: boolean, key: string): Promise<void> {
   if (dirty) {
     await uiAlert(
-      `„${title}“ hat ungespeicherte Änderungen – erst speichern. Über das Rechtsklick-Menü kann die Bearbeitung verworfen werden.`,
-      { title: "Ungespeicherte Änderungen" },
+      t("tabs.locked_unsaved_hint", { title: title }),
+      { title: t("common.unsaved") },
     );
     return;
   }
@@ -49,13 +50,14 @@ async function closeBulk(titles: Map<string, string>, keys: string[]): Promise<v
   const remaining = useTabsStore.getState().closeTabs(keys);
   if (remaining.length > 0) {
     const names = remaining.map((key) => `„${titles.get(key) ?? key}“`).join(", ");
-    await uiAlert(`Nicht geschlossen (ungespeicherte Änderungen): ${names}`, {
-      title: "Tabs nicht geschlossen",
+    await uiAlert(t("tabs.close_bulk_alert", { names: names }), {
+      title: t("tabs.close_bulk_title"),
     });
   }
 }
 
 export function WorkspaceTabs() {
+  const t = useT();
   const tabs = useTabsStore((state) => state.tabs);
   const activeKey = useTabsStore((state) => state.activeKey);
   const setActive = useTabsStore((state) => state.setActive);
@@ -78,22 +80,22 @@ export function WorkspaceTabs() {
     const titles = new Map(tabs.map((tab) => [tab.key, tab.title]));
     const dirty = tabs.find((tab) => tab.key === key)?.dirty ?? false;
     const items: MenuItem[] = [
-      { label: "Tab schließen", action: () => void closeGuard(titles.get(key) ?? "", dirty, key) },
-      { label: "Andere Tabs schließen", action: () => void closeBulk(titles, others) },
+      { label: t("tabs.close"), action: () => void closeGuard(titles.get(key) ?? "", dirty, key) },
+      { label: t("tabs.close_others"), action: () => void closeBulk(titles, others) },
       {
-        label: "Unveränderte schließen",
+        label: t("tabs.close_unchanged"),
         action: () => void closeBulk(titles, tabs.filter((tab) => !tab.dirty).map((tab) => tab.key)),
       },
-      { label: "Alle schließen", action: () => void closeBulk(titles, tabs.map((tab) => tab.key)) },
+      { label: t("tabs.close_all"), action: () => void closeBulk(titles, tabs.map((tab) => tab.key)) },
     ];
     if (dirty) {
       items.push({
-        label: "Änderungen verwerfen und schließen",
+        label: t("tabs.discard_close"),
         danger: true,
         action: () => {
-          void uiConfirm(`„${titles.get(key)}“ hat ungespeicherte Änderungen. Verwerfen und schließen?`, {
-            title: "Änderungen verwerfen",
-            confirmLabel: "Verwerfen",
+          void uiConfirm(t("tabs.discard_close_confirm", { key: titles.get(key) ?? "" }), {
+            title: t("common.discard_title"),
+            confirmLabel: t("common.discard"),
             danger: true,
           }).then((confirmed) => {
             if (confirmed) {
@@ -129,16 +131,16 @@ export function WorkspaceTabs() {
               setMenu({ x: event.clientX, y: event.clientY, key: tab.key });
             }}
           >
-            <span className="tab-title">{tab.title}</span>
+            <span className="tab-title">{tab.kind === "dashboard" ? t("tabs.dashboard") : tab.title}</span>
             {tab.dirty && (
-              <span className="tab-dirty" title="Ungespeicherte Änderungen">
+              <span className="tab-dirty" title={t("common.unsaved")}>
                 ●
               </span>
             )}
             <button
               type="button"
               className="tab-close"
-              aria-label={`${tab.title} schließen`}
+              aria-label={t("tabs.close_tab", { title: tab.title })}
               onClick={(event) => {
                 event.stopPropagation();
                 void closeGuard(tab.title, tab.dirty, tab.key);
@@ -161,15 +163,15 @@ export function WorkspaceTabs() {
         {active?.kind === "dashboard" && <DashboardTab />}
         {active?.kind === "class-list" && (
           <AdminModuleLandingTab
-            title="Klassen"
-            description="Klassen definieren die Felder und Struktur der Objekte."
+            title={t("classes.list_title")}
+            description={t("classes.description")}
           />
         )}
         {active?.kind === "class" && <ClassTab key={active.key} classId={Number(active.ref)} />}
         {active?.kind === "language-list" && (
           <AdminModuleLandingTab
-            title="Sprachen"
-            description="Verwalte die im Studio verfügbaren Sprachen und ihre Standards."
+            title={t("languages.title")}
+            description={t("languages.description")}
           />
         )}
         {active?.kind === "object" && <ObjectTab objectId={Number(active.ref)} />}
@@ -195,7 +197,7 @@ export function WorkspaceTabs() {
         {active?.kind === "plugin" && <PluginTab route={String(active.ref)} />}
         {active?.kind === "module" && <ModuleTab moduleRef={String(active.ref)} />}
         {active?.dirty && active.kind !== "dashboard" && active.kind !== "class" && active.kind !== "document" && active.kind !== "object" && active.kind !== "asset" && active.kind !== "fieldcollections" && (
-          <p className="dirty-hint">Ungespeicherte Änderungen – erst speichern.</p>
+          <p className="dirty-hint">{t("tabs.unsaved_hint")}</p>
         )}
       </div>
       {menu && (

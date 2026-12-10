@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 const blockItemIDPattern = /^[A-Za-z0-9_-]{1,64}$/;
 const maxBlockItems = 50;
 
@@ -11,7 +12,7 @@ export function parseBlockItemIDs(raw: string): string[] {
     || !parsed.items.every((id) => typeof id === "string" && blockItemIDPattern.test(id))
     || new Set(parsed.items).size !== parsed.items.length
   ) {
-    throw new Error("Ungültige Block-Einträge.");
+    throw new Error(t("documents.invalid_blocks"));
   }
   return parsed.items;
 }

@@ -5,6 +5,28 @@ import { MemoryRouter } from "react-router-dom";
 import { AssetTree } from "../src/studio/tree/AssetTree";
 import { DocumentTree } from "../src/studio/tree/DocumentTree";
 import { ObjectTree } from "../src/studio/tree/ObjectTree";
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "common.page": "Seite",
+    "dashboard.object_tree": "Objektbaum",
+    "documents.kind_page": "Seite",
+    "emaillog.document_ref": "Seite",
+    "layout.nav_pages": "Seiten",
+    "objects.fallback_title": "Objekt",
+    "objects.type_object": "Objekt",
+    "properties.for_assets": "Assets",
+    "roles.for_assets": "Assets",
+    "schema.subtype_pages": "Seiten",
+    "tree.kind_page": "Seite",
+    "tree.objects_section": "Objektbaum",
+    "tree.pages_section": "Seiten",
+  },
+}));
 
 test("tree sections and virtual roots remain open without a toggle", () => {
   for (const [Tree, title] of [

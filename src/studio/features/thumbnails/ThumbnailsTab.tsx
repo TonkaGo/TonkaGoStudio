@@ -1,3 +1,4 @@
+import { useT } from "../../i18n";
 import { useEffect, useId, useState } from "react";
 
 import { apiFetch, apiJson } from "../../../api/client";
@@ -127,6 +128,7 @@ const emptyConfig = (): ThumbnailConfigRow => ({
 });
 
 export function ThumbnailsTab({ configRef }: Props) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
@@ -158,7 +160,7 @@ export function ThumbnailsTab({ configRef }: Props) {
     setNotice(null);
     try {
       await apiFetch("/thumbnails", { method: "POST", body: JSON.stringify(draft) }, csrfToken ?? "");
-      setNotice(`Konfiguration „${draft.name}“ angelegt.`);
+      setNotice(t("thumbnails.created", { name: draft.name }));
       setDraft(emptyConfig());
       load();
       notifyTreeChanged();
@@ -200,7 +202,7 @@ export function ThumbnailsTab({ configRef }: Props) {
           rasterize_svg: selected.rasterize_svg ?? false,
         }),
       }, csrfToken ?? "");
-      setNotice(`Konfiguration „${selected.name}“ gespeichert.`);
+      setNotice(t("thumbnails.saved", { name: selected.name }));
       load();
       notifyTreeChanged();
     } catch (err) {
@@ -233,7 +235,7 @@ export function ThumbnailsTab({ configRef }: Props) {
 
   return (
     <div className="thumbnails-tab">
-      <h2>{isNew ? "Neue Thumbnail-Konfiguration" : selected ? selected.name : "Thumbnail-Konfigurationen"}</h2>
+      <h2>{isNew ? t("thumbnails.new") : selected ? selected.name : "Thumbnail-Konfigurationen"}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       {isNew ? (
@@ -245,14 +247,14 @@ export function ThumbnailsTab({ configRef }: Props) {
             busy={busy}
             onChange={(patch) => patchRow(selected.id, patch)}
             onSave={() => void update()}
-            saveLabel="Speichern"
+            saveLabel={t("common.save")}
           />
           <button type="button" disabled={busy} onClick={() => void remove()}>
-            Löschen
+            {t("common.delete")}
           </button>
         </>
       ) : (
-        <p>Wähle links eine Konfiguration aus oder lege eine neue an.</p>
+        <p>{t("thumbnails.select_hint")}</p>
       )}
     </div>
   );
@@ -271,6 +273,7 @@ function ThumbnailConfigForm({
   onSave: () => void;
   saveLabel?: string;
 }) {
+  const t = useT();
   const responsive = config.responsive ?? [];
   const [activeMediaTab, setActiveMediaTab] = useState("standard");
   const panelId = `thumbnail-media-panel-${useId().replace(/:/g, "")}`;
@@ -279,10 +282,10 @@ function ThumbnailConfigForm({
   const activeTabIndex = activeVariantIndex < 0 ? 0 : activeVariantIndex + 1;
   const selectedVariant = responsive[activeVariantIndex];
   const mediaTabs: SectionNavItem[] = [
-    { key: "standard", label: "Standard", icon: "image" },
+    { key: "standard", label: t("thumbnails.standard"), icon: "image" },
     ...responsive.map((variant, index) => ({
       key: `variant-${index}`,
-      label: responsiveVariantLabel(variant.media, index),
+      label: responsiveVariantLabel(t, variant.media, index),
       icon: hasOwnVariantProcessing(variant) ? "tune" : variant.media.includes("900px") ? "tablet" : "smartphone",
     })),
   ];
@@ -326,18 +329,18 @@ function ThumbnailConfigForm({
   return (
     <div className="user-form thumbnail-config-form">
       <fieldset className="thumbnail-general-settings">
-        <legend>Allgemeine Einstellungen</legend>
+        <legend>{t("thumbnails.general_settings")}</legend>
         <div className="thumbnail-config-grid">
-          <label>Name
+          <label>{t("common.name")}
             <input value={config.name} disabled={config.id > 0} onChange={(event) => onChange({ name: event.target.value })} />
           </label>
-          <label>Gruppe
+          <label>{t("thumbnails.group")}
             <input value={config.group ?? ""} onChange={(event) => onChange({ group: event.target.value })} />
           </label>
-          <label>Ausgabeformat
+          <label>{t("thumbnails.output_format")}
             <select value={config.format} onChange={(event) => onChange({ format: event.target.value })}>
-              <option value="auto">Auto (Web-optimiert)</option>
-              <option value="original">Originalformat</option>
+              <option value="auto">{t("thumbnails.format_auto")}</option>
+              <option value="original">{t("thumbnails.format_original")}</option>
               <option value="jpeg">JPEG</option>
               <option value="png">PNG</option>
               <option value="webp">WebP</option>
@@ -347,15 +350,15 @@ function ThumbnailConfigForm({
             </select>
           </label>
         </div>
-        <label>Beschreibung
+        <label>{t("thumbnails.description")}
           <textarea value={config.description ?? ""} onChange={(event) => onChange({ description: event.target.value })} />
         </label>
         <AdvancedOptionsControls value={config} onChange={onChange} />
       </fieldset>
       <fieldset className="thumbnail-responsive">
-        <legend>Responsive Varianten</legend>
+        <legend>{t("thumbnails.responsive_variants")}</legend>
         <p className="hint">
-          Wähle eine Media Query. „Standard“ ist der Fallback; Varianten können eigene Verarbeitungseinstellungen erhalten.
+          {t("thumbnails.media_hint")}
         </p>
         <div className="thumbnail-media-tabbar">
           <SectionSubnav
@@ -369,7 +372,7 @@ function ThumbnailConfigForm({
           <div className="thumbnail-responsive-add">
             <span aria-hidden="true"><Icon name="add" /></span>
             <select
-              aria-label="Responsive Variante hinzufügen"
+              aria-label={t("thumbnails.add_variant")}
               value=""
               disabled={responsive.length >= 10}
               onChange={(event) => {
@@ -385,10 +388,10 @@ function ThumbnailConfigForm({
                 }
               }}
             >
-              <option value="">Neu</option>
-              <option value="mobile" disabled={responsive.some((variant) => variant.media === "(max-width: 600px)")}>Smartphone · bis 600 px</option>
-              <option value="tablet" disabled={responsive.some((variant) => variant.media === "(max-width: 900px)")}>Tablet · bis 900 px</option>
-              <option value="custom">Benutzerdefiniert</option>
+              <option value="">{t("thumbnails.media_new")}</option>
+              <option value="mobile" disabled={responsive.some((variant) => variant.media === "(max-width: 600px)")}>{t("thumbnails.preset_mobile")}</option>
+              <option value="tablet" disabled={responsive.some((variant) => variant.media === "(max-width: 900px)")}>{t("thumbnails.preset_tablet")}</option>
+              <option value="custom">{t("thumbnails.custom")}</option>
             </select>
             <span className="thumbnail-responsive-count">{responsive.length}/10</span>
           </div>
@@ -418,7 +421,7 @@ function ThumbnailConfigForm({
       </fieldset>
       <div className="actions">
         <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>
-          {busy ? "Speichern …" : saveLabel}
+          {busy ? t("common.save_busy") : saveLabel}
         </button>
       </div>
     </div>
@@ -444,9 +447,9 @@ function ThumbnailStandardSettings({
   );
 }
 
-function responsiveVariantLabel(media: string, index: number): string {
+function responsiveVariantLabel(t: (text: string, params?: Record<string, string | number>) => string, media: string, index: number): string {
   const match = media.match(/^\((max|min)-width:\s*(.+)\)$/);
-  if (!match) return media.trim() || `Variante ${index + 1}`;
+  if (!match) return media.trim() || t("thumbnails.variant_number", { number: index + 1 });
   return `${match[1] === "max" ? "≤" : "≥"} ${match[2].trim()}`;
 }
 
@@ -538,6 +541,7 @@ function ResponsiveVariantPanel({
   onMove: (direction: number) => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   const options = variant.options;
   const hasOwnProcessing = hasOwnVariantProcessing(variant);
   const effectiveOptions = options ? { ...createResponsiveOptions(config), ...options } : undefined;
@@ -554,13 +558,13 @@ function ResponsiveVariantPanel({
             placeholder="(max-width: 600px)"
             onChange={(event) => onChange({ media: event.target.value })}
           />
-          <small>Unterstützt max-width oder min-width in px, em und rem.</small>
+          <small>{t("thumbnails.media_syntax_hint")}</small>
         </label>
         <div className="thumbnail-variant-order">
-          <span>Reihenfolge</span>
-          <button type="button" disabled={index === 0} onClick={() => onMove(-1)} aria-label="Variante nach oben"><Icon name="arrow_upward" aria-hidden /></button>
-          <button type="button" disabled={index === count - 1} onClick={() => onMove(1)} aria-label="Variante nach unten"><Icon name="arrow_downward" aria-hidden /></button>
-          <button type="button" className="thumbnail-remove-button" onClick={onRemove}>Entfernen</button>
+          <span>{t("thumbnails.order")}</span>
+          <button type="button" disabled={index === 0} onClick={() => onMove(-1)} aria-label={t("thumbnails.variant_up")}><Icon name="arrow_upward" aria-hidden /></button>
+          <button type="button" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={t("thumbnails.variant_down")}><Icon name="arrow_downward" aria-hidden /></button>
+          <button type="button" className="thumbnail-remove-button" onClick={onRemove}>{t("common.remove")}</button>
         </div>
       </div>
       <label className="thumbnail-variant-toggle">
@@ -570,8 +574,8 @@ function ResponsiveVariantPanel({
           onChange={(event) => onToggle(event.target.checked)}
         />
         <span>
-          <strong>Eigene Verarbeitung für diese Variante</strong>
-          <small>Transformationen unabhängig festlegen.</small>
+          <strong>{t("thumbnails.own_processing")}</strong>
+          <small>{t("thumbnails.independent_transforms")}</small>
         </span>
       </label>
       {hasOwnProcessing ? (
@@ -580,14 +584,14 @@ function ResponsiveVariantPanel({
             transformations={effectiveOptions?.transformations ?? []}
             width={variant.width}
             height={variant.height}
-            title="Varianten-Transformationen"
+            title={t("thumbnails.variant_transforms_title")}
             onChange={(transformations) => updateOptions({ transformations })}
           />
         </div>
       ) : (
         <p className="thumbnail-inherited-note">
           <span aria-hidden="true"><Icon name="link" /></span>
-          Übernimmt die Transformationen der Standardausgabe.
+          {t("thumbnails.inherit_default_transforms")}
         </p>
       )}
     </div>
@@ -601,15 +605,16 @@ function AdvancedOptionsControls({
   value: ThumbnailAdvancedOptions;
   onChange: (patch: Partial<ThumbnailAdvancedOptions>) => void;
 }) {
+  const t = useT();
   return (
     <fieldset className="thumbnail-advanced-options">
-      <legend>Erweiterte Bildoptionen</legend>
+      <legend>{t("thumbnails.advanced_options")}</legend>
       <div className="thumbnail-config-grid">
-        <label>Qualität
+        <label>{t("thumbnails.quality")}
           <input type="number" min="1" max="100" value={value.quality}
             onChange={(event) => onChange({ quality: Number(event.target.value) })} />
         </label>
-        <label>Hohe Auflösung (Pixeldichte)
+        <label>{t("thumbnails.high_resolution")}
           <select value={String(value.high_resolution ?? 1)}
             onChange={(event) => onChange({ high_resolution: Number(event.target.value) })}>
             <option value="0.5">0,5×</option>
@@ -623,25 +628,25 @@ function AdvancedOptionsControls({
       <div className="thumbnail-checkbox-grid">
         <label><input type="checkbox" checked={value.preserve_color ?? false}
           onChange={(event) => onChange({ preserve_color: event.target.checked, ...(event.target.checked ? { force_icc: false } : {}) })} />
-          Farbprofil beibehalten</label>
+          {t("thumbnails.keep_color_profile")}</label>
         <label><input type="checkbox" checked={value.force_icc ?? false}
           onChange={(event) => onChange({ force_icc: event.target.checked, ...(event.target.checked ? { preserve_color: false } : {}) })} />
-          ICC-Profil in sRGB umwandeln</label>
+          {t("thumbnails.convert_icc")}</label>
         <label><input type="checkbox" checked={value.preserve_metadata ?? false}
           onChange={(event) => onChange({ preserve_metadata: event.target.checked })} />
-          Metadaten beibehalten</label>
+          {t("thumbnails.keep_metadata")}</label>
         <label><input type="checkbox" checked={value.use_cropbox ?? false}
           onChange={(event) => onChange({ use_cropbox: event.target.checked })} />
-          Asset-Cropbox verwenden</label>
+          {t("thumbnails.use_cropbox")}</label>
         <label><input type="checkbox" checked={value.preserve_animation ?? true}
           onChange={(event) => onChange({ preserve_animation: event.target.checked })} />
-          GIF-Animation erhalten</label>
+          {t("thumbnails.keep_gif_animation")}</label>
         <label><input type="checkbox" checked={value.downloadable ?? false}
           onChange={(event) => onChange({ downloadable: event.target.checked })} />
-          Als Download ausliefern</label>
+          {t("thumbnails.serve_download")}</label>
         <label><input type="checkbox" checked={value.rasterize_svg ?? false}
           onChange={(event) => onChange({ rasterize_svg: event.target.checked })} />
-          Bereinigte SVGs rastern</label>
+          {t("thumbnails.rasterize_svg")}</label>
       </div>
     </fieldset>
   );
@@ -660,6 +665,7 @@ function TransformationsEditor({
   onChange: (transformations: ThumbnailTransform[]) => void;
   title?: string;
 }) {
+  const t = useT();
   const changeStep = (index: number, patch: Partial<ThumbnailTransform>) => {
     onChange(transformations.map((step, i) => i === index ? { ...step, ...patch } : step));
   };
@@ -674,20 +680,20 @@ function TransformationsEditor({
   return (
     <fieldset className="thumbnail-transformations">
       <legend>{title}</legend>
-      <p className="hint">Schritte werden von oben nach unten angewendet. Ohne Schritte bleibt bei 1× die Originalgröße erhalten.</p>
+      <p className="hint">{t("thumbnails.steps_hint")}</p>
       {transformations.map((step, index) => (
         <div className="thumbnail-transform" key={index}>
           <div className="thumbnail-transform-header">
             <strong>{transformLabels[step.type] ?? step.type}</strong>
-            <button type="button" disabled={index === 0} onClick={() => moveStep(index, -1)} aria-label="Transformation nach oben"><Icon name="arrow_upward" aria-hidden /></button>
-            <button type="button" disabled={index === transformations.length - 1} onClick={() => moveStep(index, 1)} aria-label="Transformation nach unten"><Icon name="arrow_downward" aria-hidden /></button>
-            <button type="button" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label="Transformation entfernen"><Icon name="close" aria-hidden /></button>
+            <button type="button" disabled={index === 0} onClick={() => moveStep(index, -1)} aria-label={t("thumbnails.step_up")}><Icon name="arrow_upward" aria-hidden /></button>
+            <button type="button" disabled={index === transformations.length - 1} onClick={() => moveStep(index, 1)} aria-label={t("thumbnails.step_down")}><Icon name="arrow_downward" aria-hidden /></button>
+            <button type="button" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label={t("thumbnails.step_remove")}><Icon name="close" aria-hidden /></button>
           </div>
-          {["cover", "resize", "contain", "crop", "scale_width"].includes(step.type) && <label>Breite
+          {["cover", "resize", "contain", "crop", "scale_width"].includes(step.type) && <label>{t("thumbnails.width")}
             <input type="number" min="1" max="8192" value={step.width ?? 0}
               onChange={(event) => changeStep(index, { width: Number(event.target.value) })} />
           </label>}
-          {["cover", "resize", "contain", "crop", "scale_height"].includes(step.type) && <label>Höhe
+          {["cover", "resize", "contain", "crop", "scale_height"].includes(step.type) && <label>{t("thumbnails.height")}
             <input type="number" min="1" max="8192" value={step.height ?? 0}
               onChange={(event) => changeStep(index, { height: Number(event.target.value) })} />
           </label>}
@@ -699,12 +705,12 @@ function TransformationsEditor({
           </>}
         </div>
       ))}
-      <label className="thumbnail-add-transform">Transformation hinzufügen
+      <label className="thumbnail-add-transform">{t("thumbnails.step_add")}
         <select value="" onChange={(event) => {
           const type = event.target.value;
           if (type) onChange([...transformations, { type, width, height }]);
         }}>
-          <option value="">Auswählen …</option>
+          <option value="">{t("thumbnails.pick_transform")}</option>
           {Object.entries(transformLabels).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
         </select>
       </label>

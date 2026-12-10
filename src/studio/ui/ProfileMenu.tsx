@@ -1,3 +1,4 @@
+import { STUDIO_LANGUAGES, useT } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -5,8 +6,10 @@ import { apiJson } from "../../api/client";
 import type { User } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "../shared/messages";
+import { Modal } from "./Modal";
 
 export function ProfileMenu({ user }: { user: User }) {
+  const t = useT();
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -60,7 +63,7 @@ export function ProfileMenu({ user }: { user: User }) {
         body: JSON.stringify({ email, display_name: name, language }),
       }, csrfToken ?? "");
       useAuthStore.setState({ user: updated });
-      setNotice("Profil gespeichert.");
+      setNotice(t("profile.saved"));
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -70,7 +73,7 @@ export function ProfileMenu({ user }: { user: User }) {
 
   const changePassword = async () => {
     if (newPassword !== confirmation) {
-      setError("Die neuen Passwörter stimmen nicht überein.");
+      setError(t("profile.password_mismatch"));
       return;
     }
     setBusy(true);
@@ -85,7 +88,7 @@ export function ProfileMenu({ user }: { user: User }) {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmation("");
-      setNotice("Passwort geändert.");
+      setNotice(t("profile.password_changed"));
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -108,38 +111,41 @@ export function ProfileMenu({ user }: { user: User }) {
 
   return (
     <div className="studio-profile" ref={menuRef}>
-      <button type="button" className="studio-profile-button" aria-label="Profil" aria-expanded={open}
-        onClick={() => setOpen(!open)} title="Profil">
+      <button type="button" className="studio-profile-button" aria-label={t("profile.title")} aria-expanded={open}
+        onClick={() => setOpen(!open)} title={t("profile.title")}>
         {user.display_name.trim().charAt(0).toUpperCase() || user.username.charAt(0).toUpperCase()}
       </button>
       {open && (
         <div className="studio-profile-menu">
           <strong>{user.display_name}</strong>
           <small>{user.username}</small>
-          <button type="button" onClick={openProfile}>Profil bearbeiten</button>
-          <button type="button" disabled={busy} onClick={() => void signOut()}>Abmelden</button>
+          <button type="button" onClick={openProfile}>{t("profile.edit")}</button>
+          <button type="button" disabled={busy} onClick={() => void signOut()}>{t("profile.logout")}</button>
           {error && <p role="alert">{error}</p>}
         </div>
       )}
       {editing && (
-        <div className="modal-backdrop" onClick={() => !busy && setEditing(false)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label="Mein Profil" onClick={(event) => event.stopPropagation()}>
-            <h3>Mein Profil</h3>
-            <label className="field"><span>Benutzername</span><input value={user.username} disabled /></label>
-            <label className="field"><span>Anzeigename</span><input value={name} onChange={(event) => setName(event.target.value)} /></label>
-            <label className="field"><span>E-Mail</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-            <label className="field"><span>Sprache</span><input value={language} onChange={(event) => setLanguage(event.target.value)} /></label>
-            <button type="button" disabled={busy} onClick={() => void saveProfile()}>Profil speichern</button>
-            <h3>Passwort ändern</h3>
-            <label className="field"><span>Aktuelles Passwort</span><input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label>
-            <label className="field"><span>Neues Passwort</span><input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
-            <label className="field"><span>Neues Passwort wiederholen</span><input type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>
-            <button type="button" disabled={busy || !currentPassword || !newPassword || !confirmation} onClick={() => void changePassword()}>Passwort ändern</button>
+        <Modal title={t("profile.modal_title")} onClose={() => setEditing(false)} closeDisabled={busy} className="modal-form" footer={
+          <button type="button" disabled={busy} onClick={() => setEditing(false)}>{t("common.close")}</button>
+        }>
+            <label className="field"><span>{t("profile.username")}</span><input value={user.username} disabled /></label>
+            <label className="field"><span>{t("profile.display_name")}</span><input value={name} onChange={(event) => setName(event.target.value)} /></label>
+            <label className="field"><span>{t("profile.email")}</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+            <label className="field"><span>{t("profile.language")}</span>
+              <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+                {!STUDIO_LANGUAGES.some((item) => item.code === language) && <option value={language}>{language}</option>}
+                {STUDIO_LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+              </select>
+            </label>
+            <button type="button" disabled={busy} onClick={() => void saveProfile()}>{t("profile.save")}</button>
+            <h3>{t("profile.change_password")}</h3>
+            <label className="field"><span>{t("profile.current_password")}</span><input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label>
+            <label className="field"><span>{t("profile.new_password")}</span><input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
+            <label className="field"><span>{t("profile.repeat_password")}</span><input type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>
+            <button type="button" disabled={busy || !currentPassword || !newPassword || !confirmation} onClick={() => void changePassword()}>{t("profile.change_password")}</button>
             {error && <p role="alert">{error}</p>}
             {notice && <p role="status">{notice}</p>}
-            <div className="modal-actions"><button type="button" disabled={busy} onClick={() => setEditing(false)}>Schließen</button></div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

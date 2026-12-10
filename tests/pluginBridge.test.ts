@@ -3,22 +3,34 @@
 // toasts, tree refresh, element opening and the selector promise).
 // The module talks to the global window; the test installs a minimal
 // shim (bun test runs without DOM).
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
-import {
+import {
+
   BRIDGE_FLAG,
   BRIDGE_VERSION,
   initPluginBridge,
   type BridgeRequest,
-} from "../src/studio/pluginBridge";
+} from "../src/studio/pluginBridge";
+
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "recyclebin.element": "Element",
+  },
+}));
 
 interface Captured {
   handlers: Map<string, Set<(event: MessageEvent) => void>>;
   parentMessages: BridgeRequest[];
   original: PropertyDescriptor | undefined;
-}
+}
 
-let captured: Captured | null = null;
+let captured: Captured | null = null;
 
 function installFakeWindow(): void {
   const state: Captured = {
@@ -43,7 +55,7 @@ function installFakeWindow(): void {
     parent: {},
   };
   (globalThis as Record<string, unknown>).window = fakeWindow;
-}
+}
 
 function restoreWindow(): void {
   if (!captured) {
@@ -55,7 +67,7 @@ function restoreWindow(): void {
     delete (globalThis as Record<string, unknown>).window;
   }
   captured = null;
-}
+}
 
 function deliverToHost(request: Partial<BridgeRequest>): { ok: boolean; payload?: unknown; message?: string }[] {
   const replies: { ok: boolean; payload?: unknown; message?: string }[] = [];
@@ -84,11 +96,11 @@ function deliverToHost(request: Partial<BridgeRequest>): { ok: boolean; payload?
     handler(event);
   });
   return replies;
-}
+}
 
 afterEach(() => {
   restoreWindow();
-});
+});
 
 describe("plugin bridge", () => {
   test("answers session requests without the CSRF token", () => {
@@ -107,7 +119,7 @@ describe("plugin bridge", () => {
     expect(payload.user_id).toBe(7);
     expect("csrf" in payload).toBe(false);
     stop();
-  });
+  });
 
   test("forwards toasts, refresh and open calls to the host", () => {
     installFakeWindow();
@@ -124,7 +136,7 @@ describe("plugin bridge", () => {
     deliverToHost({ action: "open", nonce: "t3", payload: { kind: "object", id: 12 } });
     expect(calls).toEqual(["toast:Hallo", "refresh", "open:object:12"]);
     stop();
-  });
+  });
 
   test("rejects requests from another origin and unknown actions", () => {
     installFakeWindow();
@@ -148,7 +160,7 @@ describe("plugin bridge", () => {
     expect(replies).toHaveLength(1);
     expect(replies[0].ok).toBe(false);
     stop();
-  });
+  });
 
   test("open validates the payload", () => {
     installFakeWindow();
@@ -170,7 +182,7 @@ describe("plugin bridge", () => {
     expect(opened).toBe(0);
     expect(replies.every((reply) => !reply.ok)).toBe(true);
     stop();
-  });
+  });
 
   test("selector answers resolve with the picked element", async () => {
     installFakeWindow();

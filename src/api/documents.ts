@@ -1,5 +1,5 @@
 // Documents API for the studio.
-import { apiFetch, apiJson } from "./client";
+import { apiFetch, apiJson, ApiError } from "./client";
 
 export interface Document {
   id: number;
@@ -120,6 +120,23 @@ export async function publishDocument(
     method: "POST",
     body: JSON.stringify({ editables }),
   }, csrfToken);
+}
+
+// getDocumentDraft returns the calling user's autosave draft or null
+// when none exists (404). The draft is private per document and user;
+// "differs" marks work the plain working chain does not hold.
+export async function getDocumentDraft(id: number): Promise<{ editables: DocumentEditableRow[]; updated_at: string; base_version: number | null; differs: boolean } | null> {
+  try {
+    return await apiJson<{ editables: DocumentEditableRow[]; updated_at: string; base_version: number | null; differs: boolean }>(`/documents/${id}/draft`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+// discardDocumentDraft removes the autosave draft ("Entwurf verwerfen").
+export async function discardDocumentDraft(csrfToken: string, id: number): Promise<void> {
+  await apiFetch(`/documents/${id}/draft`, { method: "DELETE" }, csrfToken);
 }
 
 export interface DocumentVersion {

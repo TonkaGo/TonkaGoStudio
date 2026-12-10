@@ -1,6 +1,7 @@
 // Roles tab of the Verwaltungsbereich (editor-style): roles bundle
 // global permissions and per-path workspace grants; users get roles
 // assigned in the users tab. Admin-only.
+import { useT } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -21,12 +22,6 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { Icon } from "../../ui/Icon";
-
-const ELEMENT_GROUPS: { type: WorkspaceGrant["element_type"]; label: string }[] = [
-  { type: "document", label: "Dokumente" },
-  { type: "asset", label: "Assets" },
-  { type: "object", label: "Objekte" },
-];
 
 const RIGHTS: { key: keyof Omit<WorkspaceGrant, "element_type" | "path_prefix">; label: string }[] = [
   { key: "can_list", label: "List" },
@@ -50,6 +45,12 @@ function emptyDraft() {
 }
 
 export function RolesTab() {
+  const t = useT();
+  const elementGroups: { type: WorkspaceGrant["element_type"]; label: string }[] = [
+    { type: "document", label: t("roles.for_documents") },
+    { type: "asset", label: t("roles.for_assets") },
+    { type: "object", label: t("roles.for_objects") },
+  ];
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [roles, setRoles] = useState<RoleView[]>([]);
   const [catalog, setCatalog] = useState<RolePermission[]>([]);
@@ -129,7 +130,7 @@ export function RolesTab() {
     try {
       if (creating) {
         const created = await createRole(payload, csrfToken ?? "");
-        setNotice("Rolle angelegt.");
+        setNotice(t("roles.created"));
         setCreating(false);
         setSelectedId(created.id);
         load();
@@ -144,7 +145,7 @@ export function RolesTab() {
         );
       } else if (selectedId !== null) {
         await updateRole(selectedId, payload, csrfToken ?? "");
-        setNotice("Rolle gespeichert.");
+        setNotice(t("roles.saved"));
         load();
       }
     } catch (err) {
@@ -159,7 +160,7 @@ export function RolesTab() {
     setNotice(null);
     try {
       await deleteRole(role.id, csrfToken ?? "");
-      setNotice(`Rolle „${role.name}“ gelöscht.`);
+      setNotice(t("roles.deleted", { name: role.name }));
       if (selectedId === role.id) {
         setSelectedId(null);
         setDraft(emptyDraft());
@@ -173,13 +174,13 @@ export function RolesTab() {
 
   return (
     <div className="roles-tab">
-      <h2>Rollen</h2>
+      <h2>{t("roles.title")}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <div className="roles-layout">
         <div className="roles-list">
           <button type="button" className="sidebar-action" onClick={startCreate}>
-            <Icon name="add" aria-hidden /> Neue Rolle
+            <Icon name="add" aria-hidden /> {t("roles.new")}
           </button>
           <ul>
             {roles.map((role) => (
@@ -195,9 +196,9 @@ export function RolesTab() {
                 <button
                   type="button"
                   className="tree-row-action"
-                  aria-label={`Rolle ${role.name} löschen`}
+                  aria-label={t("roles.delete_row", { name: role.name })}
                   onClick={() => {
-                    void uiConfirm(`Rolle „${role.name}“ löschen?`, { title: "Löschen", confirmLabel: "Löschen", danger: true }).then((confirmed) => {
+                    void uiConfirm(t("roles.delete_confirm", { name: role.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }).then((confirmed) => {
                       if (confirmed) {
                         void remove(role);
                       }
@@ -208,25 +209,25 @@ export function RolesTab() {
                 </button>
               </li>
             ))}
-            {roles.length === 0 && <li className="tree-empty">Keine Rollen</li>}
+            {roles.length === 0 && <li className="tree-empty">{t("roles.none")}</li>}
           </ul>
         </div>
         <div className="roles-detail">
           {(creating || selectedId !== null) && (
             <>
-              <h3>{creating ? "Neue Rolle" : draft.name || "Rolle bearbeiten"}</h3>
+              <h3>{creating ? t("roles.new") : draft.name || t("roles.edit")}</h3>
               <label>
-                Name
+                {t("common.name")}
                 <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
               </label>
               <label>
-                Beschreibung
+                {t("roles.description")}
                 <input
                   value={draft.description}
                   onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                 />
               </label>
-              <h4>Globale Rechte</h4>
+              <h4>{t("roles.global_rights")}</h4>
               <div className="permission-grid">
                 {catalog.map((permission) => (
                   <label key={permission.key} className="checkbox">
@@ -241,9 +242,9 @@ export function RolesTab() {
               </div>
               {classes.length > 0 && (
                 <>
-                  <h4>Erlaubte Objekt-Klassen</h4>
+                  <h4>{t("roles.allowed_classes")}</h4>
                   <p className="hint">
-                    Leer = alle Klassen. Nicht aufgeführte Klassen kann der Benutzer nicht anlegen.
+                    {t("roles.classes_hint")}
                   </p>
                   <div className="permission-grid">
                     {classes.map((cls) => {
@@ -269,14 +270,14 @@ export function RolesTab() {
                   </div>
                 </>
               )}
-              {ELEMENT_GROUPS.map((group) => {
+              {elementGroups.map((group) => {
                 const rows = draft.workspaces
                   .map((grant, index) => ({ grant, index }))
                   .filter((row) => row.grant.element_type === group.type);
                 return (
                   <div key={group.type} className="workspace-group">
                     <h4>
-                      Arbeitsbereich {group.label}
+                      {t("roles.workspace")} {group.label}
                       <button
                         type="button"
                         onClick={() =>
@@ -299,14 +300,14 @@ export function RolesTab() {
                           }))
                         }
                       >
-                        <Icon name="add" aria-hidden /> Pfad
+                        <Icon name="add" aria-hidden /> {t("common.path")}
                       </button>
                     </h4>
                     {rows.length > 0 && (
                       <table className="workspace-table">
                         <thead>
                           <tr>
-                            <th>Pfad</th>
+                            <th>{t("common.path")}</th>
                             {RIGHTS.map((right) => (
                               <th key={right.key}>{right.label}</th>
                             ))}
@@ -334,7 +335,7 @@ export function RolesTab() {
                               <td>
                                 <button
                                   type="button"
-                                  aria-label="Arbeitsbereich entfernen"
+                                  aria-label={t("roles.workspace_remove")}
                                   onClick={() =>
                                     setDraft((current) => ({
                                       ...current,
@@ -355,12 +356,12 @@ export function RolesTab() {
               })}
               <div className="actions">
                 <button type="button" disabled={busy} onClick={() => void save()}>
-                  {busy ? "Speichern …" : "Speichern"}
+                  {busy ? t("common.save_busy") : t("common.save")}
                 </button>
               </div>
             </>
           )}
-          {!creating && selectedId === null && <p className="hint">Rolle links auswählen oder anlegen.</p>}
+          {!creating && selectedId === null && <p className="hint">{t("roles.select_hint")}</p>}
         </div>
       </div>
     </div>

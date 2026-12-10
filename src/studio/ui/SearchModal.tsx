@@ -1,10 +1,12 @@
 // Global search modal (editor-style quick search): debounced term
 // search across documents, assets and objects; a hit opens its tab.
-import { useEffect, useRef, useState } from "react";
+import { useT } from "../i18n";
+import { useEffect, useState } from "react";
 
 import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
+import { Modal } from "./Modal";
 
 interface Props {
   open: boolean;
@@ -18,11 +20,11 @@ const KIND_LABELS: Record<QuickSearchHit["kind"], string> = {
 };
 
 export function SearchModal({ open, onClose }: Props) {
+  const t = useT();
   const [term, setTerm] = useState("");
   const [hits, setHits] = useState<QuickSearchHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const openTab = useOpenTab();
 
   useEffect(() => {
@@ -30,8 +32,6 @@ export function SearchModal({ open, onClose }: Props) {
       setTerm("");
       setHits([]);
       setError(null);
-      // Focus the input on the next tick (the modal just mounted).
-      window.setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [open]);
 
@@ -70,35 +70,20 @@ export function SearchModal({ open, onClose }: Props) {
   };
 
   return (
-    <div
-      className="search-modal-backdrop"
-      role="presentation"
-      onClick={onClose}
-    >
-      <div
-        className="search-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Globale Suche"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <Modal title={t("search.title")} onClose={onClose}>
         <input
-          ref={inputRef}
+          autoFocus
+          data-modal-autofocus
           type="search"
           className="search-modal-input"
-          placeholder="Dokumente, Assets und Objekte durchsuchen … (mind. 2 Zeichen)"
+          placeholder={t("search.placeholder_long")}
           value={term}
           onChange={(event) => setTerm(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              onClose();
-            }
-          }}
         />
         {error && <p role="alert">{error}</p>}
-        {loading && <p className="hint">Suche …</p>}
+        {loading && <p className="hint">{t("search.in_progress")}</p>}
         {!loading && term.trim().length >= 2 && hits.length === 0 && !error && (
-          <p className="hint">Keine Treffer.</p>
+          <p className="hint">{t("search.no_results")}</p>
         )}
         <ul className="search-modal-results">
           {hits.map((hit) => (
@@ -112,7 +97,6 @@ export function SearchModal({ open, onClose }: Props) {
             </li>
           ))}
         </ul>
-      </div>
-    </div>
+    </Modal>
   );
 }

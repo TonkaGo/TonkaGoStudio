@@ -1,5 +1,6 @@
 // WorkflowStatus: current place of the element per workflow plus its
 // allowed transitions (editor-style state machine in the tab).
+import { useT } from "../i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import { apiFetch, apiJson } from "../../api/client";
@@ -22,6 +23,7 @@ interface WorkflowStateView {
 }
 
 export function WorkflowStatus({ kind, id, refreshKey }: { kind: "document" | "asset" | "object"; id: number; refreshKey?: number }) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [definitions, setDefinitions] = useState<WorkflowDefinitionView[]>([]);
   const [states, setStates] = useState<Record<string, WorkflowStateView>>({});
@@ -61,7 +63,7 @@ export function WorkflowStatus({ kind, id, refreshKey }: { kind: "document" | "a
       }, csrfToken ?? undefined);
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Übergang fehlgeschlagen");
+      setError(err instanceof Error ? err.message : t("workflow.transition_failed"));
     }
   };
 

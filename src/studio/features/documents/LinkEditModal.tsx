@@ -1,4 +1,6 @@
+import { useT } from "../../i18n";
 import { useState } from "react";
+import { Modal } from "../../ui/Modal";
 
 export interface LinkValues {
   label: string;
@@ -36,18 +38,20 @@ interface Props {
   onClose: () => void;
 }
 
-const windows = [
-  { value: "", label: "Standard" },
-  { value: "_blank", label: "Neues Fenster (_blank)" },
-  { value: "_self", label: "Gleiches Fenster (_self)" },
-  { value: "_parent", label: "Eltern-Frame (_parent)" },
-  { value: "_top", label: "Oberstes Fenster (_top)" },
+const windows = (t: (text: string) => string) => [
+  { value: "", label: t("link.target_standard") },
+  { value: "_blank", label: t("link.target_blank") },
+  { value: "_self", label: t("link.target_self") },
+  { value: "_parent", label: t("link.target_parent") },
+  { value: "_top", label: t("link.target_top") },
 ];
 
 // LinkEditModal edits a link editable in the ReferenceCMS layout: a "Basis"
 // and an "Erweitert" tab; the pencil button in the page preview opens it.
 export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Props) {
+  const t = useT();
   const [draft, setDraft] = useState(values);
+  const windowOptions = windows(t);
   const [tab, setTab] = useState<"basic" | "advanced">("basic");
   const set = (key: keyof LinkValues) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
   const field = (key: keyof LinkValues, label: string) => (
@@ -58,48 +62,45 @@ export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Pr
   );
 
   return (
-    <div className="search-modal-backdrop" role="presentation" onClick={onClose}>
-      <div className="search-modal brick-settings-modal" role="dialog" aria-modal="true"
-        aria-label="Link bearbeiten" onClick={(event) => event.stopPropagation()}>
-        <h3>Link bearbeiten</h3>
+    <Modal title={t("link.edit_title")} onClose={onClose} className="brick-settings-modal" footer={
+      <>
+        <button type="button" onClick={() => onApply({ ...emptyLink })}>{t("link.clear")}</button>
+        <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+        <button type="button" className="primary" onClick={() => onApply({ ...draft, target: draft.target.trim() })}>{t("common.save")}</button>
+      </>
+    }>
         <div className="section-subnav" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === "basic"} onClick={() => setTab("basic")}>Basis</button>
-          <button type="button" role="tab" aria-selected={tab === "advanced"} onClick={() => setTab("advanced")}>Erweitert</button>
+          <button type="button" role="tab" aria-selected={tab === "basic"} onClick={() => setTab("basic")}>{t("link.tab_basic")}</button>
+          <button type="button" role="tab" aria-selected={tab === "advanced"} onClick={() => setTab("advanced")}>{t("link.tab_advanced")}</button>
         </div>
         {tab === "basic" ? (
           <>
-            {field("label", "Text")}
+            {field("label", t("link.text"))}
             <div className="brick-setting">
-              <span>Pfad</span>
+              <span>{t("common.path")}</span>
               <span className="brick-setting-folder">
-                <input aria-label="Pfad" value={draft.target} onChange={(event) => set("target")(event.target.value)} />
-                <button type="button" onClick={() => onSelectInternal(set("target"))}>Internes Ziel auswählen</button>
+                <input aria-label={t("common.path")} value={draft.target} onChange={(event) => set("target")(event.target.value)} />
+                <button type="button" onClick={() => onSelectInternal(set("target"))}>{t("link.pick_internal")}</button>
               </span>
             </div>
             <label className="brick-setting">
-              <span>Ziel</span>
+              <span>{t("link.target")}</span>
               <select value={draft.window} onChange={(event) => set("window")(event.target.value)}>
-                {windows.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {windowOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </label>
-            {field("parameters", "Parameter")}
-            {field("anchor", "Anker")}
-            {field("title", "Titel")}
+            {field("parameters", t("link.parameters"))}
+            {field("anchor", t("link.anchor"))}
+            {field("title", t("link.title"))}
           </>
         ) : (
           <>
-            {field("accesskey", "Zugriffstaste")}
-            {field("rel", "Relation")}
+            {field("accesskey", t("link.accesskey"))}
+            {field("rel", t("link.rel"))}
             {field("tabindex", "Tabindex")}
-            {field("class", "Klasse")}
+            {field("class", t("link.css_class"))}
           </>
         )}
-        <div className="brick-settings-actions">
-          <button type="button" onClick={() => onApply({ ...emptyLink })}>Leer</button>
-          <button type="button" onClick={onClose}>Abbrechen</button>
-          <button type="button" onClick={() => onApply({ ...draft, target: draft.target.trim() })}>Speichern</button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

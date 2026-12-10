@@ -186,6 +186,7 @@ export async function objectGrid(params: {
   order?: string;
   page?: number;
   per_page?: number;
+  parent?: number;
 }): Promise<ObjectGridResult> {
   const search = new URLSearchParams();
   if (params.class) search.set("class", params.class);
@@ -194,6 +195,7 @@ export async function objectGrid(params: {
   if (params.order) search.set("order", params.order);
   if (params.page) search.set("page", String(params.page));
   if (params.per_page) search.set("per_page", String(params.per_page));
+  if (params.parent) search.set("parent", String(params.parent));
   return apiJson<ObjectGridResult>(`/objects/grid?${search.toString()}`);
 }
 
@@ -205,6 +207,13 @@ export async function listChildren(parentId: number): Promise<ObjectNode[]> {
   return apiJson<ObjectNode[]>(`/objects?parent_id=${parentId}`);
 }
 
+export async function reorderObjects(csrfToken: string, parentId: number | null, ids: number[]): Promise<void> {
+  await apiFetch("/objects/reorder", {
+    method: "POST",
+    body: JSON.stringify({ parent_id: parentId, ids }),
+  }, csrfToken);
+}
+
 export async function createObject(
   csrfToken: string,
   input: {
@@ -214,9 +223,22 @@ export async function createObject(
     class?: string;
     data?: unknown;
     sort_index?: number;
+    inherit_parent?: boolean;
   },
 ): Promise<ObjectNode> {
   return apiJson<ObjectNode>("/objects", { method: "POST", body: JSON.stringify(input) }, csrfToken);
+}
+
+export async function saveInheritedObject(
+  csrfToken: string,
+  id: number,
+  overrides: Record<string, unknown>,
+  baseVersion: number,
+): Promise<VersionResult> {
+  return apiJson<VersionResult>(`/objects/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({ overrides, base_version: baseVersion }),
+  }, csrfToken);
 }
 
 export async function getObject(id: number): Promise<ObjectDetail> {
