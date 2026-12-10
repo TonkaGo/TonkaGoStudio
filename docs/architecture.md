@@ -64,9 +64,14 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   direkt am öffentlichen Wurzelelement und nutzt den expliziten Inline-Modus
   von `wysiwyg.ts`: Die Werkzeugleiste liegt außerhalb des Inhalts und
   Änderungen werden über denselben Callback gemeldet. Die normalen
-  WYSIWYG-Einsatzstellen behalten ihren bisherigen Editor. Im Inline-Modus
-  wird ausschließlich Klartext aus der Zwischenablage eingefügt und
-  Inhalts-Drop unterbunden; die serverseitige HTML-Allowlist gilt weiterhin.
+  WYSIWYG-Einsatzstellen behalten ihren bisherigen Editor. Area-Bricks
+  verwenden dieselben Marker und Callback-Pfade: Link-Bricks öffnen das
+  gemeinsame Link-Modal und speichern das vollständige Link-Datenobjekt;
+  Richtext-Bricks sind direkt als WYSIWYG editierbar. Bild-Editables
+  übernehmen Alt-Text und Titel aus den Asset-Metadaten, sofern kein
+  Editable-Alt-Text gesetzt ist. Im Inline-Modus wird ausschließlich
+  Klartext aus der Zwischenablage eingefügt und Inhalts-Drop unterbunden;
+  die serverseitige HTML-Allowlist gilt weiterhin.
   Weitere Editable-Typen sind noch offen.
 - **Dokument-Schreibvorgänge:** Pro geöffnetem Dokument serialisiert
   `autosaveQueue.ts` AutoSave, Speichern, Veröffentlichen und Wiederherstellen.
@@ -160,7 +165,10 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
   den Editor beim Laden in Transformationen überführt und Varianten-Overrides
   globaler Optionen einschließlich Qualität entfernt. In der Datenbank
   werden diese Änderungen erst beim Speichern übernommen. Responsive Quellen
-  werden für Image-Editables und Bild-Bricks im `<picture>`-Element ausgegeben.
+  werden für Image-Editables und Bild-Bricks im
+  `<picture>`-Element ausgegeben. Beide verwenden denselben serverseitigen
+  Renderer und Asset-Metadaten für Alt-Text/Titel; ein gesetzter Editable-
+  Alt-Text hat Vorrang vor dem Asset-Alt-Text.
 - **`api/client.ts`** ist die Zentrale: `apiFetch`/`apiJson` mit
   `credentials: "include"`, `X-CSRF-Token`-Header (aus `authStore`),
   `ApiError` (status/code/message/fields) und 401 → `tonkago:unauthorized`.
