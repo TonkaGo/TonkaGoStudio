@@ -4,6 +4,7 @@
 <body>
 <div id="root"></div>
 <pre id="changes"></pre>
+<pre id="area-changes"></pre>
 <script type="module">
   import React from "react";
   import { createRoot } from "react-dom/client";
@@ -28,15 +29,27 @@
   };
   createRoot(document.getElementById("root")).render(React.createElement(React.Fragment, null,
     React.createElement(IframeLayoutEditor, {
-      areas: [],
+      areas: ["content"],
       ref: editor,
-      areaData: {},
-      onChange: () => {},
+      areaData: {
+        "areas:content": {
+          bricks: [
+            { id: "link-1", type: "link", data: { label: "Mehr erfahren", target: "/kontakt" } },
+            { id: "richtext-1", type: "richtext", data: { text: "<p>Formatierten Text bearbeiten</p>" } },
+            { id: "image-1", type: "image", data: { asset_id: "1", alt: "Berg", thumbnail: "thumb" } },
+          ],
+        },
+      },
+      onChange: (areas) => { document.getElementById("area-changes").textContent = JSON.stringify(areas); },
       onEditableChange: (...args) => { document.getElementById("changes").textContent = JSON.stringify(args); },
       onInvalidEditable: (name) => { document.getElementById("changes").textContent = JSON.stringify(["invalid", name]); },
       previewURL: "/admin/tests/editables-preview.html",
       reloadKey: 0,
-      brickTypes: [],
+      brickTypes: [
+        { key: "link", label: "Link", fields: [{ name: "label", type: "input" }, { name: "target", type: "input" }] },
+        { key: "richtext", label: "Text (Rich)", fields: [{ name: "text", type: "wysiwyg" }] },
+        { key: "image", label: "Bild", fields: [{ name: "asset_id", type: "asset" }, { name: "alt", type: "input" }] },
+      ],
     }),
     React.createElement(ModalHost),
   ));

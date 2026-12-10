@@ -103,7 +103,8 @@ und innerhalb jedes Eintrags `{{ .Marker }}` ausgeben. Das Studio kann
 Einträge hinzufügen, entfernen und umsortieren; entfernte Feldwerte werden
 beim Speichern, Veröffentlichen oder Wiederherstellen bereinigt.
 Bilder können auch über die Asset-Auswahl gewählt werden. Der isolierte
-Browser-Harness liegt unter `/admin/tests/editables-browser.html`.
+Browser-Harness unter `/admin/tests/editables-browser.html` prüft Bild-,
+Link- und Richtext-Editables in Area-Bricks sowie den Daten-Roundtrip.
 Den isolierten WYSIWYG-Browsertest kann man bei laufendem Studio-Dev-Server
 unter `/admin/tests/wysiwyg-browser.html` mit „Tests ausführen“ starten.
 Dokumentreferenzen speichern die ID und leiten auf die aktuelle URL weiter.

@@ -10,7 +10,7 @@
 // elements that have not been decorated yet.
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { apiJson } from "../../../api/client";
-import { getAsset } from "../../../api/assets";
+import { getAsset, type Asset } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
 import { getObject } from "../../../api/endpoints";
 import type { WysiwygStyle } from "../../../api/documents";
@@ -28,6 +28,25 @@ function editorIcon(doc: Document, name: string): HTMLSpanElement {
   icon.setAttribute("aria-hidden", "true");
   icon.textContent = getTonkaIcon(name);
   return icon;
+}
+
+function assetAltText(metadata: Asset["metadata"], languages: string[]): string {
+  const raw = metadata?.alt;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "";
+  const alternatives = raw as Record<string, unknown>;
+  for (const candidate of languages) {
+    const value = alternatives[candidate];
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  if (languages.length > 0) return "";
+  const fallback = Object.entries(alternatives)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .find(([, value]) => typeof value === "string" && value.trim());
+  return typeof fallback?.[1] === "string" ? fallback[1] : "";
+}
+
+function assetTitleText(metadata: Asset["metadata"]): string {
+  return typeof metadata?.title === "string" ? metadata.title : "";
 }
 import { attachInlineEditable } from "./inlineEditable";
 import { attachMultiselectEditable } from "./editableMultiselect";
@@ -132,9 +151,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const [linkSelection, setLinkSelection] = useState<{ onPick: (url: string) => void } | null>(null);
   const [linkSelectionError, setLinkSelectionError] = useState<string | null>(null);
   const [linkEdit, setLinkEdit] = useState<LinkEditState | null>(null);
-  const [imageSelection, setImageSelection] = useState<{ onPick: (id: number) => void } | null>(null);
+  const [imageSelection, setImageSelection] = useState<{ onPick: (asset: Asset) => void } | null>(null);
   const [imageSelectionError, setImageSelectionError] = useState<string | null>(null);
-  const imageSelectionRef = useRef<{ onPick: (id: number) => void } | null>(null);
+  const imageSelectionRef = useRef<{ onPick: (asset: Asset) => void } | null>(null);
   const [pdfSelection, setPDFSelection] = useState<{ onPick: (id: number) => void } | null>(null);
   const [pdfSelectionError, setPDFSelectionError] = useState<string | null>(null);
   const pdfSelectionRef = useRef<{ onPick: (id: number) => void } | null>(null);
@@ -208,7 +227,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const asset = await getAsset(id);
       if (imageSelectionRef.current !== selection) return;
       if (asset.type !== "image") throw new Error("Bitte ein Bild auswählen.");
-      selection.onPick(id);
+      selection.onPick(asset);
       imageSelectionRef.current = null;
       setImageSelection(null);
       setImageSelectionError(null);
@@ -483,9 +502,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   };
 
   // patchEditable routes one editable change to its store: markers
-  // inside a brick patch that brick's data (the editable name is the
-  // brick field name; image patches carry the full payload), markers
-  // outside patch the document flat editables.
+  // inside a brick patch that brick's data, markers outside patch the
+  // document flat editables.
   const patchEditable = (marker: HTMLElement, name: string, kind: string, patch: Record<string, unknown>) => {
     const brickEl = marker.closest(".tonkago-brick[data-brick-id]") as HTMLElement | null;
     if (!brickEl) {
@@ -495,6 +513,10 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     const area = brickEl.closest(".tonkago-area")?.getAttribute("data-area") ?? "";
     const brickID = brickEl.dataset.brickId ?? "";
     if (kind === "image") {
+      patchBrickData(area, brickID, patch);
+      return;
+    }
+    if (kind === "link") {
       patchBrickData(area, brickID, patch);
       return;
     }
@@ -742,226 +764,150 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
 
     if (kind === "image") {
-      // Drop target: an asset dragged from the tree sets asset_id and
-      // shows the picture inside the marker; editor-style alt/title/
-      // link fields sit below the picture.
       let imageData: Record<string, unknown> = {};
       try {
         imageData = JSON.parse(marker.getAttribute("data-tonkago-data") ?? "{}") as Record<string, unknown>;
       } catch {
         imageData = {};
       }
-      
-      marker.style.display = "flex";
-      marker.style.flexDirection = "column";
-      marker.style.gap = "12px";
-      marker.style.maxWidth = "600px";
-      
-      // Image display area with context menu
-      const imageContainer = doc.createElement("div");
-      imageContainer.style.cssText = "border:2px dashed #4a7c8f;border-radius:4px;padding:16px;background:#fafafa;min-height:150px;display:flex;align-items:center;justify-content:center;position:relative;";
-      
-      // Helper to show/hide the menu
       let menuOpen = false;
-      
-      // Create context menu button (3 dots) top-right
       const menuBtn = doc.createElement("button");
       menuBtn.type = "button";
       menuBtn.appendChild(editorIcon(doc, "menu"));
       menuBtn.title = "Bildoptionen";
       menuBtn.setAttribute("aria-label", "Bildoptionen");
-      menuBtn.style.cssText = "position:absolute;top:8px;right:8px;background:#fff;border:1px solid #ccc;border-radius:3px;padding:2px 6px;cursor:pointer;font-size:14px;color:#333;z-index:10;";
-      
-      // Create dropdown menu
+      menuBtn.style.cssText = "position:absolute;top:4px;right:4px;z-index:10;";
       const dropdownMenu = doc.createElement("div");
-      dropdownMenu.style.cssText = "display:none;position:absolute;top:30px;right:8px;background:#fff;border:1px solid #ccc;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,0.15);z-index:20;min-width:200px;";
-      
-      const actions = [
-        { label: "Zuschnitt", key: "crop", icon: "crop" },
-        { label: "Marker", key: "marker", icon: "marker" },
-        { label: "Öffnen", key: "open", icon: "open" },
-        { label: "Im Baum", key: "tree", icon: "tree" },
-        { label: "Suche", key: "search", icon: "search" },
-        { label: "Hochladen", key: "upload", icon: "upload" },
-        { label: "Leer", key: "clear", icon: "delete" },
-      ];
-      
+      dropdownMenu.style.cssText = "display:none;position:absolute;top:32px;right:4px;z-index:20;background:#fff;border:1px solid #ccc;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.15);min-width:150px;";
       const closeMenu = () => {
         dropdownMenu.style.display = "none";
         menuOpen = false;
       };
-      
-      for (const action of actions) {
-        const item = doc.createElement("div");
-        item.append(editorIcon(doc, action.icon), doc.createTextNode(action.label));
-        item.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid #eee;";
-        item.addEventListener("mouseenter", () => {
-          item.style.background = "#f0f0f0";
-        });
-        item.addEventListener("mouseleave", () => {
-          item.style.background = "transparent";
-        });
-        item.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (action.key === "clear") {
-            imageData = { ...imageData, asset_id: "" };
-            marker.setAttribute("data-tonkago-value", "");
-            patchEditable(marker, name, "image", imageData);
-            // Clear image but keep container
-            imageContainer.querySelectorAll("img").forEach((el) => el.remove());
-          }
+      const addMenuItem = (label: string, icon: string, action: () => void) => {
+        const item = doc.createElement("button");
+        item.type = "button";
+        item.style.cssText = "display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;background:#fff;text-align:left;cursor:pointer;";
+        item.append(editorIcon(doc, icon), doc.createTextNode(label));
+        item.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          action();
           closeMenu();
         });
         dropdownMenu.appendChild(item);
-      }
-      
+      };
+      const updateImage = (asset: Asset | null) => {
+        const assetID = asset ? String(asset.id) : "";
+        imageData = { ...imageData, asset_id: assetID };
+        marker.setAttribute("data-tonkago-value", assetID);
+        const languages = (marker.dataset.tonkagoLanguages ?? doc.documentElement.lang)
+          .split(",")
+          .flatMap((language) => [language.toLowerCase(), language.toLowerCase().split("-")[0]]);
+        marker.dataset.tonkagoAssetAlt = asset ? assetAltText(asset.metadata, languages) : "";
+        marker.dataset.tonkagoAssetTitle = asset ? assetTitleText(asset.metadata) : "";
+        const imageURL = asset
+          ? `/admin/api/v1/assets/${encodeURIComponent(assetID)}/${marker.dataset.tonkagoThumbnail ? `thumb/${encodeURIComponent(marker.dataset.tonkagoThumbnail)}` : "content"}`
+          : "";
+        let figure = marker.querySelector<HTMLElement>("figure");
+        if (!asset) {
+          figure?.remove();
+          figure = null;
+        } else {
+          if (!figure) {
+            figure = doc.createElement("figure");
+            figure.className = "tonkago-editable-image";
+            marker.insertBefore(figure, altInput);
+          }
+          let image = figure.querySelector<HTMLImageElement>("img");
+          if (!image) {
+            image = doc.createElement("img");
+            image.style.maxWidth = "100%";
+            const picture = figure.querySelector("picture");
+            (picture ?? figure).appendChild(image);
+          }
+          if (!figure.querySelector("figcaption") && typeof imageData.caption === "string" && imageData.caption) {
+            const caption = doc.createElement("figcaption");
+            caption.textContent = imageData.caption;
+            figure.appendChild(caption);
+          }
+          image.src = imageURL;
+          image.alt = String(imageData.alt || marker.dataset.tonkagoAssetAlt || "");
+          image.title = marker.dataset.tonkagoAssetTitle ?? "";
+          const sources = figure.querySelectorAll<HTMLSourceElement>("picture source");
+          sources.forEach((source, index) => {
+            const variant = `${imageURL}?variant=${index}`;
+            source.srcset = `${variant}&density=1 1x, ${variant}&density=2 2x`;
+          });
+          if (image.hasAttribute("srcset")) {
+            image.srcset = `${imageURL}?density=1 1x, ${imageURL}?density=2 2x`;
+          }
+        }
+        if (figure) {
+          figure.style.position = "relative";
+          figure.append(menuBtn, dropdownMenu);
+        } else {
+          marker.append(menuBtn, dropdownMenu);
+        }
+        patchEditable(marker, name, "image", imageData);
+      };
+      addMenuItem("Bild auswählen", "search", () => {
+        setImageSelectionError(null);
+        const selection = { onPick: updateImage };
+        imageSelectionRef.current = selection;
+        setImageSelection(selection);
+      });
+      addMenuItem("Bild entfernen", "delete", () => updateImage(null));
       menuBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         menuOpen = !menuOpen;
         dropdownMenu.style.display = menuOpen ? "block" : "none";
       });
-      
-      // Close menu when clicking outside (use capture phase)
-      doc.addEventListener(
-        "click",
-        (e) => {
-          if (menuOpen && e.target !== menuBtn && !dropdownMenu.contains(e.target as Node)) {
-            closeMenu();
-          }
-        },
-        true
-      );
-      
-      imageContainer.appendChild(menuBtn);
-      imageContainer.appendChild(dropdownMenu);
-       
-      // Create settings section
-      const settingsContainer = doc.createElement("div");
-      settingsContainer.style.cssText = "background:#f5f5f5;border:1px solid #ddd;border-radius:4px;padding:12px;";
-       
-      // Settings header
-      const settingsHeader = doc.createElement("div");
-      settingsHeader.append(editorIcon(doc, "settings"), doc.createTextNode("Einstellungen"));
-      settingsHeader.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:bold;font-size:12px;margin-bottom:8px;color:#333;";
-      settingsContainer.appendChild(settingsHeader);
-       
-      const showImage = (assetID: string) => {
-        imageContainer.querySelectorAll("img, .tonkago-empty").forEach((el) => el.remove());
-        if (!assetID) return;
-        const img = doc.createElement("img");
-        img.src = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/content`;
-        img.alt = String(imageData.alt ?? "");
-        img.title = String(imageData.title ?? "");
-        img.style.cssText = "max-width:100%;max-height:400px;height:auto;border-radius:3px;";
-        imageContainer.appendChild(img);
+      const closeOnOutside = (event: Event) => {
+        if (menuOpen && event.target !== menuBtn && !dropdownMenu.contains(event.target as Node)) closeMenu();
       };
-
-      // Add alt, title and link inputs in settings
-      const fields: [string, string][] = [
-        ["alt", "Alternativtext"],
-        ["title", "Titel"],
-        ["link", "Verlinkung (URL)"],
-      ];
-      for (const [field, label] of fields) {
-        const wrapper = doc.createElement("div");
-        wrapper.style.cssText = "margin-bottom:8px;";
-         
-        const labelEl = doc.createElement("label");
-        labelEl.textContent = label;
-        labelEl.style.cssText = "display:block;font-size:11px;color:#666;margin-bottom:3px;font-weight:500;";
-        wrapper.appendChild(labelEl);
-         
-        const input = doc.createElement("input");
-        input.value = String(imageData[field] ?? "");
-        input.placeholder = label;
-        input.setAttribute("data-field", field);
-        input.style.cssText = "display:block;width:100%;padding:6px;font-size:12px;border:1px solid #ccc;border-radius:3px;box-sizing:border-box;";
-        input.addEventListener("input", () => {
-          imageData = { ...imageData, [field]: input.value };
-          patchEditable(marker, name, "image", imageData);
-          if (field !== "link") {
-            showImage(String(imageData.asset_id ?? ""));
-          }
-        });
-        wrapper.appendChild(input);
-         
-        if (field === "link") {
-          const choose = doc.createElement("button");
-          choose.type = "button";
-          choose.textContent = "Internes Link-Ziel auswählen";
-          choose.style.cssText = "width:100%;padding:5px;margin-top:4px;font-size:11px;background:#e8f4f8;border:1px solid #4a7c8f;border-radius:3px;cursor:pointer;color:#333;";
-          choose.addEventListener("click", () => selectInternalLink((url) => {
-            input.value = url;
-            imageData = { ...imageData, link: url };
-            patchEditable(marker, name, "image", imageData);
-          }));
-          wrapper.appendChild(choose);
-        }
-         
-        settingsContainer.appendChild(wrapper);
-      }
-      const chooseImage = doc.createElement("button");
-      chooseImage.type = "button";
-      chooseImage.textContent = "Bild auswählen";
-      chooseImage.addEventListener("click", () => {
-        setImageSelectionError(null);
-        const selection = {
-          onPick: (id: number) => {
-            const assetID = String(id);
-            imageData = { ...imageData, asset_id: assetID };
-            marker.setAttribute("data-tonkago-value", assetID);
-            patchEditable(marker, name, "image", imageData);
-            showImage(assetID);
-          },
-        };
-        imageSelectionRef.current = selection;
-        setImageSelection(selection);
-      });
-      settingsContainer.appendChild(chooseImage);
-      marker.appendChild(settingsContainer);
-      marker.appendChild(imageContainer);
+      doc.addEventListener("click", closeOnOutside, true);
       marker.addEventListener("dragover", (event) => {
         event.preventDefault();
         if (isImageDrag(event)) {
-          imageContainer.style.background = "#e8f4f8";
-          imageContainer.style.borderColor = "#2d5a6f";
+          marker.style.outline = "2px dashed #4a7c8f";
         }
       });
       marker.addEventListener("dragleave", () => {
-        imageContainer.style.background = "#fafafa";
-        imageContainer.style.borderColor = "#4a7c8f";
+        marker.style.outline = "";
       });
       marker.addEventListener("drop", (event) => {
         event.preventDefault();
-        imageContainer.style.background = "#fafafa";
-        imageContainer.style.borderColor = "#4a7c8f";
+        marker.style.outline = "";
         const assetID = event.dataTransfer?.getData("text/tonkago-asset");
-        const id = assetID ? String(Number(assetID)) : "";
-        if (!id || id === "NaN" || !isImageDrag(event)) {
+        const id = assetID ? Number(assetID) : 0;
+        if (!Number.isSafeInteger(id) || id < 1 || !isImageDrag(event)) {
           return;
         }
-        imageData = { ...imageData, asset_id: id };
-        marker.setAttribute("data-tonkago-value", id);
-        patchEditable(marker, name, "image", imageData);
-        showImage(id);
+        void getAsset(id).then((asset) => {
+          if (asset.type !== "image") throw new Error("Bitte ein Bild auswählen.");
+          updateImage(asset);
+        }).catch((error: unknown) => {
+          console.error("image asset drop failed", error);
+        });
       });
-      
-      // Alt-text input at the bottom - simple input field
       const altInput = doc.createElement("input");
       altInput.type = "text";
-      altInput.value = String(imageData.alt ?? "");
+      altInput.value = typeof imageData.alt === "string" ? imageData.alt : "";
       altInput.placeholder = "Alternativtext eingeben";
       altInput.style.cssText = "display:block;width:100%;padding:4px;font-size:12px;border:none;border-bottom:1px solid #ddd;box-sizing:border-box;background:transparent;";
       altInput.addEventListener("input", () => {
         imageData = { ...imageData, alt: altInput.value };
+        const image = marker.querySelector<HTMLImageElement>("figure img");
+        if (image) image.alt = altInput.value || marker.dataset.tonkagoAssetAlt || "";
         patchEditable(marker, name, "image", imageData);
       });
       marker.appendChild(altInput);
-      
-      // Show existing image if present
-      const existingAsset = String(imageData.asset_id ?? "");
-      if (existingAsset) {
-        showImage(existingAsset);
+      const figure = marker.querySelector<HTMLElement>("figure");
+      if (figure) {
+        figure.style.position = "relative";
+        figure.append(menuBtn, dropdownMenu);
+      } else {
+        marker.append(menuBtn, dropdownMenu);
       }
       return;
     }
