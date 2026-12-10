@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { ElementSelectorKind } from "../../ui/ElementSelector";
 
 export interface RelationTarget {
@@ -31,7 +32,7 @@ export function attachRelationEditable(
       const remove = doc.createElement("button");
       remove.type = "button";
       remove.textContent = "Entfernen";
-      remove.setAttribute("aria-label", `${value.type} #${value.id} entfernen`);
+      remove.setAttribute("aria-label", t("documents.remove_relation", { type: value.type, id: value.id }));
       remove.addEventListener("click", () => { values = values.filter((_, i) => i !== index); update(); });
       row.append(label, remove);
       if (kind === "core/relations") {

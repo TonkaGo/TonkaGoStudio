@@ -1,3 +1,4 @@
+import { t, useT } from "../../i18n";
 import { useMemo, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
 import type { FieldType } from "../../../api/endpoints";
@@ -42,6 +43,9 @@ interface Props {
   keyEditable?: boolean;
   hideGroup?: boolean;
   allowLocalized?: boolean;
+  allowInheritance?: boolean;
+  inheritanceLocked?: boolean;
+  onAllowInheritanceChange?: (value: boolean) => void;
   onChange: (layout: ClassLayoutNode[]) => void;
   onAddField: (type: string) => string;
   onPatchField: (index: number, patch: Partial<EditableField>) => void;
@@ -61,14 +65,14 @@ type TreeTarget =
 type PaletteType = Exclude<ClassLayoutNode["type"], "field" | "tab">;
 
 const dragType = "application/x-tonkago-layout";
-const layoutTools: { type: PaletteType; label: string }[] = [
-  { type: "localizedfields", label: "Lokalisierte Felder" },
-  { type: "group", label: "Gruppe" },
-  { type: "panel", label: "Panel" },
-  { type: "tabs", label: "Tab-Gruppe" },
-  { type: "heading", label: "Überschrift" },
-  { type: "note", label: "Hinweis" },
-  { type: "separator", label: "Trenner" },
+const layoutTools = (t: (text: string) => string): { type: PaletteType; label: string }[] => [
+  { type: "localizedfields", label: t("schema.localizedfields") },
+  { type: "group", label: t("schema.group") },
+  { type: "panel", label: t("schema.panel") },
+  { type: "tabs", label: t("schema.tabgroup") },
+  { type: "heading", label: t("schema.heading") },
+  { type: "note", label: t("schema.note") },
+  { type: "separator", label: t("schema.divider") },
 ];
 
 export function ClassLayoutEditor({
@@ -85,11 +89,16 @@ export function ClassLayoutEditor({
   keyEditable = false,
   hideGroup = false,
   allowLocalized = true,
+  allowInheritance,
+  inheritanceLocked = false,
+  onAllowInheritanceChange,
   onChange,
   onAddField,
   onPatchField,
   onRemoveField,
 }: Props) {
+  const t = useT();
+  const translatedKindLabel = kindLabel === "Klasse" ? t("schema.kind_class") : t("schema.kind_collection");
   const [selected, setSelected] = useState<Selection>({ kind: "class" });
   const [menu, setMenu] = useState<{ x: number; y: number; target: TreeTarget } | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
@@ -238,7 +247,7 @@ export function ClassLayoutEditor({
   const makeMenuItems = (target: TreeTarget): MenuItem[] => {
     const items: MenuItem[] = target.kind === "class"
       ? []
-      : [{ label: "Einstellungen öffnen", action: () => openTarget(target) }];
+      : [{ label: t("schema.open_settings"), action: () => openTarget(target) }];
     const targetNode = target.kind === "layout" ? nodeAtPath(layout, target.path) : null;
     const isTabsContainer = targetNode?.type === "tabs";
     const isFieldTarget = target.kind === "unplaced" || targetNode?.type === "field";
@@ -263,7 +272,7 @@ export function ClassLayoutEditor({
     }
     if (!isTabsContainer && isStructural) {
       items.push({
-        label: "Feld anlegen",
+        label: t("schema.add_field"),
         children: groupFieldTypes(fieldTypes).map((group) => ({
           label: group.label,
           children: group.types.map((type) => ({
@@ -274,36 +283,36 @@ export function ClassLayoutEditor({
       });
     } else if (isTabsContainer) {
     }
-    const layoutItems = layoutTools
+    const layoutItems = layoutTools(t)
       .filter((tool) => (tool.type !== "tabs" || !isTabsContainer) && (allowLocalized || tool.type !== "localizedfields"))
       .map((tool) => ({
         label: tool.label,
         action: () => addLayoutNode(tool.type, target),
       }));
     if (!isTabsContainer && isStructural) {
-      items.push({ label: "Layout-Element anlegen", children: layoutItems });
+      items.push({ label: t("schema.add_layout_element"), children: layoutItems });
     }
 
     if (target.kind === "layout" && targetNode) {
       if (targetNode.type === "field" && targetNode.field) {
         items.push(
-          { label: "Aus Layout lösen", action: () => removeNode(target.path) },
-          { label: "Feld löschen", danger: true, action: () => removeFieldByName(targetNode.field!) },
+          { label: t("schema.detach_layout"), action: () => removeNode(target.path) },
+          { label: t("schema.delete_field"), danger: true, action: () => removeFieldByName(targetNode.field!) },
         );
       } else {
         items.push({
-          label: "Layout-Element entfernen",
+          label: t("schema.remove_layout_element"),
           danger: true,
           action: () => removeNode(target.path),
         });
       }
     } else if (target.kind === "unplaced") {
       items.push({
-        label: "Ins Layout einfügen",
+        label: t("schema.insert_layout"),
         action: () => placeUnplacedField(target.name),
       });
       items.push({
-        label: "Feld löschen",
+        label: t("schema.delete_field"),
         danger: true,
         action: () => removeFieldByName(target.name),
       });
@@ -315,7 +324,7 @@ export function ClassLayoutEditor({
     <li
       key={key}
       className={`class-layout-tree-drop${dropTarget === key ? " is-active" : ""}`}
-      aria-label="Hier ablegen"
+      aria-label={t("schema.drop_here")}
       onDragOver={(event) => {
         event.preventDefault();
         setDropTarget(key);
@@ -356,7 +365,7 @@ export function ClassLayoutEditor({
                 type="button"
                 className="tree-toggle"
                 aria-expanded={expanded}
-                aria-label={expanded ? "Einklappen" : "Ausklappen"}
+                aria-label={expanded ? t("schema.collapse") : t("schema.expand")}
                 onClick={() => setCollapsed((current) => togglePath(current, pathKey))}
               >
                 <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
@@ -414,14 +423,14 @@ export function ClassLayoutEditor({
   );
 
   return (
-    <section className="class-layout-editor" aria-label="Klassenstruktur">
+    <section className="class-layout-editor" aria-label={t("schema.structure")}>
       <div className="class-designer">
-        <aside className="class-designer-sidebar" aria-label="Klassen-Navigation">
+        <aside className="class-designer-sidebar" aria-label={t("schema.navigation_aria")}>
           <div className="class-layout-tree-heading">
-            <h3>Klassenstruktur</h3>
-            <span>{fields.length} Felder</span>
+            <h3>{t("schema.structure")}</h3>
+            <span>{fields.length} {t("schema.fields_count")}</span>
           </div>
-          <p className="class-layout-tree-hint">Rechtsklick: anlegen und verwalten · Ziehen: verschieben</p>
+          <p className="class-layout-tree-hint">{t("schema.tree_hint")}</p>
           <ul className="class-layout-tree">
             <li>
               <div className={`tree-row class-layout-tree-row class-layout-tree-root${selected.kind === "class" ? " is-selected" : ""}`}>
@@ -433,7 +442,7 @@ export function ClassLayoutEditor({
                   onContextMenu={(event) => showMenu(event, { kind: "class" })}
                 >
                   <Icon name="category" />
-                  <span>{className || `Neue ${kindLabel}`}</span>
+                  <span>{className || t("schema.new_kind", { kindLabel: translatedKindLabel })}</span>
                 </button>
               </div>
               <ul>
@@ -444,7 +453,7 @@ export function ClassLayoutEditor({
                       <span className="tree-toggle class-layout-tree-toggle-empty" />
                       <span className="tree-label class-layout-tree-label class-layout-tree-section-label">
                         <Icon name="folder" />
-                        <span>Nicht platziert</span>
+                        <span>{t("schema.not_placed")}</span>
                         <small>{unplacedFields.length}</small>
                       </span>
                     </div>
@@ -462,33 +471,47 @@ export function ClassLayoutEditor({
               <header>
                 <Icon name="category" />
                 <div>
-                  <h3>Grundeinstellungen</h3>
-                  <p>Identität{hideGroup ? "" : " und Gruppierung"} der {kindLabel}</p>
+                  <h3>{t("schema.basic_settings")}</h3>
+                  <p>{hideGroup ? t("schema.identity_hint", { kindLabel: translatedKindLabel }) : t("schema.identity_grouping_hint", { kindLabel: translatedKindLabel })}</p>
                 </div>
               </header>
               <label>
-                {kindLabel === "Klasse" ? "Klassenname" : "Titel"}
+                {kindLabel === "Klasse" ? t("schema.class_name") : t("schema.title_label")}
                 <input value={className} onChange={(event) => onClassChange({ name: event.target.value })} />
               </label>
               {!hideGroup && (
                 <label>
-                  Gruppe
+                  {t("schema.group")}
                   <input
                     value={groupName}
-                    placeholder="Optional"
+                    placeholder={t("schema.optional_placeholder")}
                     onChange={(event) => onClassChange({ groupName: event.target.value })}
                   />
                 </label>
               )}
               {(classKey || keyEditable) && (
                 <label>
-                  {kindLabel}-Key
+                  {t("schema.key_label", { kindLabel: translatedKindLabel })}
                   <input
                     value={classKey}
                     readOnly={!keyEditable}
                     onChange={(event) => onClassChange({ key: event.target.value })}
                   />
                 </label>
+              )}
+              {onAllowInheritanceChange && (
+                <>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={allowInheritance ?? false}
+                      disabled={inheritanceLocked}
+                      onChange={(event) => onAllowInheritanceChange(event.target.checked)}
+                    />
+                    {t("schema.allow_inheritance")}
+                  </label>
+                  <p className="hint">{t("schema.inheritance_preview_hint")}</p>
+                </>
               )}
             </section>
           )}
@@ -511,7 +534,7 @@ export function ClassLayoutEditor({
             />
           )}
           {selected.kind === "layout" && !selectedNode && (
-            <p className="hint">Dieses Element ist nicht mehr vorhanden.</p>
+            <p className="hint">{t("schema.element_gone")}</p>
           )}
         </main>
       </div>
@@ -566,37 +589,38 @@ export function FieldInspector({
   onRemove: () => void;
   onPlace?: () => void;
 }) {
+  const t = useT();
   const isRelation = field.type === "relation" || field.type === "relations";
   const isAsset = field.type === "asset" || field.type === "assets";
   const optionsRequired = fieldTypes.find((type) => type.name === field.type)?.requires_options ?? false;
-  const optionsLabel = field.type === "fieldcollection" ? "Feldsammlungen" : "Auswahloptionen";
+  const optionsLabel = field.type === "fieldcollection" ? t("collections.options_label") : t("schema.select_options");
 
   return (
     <section className="class-layout-inspector-panel class-layout-field-inspector">
       <header>
         <Icon name="description" />
         <div>
-          <h3>Feldeinstellungen</h3>
+          <h3>{t("schema.field_settings")}</h3>
           <p>{field.name} · {field.type}</p>
         </div>
       </header>
-      {onPlace && <button type="button" onClick={onPlace}>Ins Layout einfügen</button>}
+      {onPlace && <button type="button" onClick={onPlace}>{t("schema.insert_layout")}</button>}
       <label>
-        Feldname
+        {t("schema.field_name")}
         <input value={field.name} onChange={(event) => onPatch({ name: event.target.value })} />
       </label>
       <label className="class-layout-check">
         <input type="checkbox" checked={field.required} onChange={(event) => onPatch({ required: event.target.checked })} />
-        Pflichtfeld
+        {t("schema.required")}
       </label>
-      {field.localized && <p className="hint">Mehrsprachig; die Sprache wird im Objektformular gewählt.</p>}
+      {field.localized && <p className="hint">{t("schema.localized_hint")}</p>}
       {isRelation && (
         <RelationRestrictions field={field} classes={classes} onPatch={onPatch} />
       )}
       {isAsset && (
         <RestrictionSelector
-          title="Erlaubte Asset-Typen"
-          options={[["image", "Bilder"], ["document", "Dokumente"], ["video", "Videos"], ["audio", "Audio"], ["other", "Sonstige Dateien"]]}
+          title={t("schema.allowed_asset_types")}
+          options={[["image", "Bilder"], ["document", t("schema.subtype_documents")], ["video", "Videos"], ["audio", "Audio"], ["other", t("schema.subtype_other_files")]]}
           value={field.allowed}
           onChange={(allowed) => onPatch({ allowed })}
         />
@@ -606,7 +630,7 @@ export function FieldInspector({
           {optionsLabel}
           <input
             value={field.options}
-            placeholder={field.type === "fieldcollection" ? "Feldsammlungs-Keys" : "Werte, durch Komma getrennt"}
+            placeholder={field.type === "fieldcollection" ? t("collections.keys_placeholder") : t("schema.options_placeholder")}
             list={field.type === "fieldcollection" ? "class-layout-collection-keys" : undefined}
             onChange={(event) => onPatch({ options: event.target.value })}
           />
@@ -616,30 +640,30 @@ export function FieldInspector({
         {collectionKeys.map((key) => <option key={key} value={key} />)}
       </datalist>
       <label>
-        Label (Fallback)
+        {t("schema.label_fallback")}
         <input value={field.title} onChange={(event) => onPatch({ title: event.target.value })} />
       </label>
       <label>
-        Label-Übersetzungsschlüssel
-        <input value={field.title_key} placeholder="z. B. artikel.titel" onChange={(event) => onPatch({ title_key: event.target.value })} />
+        {t("schema.label_key")}
+        <input value={field.title_key} placeholder={t("schema.title_key_example")} onChange={(event) => onPatch({ title_key: event.target.value })} />
       </label>
       <label>
-        Hinweis (Fallback)
+        {t("schema.hint_fallback")}
         <input value={field.tooltip} onChange={(event) => onPatch({ tooltip: event.target.value })} />
       </label>
       <label>
-        Hinweis-Übersetzungsschlüssel
-        <input value={field.tooltip_key} placeholder="z. B. artikel.titel.hinweis" onChange={(event) => onPatch({ tooltip_key: event.target.value })} />
+        {t("schema.hint_key")}
+        <input value={field.tooltip_key} placeholder={t("schema.tooltip_key_example")} onChange={(event) => onPatch({ tooltip_key: event.target.value })} />
       </label>
       <label>
-        Feldbreite
+        {t("schema.field_width")}
         <select value={field.width} onChange={(event) => onPatch({ width: event.target.value })}>
-          <option value="">Voll</option>
-          <option value="half">Halb</option>
-          <option value="third">Drittel</option>
+          <option value="">{t("schema.width_full")}</option>
+          <option value="half">{t("schema.width_half")}</option>
+          <option value="third">{t("schema.width_third")}</option>
         </select>
       </label>
-      <button type="button" className="context-danger" onClick={onRemove}>Feld löschen</button>
+      <button type="button" className="context-danger" onClick={onRemove}>{t("schema.delete_field")}</button>
     </section>
   );
 }
@@ -667,13 +691,14 @@ function RelationRestrictions({ field, classes, onPatch }: {
   classes: Class[] | null;
   onPatch: (patch: Partial<EditableField>) => void;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = useState<RelationKind | null>(null);
   const selected = field.allowed.split(",").map((part) => part.trim()).filter(Boolean);
   return (
     <fieldset className="class-layout-relation-restrictions">
-      <legend>Erlaubte Elementarten</legend>
-      <p className="hint">Elementart auswählen und für ihre Untertypen aufklappen. Ohne Einschränkung sind alle erlaubt.</p>
-      <p className="hint">Bestehende Referenzen werden beim Ändern der Einschränkungen noch nicht geprüft.</p>
+      <legend>{t("schema.allowed_kinds")}</legend>
+      <p className="hint">{t("schema.kinds_hint")}</p>
+      <p className="hint">{t("schema.existing_refs_hint")}</p>
       {relationKinds.map(([kind, label]) => {
         const allowed = selected.length === 0 || selected.includes(kind);
         const open = expanded === kind;
@@ -682,7 +707,7 @@ function RelationRestrictions({ field, classes, onPatch }: {
             <div className="class-layout-relation-kind-heading">
               <input
                 type="checkbox"
-                aria-label={`${label} erlauben`}
+                aria-label={t("schema.allow_kind", { label: label })}
                 checked={allowed}
                 onChange={(event) => {
                   onPatch({ allowed: updateAllowedKinds(field.allowed, kind, event.target.checked) });
@@ -696,7 +721,7 @@ function RelationRestrictions({ field, classes, onPatch }: {
             </div>
             {open && (
               <div className="class-layout-relation-kind-content">
-                {!allowed && <p className="hint">Diese Elementart ist nicht erlaubt. Ihre Filter bleiben erhalten.</p>}
+                {!allowed && <p className="hint">{t("schema.kind_not_allowed_kept")}</p>}
                 {kind === "object" && (
                   <AllowedClassesSelector
                     classes={classes}
@@ -706,16 +731,16 @@ function RelationRestrictions({ field, classes, onPatch }: {
                 )}
                 {kind === "asset" && (
                   <RestrictionSelector
-                    title="Erlaubte Asset-Typen"
-                    options={[["image", "Bilder"], ["document", "Dokumente"], ["video", "Videos"], ["audio", "Audio"], ["other", "Sonstige Dateien"]]}
+                    title={t("schema.allowed_asset_types")}
+                    options={[["image", "Bilder"], ["document", t("schema.subtype_documents")], ["video", "Videos"], ["audio", "Audio"], ["other", t("schema.subtype_other_files")]]}
                     value={field.allowed_asset_types}
                     onChange={(allowed_asset_types) => onPatch({ allowed_asset_types })}
                   />
                 )}
                 {kind === "document" && (
                   <RestrictionSelector
-                    title="Erlaubte Seitentypen"
-                    options={[["page", "Seiten"], ["snippet", "Snippets"], ["link", "Links"], ["email", "E-Mails"]]}
+                    title={t("schema.allowed_page_types")}
+                    options={[["page", t("schema.subtype_pages")], ["snippet", "Snippets"], ["link", "Links"], ["email", t("schema.subtype_emails")]]}
                     value={field.allowed_document_types}
                     onChange={(allowed_document_types) => onPatch({ allowed_document_types })}
                   />
@@ -735,11 +760,12 @@ function RestrictionSelector({ title, options, value, onChange }: {
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useT();
   const selected = value.split(",").map((part) => part.trim()).filter(Boolean);
   return (
     <fieldset className="class-layout-allowed-classes">
       <legend>{title}</legend>
-      <p className="hint">Keine Auswahl bedeutet: alle erlaubt.</p>
+      <p className="hint">{t("schema.no_restriction_hint")}</p>
       {options.map(([key, label]) => (
         <label key={key} className="class-layout-check">
           <input type="checkbox" checked={selected.includes(key)} onChange={(event) => {
@@ -761,6 +787,7 @@ export function AllowedClassesSelector({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useT();
   const selected = value.split(",").map((part) => part.trim()).filter(Boolean);
   const matches = (entry: Class, candidate: string) => candidate === entry.key || candidate === entry.name;
   const unknown = selected.filter((candidate) => !classes?.some((entry) => matches(entry, candidate)));
@@ -771,11 +798,11 @@ export function AllowedClassesSelector({
 
   return (
     <fieldset className="class-layout-allowed-classes">
-      <legend>Erlaubte Objektklassen</legend>
-      <p className="hint">Keine Auswahl bedeutet: alle Objektklassen sind erlaubt.</p>
-      <p className="hint">Bestehende Objektwerte werden erst beim nächsten Speichern geprüft.</p>
+      <legend>{t("schema.allowed_classes")}</legend>
+      <p className="hint">{t("schema.classes_no_restriction_hint")}</p>
+      <p className="hint">{t("schema.existing_values_hint")}</p>
       {classes === null ? (
-        <p className="hint">Klassen werden geladen …</p>
+        <p className="hint">{t("schema.classes_loading")}</p>
       ) : (
         <>
           {classes.map((entry) => {
@@ -799,10 +826,10 @@ export function AllowedClassesSelector({
                 checked
                 onChange={(event) => toggle([candidate], event.target.checked, candidate)}
               />
-              {candidate} (Klasse nicht gefunden)
+              {candidate} {t("schema.class_not_found")}
             </label>
           ))}
-          {classes.length === 0 && <p className="hint">Keine Klassen vorhanden.</p>}
+          {classes.length === 0 && <p className="hint">{t("schema.no_classes")}</p>}
         </>
       )}
     </fieldset>
@@ -823,6 +850,7 @@ function LayoutInspector({
   onPatch: (patch: Partial<ClassLayoutNode>) => void;
   onRemove: () => void;
 }) {
+  const t = useT();
   const hasSettings = node.type === "tab" || node.type === "panel" || node.type === "group" ||
     node.type === "localizedfields" || node.type === "heading" || node.type === "note";
   return (
@@ -831,32 +859,32 @@ function LayoutInspector({
         <Icon name={layoutIcon(node.type)} />
         <div>
           <h3>{layoutTitle(node.type)}</h3>
-          <p>Layout-Element</p>
+          <p>{t("schema.layout_element")}</p>
         </div>
       </header>
       {hasSettings ? (
         <>
           <label>
-            Beschriftung
+            {t("schema.caption")}
             <input value={node.title ?? ""} onChange={(event) => onPatch({ title: event.target.value })} />
           </label>
           <label>
-            Übersetzungsschlüssel
+            {t("schema.translation_key")}
             <input value={node.title_key ?? ""} onChange={(event) => onPatch({ title_key: event.target.value })} />
           </label>
           <label>
-            Hinweis
+            {t("schema.note")}
             <input value={node.tooltip ?? ""} onChange={(event) => onPatch({ tooltip: event.target.value })} />
           </label>
           <label>
-            Hinweis-Schlüssel
+            {t("schema.hint_key_short")}
             <input value={node.tooltip_key ?? ""} onChange={(event) => onPatch({ tooltip_key: event.target.value })} />
           </label>
         </>
       ) : (
-        <p className="hint">Dieses Layout-Element hat keine zusätzlichen Einstellungen.</p>
+        <p className="hint">{t("schema.no_extra_settings")}</p>
       )}
-      <button type="button" className="context-danger" onClick={onRemove}>Layout-Element entfernen</button>
+      <button type="button" className="context-danger" onClick={onRemove}>{t("schema.remove_layout_element")}</button>
     </section>
   );
 }
@@ -870,13 +898,13 @@ function makeLayoutNode(type: PaletteType | "tab", tabNumber = 1): ClassLayoutNo
     case "panel":
       return { type, title: "Panel", children: [] };
     case "group":
-      return { type, title: "Gruppe", children: [] };
+      return { type, title: t("schema.group"), children: [] };
     case "localizedfields":
-      return { type, title: "Lokalisierte Felder", children: [] };
+      return { type, title: t("schema.localizedfields"), children: [] };
     case "heading":
-      return { type, title: "Überschrift" };
+      return { type, title: t("schema.heading") };
     case "note":
-      return { type, title: "Hinweis" };
+      return { type, title: t("schema.note") };
     default:
       return { type };
   }
@@ -885,23 +913,23 @@ function makeLayoutNode(type: PaletteType | "tab", tabNumber = 1): ClassLayoutNo
 function layoutTitle(type: ClassLayoutNode["type"]): string {
   switch (type) {
     case "field":
-      return "Feld";
+      return t("schema.field");
     case "tabs":
-      return "Tab-Gruppe";
+      return t("schema.tabgroup");
     case "tab":
-      return "Tab";
+      return t("schema.tab");
     case "panel":
       return "Panel";
     case "group":
-      return "Gruppe";
+      return t("schema.group");
     case "localizedfields":
-      return "Lokalisierte Felder";
+      return t("schema.localizedfields");
     case "heading":
-      return "Überschrift";
+      return t("schema.heading");
     case "note":
-      return "Hinweis";
+      return t("schema.note");
     case "separator":
-      return "Trenner";
+      return t("schema.divider");
   }
 }
 
@@ -931,13 +959,13 @@ function canContain(type: ClassLayoutNode["type"]): boolean {
 
 function groupFieldTypes(fieldTypes: FieldType[]): { label: string; types: FieldType[] }[] {
   const definitions: { label: string; names: string[] }[] = [
-    { label: "Text", names: ["input", "textarea", "wysiwyg"] },
-    { label: "Zahlen", names: ["number"] },
-    { label: "Datum", names: ["date", "datetime", "time"] },
-    { label: "Auswahl", names: ["checkbox", "select", "multiselect"] },
-    { label: "Relationen", names: ["relation", "relations"] },
-    { label: "Medien", names: ["asset", "assets"] },
-    { label: "Strukturierte Daten", names: ["fieldcollection"] },
+    { label: t("fields.group_text"), names: ["input", "textarea", "wysiwyg"] },
+    { label: t("fields.group_numbers"), names: ["number"] },
+    { label: t("fields.group_dates"), names: ["date", "datetime", "time"] },
+    { label: t("fields.group_select"), names: ["checkbox", "select", "multiselect"] },
+    { label: t("fields.group_relations"), names: ["relation", "relations"] },
+    { label: t("fields.group_media"), names: ["asset", "assets"] },
+    { label: t("fields.group_structured"), names: ["fieldcollection"] },
     { label: "CRM", names: ["firstname", "lastname", "email", "gender", "newsletteractive", "newsletterconfirmed"] },
   ];
   const remaining = new Set(fieldTypes);
@@ -953,19 +981,19 @@ function groupFieldTypes(fieldTypes: FieldType[]): { label: string; types: Field
     return types.length > 0 ? [{ label, types }] : [];
   });
   if (remaining.size > 0) {
-    groups.push({ label: "Weitere", types: [...remaining].sort((left, right) => left.name.localeCompare(right.name)) });
+    groups.push({ label: t("fields.group_other"), types: [...remaining].sort((left, right) => left.name.localeCompare(right.name)) });
   }
   return groups;
 }
 
 function fieldTypeLabel(name: string): string {
   const labels: Record<string, string> = {
-    firstname: "Vorname",
-    lastname: "Nachname",
-    email: "E-Mail",
-    gender: "Geschlecht",
-    newsletteractive: "Newsletter aktiv",
-    newsletterconfirmed: "Newsletter bestätigt",
+    firstname: t("fields.preset_firstname"),
+    lastname: t("fields.preset_lastname"),
+    email: t("fields.preset_email"),
+    gender: t("fields.preset_gender"),
+    newsletteractive: t("fields.preset_newsletter_active"),
+    newsletterconfirmed: t("fields.preset_newsletter_confirmed"),
   };
   return labels[name] ?? name;
 }

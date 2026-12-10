@@ -1,5 +1,6 @@
 // Field collection tab: same tree/inspector experience as classes
 // (layout, per-field settings, right-click type conversion).
+import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
 import {
@@ -25,6 +26,7 @@ interface Props {
 }
 
 export function FieldCollectionsTab({ collectionKey }: Props) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
@@ -71,7 +73,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
       .then((collections) => {
         const collection = collections.find((item) => item.key === collectionKey);
         if (!collection) {
-          setError(`Feldsammlung „${collectionKey}“ wurde nicht gefunden.`);
+          setError(t("collections.not_found", { collectionKey: collectionKey }));
           return;
         }
         setKey(collection.key);
@@ -150,7 +152,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
         setDirty(activeKey, false);
         notifyTreeChanged();
         openTab({ kind: "fieldcollections", title: updated.title || updated.key, ref: updated.key });
-        setNotice("Feldsammlung gespeichert.");
+        setNotice(t("collections.saved"));
       }
     } catch (err) {
       setError(messageOf(err));
@@ -162,9 +164,9 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   const discard = async () => {
     const tab = useTabsStore.getState().tabs.find((candidate) => candidate.key === activeKey);
     if (tab?.dirty) {
-      const confirmed = await uiConfirm(`Änderungen an „${tab.title}“ verwerfen und Tab schließen?`, {
-        title: "Änderungen verwerfen",
-        confirmLabel: "Verwerfen",
+      const confirmed = await uiConfirm(t("schema.discard_confirm", { title: tab.title }), {
+        title: t("common.discard_title"),
+        confirmLabel: t("common.discard"),
         danger: true,
       });
       if (!confirmed) {
@@ -176,8 +178,8 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
 
   const remove = async () => {
     const confirmed = await uiConfirm(
-      `Feldsammlung „${collectionKey}“ löschen? Objekte mit Einträgen dieses Typs speichern dann nicht mehr.`,
-      { title: "Feldsammlung löschen", confirmLabel: "Löschen", danger: true },
+      t("collections.delete_confirm", { collectionKey: collectionKey }),
+      { title: t("collections.delete_title"), confirmLabel: t("common.delete"), danger: true },
     );
     if (!confirmed) {
       return;
@@ -187,7 +189,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
     try {
       await deleteFieldCollection(csrfToken ?? "", collectionKey);
       notifyTreeChanged();
-      openTab({ kind: "fieldcollections", title: "Feldsammlungen", ref: "" });
+      openTab({ kind: "fieldcollections", title: t("collections.title"), ref: "" });
       forceClose(activeKey);
     } catch (err) {
       setError(messageOf(err));
@@ -198,8 +200,8 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   if (!collectionKey) {
     return (
       <div className="fieldcollections-tab">
-        <h2>Feldsammlungen</h2>
-        <p>Wähle links eine Feldsammlung aus oder lege eine neue an.</p>
+        <h2>{t("collections.title")}</h2>
+        <p>{t("collections.select_hint")}</p>
       </div>
     );
   }
@@ -236,20 +238,20 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
           onRemoveField={removeField}
         />
       </div>
-      <ActionFooter label="Feldsammlungsaktionen" info={<>
-          <strong>{title || key || "Neue Feldsammlung"}</strong>
-          {isDirty && <span>Ungespeicherte Änderungen</span>}
+      <ActionFooter label={t("collections.actions")} info={<>
+          <strong>{title || key || t("collections.new")}</strong>
+          {isDirty && <span>{t("common.unsaved")}</span>}
         </>}>
           <button type="button" disabled={busy} onClick={() => void save()}>
-            Speichern
+            {t("common.save")}
           </button>
           {!isNew && (
             <button type="button" className="context-danger" disabled={busy} onClick={() => void remove()}>
-              Löschen
+              {t("common.delete")}
             </button>
           )}
           <button type="button" className="context-danger" disabled={busy} onClick={() => void discard()}>
-            Verwerfen
+            {t("common.discard")}
           </button>
       </ActionFooter>
     </div>

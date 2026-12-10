@@ -167,6 +167,52 @@
   padding: var(--tonkago-space-3);
 }
 
+.object-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// Inherited field values render muted and italic until an own value
+// overrides them (Pimcore-style object inheritance).
+.field-inherited {
+  input,
+  textarea,
+  select {
+    color: var(--tonkago-color-text-muted);
+    font-style: italic;
+  }
+
+  .multiselect-option {
+    color: var(--tonkago-color-text-muted);
+    font-style: italic;
+  }
+}
+
+// X button in the field row: restores the inherited value.
+.inheritance-restore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: var(--tonkago-space-2);
+  padding: 0 0.15rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  background: var(--tonkago-color-surface);
+  color: var(--tonkago-color-text-muted);
+  cursor: pointer;
+  line-height: 1;
+
+  .material-symbol {
+    font-size: 0.95rem;
+  }
+
+  &:hover {
+    color: var(--tonkago-color-text);
+  }
+}
+
 .object-layout {
   display: flex;
   flex-wrap: wrap;
@@ -185,24 +231,24 @@
   min-width: 0;
 }
 
-.object-layout > .field,
-.object-layout-tab-panel > .field,
-.object-layout-panel > .field,
-.object-layout-group > .field {
+.object-layout .field,
+.object-layout-tab-panel .field,
+.object-layout-panel .field,
+.object-layout-group .field {
   flex: 1 1 100%;
 }
 
-.object-layout > .field-half,
-.object-layout-tab-panel > .field-half,
-.object-layout-panel > .field-half,
-.object-layout-group > .field-half {
+.object-layout .field-half,
+.object-layout-tab-panel .field-half,
+.object-layout-panel .field-half,
+.object-layout-group .field-half {
   flex-basis: calc(50% - var(--tonkago-space-2));
 }
 
-.object-layout > .field-third,
-.object-layout-tab-panel > .field-third,
-.object-layout-panel > .field-third,
-.object-layout-group > .field-third {
+.object-layout .field-third,
+.object-layout-tab-panel .field-third,
+.object-layout-panel .field-third,
+.object-layout-group .field-third {
   flex-basis: calc(33.333% - var(--tonkago-space-2));
 }
 

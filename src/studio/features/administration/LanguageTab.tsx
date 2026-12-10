@@ -1,5 +1,6 @@
 // Language tab of the Verwaltungsbereich: create (ref empty) or edit a
 // configured language.
+import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
 import { deleteLanguage, updateLanguage, createLanguage, listLanguages } from "../../../api/languages";
@@ -38,6 +39,7 @@ const LANGUAGE_PRESETS = [
 ];
 
 export function LanguageTab({ code }: Props) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
@@ -89,7 +91,7 @@ export function LanguageTab({ code }: Props) {
           fallbacks: [],
           is_mandatory: false,
         });
-        setNotice(`Sprache „${created.name}“ angelegt.`);
+        setNotice(t("languages.created", { name: created.name }));
         setDirty(activeKey, false);
         openTab({ kind: "language", title: created.name, ref: created.code });
         notifyTreeChanged();
@@ -102,7 +104,7 @@ export function LanguageTab({ code }: Props) {
           fallbacks,
           is_mandatory: isMandatory,
         });
-        setNotice("Sprache gespeichert.");
+        setNotice(t("languages.saved"));
         setDirty(activeKey, false);
         notifyTreeChanged();
       }
@@ -119,7 +121,7 @@ export function LanguageTab({ code }: Props) {
     try {
       await deleteLanguage(csrfToken ?? "", target);
       setDirty(activeKey, false);
-      openTab({ kind: "language-list", title: "Sprachen", ref: 0 });
+      openTab({ kind: "language-list", title: t("languages.title"), ref: 0 });
       forceClose(activeKey);
       notifyTreeChanged();
     } catch (err) {
@@ -130,14 +132,14 @@ export function LanguageTab({ code }: Props) {
 
   return (
     <div className="language-tab">
-      <h2>{isNew ? "Neue Sprache" : `Sprache: ${target}`}</h2>
+      <h2>{isNew ? t("languages.new") : t("languages.edit_title", { target: target })}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       {isNew && (
         <label>
-          Sprache wählen
+          {t("languages.pick_language")}
           <select value={target} onChange={(event) => setTarget(event.target.value)}>
-            <option value="">– bitte wählen –</option>
+            <option value="">{t("common.select_placeholder")}</option>
             {LANGUAGE_PRESETS.map((preset) => (
               <option key={preset.code} value={preset.code}>
                 {preset.label}
@@ -147,28 +149,28 @@ export function LanguageTab({ code }: Props) {
         </label>
       )}
       <label>
-        Name
+        {t("common.name")}
         <input value={name} onChange={(event) => setName(event.target.value)} required />
       </label>
       <label className="checkbox">
         <input type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
-        Standardsprache
+        {t("languages.default")}
       </label>
       <label className="checkbox">
         <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
-        Aktiv
+        {t("languages.active")}
       </label>
       <div className="actions">
         <button type="button" disabled={busy} onClick={() => void save()}>
-          Speichern
+          {t("common.save")}
         </button>
         {!isNew && !isDefault && (
           <button type="button" disabled={busy} onClick={() => void remove()}>
-            Löschen
+            {t("common.delete")}
           </button>
         )}
       </div>
-      {isDefault && <p className="hint">Die Standardsprache kann nicht gelöscht werden.</p>}
+      {isDefault && <p className="hint">{t("languages.default_delete_denied")}</p>}
     </div>
   );
 }

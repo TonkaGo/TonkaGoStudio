@@ -55,6 +55,10 @@ wird diese Datei bei neuen Konventionen mitgepflegt.
   (`workspace/tabRoutes.ts`) — Tabs sind keyed `${kind}:${ref}`.
 - Gemeinsame Aktionsleisten mit `ActionFooter` umsetzen; Dialoge über
   `uiAlert`, `uiConfirm` und `uiPrompt` statt neuer nativer Dialoge öffnen.
+- Eigene Studio-Dialoge verwenden `ui/Modal` mit Titel, `onClose`,
+  Inhalt und optionalem `footer`; Aktionen und Zustandsprüfung bleiben
+  beim Aufrufer. Für initialen Eingabefokus `data-modal-autofocus` setzen;
+  bei laufenden nicht abbrechbaren Aktionen `closeDisabled` verwenden.
 - Edit-Lock: `useEditLock(kind, id)` im Tab mounten; Acquire beim
   ersten Edit, Release beim Unmount (keepalive), fremder Holder →
   `EditLockBanner` mit Takeover.

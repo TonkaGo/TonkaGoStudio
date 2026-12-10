@@ -17,6 +17,20 @@ bun run build      # tsc --noEmit + Vite-Produktionsbuild nach dist/
 
 Der Dev-Server erwartet einen laufenden Core (`tonkago serve`); alle
 API-Aufrufe gehen an `/admin/api/v1` (Vite-Proxy bzw. `VITE_API_BASE_URL`).
+Der Systemeinstellungsschalter für AutoSave betrifft Seiten und Snippets;
+aktiviertes AutoSave schreibt periodisch in den privaten Entwurf des
+Benutzers (`version_drafts`), ohne Versionen anzulegen. Entwurf speichern
+oder Veröffentlichen erzeugt die Version und verwirft den eigenen Entwurf;
+beim Öffnen wird ein abweichender Entwurf zum Fortsetzen oder Verwerfen
+angeboten. Der Rollout ist gemeinsam mit Migration 0046 ausstehend.
+Studio-Dialoge verwenden einen gemeinsamen Rahmen mit Titel, Schließen,
+Inhalt und optionalen Aktionen im Footer. Verschachtelte Auswahldialoge
+und Bestätigungen behalten ihre eigene Bedienung.
+Template-Übersetzungen liegen im Core-Namensraum `.Doc.Translation`;
+die Studio-Oberfläche nutzt weiterhin ihren eigenen Übersetzungsbereich.
+Im Arbeitsstand verwenden Profil und Studio-Übersetzungsverwaltung die
+CMS-Sprachen unabhängig von den Seitensprachen. Die Kataloginstallation
+und vollständige Übersetzungen sind noch nicht verfügbar.
 Bei bestehenden Objekten trennt die Abschnittsnavigation Bearbeitung,
 Versionen, Eigenschaften, Zeitplan, Abhängigkeiten, Notizen, Tags und
 Workflow. Klassendefinierte Tabs liegen im Bereich Bearbeiten.
@@ -24,6 +38,17 @@ Bestehende Objekte werden im Objektbaum umbenannt; ihr Schlüssel wird
 nicht zusätzlich im Bearbeitungsformular angezeigt.
 Beim Anlegen über das Baum-Kontextmenü ist die dort gewählte Klasse im
 Dialog vorausgewählt.
+Der Klasseneditor bietet das vorbereitete Feld `allow_inheritance` an.
+Die weiteren Bedienelemente für vererbende Objekte sind im Arbeitsstand,
+aber noch nicht freigegeben oder vollständig geprüft. Während laufender
+Schreibvorgänge sind ihre Standard-Feldeingaben vorübergehend gesperrt.
+Die generierten API-Typen enthalten den experimentellen Objekt-PATCH für
+explizite Overrides; die Core-Freigabesperre bleibt bestehen.
+Das Objekt-Grid berücksichtigt geerbte Arbeitswerte bei Suche und Sortierung
+und blendet Objekte ohne Leserecht auf ihre Elternkette aus.
+Mehrfachauswahlwerte werden als Liste gespeichert, auch wenn Optionen Kommas
+enthalten. Lokalisierte Feldsammlungen und Mehrfachauswahlen behalten ihre
+strukturierten Werte beim Speichern.
 Die Seiten-, Asset- und Objektbäume zeigen verschachtelte Einträge mit
 Verbindungslinien mittig unter den Ausklapppfeilen. Auf der ersten
 Eintragsebene entfallen Linie und zusätzlicher Einzug. E-Mail-Dokumente
@@ -43,6 +68,22 @@ oder über die Dokumentauswahl setzen; Link-Dokumente bleiben innerhalb einer
 Site relativ und nutzen für andere Sites deren Hauptdomain, sofern vorhanden.
 Im Dokumenteditor können in Rich-Text, Link- und Bild-Editables sowie
 Link-Feldern von Bricks interne Dokumente und Assets ausgewählt werden.
+Bild-Editables und Bild-Bricks verwenden denselben Bild-Handler und
+unterstützen Zuschneiden, Marker/Hotspots, Öffnen und Auffinden von Assets
+sowie Upload. Ohne konfiguriertes Upload-Ziel erstellt Studio den Ordner
+`uploads` im Asset-Wurzelverzeichnis; ein Bild-Brick kann dafür einen
+Asset-Ordner festlegen. Leere Bildfelder zeigen im Editmode eine mindestens
+240 × 160 Pixel große Drop-Fläche. Nach Bildauswahl oder Drop wird sie sofort
+durch die Vorschau ersetzt und das Bildmenü aktualisiert; beim Leeren
+erscheint sie erneut.
+Der Bild-Brick übergibt seinen Upload-Ordner im Template ausdrücklich an
+das gemeinsame Image-Editable; gespeicherte Daten allein setzen kein
+Upload-Ziel. Änderungen der Brick-Einstellungen werden nach dem Speichern
+in der neu gerenderten Vorschau wirksam.
+Die gemeinsame Elementauswahl filtert Baum und Suche nach konfigurierten
+Arten, Untertypen und Objektklassen. Nicht auswählbare Ordner bleiben zur
+Navigation sichtbar. Brick-Einstellungen können auch gemischte Elementarten
+zulassen; die endgültige Prüfung erfolgt zusätzlich im Core.
 Bedienicons in Studio und Dokumentvorschau verwenden die lokal
 ausgelieferte Icon-Schrift; in der Vorschau übernehmen sie die
 Textfarbe ihres jeweiligen Bedienelements.
@@ -50,7 +91,16 @@ Die Anmeldeseite zeigt statt des Texttitels das Tonka-Logo.
 Input, Textarea und WYSIWYG werden direkt
 an ihrer Position in der Vorschau bearbeitet. WYSIWYG verwendet das
 Template-Element und dessen Stil; die Formatierungsleiste erscheint bei
-Fokus und ist mit Alt+F10 erreichbar (Escape führt zum Text zurück).
+Fokus nahe am Textfeld und ist mit Alt+F10 erreichbar (Escape führt zum Text
+zurück). Je nach verfügbarem Platz erscheint sie ober- oder unterhalb und
+passt sich der Feldbreite an.
+Neu eingefügte Bricks werden ohne vorheriges Speichern serverseitig für
+die Vorschau gerendert und erhalten ihre vorgesehenen Editable-Controls.
+Fehler beim Rendern werden direkt am Block angezeigt.
+Seitentemplates und Brick-Manifeste können die Toolbar je WYSIWYG-Feld
+einschränken; ohne Konfiguration bleibt sie vollständig. Eine leere Liste
+blendet sie aus. Details und Funktionsnamen stehen in `docs/editables.md` des
+Core-Repos; die HTML-Allowlist bleibt unabhängig davon wirksam.
 Einfügen über die Zwischenablage übernimmt im Inline-Modus aus
 Sicherheitsgründen nur Text; Drag-and-drop von Inhalt ist dort noch nicht
 verfügbar. AutoSave, manuelles Speichern, Veröffentlichen und Wiederherstellen
@@ -63,45 +113,9 @@ Editor und Vorschau verwenden denselben gespeicherten Arbeitsstand, auch wenn
 dieser absichtlich keine Editables enthält. Neue Dokumentversionen erhalten
 die Editable-Typen; alte Versionen ohne Typen können nicht sicher
 wiederhergestellt werden.
-Checkboxen speichern boolesche Werte und werden im Template mit
-`.Doc.Checkbox` platziert; `.Doc.Checked` liest ihren Zustand.
-`label` und `class` sind unterstützt, `reload` ist noch nicht verfügbar.
-Mehrfachauswahl (`.Doc.Multiselect`, Werte über `.Doc.MultiselectValues`)
-und Tabellen (`.Doc.Table`) sind im separaten Arbeitsstand bearbeitbar.
-Mehrfachauswahl-Optionen werden serverseitig nicht als Allowlist erzwungen.
-Zahlen (`.Doc.Numeric`) und Kalenderdaten (`.Doc.Date`) sind ebenfalls
-bearbeitbar. Numeric unterstützt Grenzen, Präzision und Default; ein leeres
-Pflichtfeld verhindert das Veröffentlichen im Studio. Diese Template-Optionen
-werden nicht serverseitig erzwungen: Dort werden nur Datenform und gültige
-Kalenderdaten geprüft. Date unterstützt die Ausgabe `YYYY-MM-DD` oder
-`DD.MM.YYYY`; weitere Pimcore-Optionen sind noch nicht umgesetzt.
-Ungültige Eingaben bleiben beim Wechsel des Dokumentbereichs erhalten und
-blockieren das Speichern, bis sie korrigiert sind.
-Das PDF-Editable (`.Doc.PDF`) kann vorhandene PDF-Assets auswählen, im
-Studio anzeigen und entfernen; andere Dateitypen werden abgewiesen.
-Save, Publish und Restore prüfen den Zugriff auf das Asset, und Entwurf
-und Live-Inhalt schützen es vor regulärem Löschen. Konvertierung anderer
-Dokumenttypen, generierte Vorschaubilder und Pimcore-Optionen wie
-`thumbnail` und `uploadPath` fehlen noch.
-Video (`.Doc.Video`) wählt ausschließlich lokale Video-Assets aus und bietet
-eine Player-Vorschau; Remote-URLs sowie Pimcore-spezifische Playeroptionen
-sind nicht unterstützt. Snippets (`.Doc.Snippet`) wählen ein Snippet-Dokument
-und binden dessen gerenderten Inhalt ein. Renderer, Auswahl und Lifecycle-
-Validierung sind integriert.
-Projekt-Renderlets werden mit `tonkago.WithRenderlet` unter einem statischen
-Namen registriert und in der Vorschau read-only dargestellt; beliebige
-Controller- oder URL-Aufrufe aus Templates sind nicht erlaubt.
-`.Doc.ScheduledBlock` zeigt Brick-Inhalte im halboffenen UTC-Zeitfenster
-`[visible_from, visible_until)`. Im Studio lassen sich Start und Ende je Brick
-setzen; unbeschränkte Grenzen sind erlaubt, ungültige oder umgekehrte
-Intervalle werden abgewiesen. Der öffentliche SSR-Cache ist bei geplanten
-Inhalten deaktiviert.
-`.Doc.Block` stellt wiederholbare, template-deklarierte Einträge bereit.
-Jeder Eintrag kann reguläre Editables mit einem stabilen, verschachtelten
-Namen platzieren. Für die Blockleiste müssen Templates `{{ $block.Marker }}`
-und innerhalb jedes Eintrags `{{ .Marker }}` ausgeben. Das Studio kann
-Einträge hinzufügen, entfernen und umsortieren; entfernte Feldwerte werden
-beim Speichern, Veröffentlichen oder Wiederherstellen bereinigt.
+Weitere Studio-Bausteine für Checkboxen, Tabellen und andere Editable-Arten
+sind vorhanden, aber die entsprechenden Template-Methoden und die
+dazugehörige vollständige Core-Integration fehlen in diesem Core-Stand.
 Bilder können auch über die Asset-Auswahl gewählt werden. Der isolierte
 Browser-Harness unter `/admin/tests/editables-browser.html` prüft Bild-,
 Link- und Richtext-Editables in Area-Bricks sowie den Daten-Roundtrip.
@@ -122,10 +136,12 @@ Drag-and-drop in der Vorschau hinzu. Die Dokumentaktionen liegen
 am unteren Rand des Arbeitsbereichs. Die Tab-Leiste ist in allen Bereichen
 randbündig; auch Assets, Objekte, Klassen und Feldsammlungen zeigen ihre
 Aktionen am unteren Rand.
-Die Übersetzungsverwaltung gruppiert Texte nach Schlüssel und zeigt eine
-Spalte pro Sprache. Texte lassen sich zellenweise bearbeiten; Sprachen
-können ein- und ausgeblendet und Schlüssel gesucht werden. Löschen entfernt
-nach Bestätigung alle Sprachversionen des Schlüssels.
+Die Übersetzungsverwaltung gruppiert Texte je Bereich nach Schlüssel und
+zeigt eine Spalte pro Sprache. `messages`, `studio` und Bundle-Bereiche
+sind getrennt auswählbar. Texte lassen sich zellenweise bearbeiten;
+Sprachen können ein- und ausgeblendet und Schlüssel gesucht werden. Löschen
+entfernt nach Bestätigung alle Sprachversionen im gewählten Bereich.
+CSV- und XLIFF-Dateien tragen den exportierten Bereich.
 Der Thumbnail-Editor bietet eine geordnete Liste von Bildtransformationen,
 zusätzliche Ausgabeformate, responsive Media-Query-Varianten sowie Optionen
 für Farbprofile, Metadaten, Cropbox, Animation, SVG-Rasterung und Download.

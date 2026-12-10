@@ -1,6 +1,7 @@
 // Create-object flow for the object tree: a modal that names the new
 // object and creates it below a parent, opening it right away so it can
 // be filled in.
+import { useT } from "../i18n";
 import { useEffect, useState } from "react";
 
 import * as api from "../../api/endpoints";
@@ -10,10 +11,15 @@ import { notifyTreeChanged } from "./SidebarSection";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { Icon } from "../ui/Icon";
 import { messageOf } from "../shared/messages";
+import { Modal } from "../ui/Modal";
 
 interface Props {
   parentID: number | null;
   initialClassId?: number;
+  // Class of the object that becomes the parent, to hint at automatic
+  // tree inheritance when the picked class matches.
+  parentClassId?: number;
+  inheritParent?: boolean;
   onClose: () => void;
 }
 
@@ -26,7 +32,8 @@ export function initialObjectClass(classes: Class[], initialClassId?: number): C
 
 // CreateObjectModal lists the classes grouped by group_name and creates
 // the object at the chosen spot.
-export function CreateObjectModal({ parentID, initialClassId, onClose }: Props) {
+export function CreateObjectModal({ parentID, initialClassId, parentClassId, inheritParent = false, onClose }: Props) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const [classes, setClasses] = useState<Class[]>([]);
@@ -50,7 +57,7 @@ export function CreateObjectModal({ parentID, initialClassId, onClose }: Props) 
       const initial = initialObjectClass(sorted, initialClassId);
       setSelected(initial);
       if (initialClassId !== undefined && !initial) {
-        setError("Die gewählte Klasse ist nicht mehr verfügbar. Bitte eine andere Klasse wählen.");
+        setError(t("objects.class_gone"));
       }
     }).catch((err) => setError(messageOf(err)));
   }, [initialClassId]);
@@ -65,9 +72,14 @@ export function CreateObjectModal({ parentID, initialClassId, onClose }: Props) 
     groups.get(group)!.push(classRow);
   }
 
+  // Pimcore-style tree inheritance: picking the parent object's class
+  // makes the new child inherit automatically.
+  const inheritsFromParent = !folderMode && selected != null && parentClassId !== undefined &&
+    selected.id === parentClassId && selected.definition.allow_inheritance === true;
+
   const create = async () => {
     if (!key.trim() || (!selected && !folderMode)) {
-      setError("Bitte Typ und Namen wählen.");
+      setError(t("objects.type_key_required"));
       return;
     }
     setBusy(true);
@@ -75,7 +87,9 @@ export function CreateObjectModal({ parentID, initialClassId, onClose }: Props) 
     try {
       const created = await api.createObject(
         csrfToken ?? "",
-        folderMode
+        inheritParent
+          ? { kind: "object", key: key.trim(), parent_id: parentID, inherit_parent: true }
+          : folderMode
           ? { kind: "folder", key: key.trim(), parent_id: parentID }
           : { kind: "object", key: key.trim(), class: selected!.key || selected!.name, parent_id: parentID },
       );
@@ -90,18 +104,23 @@ export function CreateObjectModal({ parentID, initialClassId, onClose }: Props) 
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Objekt anlegen" onClick={(event) => event.stopPropagation()}>
-        <h3>Objekt anlegen</h3>
-        <label className="field">
-          <span>Objekttyp</span>
+    <Modal title={inheritParent ? t("tree.create_inherited") : t("tree.create_object")} onClose={onClose} className="modal-form" footer={
+      <>
+        <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+        <button type="button" className="primary" disabled={busy || (!selected && !folderMode)} onClick={() => void create()}>
+          {t("tree.create_and_open")}
+        </button>
+      </>
+    }>
+        {!inheritParent && <label className="field">
+          <span>{t("objects.type_label")}</span>
           <div className="class-groups">
             <button
               type="button"
               className={`class-option ${folderMode ? "class-option-selected" : ""}`}
               onClick={() => setFolderMode(true)}
             >
-              <Icon name="folder" /> Ordner
+              <Icon name="folder" /> {t("objects.type_folder")}
             </button>
             {[...groups.entries()].map(([group, rows]) => (
               <div key={group} className="class-group">
@@ -122,11 +141,15 @@ export function CreateObjectModal({ parentID, initialClassId, onClose }: Props) 
               </div>
             ))}
           </div>
-        </label>
+        </label>}
+        {inheritsFromParent && (
+          <p className="hint">{t("objects.inherits_hint")}</p>
+        )}
         <label className="field">
-          <span>Name (Schlüssel)</span>
+          <span>{t("tree.name_key")}</span>
           <input
             autoFocus
+            data-modal-autofocus
             value={key}
             onChange={(event) => setKey(event.target.value)}
             onKeyDown={(event) => {
@@ -134,17 +157,10 @@ export function CreateObjectModal({ parentID, initialClassId, onClose }: Props) 
                 void create();
               }
             }}
-            placeholder="z. B. homepage-banner"
+            placeholder={t("objects.key_example")}
           />
         </label>
         {error && <p role="alert">{error}</p>}
-        <div className="modal-actions">
-          <button type="button" onClick={onClose}>Abbrechen</button>
-          <button type="button" className="primary" disabled={busy || (!selected && !folderMode)} onClick={() => void create()}>
-            OK — anlegen und öffnen
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

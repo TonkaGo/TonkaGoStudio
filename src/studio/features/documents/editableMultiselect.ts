@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 // Preserve the stored order (including values removed from the template store)
 // instead of replacing it with the DOM's option order on every change.
 export function attachMultiselectEditable(
@@ -9,10 +10,10 @@ export function attachMultiselectEditable(
   try {
     parsed = raw === null ? null : JSON.parse(raw);
   } catch {
-    throw new Error("Multiselect enthält ungültige Auswahlwerte.");
+    throw new Error(t("documents.invalid_multiselect_values"));
   }
   if (!select.multiple || !Array.isArray(parsed) || !parsed.every((value) => typeof value === "string")) {
-    throw new Error("Multiselect benötigt ein Array von Zeichenketten.");
+    throw new Error(t("documents.multiselect_array"));
   }
   let values: string[] = [...parsed];
   select.addEventListener("change", () => {

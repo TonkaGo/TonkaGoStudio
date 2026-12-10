@@ -1,3 +1,4 @@
+import { useT } from "./i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import { apiJson } from "../api/client";
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function AdminModuleSidebar({ kind, refValue }: Props) {
+  const t = useT();
   const openTab = useOpenTab();
   const [classes, setClasses] = useState<Class[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
@@ -72,7 +74,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
 
   if (kind === "class" || kind === "class-list") {
     title = "Klassen";
-    createTarget = { kind: "class", title: "Neue Klasse", ref: 0 };
+    createTarget = { kind: "class", title: t("classes.new"), ref: 0 };
     items = classes.map((item) => ({
       label: item.name,
       icon: "category",
@@ -81,7 +83,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
     }));
   } else if (kind === "language" || kind === "language-list") {
     title = "Sprachen";
-    createTarget = { kind: "language", title: "Neue Sprache", ref: "" };
+    createTarget = { kind: "language", title: t("languages.new"), ref: "" };
     items = languages.map((item) => ({
       label: `${item.name} (${item.code})${item.is_default ? " · Standard" : ""}`,
       icon: "public",
@@ -90,7 +92,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
     }));
   } else if (kind === "fieldcollections") {
     title = "Feldsammlungen";
-    createTarget = { kind: "fieldcollections", title: "Neue Feldsammlung", ref: "new" };
+    createTarget = { kind: "fieldcollections", title: t("collections.new"), ref: "new" };
     items = collections.map((item) => ({
       label: item.title || item.key,
       icon: "view_list",
@@ -99,7 +101,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
     }));
   } else if (kind === "thumbnails") {
     title = "Thumbnails";
-    createTarget = { kind: "thumbnails", title: "Neue Thumbnail-Konfiguration", ref: "new" };
+    createTarget = { kind: "thumbnails", title: t("thumbnails.new"), ref: "new" };
     items = thumbnails.map((item) => ({
       label: item.name,
       icon: "image",
@@ -142,7 +144,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
             <span>{item.label}</span>
           </button>
         ))}
-        {!error && items.length === 0 && <p className="tree-empty">Noch keine Einträge.</p>}
+        {!error && items.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
       </nav>
     </aside>
   );

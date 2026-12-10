@@ -1,6 +1,7 @@
 // Predefined properties tab of the Verwaltungsbereich (editor-style):
 // global property definitions editors can pull onto elements (with
 // inheritance and per element kind visibility).
+import { useT } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -14,27 +15,26 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { Icon } from "../../ui/Icon";
 
-const PROPERTY_TYPES = [
-  { value: "text", label: "Text" },
-  { value: "int", label: "Zahl" },
-  { value: "bool", label: "Ja/Nein" },
-  { value: "select", label: "Auswahl" },
-  { value: "document", label: "Dokument-Referenz" },
-  { value: "asset", label: "Asset-Referenz" },
-  { value: "object", label: "Objekt-Referenz" },
-];
-
-const ELEMENT_KINDS = [
-  { value: "document", label: "Dokumente" },
-  { value: "asset", label: "Assets" },
-  { value: "object", label: "Objekte" },
-];
-
 function emptyDraft(): Omit<PredefinedProperty, "id" | "created_at" | "updated_at"> {
   return { name: "", key: "", type: "text", data: "", description: "", inheritable: false, element_types: [] };
 }
 
 export function PredefinedPropertiesTab() {
+  const t = useT();
+  const propertyTypes = [
+    { value: "text", label: t("properties.type_text") },
+    { value: "int", label: t("properties.type_number") },
+    { value: "bool", label: t("properties.type_yesno") },
+    { value: "select", label: t("properties.type_select") },
+    { value: "document", label: t("properties.type_document") },
+    { value: "asset", label: t("properties.type_asset") },
+    { value: "object", label: t("properties.type_object") },
+  ];
+  const elementKinds = [
+    { value: "document", label: t("properties.for_documents") },
+    { value: "asset", label: t("properties.for_assets") },
+    { value: "object", label: t("properties.for_objects") },
+  ];
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [definitions, setDefinitions] = useState<PredefinedProperty[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +89,7 @@ export function PredefinedPropertiesTab() {
     try {
       const payload = { ...draft, id: editingId !== null && editingId > 0 ? editingId : undefined };
       await savePredefinedProperty(csrfToken ?? "", payload);
-      setNotice(editingId !== null && editingId > 0 ? "Definition gespeichert." : "Definition angelegt.");
+      setNotice(editingId !== null && editingId > 0 ? t("properties.saved") : t("properties.created"));
       setEditingId(null);
       load();
     } catch (err) {
@@ -100,14 +100,14 @@ export function PredefinedPropertiesTab() {
   };
 
   const remove = async (definition: PredefinedProperty) => {
-    if (!(await uiConfirm(`Vordefinierte Property „${definition.name}“ löschen?`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
+    if (!(await uiConfirm(t("properties.delete_confirm", { name: definition.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     setError(null);
     setNotice(null);
     try {
       await deletePredefinedProperty(csrfToken ?? "", definition.id);
-      setNotice(`Definition „${definition.name}“ gelöscht.`);
+      setNotice(t("properties.deleted", { name: definition.name }));
       if (editingId === definition.id) {
         setEditingId(null);
       }
@@ -118,33 +118,33 @@ export function PredefinedPropertiesTab() {
   };
 
   const kindLabels = (kinds: string[]) =>
-    ELEMENT_KINDS.filter((kind) => kinds.includes(kind.value))
+    elementKinds.filter((kind) => kinds.includes(kind.value))
       .map((kind) => kind.label)
       .join(", ");
 
   return (
     <div className="predefined-properties-tab">
-      <h2>Vordefinierte Properties</h2>
+      <h2>{t("properties.nav")}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <button type="button" className="sidebar-action" onClick={startCreate}>
-        <Icon name="add" aria-hidden /> Neue Definition
+        <Icon name="add" aria-hidden /> {t("properties.new_definition")}
       </button>
       {editingId !== null && (
         <div className="predefined-form">
-          <h3>{editingId > 0 ? "Definition bearbeiten" : "Neue Definition"}</h3>
+          <h3>{editingId > 0 ? t("properties.edit_definition") : t("properties.new_definition")}</h3>
           <label>
-            Name
+            {t("common.name")}
             <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
           </label>
           <label>
-            Key (Bezeichner am Element)
+            {t("properties.key_label")}
             <input value={draft.key} onChange={(event) => setDraft({ ...draft, key: event.target.value })} />
           </label>
           <label>
-            Typ
+            {t("common.type")}
             <select value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value })}>
-              {PROPERTY_TYPES.map((type) => (
+              {propertyTypes.map((type) => (
                 <option key={type.value} value={type.value}>
                   {type.label}
                 </option>
@@ -152,11 +152,11 @@ export function PredefinedPropertiesTab() {
             </select>
           </label>
           <label>
-            Standardwert
+            {t("properties.default_value")}
             <input value={draft.data} onChange={(event) => setDraft({ ...draft, data: event.target.value })} />
           </label>
           <label>
-            Beschreibung
+            {t("properties.description")}
             <input
               value={draft.description}
               onChange={(event) => setDraft({ ...draft, description: event.target.value })}
@@ -168,11 +168,11 @@ export function PredefinedPropertiesTab() {
               checked={draft.inheritable}
               onChange={(event) => setDraft({ ...draft, inheritable: event.target.checked })}
             />
-            Vererbbar (Kinder erben die Property)
+            {t("properties.inheritable_hint")}
           </label>
           <fieldset>
-            <legend>Angeboten für</legend>
-            {ELEMENT_KINDS.map((kind) => (
+            <legend>{t("properties.offered_for")}</legend>
+            {elementKinds.map((kind) => (
               <label key={kind.value} className="checkbox">
                 <input
                   type="checkbox"
@@ -185,10 +185,10 @@ export function PredefinedPropertiesTab() {
           </fieldset>
           <div className="actions">
             <button type="button" disabled={busy} onClick={() => void save()}>
-              {busy ? "Speichern …" : "Speichern"}
+              {busy ? t("common.save_busy") : t("common.save")}
             </button>
             <button type="button" onClick={() => setEditingId(null)}>
-              Abbrechen
+              {t("common.cancel")}
             </button>
           </div>
         </div>
@@ -196,12 +196,12 @@ export function PredefinedPropertiesTab() {
       <table className="predefined-table">
         <thead>
           <tr>
-            <th>Name</th>
+            <th>{t("common.name")}</th>
             <th>Key</th>
-            <th>Typ</th>
-            <th>Wert</th>
-            <th>Vererbbar</th>
-            <th>Elemente</th>
+            <th>{t("common.type")}</th>
+            <th>{t("properties.value")}</th>
+            <th>{t("properties.inheritable")}</th>
+            <th>{t("properties.for_elements")}</th>
             <th></th>
           </tr>
         </thead>
@@ -216,12 +216,12 @@ export function PredefinedPropertiesTab() {
               <td>{kindLabels(definition.element_types)}</td>
               <td>
                 <button type="button" onClick={() => startEdit(definition)}>
-                  Bearbeiten
+                  {t("common.edit")}
                 </button>
                 <button
                   type="button"
                   className="tree-row-action"
-                  aria-label={`Definition ${definition.name} löschen`}
+                  aria-label={t("properties.delete_row", { name: definition.name })}
                   onClick={() => void remove(definition)}
                 >
                   <Icon name="close" aria-hidden />
@@ -231,7 +231,7 @@ export function PredefinedPropertiesTab() {
           ))}
           {definitions.length === 0 && (
             <tr>
-              <td colSpan={7}>Noch keine vordefinierten Properties.</td>
+              <td colSpan={7}>{t("properties.none_yet")}</td>
             </tr>
           )}
         </tbody>

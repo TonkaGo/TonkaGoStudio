@@ -1,5 +1,16 @@
 import { expect, test } from "bun:test";
 import { convertLegacyPipeline, prepareThumbnailConfig, setVariantProcessing, useGlobalThumbnailOptions } from "../src/studio/features/thumbnails/ThumbnailsTab";
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "schema.tab": "Tab",
+    "thumbnails.title": "Thumbnails",
+  },
+}));
 
 test("removes variant-specific global settings while retaining processing", () => {
   const variants = [{

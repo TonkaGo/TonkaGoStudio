@@ -2,6 +2,19 @@ import { describe, expect, test } from "bun:test";
 
 import { applyLayoutDrop, moveLayoutNode } from "../src/studio/features/schema/classLayoutTree";
 import type { ClassLayoutNode } from "../src/api/types";
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "objects.localized_fields": "Lokalisierte Felder",
+    "schema.field": "Feld",
+    "schema.fields_count": "Felder",
+    "schema.localizedfields": "Lokalisierte Felder",
+  },
+}));
 
 describe("applyLayoutDrop", () => {
   test("inserts an unplaced field once", () => {

@@ -3,6 +3,7 @@
 // website (default site), document versions and navigation. Existing
 // capabilities are reused, not duplicated: the language settings live
 // here, the site edits go through the site API.
+import { useT } from "../../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { apiFetch, apiJson } from "../../../api/client";
@@ -37,6 +38,7 @@ interface SiteRow {
 }
 
 export function SettingsTab() {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [entries, setEntries] = useState<SettingEntry[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
@@ -75,8 +77,11 @@ export function SettingsTab() {
           method: "PUT",
           body: JSON.stringify({ value: entry.value }),
         }, csrfToken ?? "");
+        if (entry.key === "documents.autosave_enabled") {
+          window.dispatchEvent(new Event("tonkago:settings-changed"));
+        }
       }
-      setNotice("Einstellungen gespeichert.");
+      setNotice(t("settings.saved"));
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -94,11 +99,11 @@ export function SettingsTab() {
 
   return (
     <div className="settings-tab">
-      <h2>Systemeinstellungen</h2>
+      <h2>{t("settings.title")}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok" role="status">{notice}</p>}
 
-      <SettingsSection title="Lokalisierung & Internationalisierung" icon="translate">
+      <SettingsSection title={t("settings.section_localization")} icon="translate">
         <LanguageManager
           languages={languages}
           csrfToken={csrfToken ?? ""}
@@ -114,13 +119,13 @@ export function SettingsTab() {
             checked={boolOf("translations.debug")}
             onChange={(event) => patch("translations.debug", event.target.checked)}
           />
-          {entry("translations.debug")?.label ?? "Übersetzungen markieren"}
+          {entry("translations.debug")?.label ?? t("settings.debug_translations")}
         </label>
-        <p className="hint">Übersetzungstexte der Site zeigen ihren Schlüssel (Debug-Ausgabe).</p>
+        <p className="hint">{t("settings.debug_translations_hint")}</p>
         <label>
-          {entry("mail.debug_to")?.label ?? "Debug-E-Mail-Adressen"}
+          {entry("mail.debug_to")?.label ?? t("settings.debug_mail")}
           {entry("mail.debug_to")?.effective_source && (
-            <span className="settings-source">wirksam aus: {entry("mail.debug_to")!.effective_source === "env" ? "Umgebung (ENV)" : "Studio"}</span>
+            <span className="settings-source">{t("settings.effective_source")} {entry("mail.debug_to")!.effective_source === "env" ? t("settings.source_env") : "Studio"}</span>
           )}
           <input
             value={valueOf("mail.debug_to")}
@@ -128,24 +133,30 @@ export function SettingsTab() {
             onChange={(event) => patch("mail.debug_to", event.target.value)}
           />
         </label>
-        <p className="hint">Komma-getrennt; alle ausgehenden E-Mails inkl. BCC und Newsletter landen nur noch bei diesen Adressen. Eine gesetzte Umgebungsvariable hat stets Vorrang.</p>
+        <p className="hint">{t("settings.debug_mail_hint")}</p>
       </SettingsSection>
 
-      <SettingsSection title="Website – Standard-Site" icon="language">
+      <SettingsSection title={t("settings.section_website")} icon="language">
         {site ? (
           <SiteEditor site={site} csrfToken={csrfToken ?? ""} onError={setError} onSaved={(updated) => setSite(updated)} />
         ) : (
-          <p className="hint">Keine Standard-Site gefunden.</p>
+          <p className="hint">{t("settings.no_default_site")}</p>
         )}
       </SettingsSection>
 
-      <SettingsSection title="Dokumente – Versionen" icon="history">
+      <SettingsSection title={t("settings.section_versions")} icon="history">
+        <label className="settings-check">
+          <input type="checkbox" checked={boolOf("documents.autosave_enabled")}
+            onChange={(event) => patch("documents.autosave_enabled", event.target.checked)} />
+          {entry("documents.autosave_enabled")?.label ?? t("settings.autosave")}
+        </label>
+        <p className="hint">{t("settings.autosave_hint")}</p>
         <div className="settings-grid">
           {(["documents", "assets", "objects"] as const).map((kind) => (
             <div key={kind} className="settings-row">
-              <span className="settings-kind">{{ documents: "Dokumente", assets: "Assets", objects: "Objekte" }[kind]}</span>
+              <span className="settings-kind">{{ documents: t("settings.kind_documents"), assets: "Assets", objects: t("settings.kind_objects") }[kind]}</span>
               <label>
-                neueste behalten
+                {t("settings.keep_recent")}
                 <input
                   type="number"
                   min={1}
@@ -154,7 +165,7 @@ export function SettingsTab() {
                 />
               </label>
               <label>
-                Tage
+                {t("settings.days")}
                 <input
                   type="number"
                   min={1}
@@ -165,12 +176,12 @@ export function SettingsTab() {
             </div>
           ))}
         </div>
-        <p className="hint">Ältere Versionen werden stündlich bereinigt; die neuesten Versionen, junge Versionen und die letzte veröffentlichte bleiben geschützt. Eine gesetzte Umgebungsvariable (TONKAGO_VERSIONS_*) hat Vorrang.</p>
+        <p className="hint">{t("settings.versions_retention_hint")}</p>
       </SettingsSection>
 
-      <SettingsSection title="Navigation" icon="format_list_numbered">
+      <SettingsSection title={t("documents.navigation")} icon="format_list_numbered">
         <label>
-          {entry("tree.page_size")?.label ?? "Einträge pro Baumseite"}
+          {entry("tree.page_size")?.label ?? t("settings.tree_page_size")}
           <input
             type="number"
             min={10}
@@ -179,12 +190,12 @@ export function SettingsTab() {
             onChange={(event) => patch("tree.page_size", numberOrNull(event.target.value) ?? "")}
           />
         </label>
-        <p className="hint">Seitenweise Laden der Bäume (10–100 Einträge).</p>
+        <p className="hint">{t("settings.tree_page_size_hint")}</p>
       </SettingsSection>
 
-      <ActionFooter label="Systemeinstellungen" info={notice ?? ""}>
+      <ActionFooter label={t("settings.title")} info={notice ?? ""}>
         <button type="button" disabled={busy} onClick={() => void saveSettings()}>
-          Speichern
+          {t("common.save")}
         </button>
       </ActionFooter>
     </div>
@@ -217,6 +228,7 @@ function LanguageManager({
   onError: (message: string) => void;
   onChanged: () => void;
 }) {
+  const t = useT();
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [newCode, setNewCode] = useState("");
   const [newName, setNewName] = useState("");
@@ -288,7 +300,7 @@ function LanguageManager({
           <div key={language.code} className="language-row">
             <div className="language-row-head">
               <strong>{language.name}</strong> <span className="hint">({language.code})</span>
-              {language.is_default && <span className="settings-badge">Standard</span>}
+              {language.is_default && <span className="settings-badge">{t("settings.default_badge")}</span>}
               <label className="settings-check">
                 <input
                   type="checkbox"
@@ -296,12 +308,12 @@ function LanguageManager({
                   disabled={busyCode === language.code}
                   onChange={(event) => void save(language, { is_mandatory: event.target.checked })}
                 />
-                Pflichtsprache
+                {t("settings.mandatory_language")}
               </label>
               <button
                 type="button"
                 className="language-remove"
-                aria-label={`Sprache ${language.name} löschen`}
+                aria-label={t("settings.language_delete", { name: language.name })}
                 disabled={language.is_default || busyCode === language.code}
                 onClick={() => void remove(language)}
               >
@@ -309,7 +321,7 @@ function LanguageManager({
               </button>
             </div>
             <div className="language-row-fallbacks">
-              <span className="hint">Fallbacks:</span>
+              <span className="hint">{t("settings.fallbacks_label")}</span>
               {languages
                 .filter((candidate) => candidate.code !== language.code)
                 .map((candidate) => (
@@ -329,20 +341,20 @@ function LanguageManager({
       </div>
       <div className="language-manager-add">
         <input
-          placeholder="Code (z. B. fr)"
+          placeholder={t("settings.language_code_hint")}
           value={newCode}
           onChange={(event) => setNewCode(event.target.value)}
         />
         <input
-          placeholder="Name (z. B. Français)"
+          placeholder={t("settings.language_name_hint")}
           value={newName}
           onChange={(event) => setNewName(event.target.value)}
         />
         <button type="button" onClick={() => void create()}>
-          <Icon name="add" /> Sprache hinzufügen
+          <Icon name="add" /> {t("settings.language_add")}
         </button>
       </div>
-      <p className="hint">Fallbacks zeigen fehlende Werte aus Ersatzsprachen an, ohne gespeicherte Daten zu verändern. Pflichtsprachen verlangen, dass Pflichtfelder von Objekten in jeder Pflichtsprache ausgefüllt sind.</p>
+      <p className="hint">{t("settings.fallbacks_hint")}</p>
     </div>
   );
 }
@@ -360,6 +372,7 @@ function SiteEditor({
   onError: (message: string) => void;
   onSaved: (site: SiteRow) => void;
 }) {
+  const t = useT();
   const [mainDomain, setMainDomain] = useState(site.domains[0] ?? "");
   const [redirectUnknown, setRedirectUnknown] = useState(site.redirect_unknown_domains);
   const [errorDoc, setErrorDoc] = useState<number | null>(site.error_document_id);
@@ -390,7 +403,7 @@ function SiteEditor({
   return (
     <div className="site-editor">
       <label>
-        Hauptdomain
+        {t("settings.main_domain")}
         <input value={mainDomain} onChange={(event) => setMainDomain(event.target.value)} placeholder="www.example.test" />
       </label>
       <label className="settings-check">
@@ -399,11 +412,11 @@ function SiteEditor({
           checked={redirectUnknown}
           onChange={(event) => setRedirectUnknown(event.target.checked)}
         />
-        Unbekannte Domains auf die Hauptdomain umleiten
+        {t("settings.redirect_unknown_domains")}
       </label>
-      <p className="hint">Bisher zeigen unbekannte Domains die Standardseite. Der Schalter leitet GET-Anfragen (302) zur Hauptdomain weiter; Standard ist das bisherige Verhalten.</p>
+      <p className="hint">{t("settings.redirect_hint")}</p>
       <label>
-        Standard-Fehlerseite (Dokument-ID)
+        {t("settings.default_errordoc")}
         <input
           type="number"
           min={1}
@@ -412,9 +425,9 @@ function SiteEditor({
         />
       </label>
       <button type="button" disabled={busy} onClick={() => void save()}>
-        Website speichern
+        {t("settings.save_website")}
       </button>
-      <p className="hint">Die übrigen Sites behalten ihre eigenen Domains und Fehlerseiten. Die Fehlerseite lässt sich auch per Dokumentauswahl im Seitenbaum setzen.</p>
+      <p className="hint">{t("settings.sites_hint")}</p>
     </div>
   );
 }

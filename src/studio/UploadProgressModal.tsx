@@ -1,8 +1,10 @@
 // Upload progress modal for the asset drag & drop uploads. When every
 // upload succeeded the modal closes itself shortly after the last file
 // (errors stay visible until the user closes the modal).
+import { useT } from "./i18n";
 import { useEffect, useState } from "react";
 import { Icon } from "./ui/Icon";
+import { Modal } from "./ui/Modal";
 
 interface UploadEntry {
   file: string;
@@ -11,6 +13,7 @@ interface UploadEntry {
 }
 
 export function UploadProgressModal() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<UploadEntry[]>([]);
   const [finished, setFinished] = useState(false);
@@ -70,17 +73,20 @@ export function UploadProgressModal() {
   const doneCount = entries.filter((entry) => entry.status !== "pending").length;
 
   return (
-    <div className="upload-modal-backdrop">
-      <div className="upload-modal">
-        <h3>Upload</h3>
+    <Modal title="Upload" className="upload-modal-content" closeDisabled={doneCount < entries.length} dismissOnBackdrop={false}
+      onClose={() => { setOpen(false); setEntries([]); }} footer={
+        <button type="button" disabled={doneCount < entries.length} onClick={() => { setOpen(false); setEntries([]); }}>
+          {t("common.close")}
+        </button>
+      }>
         <p className="hint">
-          {doneCount} von {entries.length} Dateien
+          {t("assets.upload_progress", { done: doneCount, total: entries.length })}
         </p>
         <ul>
           {entries.map((entry) => (
             <li key={entry.file}>
-              {entry.status === "done" && <span className="upload-done" role="img" aria-label="Hochgeladen"><Icon name="check" aria-hidden /></span>}
-              {entry.status === "error" && <span className="upload-error" role="img" aria-label="Fehler"><Icon name="close" aria-hidden /></span>}
+              {entry.status === "done" && <span className="upload-done" role="img" aria-label={t("assets.uploaded")}><Icon name="check" aria-hidden /></span>}
+              {entry.status === "error" && <span className="upload-error" role="img" aria-label={t("common.error")}><Icon name="close" aria-hidden /></span>}
               {entry.status === "pending" && <span className="upload-pending">…</span>}
               {" "}
               {entry.file}
@@ -88,19 +94,6 @@ export function UploadProgressModal() {
             </li>
           ))}
         </ul>
-        <div className="actions">
-          <button
-            type="button"
-            disabled={doneCount < entries.length}
-            onClick={() => {
-              setOpen(false);
-              setEntries([]);
-            }}
-          >
-            Schließen
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -1,5 +1,6 @@
 // Asset endpoints for the studio.
 
+import { t } from "../studio/i18n";
 import { apiFetch, apiJson } from "./client";
 
 export interface Asset {
@@ -78,6 +79,26 @@ export async function createAssetFolder(csrfToken: string, filename: string, par
     method: "POST",
     body: JSON.stringify({ kind: "folder", filename, parent_id: parentId ?? null }),
   }, csrfToken);
+}
+
+export async function ensureAssetFolderPath(csrfToken: string, path: string): Promise<Asset> {
+  const segments = path.replace(/\\/g, "/").split("/").filter(Boolean);
+  if (segments.length === 0 || segments.some((segment) => segment === "." || segment === "..")) {
+    throw new Error(t("assets.invalid_folder_path"));
+  }
+
+  let parentId: number | null = null;
+  let current: Asset | null = null;
+  for (const segment of segments) {
+    const siblings: Asset[] = parentId === null ? await listRootAssets() : await listAssetChildren(parentId);
+    const existing: Asset | undefined = siblings.find((asset: Asset) => asset.type === "folder" && asset.filename === segment);
+    current = existing ?? null;
+    if (!current) current = await createAssetFolder(csrfToken, segment, parentId);
+    if (current.type !== "folder") throw new Error(t("assets.path_not_folder", { segment: segment }));
+    parentId = current.id;
+  }
+  if (!current) throw new Error(t("assets.folder_unresolved"));
+  return current;
 }
 
 export async function getAsset(id: number): Promise<Asset> {

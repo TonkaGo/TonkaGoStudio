@@ -1,5 +1,6 @@
 // Recycle bin tab of the Verwaltungsbereich (editor-style): deleted
 // elements with restore to the original path and permanent purge.
+import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
 import { apiFetch, apiJson } from "../../../api/client";
@@ -25,6 +26,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 export function RecycleBinTab() {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [entries, setEntries] = useState<RecycleBinRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export function RecycleBinTab() {
     setNotice(null);
     try {
       await apiFetch(`/recyclebin/${row.id}`, { method: "DELETE" }, csrfToken ?? "");
-      setNotice(`„${row.path}“ endgültig gelöscht.`);
+      setNotice(t("recyclebin.purged", { path: row.path }));
       load();
     } catch (err) {
       setError(messageOf(err));
@@ -72,17 +74,17 @@ export function RecycleBinTab() {
 
   return (
     <div className="recyclebin-tab">
-      <h2>Papierkorb</h2>
-      <p className="hint">Gelöschte Elemente können an ihren ursprünglichen Pfad zurückkehren, solange der Pfad frei ist.</p>
+      <h2>{t("recyclebin.title")}</h2>
+      <p className="hint">{t("recyclebin.hint")}</p>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <table>
         <thead>
           <tr>
-            <th>Element</th>
-            <th>Pfad</th>
-            <th>Gelöscht von</th>
-            <th>Am</th>
+            <th>{t("recyclebin.element")}</th>
+            <th>{t("common.path")}</th>
+            <th>{t("recyclebin.deleted_by")}</th>
+            <th>{t("recyclebin.deleted_on")}</th>
             <th></th>
           </tr>
         </thead>
@@ -99,10 +101,10 @@ export function RecycleBinTab() {
               <td>
                 <div className="actions">
                   <button type="button" disabled={busy} onClick={() => void restore(row)}>
-                    Wiederherstellen
+                    {t("common.restore")}
                   </button>
                   <button type="button" className="danger" disabled={busy} onClick={() => void purge(row)}>
-                    Endgültig löschen
+                    {t("recyclebin.delete_forever")}
                   </button>
                 </div>
               </td>
@@ -111,7 +113,7 @@ export function RecycleBinTab() {
           {entries.length === 0 && (
             <tr>
               <td colSpan={5} className="grid-empty">
-                Der Papierkorb ist leer.
+                {t("recyclebin.empty")}
               </td>
             </tr>
           )}

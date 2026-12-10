@@ -2,6 +2,7 @@
 // with lazy children, a right-click context menu (rename, lock, delete,
 // create child) and refresh on tree changes. Classes live in the
 // Verwaltungsbereich.
+import { useT } from "../i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import * as api from "../../api/endpoints";
@@ -10,6 +11,7 @@ import { useAuthStore } from "../auth/authStore";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { CreateObjectModal } from "./CreateObjectModal";
 import { useSidebarSearch } from "./sidebarSearch";
+import { TreeChildSearch, TreePager, usePagedList, useTreePageSize } from "./treePager";
 import { useSdkStore } from "../sdk/sdkStore";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
@@ -18,16 +20,22 @@ import { useOpenTab } from "../workspace/tabRoutes";
 
 interface TreeNodeProps {
   node: ObjectNode;
+  parentNode?: ObjectNode | null;
   classes: Class[];
   onReload: () => void;
 }
 
-function TreeNode({ node, classes, onReload }: TreeNodeProps) {
+function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
+  const t = useT();
   const [children, setChildren] = useState<ObjectNode[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [createAt, setCreateAt] = useState<{ parentID: number | null; classID: number } | null>(null);
+  const [createAt, setCreateAt] = useState<{ parentID: number | null; classID: number; parentClassId?: number } | null>(null);
+  const [createInherited, setCreateInherited] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const pageSize = useTreePageSize();
+  const [childQuery, setChildQuery] = useState("");
+  const pagedChildren = usePagedList(children ?? [], childQuery, pageSize, (item) => item.key);
   const openTab = useOpenTab();
   const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -49,7 +57,7 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
   useEffect(reload, [reload]);
 
   const rename = async () => {
-    const newKey = await uiPrompt("Neuer Schlüssel", node.key, { title: "Umbenennen" });
+    const newKey = await uiPrompt(t("tree.rename_prompt"), node.key, { title: t("common.rename") });
     if (!newKey || newKey === node.key) {
       return;
     }
@@ -57,7 +65,7 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
       await api.renameObject(csrfToken ?? "", node.id, newKey);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(messageOf(err), { title: "Umbenennen fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: t("tree.rename_failed") });
     }
   };
 
@@ -67,15 +75,45 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
   };
 
   const remove = async () => {
-    if (!(await uiConfirm(`„${node.path}“ löschen?`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
+    if (!(await uiConfirm(t("tree.delete_confirm", { path: node.path }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     try {
       await api.deleteObject(csrfToken ?? "", node.id);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(messageOf(err), { title: "Löschen fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: t("tree.delete_failed") });
     }
+  };
+
+  const reorderInherited = async (direction: -1 | 1) => {
+    if (!node.inherit_parent) {
+      return;
+    }
+    try {
+      const siblings = node.parent_id === null ? await api.listRoots() : await api.listChildren(node.parent_id);
+      const ids = siblings.map((sibling) => sibling.id);
+      const index = ids.indexOf(node.id);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= ids.length) {
+        return;
+      }
+      [ids[index], ids[target]] = [ids[target], ids[index]];
+      await api.reorderObjects(csrfToken ?? "", node.parent_id, ids);
+      notifyTreeChanged();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.reorder_failed") });
+    }
+  };
+
+  // createParentClassId resolves the class of the tree node that becomes
+  // the parent of a sibling creation; its class hints at automatic
+  // tree inheritance in the create modal.
+  const createParentClassId = () => {
+    if (node.type !== "object" || node.parent_id === null) {
+      return undefined;
+    }
+    return parentNode && parentNode.id === node.parent_id ? parentNode.class_id ?? undefined : undefined;
   };
 
   // classMenuItems builds the hover submenu: classes grouped by
@@ -99,22 +137,36 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
           action: () => setCreateAt({
             parentID: node.type === "folder" ? node.id : node.parent_id,
             classID: classRow.id,
+            parentClassId: createParentClassId(),
           }),
         });
       }
     }
     if (rows.length === 0) {
-      rows.push({ label: "Keine Klassen definiert", heading: true });
+      rows.push({ label: t("tree.no_classes"), heading: true });
     }
     return rows;
   };
 
   const items: MenuItem[] = [];
-  items.push({ label: "Objekt anlegen", children: classMenuItems() });
+  items.push({ label: t("tree.create_object"), children: classMenuItems() });
+  const inheritable = node.type === "object" && classes.some((row) => row.id === node.class_id && row.definition.allow_inheritance);
+  if (inheritable) {
+    items.push({ label: t("tree.create_inherited"), action: () => setCreateInherited(true) });
+  }
+  if (node.inherit_parent) {
+    items.push(
+      { label: t("tree.reorder_up"), action: () => void reorderInherited(-1) },
+      { label: t("tree.reorder_down"), action: () => void reorderInherited(1) },
+    );
+  }
+  if (node.type === "folder") {
+    items.push({ label: t("tree.open_object_grid"), action: () => openTab({ kind: "object-grid", title: node.key, ref: node.id }) });
+  }
   items.push(
-    { label: "Umbenennen", action: () => void rename() },
+    { label: t("common.rename"), action: () => void rename() },
     { label: node.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
-    { label: "Löschen", action: () => void remove(), danger: true },
+    { label: t("common.delete"), action: () => void remove(), danger: true },
   );
   // Native studio module menu items (bundle registrations via the SDK).
   for (const spec of moduleMenus) {
@@ -135,7 +187,7 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
       await api.moveObject(csrfToken ?? "", sourceId, node.id);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(messageOf(err), { title: "Verschieben fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: t("tree.move_failed") });
     }
   };
 
@@ -160,47 +212,61 @@ function TreeNode({ node, classes, onReload }: TreeNodeProps) {
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
-        {node.type === "folder" ? (
-          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${node.key} ${expanded ? "einklappen" : "ausklappen"}`}>
+        {node.type === "folder" || inheritable || node.inherit_parent ? (
+          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${node.key} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
           </button>
         ) : <span className="tree-toggle" aria-hidden="true" />}
         <button
           type="button"
-          draggable={!node.locked}
+          draggable={!node.locked && !node.inherit_parent}
           onDragStart={(event) => {
             event.dataTransfer.setData("text/tonkago-object", String(node.id));
             event.dataTransfer.effectAllowed = "move";
           }}
           className={`tree-label ${node.locked ? "tree-locked" : ""}`}
-          title={node.path || node.key}
+          title={node.inherit_parent ? t("tree.inherit_hint") : node.path || node.key}
           onClick={() => openTab({ kind: "object", title: node.path, ref: node.id })}
           onContextMenu={(event) => {
             event.preventDefault();
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
-          <Icon name={node.type === "folder" ? "folder" : "description"} /> <span className="tree-node-name">{node.key}</span>
+          {node.inherit_parent ? (
+            <span className="tree-inherited-icon" title={t("tree.inherit_hint")}><Icon name="subdirectory_arrow_right" /></span>
+          ) : (
+            <Icon name={node.type === "folder" ? "folder" : "description"} />
+          )} <span className="tree-node-name">{node.key}</span>
           {node.published && <span className="tree-published">●</span>}
-          {node.locked && <span className="tree-lock-icon" title="Gesperrt"><Icon name="lock" /></span>}
+          {node.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
       </div>
       {expanded && children !== null && (
-        <ul>
-          {children.map((child) => (
-            <TreeNode key={child.id} node={child} classes={classes} onReload={onReload} />
-          ))}
-        </ul>
+        <>
+          {(pagedChildren.pages > 1 || childQuery !== "") && (
+            <TreeChildSearch name={node.key} value={childQuery} onChange={setChildQuery} />
+          )}
+          <ul>
+            {pagedChildren.visible.map((child) => (
+              <TreeNode key={child.id} node={child} parentNode={node} classes={classes} onReload={onReload} />
+            ))}
+          </ul>
+          <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
+        </>
       )}
       {menu && <TreeContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
       {createAt !== null && (
-        <CreateObjectModal parentID={createAt.parentID} initialClassId={createAt.classID} onClose={() => setCreateAt(null)} />
+        <CreateObjectModal parentID={createAt.parentID} initialClassId={createAt.classID} parentClassId={createAt.parentClassId} onClose={() => setCreateAt(null)} />
+      )}
+      {createInherited && (
+        <CreateObjectModal parentID={node.id} inheritParent onClose={() => setCreateInherited(false)} />
       )}
     </li>
   );
 }
 
 export function ObjectTree() {
+  const t = useT();
   const [roots, setRoots] = useState<ObjectNode[]>([]);
   const query = useSidebarSearch((state) => state.query);
   const objectsDirty = useSectionDirty(["object"]);
@@ -208,6 +274,8 @@ export function ObjectTree() {
   const [classes, setClasses] = useState<Class[]>([]);
   const [createAt, setCreateAt] = useState<number | null | "root">(null);
   const openTab = useOpenTab();
+  const pageSize = useTreePageSize();
+  const pagedHits = usePagedList(results?.objects ?? [], "", pageSize);
 
   const load = useCallback(() => {
     void api.listRoots().then(setRoots);
@@ -239,9 +307,9 @@ export function ObjectTree() {
     <div className="tree">
       {results ? (
         <>
-          <h2>Objekte</h2>
+          <h2>{t("tree.objects_title")}</h2>
           <ul>
-            {results.objects.map((object) => (
+            {pagedHits.visible.map((object) => (
               <li key={object.id}>
                 <button
                   type="button"
@@ -253,17 +321,18 @@ export function ObjectTree() {
                 </button>
               </li>
             ))}
-            {results.objects.length === 0 && <li className="tree-empty">Keine Treffer</li>}
+            {results.objects.length === 0 && <li className="tree-empty">{t("tree.no_hits")}</li>}
           </ul>
+          <TreePager page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
         </>
       ) : (
-        <SidebarSection title="Objektbaum" dirty={objectsDirty}>
+        <SidebarSection title={t("tree.objects_section")} dirty={objectsDirty}>
           <ul>
             <ObjectMainNode classes={classes} onReload={load} />
             {roots.map((node) => (
               <TreeNode key={node.id} node={node} classes={classes} onReload={load} />
             ))}
-            {roots.length === 0 && <li className="tree-empty">Baum ist leer</li>}
+            {roots.length === 0 && <li className="tree-empty">{t("tree.empty")}</li>}
           </ul>
         </SidebarSection>
       )}
@@ -279,6 +348,7 @@ export function ObjectTree() {
 // grouped "Objekt anlegen" menu via right-click and opens the object
 // grid on click.
 function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () => void }) {
+  const t = useT();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [createClassId, setCreateClassId] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -303,7 +373,7 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
       }
     }
     if (rows.length === 0) {
-      rows.push({ label: "Keine Klassen definiert", heading: true });
+      rows.push({ label: t("tree.no_classes"), heading: true });
     }
     return rows;
   };
@@ -314,7 +384,7 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
       notifyTreeChanged();
       onReload();
     } catch (err) {
-      void uiAlert(messageOf(err), { title: "Verschieben fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: t("tree.move_failed") });
     }
   };
 
@@ -342,13 +412,13 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
           type="button"
           draggable={false}
           className="tree-label tree-main-label"
-          onClick={() => openTab({ kind: "object-grid", title: "Objekte", ref: 0 })}
+          onClick={() => openTab({ kind: "object-grid", title: t("tree.objects_title"), ref: 0 })}
           onContextMenu={(event) => {
             event.preventDefault();
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
-          <Icon name="category" /> <span className="tree-node-name">Objekte</span>
+          <Icon name="category" /> <span className="tree-node-name">{t("tree.objects_title")}</span>
         </button>
       </div>
       {menu && (
@@ -356,8 +426,8 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
           x={menu.x}
           y={menu.y}
           items={[
-            { label: "Objekt anlegen", children: classMenuItems() },
-            { label: "Objekt-Übersicht öffnen", action: () => openTab({ kind: "object-grid", title: "Objekte", ref: 0 }) },
+            { label: t("tree.create_object"), children: classMenuItems() },
+            { label: t("tree.open_object_grid"), action: () => openTab({ kind: "object-grid", title: t("tree.objects_title"), ref: 0 }) },
           ]}
           onClose={() => setMenu(null)}
         />

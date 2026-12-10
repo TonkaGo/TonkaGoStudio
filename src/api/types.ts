@@ -20,6 +20,7 @@ export interface SessionResponse {
 
 export interface ClassDefinition {
   name?: string;
+  allow_inheritance?: boolean;
   fields: ClassField[];
   layout?: ClassLayoutNode[];
 }
@@ -80,6 +81,8 @@ export interface ObjectNode {
   type: "folder" | "object";
   class_id: number | null;
   class_name: string | null;
+  class_key?: string | null;
+  inherit_parent?: boolean;
   published: boolean;
   locked: boolean;
   data?: unknown;
@@ -103,6 +106,13 @@ export interface ObjectDetail {
   object: ObjectNode;
   class_name: string | null;
   class_definition: ClassDefinition | null;
+  inheritance?: {
+    overrides: Record<string, unknown>;
+    effective_data: Record<string, unknown>;
+    parent_data: Record<string, unknown>;
+    origins: Record<string, { object_id?: number; languages?: Record<string, number> }>;
+    base_version: number;
+  };
   versions: Version[];
 }
 

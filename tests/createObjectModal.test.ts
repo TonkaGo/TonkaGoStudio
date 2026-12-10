@@ -2,6 +2,16 @@ import { expect, test } from "bun:test";
 
 import type { Class } from "../src/api/types";
 import { initialObjectClass } from "../src/studio/tree/CreateObjectModal";
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "common.kind": "Art",
+  },
+}));
 
 const classes: Class[] = [
   { id: 8, name: "Artikel", definition: { fields: [] }, created_at: "", updated_at: "" },

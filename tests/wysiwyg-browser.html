@@ -18,12 +18,15 @@
     <style>
       .layout > .tonkago-editable-wysiwyg { font: 22px/1.5 Georgia; color: rgb(120, 10, 20); }
       .layout > .tonkago-editable-wysiwyg p { margin: 17px 0; }
+      #first { width: 400px; }
+      #second { margin-top: 350px; width: 600px; }
     </style>
     <div class="layout">
       <div id="first" class="tonkago-editable-wysiwyg"><p>Hallo Welt</p></div>
       <div id="second" class="tonkago-editable-wysiwyg"></div>
     </div>
-    <div id="normal"></div>`;
+    <div id="normal"></div>
+    <div style="height:600px"></div>`;
   document.getElementById("run").addEventListener("click", async () => {
   try {
     await load;
@@ -47,7 +50,15 @@
 
     frame.contentWindow.focus();
     first.focus();
+    await doc.fonts.ready;
+    await new Promise((resolve) => frame.contentWindow.requestAnimationFrame(() =>
+      frame.contentWindow.requestAnimationFrame(resolve)));
     assert(!toolbars[0].hidden && toolbars[1].hidden, "Wrong toolbar visible");
+    const firstRect = first.getBoundingClientRect();
+    const firstToolbar = toolbars[0].getBoundingClientRect();
+    assert(Math.abs(firstToolbar.top - firstRect.bottom - 8) < 2, "Toolbar is not below the top editor");
+    assert(Math.abs(firstToolbar.width - firstRect.width) < 2, "Toolbar does not match the first editor width");
+    assert(firstToolbar.right <= frame.contentWindow.innerWidth - 7, "Toolbar overflows the viewport");
     const selection = doc.getSelection();
     const range = doc.createRange();
     range.setStart(first.querySelector("p").firstChild, 0);
@@ -75,6 +86,29 @@
 
     second.focus();
     assert(toolbars[0].hidden && !toolbars[1].hidden, "Toolbar did not follow focus");
+    const secondRect = second.getBoundingClientRect();
+    const secondToolbar = toolbars[1].getBoundingClientRect();
+    assert(Math.abs(secondToolbar.width - secondRect.width) < 2, "Toolbar does not match the second editor width");
+    assert(Math.abs(secondToolbar.bottom - secondRect.top + 8) < 2, "Toolbar is not above the lower editor");
+    assert(secondToolbar.top >= 7 && secondToolbar.bottom <= frame.contentWindow.innerHeight - 7,
+      "Toolbar overflows the viewport vertically");
+    frame.contentWindow.scrollBy(0, 100);
+    await new Promise((resolve) => frame.contentWindow.requestAnimationFrame(() =>
+      frame.contentWindow.requestAnimationFrame(resolve)));
+    const scrolledEditor = second.getBoundingClientRect();
+    const scrolledToolbar = toolbars[1].getBoundingClientRect();
+    assert(Math.abs(scrolledToolbar.bottom - scrolledEditor.top + 8) < 2,
+      "Toolbar did not follow the editor when scrolling");
+    second.style.width = "320px";
+    await new Promise((resolve) => frame.contentWindow.requestAnimationFrame(() =>
+      frame.contentWindow.requestAnimationFrame(resolve)));
+    assert(Math.abs(toolbars[1].getBoundingClientRect().width - second.getBoundingClientRect().width) < 2,
+      "Toolbar did not follow the editor width change");
+    second.style.width = "1200px";
+    await new Promise((resolve) => frame.contentWindow.requestAnimationFrame(() =>
+      frame.contentWindow.requestAnimationFrame(resolve)));
+    assert(toolbars[1].getBoundingClientRect().width <= doc.documentElement.clientWidth - 16 + 1,
+      "Toolbar exceeds the preview viewport");
     second.dispatchEvent(new frame.contentWindow.KeyboardEvent("keydown", {
       key: "F10", altKey: true, bubbles: true, cancelable: true,
     }));

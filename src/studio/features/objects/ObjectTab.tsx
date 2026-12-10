@@ -1,7 +1,9 @@
 // Object tab of the TonkaGo-Studio: create (ref 0) or edit an object with
 // a form generated from the class definition, versioned saving, publish
 // actions and the version history with restore.
-import { useEffect, useState, type ReactNode } from "react";
+import { useT } from "../../i18n";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { buildWysiwygEditor } from "../../wysiwyg";
 
 import * as api from "../../../api/endpoints";
 import { listFieldCollections, type FieldCollection } from "../../../api/fieldcollections";
@@ -16,7 +18,7 @@ import { WorkflowStatus } from "../../shared/WorkflowStatus";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
-import { buildObjectData, parseCollectionEntries, type LocalizedData } from "./objectData";
+import { buildInheritedOverrides, buildObjectData, parseCollectionEntries, parseMultiselectValue, removeInheritedOverride, type LocalizedData } from "./objectData";
 import { editorKindOf, builtinKindOf } from "./fieldTypes";
 import { useSdkStore } from "../../sdk/sdkStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
@@ -25,16 +27,18 @@ import { Icon } from "../../ui/Icon";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
 
-const objectPanels: SectionNavItem<ObjectPanel>[] = [
-  { key: "edit", label: "Bearbeiten", icon: "edit" },
-  { key: "eigenschaften", label: "Eigenschaften", icon: "tune" },
-  { key: "versionen", label: "Versionen", icon: "history" },
-  { key: "zeitplan", label: "Zeitplan", icon: "schedule" },
-  { key: "abhaengigkeiten", label: "Abhängigkeiten", icon: "account_tree" },
-  { key: "notizen", label: "Notizen", icon: "notes" },
-  { key: "tags", label: "Tags", icon: "sell" },
-  { key: "workflow", label: "Workflow", icon: "checklist" },
-];
+function objectPanels(t: (text: string) => string): SectionNavItem<ObjectPanel>[] {
+  return [
+    { key: "edit", label: t("common.edit"), icon: "edit" },
+    { key: "eigenschaften", label: t("extras.properties"), icon: "tune" },
+    { key: "versionen", label: t("documents.versions"), icon: "history" },
+    { key: "zeitplan", label: t("extras.schedule"), icon: "schedule" },
+    { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
+    { key: "notizen", label: t("extras.notes"), icon: "notes" },
+    { key: "tags", label: t("extras.tags"), icon: "sell" },
+    { key: "workflow", label: t("workflow.title"), icon: "checklist" },
+  ];
+}
 
 interface Props {
   objectId: number; // 0 creates a new object
@@ -48,7 +52,17 @@ interface FormState {
   data: Record<string, string>; // field name -> raw input (non-localized)
 }
 
+interface InheritanceControls {
+  hasOwn: (field: ClassField, language: string) => boolean;
+  wholeNull: (field: ClassField) => boolean;
+  origin: (field: ClassField, language: string) => number | undefined;
+  reset: (field: ClassField, language: string) => void;
+}
+
+const InheritanceContext = createContext<InheritanceControls | null>(null);
+
 export function ObjectTab({ objectId }: Props) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
@@ -71,6 +85,8 @@ export function ObjectTab({ objectId }: Props) {
   const [languages, setLanguages] = useState<{ code: string; name: string; is_default: boolean }[]>([]);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("");
   const [localizedData, setLocalizedData] = useState<LocalizedData>({});
+  const [ownOverrides, setOwnOverrides] = useState<Record<string, unknown>>({});
+  const [changedOverrides, setChangedOverrides] = useState<Record<string, string[]>>({});
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [translationError, setTranslationError] = useState<string | null>(null);
   const [baseVersion, setBaseVersion] = useState(0);
@@ -134,7 +150,7 @@ export function ObjectTab({ objectId }: Props) {
     let active = true;
     setTranslations({});
     setTranslationError(null);
-    void listTranslations(selectedLanguage)
+    void listTranslations(selectedLanguage, "studio")
       .then((rows) => {
         if (active) {
           setTranslations(Object.fromEntries(rows.map((row) => [row.key, row.text])));
@@ -162,14 +178,17 @@ export function ObjectTab({ objectId }: Props) {
         const latest = loaded.versions[0];
         setBaseVersion(latest ? latest.number : 0);
         setPublished(object.published);
+        const values = loaded.inheritance?.effective_data ?? object.data;
+        setOwnOverrides(loaded.inheritance?.overrides ?? {});
+        setChangedOverrides({});
         setState({
           key: object.key,
           kind: object.type,
           className: loaded.class_name ?? "",
           parent: object.parent_id ? String(object.parent_id) : "",
-          data: flattenData(loaded.class_definition, object.data),
+          data: flattenData(loaded.class_definition, values),
         });
-        setLocalizedData(flattenLocalized(loaded.class_definition, object.data));
+        setLocalizedData(flattenLocalized(loaded.class_definition, values));
       })
       .catch((err) => setError(messageOf(err)));
   }, [objectId]);
@@ -203,6 +222,47 @@ export function ObjectTab({ objectId }: Props) {
     setDirty(activeKey, true);
   };
 
+  const inheritanceControls: InheritanceControls | null = detail?.inheritance ? {
+    hasOwn: (field, language) => {
+      if (changedOverrides[field.name]?.includes(field.localized ? language : "")) return true;
+      if (!Object.prototype.hasOwnProperty.call(ownOverrides, field.name)) return false;
+      const value = ownOverrides[field.name];
+      return !field.localized || value === null ||
+        (typeof value === "object" && value !== null && Object.prototype.hasOwnProperty.call(value, language));
+    },
+    wholeNull: (field) => field.localized === true && ownOverrides[field.name] === null,
+    origin: (field, language) => {
+      const origin = detail.inheritance?.origins[field.name];
+      const source = field.localized ? origin?.languages?.[language] ?? origin?.object_id : origin?.object_id;
+      return source === objectId ? undefined : source;
+    },
+    reset: (field, language) => {
+      const wholeField = field.localized && ownOverrides[field.name] === null;
+      setOwnOverrides((current) => removeInheritedOverride(current, field, language));
+      setChangedOverrides((current) => {
+        const next = { ...current };
+        if (wholeField || !field.localized) delete next[field.name];
+        else {
+          next[field.name] = (next[field.name] ?? []).filter((entry) => entry !== language);
+          if (next[field.name].length === 0) delete next[field.name];
+        }
+        return next;
+      });
+      const parent = detail.inheritance?.parent_data;
+      if (field.localized) {
+        const parentValues = flattenLocalized(definition, parent)[field.name] ?? {};
+        setLocalizedData((current) => ({
+          ...current,
+          [field.name]: wholeField ? parentValues : { ...current[field.name], [language]: parentValues[language] ?? "" },
+        }));
+      } else {
+        const value = flattenData(definition, parent)[field.name] ?? "";
+        setState((current) => ({ ...current, data: { ...current.data, [field.name]: value } }));
+      }
+      setDirty(activeKey, true);
+    },
+  } : null;
+
   const save = async () => {
     setBusy(true);
     setError(null);
@@ -223,21 +283,26 @@ export function ObjectTab({ objectId }: Props) {
         window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
         return;
       }
-      const result = await api.saveObject(csrfToken ?? "", objectId, buildData(), baseVersion);
+      const result = detail?.inheritance && definition
+        ? await api.saveInheritedObject(csrfToken ?? "", objectId,
+            buildInheritedOverrides(definition, state.data, localizedData, ownOverrides, changedOverrides), baseVersion)
+        : await api.saveObject(csrfToken ?? "", objectId, buildData(), baseVersion);
       setNotice(
         result.skipped_duplicate
-          ? "Keine Änderungen – keine neue Version nötig."
-          : `Version ${result.version} gespeichert.`,
+          ? t("objects.no_changes")
+          : t("objects.version_saved", { version: result.version }),
       );
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
+      setOwnOverrides(refreshed.inheritance?.overrides ?? {});
+      setChangedOverrides({});
       setBaseVersion(refreshed.versions[0]?.number ?? 0);
       setPublished(refreshed.object.published);
       setState((current) => ({
         ...current,
-        data: flattenData(refreshed.class_definition, refreshed.object.data),
+        data: flattenData(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data),
       }));
-      setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.object.data));
+      setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data));
       setDirty(activeKey, false);
     } catch (err) {
       setError(messageOf(err));
@@ -247,6 +312,10 @@ export function ObjectTab({ objectId }: Props) {
   };
 
   const publish = async (action: "publish" | "unpublish") => {
+    if (detail?.inheritance && isDirty) {
+      setError(t("objects.save_first"));
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -257,13 +326,19 @@ export function ObjectTab({ objectId }: Props) {
           : await api.unpublishObject(csrfToken ?? "", objectId, baseVersion);
       setNotice(
         action === "publish"
-          ? `Veröffentlicht (Version ${result.version}).`
-          : `Zurückgezogen (Version ${result.version}).`,
+          ? t("objects.published_version", { version: result.version })
+          : t("objects.withdrawn_version", { version: result.version }),
       );
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
       setBaseVersion(refreshed.versions[0]?.number ?? 0);
       setPublished(refreshed.object.published);
+      if (refreshed.inheritance) {
+        setOwnOverrides(refreshed.inheritance.overrides);
+        setChangedOverrides({});
+        setState((current) => ({ ...current, data: flattenData(refreshed.class_definition, refreshed.inheritance?.effective_data) }));
+        setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.inheritance.effective_data));
+      }
       // Publish state changes matter for the tree markers.
       window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
     } catch (err) {
@@ -282,30 +357,18 @@ export function ObjectTab({ objectId }: Props) {
       setNotice(`Version ${version.number} wiederhergestellt (Version ${result.version}).`);
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
+      setOwnOverrides(refreshed.inheritance?.overrides ?? {});
+      setChangedOverrides({});
       setBaseVersion(refreshed.versions[0]?.number ?? 0);
       setPublished(refreshed.object.published);
       setState((current) => ({
         ...current,
-        data: flattenData(refreshed.class_definition, refreshed.object.data),
+        data: flattenData(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data),
       }));
-      setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.object.data));
+      setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data));
     } catch (err) {
       setError(messageOf(err));
     } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await api.deleteObject(csrfToken ?? "", objectId);
-      setDirty(activeKey, false);
-      forceClose(activeKey);
-      window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
-    } catch (err) {
-      setError(messageOf(err));
       setBusy(false);
     }
   };
@@ -322,37 +385,37 @@ export function ObjectTab({ objectId }: Props) {
     <div className="object-tab">
       {!isCreate && (
         <SectionSubnav
-          items={objectPanels}
+          items={objectPanels(t)}
           activeKey={activePanel}
           onSelect={setActivePanel}
-          ariaLabel="Objektbereiche"
+          ariaLabel={t("objects.sections")}
           controlsId="object-panel-content"
         />
       )}
       <div className="object-panel-content">
         {error && <p role="alert">{error}</p>}
-        {translationError && <p role="alert">Übersetzungen konnten nicht geladen werden: {translationError}</p>}
+        {translationError && <p role="alert">{t("objects.translations_load_failed")} {translationError}</p>}
         {notice && <p className="ok">{notice}</p>}
         {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
         <div id="object-panel-content" role="tabpanel">
         <div hidden={activePanel !== "edit"}>
-        {isCreate && <h2>Neuer Knoten</h2>}
+        {isCreate && <h2>{t("objects.new_node")}</h2>}
         {isCreate && (
           <>
             <label>
-              Typ
+              {t("common.type")}
               <select
                 value={state.kind}
                 onChange={(event) => update({ kind: event.target.value as "folder" | "object" })}
               >
-                <option value="folder">Ordner</option>
-                <option value="object">Objekt</option>
+                <option value="folder">{t("objects.type_folder")}</option>
+                <option value="object">{t("objects.type_object")}</option>
               </select>
             </label>
             <label>
-              Übergeordneter Ordner
+              {t("objects.parent_folder")}
               <select value={state.parent} onChange={(event) => update({ parent: event.target.value })}>
-                <option value="">– Wurzel –</option>
+                <option value="">{t("objects.root_option")}</option>
                 {folders.map((folder) => (
                   <option key={folder.id} value={folder.id}>
                     {folder.path}
@@ -366,7 +429,7 @@ export function ObjectTab({ objectId }: Props) {
         {isCreate && state.kind === "object" && (
           <>
               <label>
-                Klasse
+                {t("objects.class_label")}
                 <select
                   value={state.className}
                   onChange={(event) => {
@@ -374,7 +437,7 @@ export function ObjectTab({ objectId }: Props) {
                     setLocalizedData({});
                   }}
                 >
-                  <option value="">– bitte wählen –</option>
+                  <option value="">{t("common.select_placeholder")}</option>
                   {classes.map((classDefinition) => (
                     <option key={classDefinition.id} value={classDefinition.name}>
                       {classDefinition.name}
@@ -383,29 +446,39 @@ export function ObjectTab({ objectId }: Props) {
                 </select>
               </label>
             <label>
-              Schlüssel
+              {t("objects.key")}
               <input value={state.key} onChange={(event) => update({ key: event.target.value })} required />
             </label>
           </>
         )}
 
         {definition && (!isCreate || state.kind === "object") && (
-          <ObjectLayout
-            nodes={layout}
-            fields={definition.fields}
-            collections={collections}
-            translations={translations}
-            selectedLanguage={selectedLanguage}
-            data={state.data}
-            localizedData={localizedData}
-            onChange={(field, value) => {
-              if (field.localized) {
-                setLocalizedField(field, selectedLanguage, value);
-              } else {
-                setField(field, value);
-              }
-            }}
-          />
+          <fieldset className="object-fields" disabled={busy && !!detail?.inheritance}>
+            <InheritanceContext.Provider value={inheritanceControls}>
+              <ObjectLayout
+                nodes={layout}
+                fields={definition.fields}
+                collections={collections}
+                translations={translations}
+                selectedLanguage={selectedLanguage}
+                data={state.data}
+                localizedData={localizedData}
+                onChange={(field, value) => {
+                  if (detail?.inheritance) {
+                    const language = field.localized ? selectedLanguage : "";
+                    setChangedOverrides((current) => ({
+                      ...current, [field.name]: [...new Set([...(current[field.name] ?? []), language])],
+                    }));
+                  }
+                  if (field.localized) {
+                    setLocalizedField(field, selectedLanguage, value);
+                  } else {
+                    setField(field, value);
+                  }
+                }}
+              />
+            </InheritanceContext.Provider>
+          </fieldset>
         )}
         </div>
         {!isCreate && detail && (
@@ -419,15 +492,15 @@ export function ObjectTab({ objectId }: Props) {
         )}
         {!isCreate && activePanel === "versionen" && (
           <>
-            <h3>Versionen</h3>
-            {versions.length === 0 ? <p className="hint">Keine Versionen vorhanden.</p> : (
+            <h3>{t("documents.versions")}</h3>
+            {versions.length === 0 ? <p className="hint">{t("objects.no_versions")}</p> : (
             <table>
               <thead>
                 <tr>
-                  <th>Nr.</th>
-                  <th>Art</th>
-                  <th>Autor</th>
-                  <th>Erstellt</th>
+                  <th>{t("common.number")}</th>
+                  <th>{t("common.kind")}</th>
+                  <th>{t("objects.author")}</th>
+                  <th>{t("common.created_at")}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -436,11 +509,11 @@ export function ObjectTab({ objectId }: Props) {
                   <tr key={version.number}>
                     <td>{version.number}</td>
                     <td>{version.kind}</td>
-                    <td>{version.actor_kind === "system" ? "System" : version.user_id != null ? `Benutzer ${version.user_id}` : "Unbekannt"}</td>
+                    <td>{version.actor_kind === "system" ? "System" : version.user_id != null ? t("objects.actor_user", { userId: version.user_id }) : t("objects.actor_unknown")}</td>
                     <td>{new Date(version.created_at).toLocaleString("de-DE")}</td>
                     <td>
                       <button type="button" disabled={busy} onClick={() => void restore(version)}>
-                        Wiederherstellen
+                        {t("common.restore")}
                       </button>
                     </td>
                   </tr>
@@ -452,8 +525,8 @@ export function ObjectTab({ objectId }: Props) {
         )}
         </div>
       </div>
-      <footer className="object-action-footer" aria-label="Objektaktionen">
-        <div className="object-action-languages" aria-label="Objektsprache">
+      <footer className="object-action-footer" aria-label={t("objects.actions")}>
+        <div className="object-action-languages" aria-label={t("objects.language_selector")}>
           {localizedFields.length > 0 &&
             languages.map((language) => (
               <button
@@ -468,27 +541,24 @@ export function ObjectTab({ objectId }: Props) {
             ))}
         </div>
         <div className="object-action-info" title={detail?.object.path ?? state.key}>
-          {detail?.object.path ?? (state.key || (isCreate ? "Neuer Knoten" : "Objekt"))}
-          {published && <span className="document-published"> · Veröffentlicht</span>}
-          {isDirty && <span> · Ungespeicherte Änderungen</span>}
+          {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
+          {published && <span className="document-published"> {t("objects.published_suffix")}</span>}
+          {isDirty && <span> {t("objects.unsaved_suffix")}</span>}
         </div>
         <div className="object-toolbar-actions">
           <button type="button" disabled={busy} onClick={() => void save()}>
-            {isCreate ? "Anlegen" : "Speichern"}
+            {isCreate ? t("common.create") : t("common.save")}
           </button>
           {!isCreate && (
             <>
               <button type="button" disabled={busy} onClick={() => void publish("publish")}>
-                Veröffentlichen
+                {t("objects.publish")}
               </button>
               {published && (
                 <button type="button" disabled={busy} onClick={() => void publish("unpublish")}>
-                  Zurückziehen
+                  {t("objects.withdraw")}
                 </button>
               )}
-              <button type="button" disabled={busy} onClick={() => void remove()}>
-                Löschen
-              </button>
             </>
           )}
         </div>
@@ -522,7 +592,7 @@ function flattenData(definition: ClassDefinition | null, data: unknown): Record<
     }
     if (Array.isArray(value)) {
       // Field collections keep their structured shape as JSON.
-      if (field.type === "fieldcollection") {
+      if (field.type === "fieldcollection" || field.type === "multiselect") {
         result[field.name] = JSON.stringify(value);
         continue;
       }
@@ -552,7 +622,7 @@ function flattenLocalized(definition: ClassDefinition | null, data: unknown): Lo
       result[field.name] = Object.fromEntries(
         Object.entries(languages).map(([code, content]) => [
           code,
-          content == null ? "" : ["relation", "relations", "asset", "assets"].includes(field.type) ? JSON.stringify(content) : String(content),
+          content == null ? "" : ["relation", "relations", "asset", "assets", "fieldcollection", "multiselect"].includes(field.type) ? JSON.stringify(content) : String(content),
         ]),
       );
     }
@@ -652,7 +722,9 @@ function ObjectLayoutNode({
   localizedData: LocalizedData;
   onChange: (field: ClassField, value: string) => void;
 }) {
+  const t = useT();
   const [activeTab, setActiveTab] = useState(0);
+  const inheritance = useContext(InheritanceContext);
   const children = node.children ?? [];
   const title = translateLayoutText(node.title_key, node.title, translations, true);
   const tooltip = translateLayoutText(node.tooltip_key, node.tooltip, translations);
@@ -673,18 +745,36 @@ function ObjectLayoutNode({
     case "field": {
       const field = fields.find((candidate) => candidate.name === node.field);
       if (!field) {
-        return <p role="alert">Das Layout verweist auf ein unbekanntes Feld: {node.field}</p>;
+        return <p role="alert">{t("objects.layout_unknown_field")} {node.field}</p>;
       }
+      const own = inheritance?.hasOwn(field, selectedLanguage) ?? false;
+      const wholeNull = inheritance?.wholeNull(field) ?? false;
+      // The X sits in the field row; the disabled whole-null state keeps
+      // its restore button in the hint line instead.
+      const restore = inheritance && own && !wholeNull
+        ? () => inheritance.reset(field, selectedLanguage)
+        : undefined;
       return (
+        <>
+        <fieldset disabled={wholeNull} style={{ display: "contents" }}>
         <FieldInput
           field={field}
           labelText={translateLayoutText(field.title_key, field.title || field.name, translations)}
           tooltipText={translateLayoutText(field.tooltip_key, field.tooltip, translations)}
           language={selectedLanguage}
           collections={collections}
+          inherited={!!inheritance && !own}
+          onRestoreInheritance={restore}
           value={field.localized ? localizedData[field.name]?.[selectedLanguage] ?? "" : data[field.name] ?? ""}
           onChange={onChange}
         />
+        </fieldset>
+        {inheritance && own && wholeNull && (
+          <div className="hint">
+            <button type="button" onClick={() => inheritance.reset(field, selectedLanguage)}>{t("objects.reset_inheritance")}</button>
+          </div>
+        )}
+        </>
       );
     }
     case "tabs": {
@@ -707,7 +797,7 @@ function ObjectLayoutNode({
                 setActiveTab(nextIndex);
               }
             }}
-            ariaLabel="Objektkategorien"
+            ariaLabel={t("objects.categories")}
             showLabels="all"
           />
           {selected && (
@@ -739,7 +829,7 @@ function ObjectLayoutNode({
     case "localizedfields":
       return (
         <fieldset className="object-layout-panel object-layout-localized-fields">
-          <legend>{title || "Lokalisierte Felder"}</legend>
+          <legend>{title || t("objects.localized_fields")}</legend>
           {tooltip && <p className="hint">{tooltip}</p>}
           {renderChildren(children)}
         </fieldset>
@@ -774,13 +864,13 @@ function translateLayoutText(
 // shapes that the generic kinds cannot express keep dedicated kinds.
 function useEditorKind(fieldType: string): string {
   const [kind, setKind] = useState(() => {
-    if (fieldType === "gender" || fieldType === "multiselect" || fieldType === "email") {
+    if (fieldType === "gender" || fieldType === "multiselect" || fieldType === "email" || fieldType === "datetime" || fieldType === "time") {
       return fieldType;
     }
     return builtinKindOf(fieldType);
   });
   useEffect(() => {
-    if (fieldType === "gender" || fieldType === "multiselect" || fieldType === "email") {
+    if (fieldType === "gender" || fieldType === "multiselect" || fieldType === "email" || fieldType === "datetime" || fieldType === "time") {
       setKind(fieldType);
       return;
     }
@@ -808,6 +898,8 @@ function FieldInput({
   language,
   value,
   collections,
+  inherited = false,
+  onRestoreInheritance,
   onChange,
 }: {
   field: ClassField;
@@ -816,24 +908,41 @@ function FieldInput({
   language: string;
   value: string;
   collections: FieldCollection[];
+  inherited?: boolean;
+  onRestoreInheritance?: () => void;
   onChange: (field: ClassField, value: string) => void;
 }) {
+  const t = useT();
   const id = `field-${field.name}`;
   const kind = useEditorKind(field.type);
   // Native studio module widgets (bundle registrations via the SDK)
   // win over the generic kind widgets.
   const moduleWidget = useSdkStore((state) => state.widgets[field.type]);
+  const restore = onRestoreInheritance && (
+    <button
+      type="button"
+      className="inheritance-restore"
+      title={t("objects.reset_inheritance")}
+      aria-label={t("objects.reset_inheritance")}
+      onClick={onRestoreInheritance}
+    >
+      <Icon name="close" aria-hidden />
+    </button>
+  );
   const label = (
     <>
       {labelText}
       {field.required && <span className="required">*</span>}
       {field.localized && <span className="hint"> ({language.toUpperCase()})</span>}
+      {restore}
     </>
   );
 
   let input;
   if (moduleWidget) {
     input = moduleWidget(field, value, (next) => onChange(field, next)) as ReactNode;
+  } else if (field.type === "wysiwyg") {
+    input = <WysiwygField value={value} onChange={(html) => onChange(field, html)} />;
   } else switch (kind) {
     case "reference":
       input = <ReferenceInput field={field} value={value} onChange={(next) => onChange(field, next)} />;
@@ -872,15 +981,21 @@ function FieldInput({
       input = (
         <select id={id} value={value} onChange={(event) => onChange(field, event.target.value)}>
           <option value="">–</option>
-          <option value="male">Männlich</option>
-          <option value="female">Weiblich</option>
-          <option value="other">Andere</option>
-          <option value="unknown">Unbekannt</option>
+          <option value="male">{t("objects.gender_male")}</option>
+          <option value="female">{t("objects.gender_female")}</option>
+          <option value="other">{t("objects.gender_other")}</option>
+          <option value="unknown">{t("objects.gender_unknown")}</option>
         </select>
       );
       break;
     case "multiselect": {
-      const selected = new Set(value.split(",").map((part) => part.trim()).filter(Boolean));
+      let selected: Set<string>;
+      try {
+        selected = new Set(parseMultiselectValue(value));
+      } catch (err) {
+        input = <p role="alert">{messageOf(err)}</p>;
+        break;
+      }
       input = (
         <div className="multiselect">
           {(field.options ?? []).map((option) => (
@@ -895,7 +1010,7 @@ function FieldInput({
                   } else {
                     next.delete(option);
                   }
-                  onChange(field, Array.from(next).join(", "));
+                  onChange(field, JSON.stringify(Array.from(next)));
                 }}
               />
               {option}
@@ -942,7 +1057,7 @@ function FieldInput({
 
   if (["relation", "relations", "asset", "assets"].includes(field.type)) {
     return (
-      <div className={`field ${field.width === "half" ? "field-half" : ""} ${field.width === "third" ? "field-third" : ""}`}>
+      <div className={`field ${field.width === "half" ? "field-half" : ""} ${field.width === "third" ? "field-third" : ""} ${inherited ? "field-inherited" : ""}`}>
         <span>{label}</span>
         {tooltipText.trim() && <small className="field-tooltip">{tooltipText.trim()}</small>}
         {input}
@@ -952,7 +1067,7 @@ function FieldInput({
   return (
     <label
       htmlFor={id}
-      className={`field ${field.width === "half" ? "field-half" : ""} ${field.width === "third" ? "field-third" : ""}`}
+      className={`field ${field.width === "half" ? "field-half" : ""} ${field.width === "third" ? "field-third" : ""} ${inherited ? "field-inherited" : ""}`}
       title={tooltipText.trim() || undefined}
     >
       {label}
@@ -960,6 +1075,47 @@ function FieldInput({
       {input}
     </label>
   );
+}
+
+// WysiwygField renders the shared rich-text editor for object wysiwyg
+// fields; external value changes (restore, reload) replace the content
+// while the field is not being edited.
+function WysiwygField({ value, onChange }: { value: string; onChange: (html: string) => void }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const setHTMLRef = useRef<((html: string) => void) | null>(null);
+  const emittedRef = useRef<string | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+    const { setHTML, destroy } = buildWysiwygEditor(document, container, value, (html) => {
+      emittedRef.current = html;
+      onChangeRef.current(html);
+    }, "", "120px");
+    setHTMLRef.current = setHTML;
+    return destroy;
+    // The editor builds once per field instance; value flows through
+    // the sync effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (value === emittedRef.current) {
+      return;
+    }
+    const container = containerRef.current;
+    if (container && container.contains(document.activeElement)) {
+      return;
+    }
+    emittedRef.current = value;
+    setHTMLRef.current?.(value);
+  }, [value]);
+
+  return <div ref={containerRef} className="object-wysiwyg" />;
 }
 
 // CollectionEditor edits the entries of a fieldcollection field as
@@ -977,6 +1133,7 @@ export function CollectionEditor({
   language: string;
   onChange: (next: { type: string; data: Record<string, unknown> }[]) => void;
 }) {
+  const t = useT();
   const [newKey, setNewKey] = useState(allowedKeys[0] ?? "");
 
   const patchEntry = (index: number, data: Record<string, unknown>) => {
@@ -1006,7 +1163,7 @@ export function CollectionEditor({
             <div className="collection-entry-head">
               <strong>{entry.type}</strong>
               {collection?.title && <span className="tree-hint"> {collection.title}</span>}
-              <button type="button" className="tree-row-action" aria-label="Eintrag entfernen" onClick={() => removeEntry(index)}>
+              <button type="button" className="tree-row-action" aria-label={t("collections.entry_remove")} onClick={() => removeEntry(index)}>
                 <Icon name="close" aria-hidden />
               </button>
             </div>
@@ -1019,7 +1176,7 @@ export function CollectionEditor({
               if (["relation", "relations", "asset", "assets"].includes(entryField.type)) {
                 if (entryField.localized && entryValue != null &&
                     (typeof entryValue !== "object" || Array.isArray(entryValue))) {
-                  return <p key={entryField.name} role="alert">Ungültige lokalisierte Relation: {entryField.name}</p>;
+                  return <p key={entryField.name} role="alert">{t("objects.invalid_localized_relation")} {entryField.name}</p>;
                 }
                 const localized = entryField.localized ? (entryValue as Record<string, unknown> | null | undefined) ?? {} : null;
                 const currentValue = localized ? localized[language] : entryValue;
@@ -1092,7 +1249,7 @@ export function CollectionEditor({
               );
             })}
             {entryFields.length === 0 && (
-              <p className="hint">Feldsammlung „{entry.type}" ist nicht (mehr) definiert.</p>
+              <p className="hint">{t("collections.undefined_type", { type: entry.type })}</p>
             )}
           </div>
         );
@@ -1107,12 +1264,12 @@ export function CollectionEditor({
             ))}
           </select>
           <button type="button" onClick={addEntry}>
-            <Icon name="add" aria-hidden /> Eintrag
+            <Icon name="add" aria-hidden /> {t("collections.entry_add")}
           </button>
         </div>
       )}
       {entries.length === 0 && allowedKeys.length === 0 && (
-        <p className="hint">Keine Feldsammlungen für dieses Feld definiert.</p>
+        <p className="hint">{t("collections.none_for_field")}</p>
       )}
     </div>
   );

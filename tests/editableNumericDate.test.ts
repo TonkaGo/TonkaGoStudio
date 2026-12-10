@@ -1,5 +1,15 @@
 import { expect, test } from "bun:test";
 import { attachNumericDateEditable } from "../src/studio/features/documents/editableNumericDate";
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "recyclebin.element": "Element",
+  },
+}));
 
 function setup(attributes: Record<string, string>, kind: "core/numeric" | "core/date") {
   const listeners: Record<string, () => void> = {};

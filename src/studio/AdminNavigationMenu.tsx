@@ -1,3 +1,4 @@
+import { useT } from "./i18n";
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "../api/client";
@@ -29,54 +30,56 @@ interface Props {
   onNavigate: (kind: TabKind) => void;
 }
 
-const adminGroups: AdminGroup[] = [
+function adminGroups(t: (text: string) => string): AdminGroup[] {
+  return [
   {
-    title: "Konfiguration",
+    title: t("layout.group_configuration"),
     icon: "settings",
-    links: [{ label: "Systemeinstellungen", title: "Systemeinstellungen", kind: "settings", ref: 0 }],
+    links: [{ label: t("settings.title"), title: t("settings.title"), kind: "settings", ref: 0 }],
   },
   {
-    title: "Struktur",
+    title: t("layout.group_structure"),
     icon: "category",
     links: [
-      { label: "Klassen", title: "Klassen", kind: "class-list", ref: 0 },
-      { label: "Feldsammlungen", title: "Feldsammlungen", kind: "fieldcollections", ref: "" },
-      { label: "Tags", title: "Tags", kind: "tags", ref: 0 },
-      { label: "Vordefinierte Properties", title: "Vordefinierte Properties", kind: "predefined-properties", ref: 0 },
+      { label: t("classes.nav"), title: t("classes.nav"), kind: "class-list", ref: 0 },
+      { label: t("collections.nav"), title: t("collections.nav"), kind: "fieldcollections", ref: "" },
+      { label: t("tags.nav"), title: t("tags.nav"), kind: "tags", ref: 0 },
+      { label: t("properties.nav"), title: t("properties.nav"), kind: "predefined-properties", ref: 0 },
     ],
   },
   {
-    title: "Lokalisierung",
+    title: t("layout.group_localization"),
     icon: "public",
     links: [
-      { label: "Sprachen", title: "Sprachen", kind: "language-list", ref: 0 },
-      { label: "Übersetzungen", title: "Übersetzungen", kind: "translations", ref: 0 },
+      { label: t("languages.title"), title: t("languages.title"), kind: "language-list", ref: 0 },
+      { label: t("translations.nav"), title: t("translations.nav"), kind: "translations", ref: 0 },
     ],
   },
   {
-    title: "Benutzer & Rechte",
+    title: t("layout.group_users_rights"),
     icon: "lock",
     links: [
-      { label: "Benutzerverwaltung", title: "Benutzer", kind: "users", ref: 0 },
-      { label: "Rollen & Rechte", title: "Rollen", kind: "roles", ref: 0 },
+      { label: t("users.nav"), title: t("users.title"), kind: "users", ref: 0 },
+      { label: t("roles.nav"), title: t("roles.title"), kind: "roles", ref: 0 },
     ],
   },
   {
-    title: "Medien",
+    title: t("layout.group_media"),
     icon: "image",
-    links: [{ label: "Thumbnail-Konfigurationen", title: "Thumbnails", kind: "thumbnails", ref: 0 }],
+    links: [{ label: t("thumbnails.nav"), title: t("thumbnails.title"), kind: "thumbnails", ref: 0 }],
   },
   {
-    title: "Kommunikation",
+    title: t("layout.group_communication"),
     icon: "mail",
-    links: [{ label: "E-Mail-Log", title: "E-Mail-Log", kind: "emails", ref: 0 }],
+    links: [{ label: t("emaillog.title"), title: t("emaillog.title"), kind: "emails", ref: 0 }],
   },
   {
-    title: "Wartung",
+    title: t("layout.group_maintenance"),
     icon: "build",
-    links: [{ label: "Papierkorb", title: "Papierkorb", kind: "recyclebin", ref: 0 }],
+    links: [{ label: t("recyclebin.title"), title: t("recyclebin.title"), kind: "recyclebin", ref: 0 }],
   },
 ];
+}
 
 export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: ModuleNavSpec[]) {
   const replacedPlugins = new Set(moduleNav.map((entry) => entry.replacesPlugin).filter(Boolean));
@@ -98,6 +101,8 @@ export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: 
 }
 
 export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
+  const t = useT();
+  const groups = adminGroups(t);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const [plugins, setPlugins] = useState<PluginRegistration[]>([]);
@@ -140,7 +145,7 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
     setCacheMessage(null);
     try {
       await apiFetch("/cache/clear", { method: "POST" }, csrfToken ?? "");
-      setCacheMessage({ text: "Cache geleert.", error: false });
+      setCacheMessage({ text: t("layout.cache_cleared"), error: false });
     } catch (err) {
       setCacheMessage({ text: messageOf(err), error: true });
     }
@@ -153,17 +158,17 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
         id="admin-navigation-menu"
         className="admin-navigation-menu"
         role="dialog"
-        aria-label="Verwaltung und Erweiterungen"
+        aria-label={t("layout.admin_extensions")}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="admin-navigation-header">
-          <h2>Verwaltung</h2>
-          <button type="button" aria-label="Navigation schließen" onClick={onClose}>
+          <h2>{t("layout.administration")}</h2>
+          <button type="button" aria-label={t("layout.close_nav")} onClick={onClose}>
             <Icon name="close" />
           </button>
         </div>
         <div className="admin-navigation-groups">
-          {adminGroups.map((group) => (
+          {groups.map((group) => (
             <section className="admin-navigation-group" key={group.title}>
               <h3>
                 <Icon name={group.icon} /> {group.title}
@@ -181,19 +186,19 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
                 ))}
                 {group.title === "Wartung" && (
                   <button type="button" className="admin-navigation-link" onClick={() => void clearCache()}>
-                    Cache leeren
+                    {t("layout.clear_cache")}
                   </button>
                 )}
               </div>
             </section>
           ))}
-          <section className="admin-navigation-group" aria-label="Erweiterungen">
+          <section className="admin-navigation-group" aria-label={t("layout.extensions")}>
             <h3>
-              <Icon name="extension" /> Erweiterungen
+              <Icon name="extension" /> {t("layout.extensions")}
             </h3>
             <div className="admin-navigation-links">
               {pluginError && <p role="alert">{pluginError}</p>}
-              {!pluginError && pluginLinks.length === 0 && moduleNav.length === 0 && <p className="tree-empty">Keine Erweiterungen installiert</p>}
+              {!pluginError && pluginLinks.length === 0 && moduleNav.length === 0 && <p className="tree-empty">{t("layout.no_extensions")}</p>}
               {pluginLinks.map((plugin) => (
                 <button
                   key={plugin.route}

@@ -79,6 +79,8 @@ Bedienicons verwenden die lokal gebündelte Material-Symbols-Schrift,
 in React über `Icon`, in der Dokumentvorschau über die dort injizierten
 Iframe-Styles. Die Symbole erben die Farbe des Bedienelements; Icon-Buttons
 erhalten eine zugängliche Beschriftung.
+Studio-Dialoge verwenden die gemeinsamen Header-, Body- und Footer-Styles
+in `_modals.scss`; nur fachliche Inhalte und Größen werden separat gestaltet.
 
 ## 4. Neue Komponente anlegen
 

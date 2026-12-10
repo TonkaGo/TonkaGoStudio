@@ -1,7 +1,21 @@
+import { t } from "./i18n";
 import type { WysiwygStyle } from "../api/documents";
 
 const iconFontURL = new URL("./ui/material-symbols-subset.woff2", import.meta.url).href;
 const blockTags = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre"]);
+const toolbarActions = new Set([
+  "undo", "redo", "format", "bold", "italic", "underline", "strike",
+  "alignLeft", "alignCenter", "alignRight", "alignJustify",
+  "orderedList", "bulletList", "outdent", "indent", "link", "internalLink",
+  "unlink", "copy", "cut", "paste", "clear",
+]);
+
+export function parseWysiwygToolbar(value: unknown): string[] {
+  if (!Array.isArray(value) || !value.every((item) => typeof item === "string" && toolbarActions.has(item))) {
+    throw new Error(t("wysiwyg.toolbar_invalid"));
+  }
+  return value;
+}
 
 function installEditorStyles(doc: Document): void {
   if (doc.getElementById("tonkago-wysiwyg-style")) {
@@ -36,6 +50,7 @@ function installEditorStyles(doc: Document): void {
       border-bottom: 1px solid #e2e8ec;
       background: #f7f9fa;
     }
+    .tonkago-wysiwyg-toolbar[hidden] { display: none; }
     .tonkago-wysiwyg-group {
       display: inline-flex;
       align-items: center;
@@ -122,12 +137,15 @@ function installEditorStyles(doc: Document): void {
       font-size: 11px;
     }
     .tonkago-wysiwyg-status:empty { display: none; }
+    .tonkago-wysiwyg-inline-toolbar.tonkago-wysiwyg-no-toolbar {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+    }
     .tonkago-wysiwyg-inline-toolbar {
       position: fixed;
       z-index: 2147483640;
-      bottom: 8px;
-      left: 8px;
-      width: max-content;
+      box-sizing: border-box;
       max-width: calc(100vw - 16px);
       max-height: 40vh;
       overflow: auto;
@@ -156,8 +174,8 @@ export function buildWysiwygEditor(
   minHeight = "64px",
   styleTemplates: WysiwygStyle[] = [],
   selectInternalLink?: (onPick: (url: string) => void) => void,
-  editorOptions?: { inline: boolean },
-): { editor: HTMLElement; setHTML: (html: string) => void } {
+  editorOptions?: { inline: boolean; toolbar?: string[] },
+): { editor: HTMLElement; setHTML: (html: string) => void; destroy: () => void } {
   installEditorStyles(doc);
   const inline = editorOptions?.inline === true;
 
@@ -262,12 +280,13 @@ export function buildWysiwygEditor(
     item.setAttribute("aria-hidden", "true");
     toolbar.appendChild(item);
   };
-  const addButton = (group: HTMLElement, icon: string, title: string, action: () => void | Promise<void>) => {
+  const addButton = (group: HTMLElement, icon: string, title: string, action: () => void | Promise<void>, actionName = icon) => {
     const button = doc.createElement("button");
     button.type = "button";
     button.title = title;
     button.setAttribute("aria-label", title);
     button.setAttribute("data-wysiwyg-command", icon);
+    button.dataset.wysiwygAction = actionName;
     const glyph = doc.createElement("span");
     glyph.className = "tonkago-wysiwyg-icon";
     glyph.setAttribute("aria-hidden", "true");
@@ -288,13 +307,14 @@ export function buildWysiwygEditor(
 
   const styleGroup = createGroup();
   const styleSelect = doc.createElement("select");
+  styleSelect.dataset.wysiwygAction = "format";
   styleSelect.setAttribute("aria-label", "Formatvorlage");
   styleSelect.title = "Formatvorlage";
   const options = [
     { value: "builtin:p", label: "Absatz", tag: "p", className: "" },
-    { value: "builtin:h2", label: "Überschrift 2", tag: "h2", className: "" },
-    { value: "builtin:h3", label: "Überschrift 3", tag: "h3", className: "" },
-    { value: "builtin:h4", label: "Überschrift 4", tag: "h4", className: "" },
+    { value: "builtin:h2", label: t("wysiwyg.heading2"), tag: "h2", className: "" },
+    { value: "builtin:h3", label: t("wysiwyg.heading3"), tag: "h3", className: "" },
+    { value: "builtin:h4", label: t("wysiwyg.heading4"), tag: "h4", className: "" },
     { value: "builtin:blockquote", label: "Zitat", tag: "blockquote", className: "" },
     { value: "builtin:pre", label: "Code", tag: "pre", className: "" },
   ];
@@ -330,24 +350,24 @@ export function buildWysiwygEditor(
   separator();
 
   const textGroup = createGroup();
-  addButton(textGroup, "format_bold", "Fett", () => run("bold"));
-  addButton(textGroup, "format_italic", "Kursiv", () => run("italic"));
-  addButton(textGroup, "format_underlined", "Unterstrichen", () => run("underline"));
-  addButton(textGroup, "strikethrough_s", "Durchgestrichen", () => run("strikeThrough"));
+  addButton(textGroup, "format_bold", "Fett", () => run("bold"), "bold");
+  addButton(textGroup, "format_italic", "Kursiv", () => run("italic"), "italic");
+  addButton(textGroup, "format_underlined", "Unterstrichen", () => run("underline"), "underline");
+  addButton(textGroup, "strikethrough_s", "Durchgestrichen", () => run("strikeThrough"), "strike");
   separator();
 
   const alignmentGroup = createGroup();
-  addButton(alignmentGroup, "format_align_left", "Linksbündig", () => run("justifyLeft"));
-  addButton(alignmentGroup, "format_align_center", "Zentriert", () => run("justifyCenter"));
-  addButton(alignmentGroup, "format_align_right", "Rechtsbündig", () => run("justifyRight"));
-  addButton(alignmentGroup, "format_align_justify", "Blocksatz", () => run("justifyFull"));
+  addButton(alignmentGroup, "format_align_left", "Linksbündig", () => run("justifyLeft"), "alignLeft");
+  addButton(alignmentGroup, "format_align_center", "Zentriert", () => run("justifyCenter"), "alignCenter");
+  addButton(alignmentGroup, "format_align_right", "Rechtsbündig", () => run("justifyRight"), "alignRight");
+  addButton(alignmentGroup, "format_align_justify", "Blocksatz", () => run("justifyFull"), "alignJustify");
   separator();
 
   const listGroup = createGroup();
-  addButton(listGroup, "format_list_numbered", "Nummerierte Liste", () => run("insertOrderedList"));
-  addButton(listGroup, "format_list_bulleted", "Aufzählung", () => run("insertUnorderedList"));
-  addButton(listGroup, "format_indent_decrease", "Einzug verkleinern", () => run("outdent"));
-  addButton(listGroup, "format_indent_increase", "Einzug vergrößern", () => run("indent"));
+  addButton(listGroup, "format_list_numbered", "Nummerierte Liste", () => run("insertOrderedList"), "orderedList");
+  addButton(listGroup, "format_list_bulleted", "Aufzählung", () => run("insertUnorderedList"), "bulletList");
+  addButton(listGroup, "format_indent_decrease", "Einzug verkleinern", () => run("outdent"), "outdent");
+  addButton(listGroup, "format_indent_increase", "Einzug vergrößern", () => run("indent"), "indent");
   separator();
 
   const linkGroup = createGroup();
@@ -366,9 +386,9 @@ export function buildWysiwygEditor(
       }
       status.textContent = "";
       selectInternalLink((url) => run("createLink", url));
-    });
+    }, "internalLink");
   }
-  addButton(linkGroup, "link_off", "Link entfernen", () => run("unlink"));
+  addButton(linkGroup, "link_off", "Link entfernen", () => run("unlink"), "unlink");
   separator();
 
   const clipboardGroup = createGroup();
@@ -392,9 +412,9 @@ export function buildWysiwygEditor(
       await clipboard.writeText(text);
       status.textContent = "Text kopiert.";
     } catch (error) {
-      status.textContent = error instanceof Error ? `Kopieren nicht möglich: ${error.message}` : "Kopieren nicht möglich.";
+      status.textContent = error instanceof Error ? t("wysiwyg.copy_failed", { error: error.message }) : "Kopieren nicht möglich.";
     }
-  });
+  }, "copy");
   addButton(clipboardGroup, "cut", "Markierung ausschneiden", () => run("cut"));
   addButton(clipboardGroup, "content_paste", "Als Text einfügen", async () => {
     try {
@@ -412,10 +432,10 @@ export function buildWysiwygEditor(
       status.textContent = "";
     } catch (error) {
       status.textContent = error instanceof Error
-        ? `Zwischenablage gesperrt: ${error.message} — alternativ Strg+V verwenden.`
+        ? t("wysiwyg.clipboard_blocked", { error: error.message })
         : "Zwischenablage gesperrt — alternativ Strg+V verwenden.";
     }
-  });
+  }, "paste");
   addButton(clipboardGroup, "format_clear", "Formatierung entfernen", () => {
     restoreSelection();
     doc.execCommand("removeFormat");
@@ -428,9 +448,32 @@ export function buildWysiwygEditor(
     }
     editor.focus();
     emitChange();
-  });
+  }, "clear");
 
-  doc.addEventListener("selectionchange", saveSelection);
+  if (editorOptions?.toolbar !== undefined) {
+    const enabled = new Set(editorOptions.toolbar);
+    toolbar.querySelectorAll<HTMLElement>("[data-wysiwyg-action]").forEach((control) => {
+      if (!enabled.has(control.dataset.wysiwygAction ?? "")) control.remove();
+    });
+    toolbar.querySelectorAll<HTMLElement>(".tonkago-wysiwyg-group").forEach((group) => {
+      if (!group.hasChildNodes()) group.remove();
+    });
+    toolbar.querySelectorAll(".tonkago-wysiwyg-separator").forEach((item) => item.remove());
+    toolbar.querySelectorAll<HTMLElement>(".tonkago-wysiwyg-group").forEach((group, index) => {
+      if (index === 0) return;
+      const item = doc.createElement("span");
+      item.className = "tonkago-wysiwyg-separator";
+      item.setAttribute("aria-hidden", "true");
+      toolbar.insertBefore(item, group);
+    });
+    if (!toolbar.querySelector("[data-wysiwyg-action]")) {
+      toolbar.hidden = true;
+      wrapper.classList.add("tonkago-wysiwyg-no-toolbar");
+    }
+  }
+
+  const onSelectionChange = () => saveSelection();
+  doc.addEventListener("selectionchange", onSelectionChange);
   editor.addEventListener("input", emitChange);
 
   wrapper.appendChild(toolbar);
@@ -440,17 +483,26 @@ export function buildWysiwygEditor(
       if (wrapper.hidden) return;
       const rect = editor.getBoundingClientRect();
       const viewportHeight = doc.defaultView?.innerHeight ?? 0;
-      const below = rect.top + rect.height / 2 < viewportHeight / 2;
-      wrapper.style.top = below ? "auto" : "8px";
-      wrapper.style.bottom = below ? "8px" : "auto";
+      const viewportWidth = doc.documentElement.clientWidth;
+      const margin = 8;
+      wrapper.style.left = `${margin}px`;
+      wrapper.style.width = `${Math.min(rect.width, Math.max(0, viewportWidth - margin * 2))}px`;
+      const toolbarRect = wrapper.getBoundingClientRect();
+      const above = rect.top - toolbarRect.height - margin;
+      const below = rect.bottom + margin;
+      const top = above >= margin || below + toolbarRect.height > viewportHeight - margin
+        ? above : below;
+      wrapper.style.top = `${Math.max(margin, Math.min(top, viewportHeight - toolbarRect.height - margin))}px`;
+      wrapper.style.left = `${Math.max(margin, Math.min(rect.left, viewportWidth - toolbarRect.width - margin))}px`;
     };
-    editor.setAttribute("aria-keyshortcuts", "Alt+F10");
+    const firstControl = toolbar.querySelector<HTMLElement>("[data-wysiwyg-action]");
+    if (firstControl) editor.setAttribute("aria-keyshortcuts", "Alt+F10");
     editor.addEventListener("keydown", (event) => {
-      if (event.altKey && event.key === "F10") {
+      if (firstControl && event.altKey && event.key === "F10") {
         event.preventDefault();
         wrapper.hidden = false;
         positionToolbar();
-        toolbar.querySelector<HTMLButtonElement>("button")?.focus();
+        firstControl.focus();
       }
     });
     toolbar.addEventListener("keydown", (event) => {
@@ -467,6 +519,10 @@ export function buildWysiwygEditor(
     doc.defaultView?.addEventListener("blur", () => { wrapper.hidden = true; });
     doc.defaultView?.addEventListener("resize", positionToolbar);
     doc.addEventListener("scroll", positionToolbar, true);
+    editor.addEventListener("input", positionToolbar);
+    const resizeObserver = new ResizeObserver(positionToolbar);
+    resizeObserver.observe(wrapper);
+    resizeObserver.observe(editor);
     editor.addEventListener("click", (event) => {
       const target = event.target as Element | null;
       if (target?.closest("a")) event.preventDefault();
@@ -503,6 +559,9 @@ export function buildWysiwygEditor(
       editor.innerHTML = html;
       emittedHTML = editor.innerHTML;
       savedRange = null;
+    },
+    destroy: () => {
+      doc.removeEventListener("selectionchange", onSelectionChange);
     },
   };
 }

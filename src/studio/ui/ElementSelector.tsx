@@ -1,5 +1,6 @@
 // Element selector modal (editor-style): browse documents, assets and
 // objects in lazy trees (or search) and pick one element.
+import { useT } from "../i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -13,10 +14,16 @@ import {
 } from "../../api/documents";
 import { listChildren as listObjectChildren, listRoots as listRootObjects } from "../../api/endpoints";
 import type { ObjectNode } from "../../api/types";
-import { quickSearch, type QuickSearchHit } from "../../api/search";
+import { searchSelector } from "../../api/search";
 import { Icon } from "./Icon";
+import { Modal } from "./Modal";
 
 export type ElementSelectorKind = "document" | "asset" | "object";
+
+export interface ElementSelectorFilters {
+  types?: Partial<Record<ElementSelectorKind, string[]>>;
+  classes?: string[];
+}
 
 interface Props {
   open: boolean;
@@ -24,6 +31,7 @@ interface Props {
   title?: string;
   selectionError?: string | null;
   closeOnPick?: boolean;
+  filters?: ElementSelectorFilters;
   onClose: () => void;
   onPick: (kind: ElementSelectorKind, id: number, path: string) => void;
 }
@@ -34,6 +42,8 @@ export interface SelectorNode {
   key: string;
   path: string;
   type: string;
+  classKey?: string | null;
+  className?: string | null;
   published?: boolean;
   expandable: boolean;
 }
@@ -44,7 +54,8 @@ const KIND_LABELS: Record<ElementSelectorKind, string> = {
   object: "Objekte",
 };
 
-export function ElementSelector({ open, kinds, title, selectionError, closeOnPick = true, onClose, onPick }: Props) {
+export function ElementSelector({ open, kinds, filters, title, selectionError, closeOnPick = true, onClose, onPick }: Props) {
+  const t = useT();
   const allowed = kinds && kinds.length > 0 ? kinds : (["document", "asset", "object"] as ElementSelectorKind[]);
   const [kind, setKind] = useState<ElementSelectorKind>(allowed[0]);
   const [children, setChildren] = useState<Map<string, SelectorNode[]>>(new Map());
@@ -52,8 +63,27 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
   const [roots, setRoots] = useState<SelectorNode[]>([]);
   const [selected, setSelected] = useState<SelectorNode | null>(null);
   const [term, setTerm] = useState("");
-  const [hits, setHits] = useState<QuickSearchHit[] | null>(null);
+  const [hits, setHits] = useState<SelectorNode[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const configuredTypes = filters?.types?.[kind];
+  const types = configuredTypes ?? [];
+  const classes = kind === "object" ? filters?.classes ?? [] : [];
+  const typesKey = JSON.stringify(configuredTypes);
+  const classesKey = JSON.stringify(classes);
+  const allowedKey = allowed.join(",");
+
+  useEffect(() => {
+    if (!allowed.includes(kind)) setKind(allowed[0]);
+  }, [allowedKey, kind]);
+
+  const selectable = (node: SelectorNode) => {
+    const allowedTypes = filters?.types?.[node.kind];
+    if (allowedTypes && !allowedTypes.includes(node.type)) return false;
+    if (node.kind === "object" && node.type === "object" && filters?.classes?.length) {
+      return filters.classes.some((value) => value === node.classKey || value === node.className);
+    }
+    return true;
+  };
 
   // loadRoots loads the top level of the current kind.
   const loadRoots = useCallback(async (): Promise<SelectorNode[]> => {
@@ -88,6 +118,8 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
       key: row.key,
       path: row.path,
       type: row.type,
+      classKey: row.class_key,
+      className: row.class_name,
       published: row.published,
       expandable: row.type === "folder",
     }));
@@ -126,6 +158,8 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
         key: row.key,
         path: row.path,
         type: row.type,
+        classKey: row.class_key,
+        className: row.class_name,
         published: row.published,
         expandable: row.type === "folder",
       }));
@@ -143,9 +177,11 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
     setExpanded(new Set());
     setChildren(new Map());
     setError(null);
+    let active = true;
     void loadRoots()
-      .then(setRoots)
-      .catch((err) => setError(err instanceof Error ? err.message : "Laden fehlgeschlagen"));
+      .then((rows) => { if (active) setRoots(rows); })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : t("selector.load_failed")); });
+    return () => { active = false; };
   }, [open, kind, loadRoots]);
 
   // Debounced quick search when the term is long enough.
@@ -154,19 +190,26 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
       setHits(null);
       return;
     }
+    setSelected(null);
+    setHits([]);
+    if (configuredTypes && configuredTypes.length === 0) return;
     let active = true;
     const timer = window.setTimeout(() => {
-      void quickSearch(term.trim())
+      void searchSelector(term.trim(), kind, types, classes)
         .then((result) => {
           if (active) {
             setError(null);
-            setHits(result.filter((hit) => hit.kind === kind));
+            setHits(result.map((hit) => ({
+              id: hit.id, kind: hit.kind, key: hit.title || hit.path, path: hit.path,
+              type: hit.type, classKey: hit.class_key, className: hit.class_name,
+              published: hit.kind === "asset" ? undefined : hit.published, expandable: false,
+            })));
           }
         })
         .catch((err) => {
           if (active) {
             setHits([]);
-            setError(err instanceof Error ? err.message : "Suche fehlgeschlagen");
+            setError(err instanceof Error ? err.message : t("selector.search_failed"));
           }
         });
     }, 250);
@@ -174,7 +217,7 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
       active = false;
       window.clearTimeout(timer);
     };
-  }, [term, open, kind]);
+  }, [term, open, kind, typesKey, classesKey]);
 
   const toggle = (node: SelectorNode) => {
     if (!node.expandable) {
@@ -195,11 +238,12 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
         .then((rows) => {
           setChildren((current) => new Map(current).set(nodeKey, rows));
         })
-        .catch((err) => setError(err instanceof Error ? err.message : "Laden fehlgeschlagen"));
+        .catch((err) => setError(err instanceof Error ? err.message : t("selector.load_failed")));
     }
   };
 
   const pick = (node: SelectorNode) => {
+    if (!selectable(node)) return;
     onPick(node.kind, node.id, node.path);
     if (closeOnPick) onClose();
   };
@@ -211,19 +255,30 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
   const renderRows = (nodes: SelectorNode[], depth: number): React.ReactNode[] => {
     const rows: React.ReactNode[] = [];
     for (const node of nodes) {
+      const canPick = selectable(node);
+      if (!canPick && !node.expandable) continue;
       const nodeKey = `${node.kind}:${node.id}`;
       const isOpen = expanded.has(nodeKey);
       rows.push(
         <button
           key={nodeKey}
           type="button"
-          className={`selector-row ${selected?.id === node.id && selected.kind === node.kind ? "selector-selected" : ""}`}
+          className={`selector-row ${!canPick ? "selector-navigation" : ""} ${selected?.id === node.id && selected.kind === node.kind ? "selector-selected" : ""}`}
+          aria-label={!canPick ? `${node.key} (nur Navigation)` : undefined}
+          aria-expanded={node.expandable ? isOpen : undefined}
           style={{ paddingLeft: `${8 + depth * 18}px` }}
-          onClick={() => setSelected(node)}
+          onClick={() => { if (canPick) setSelected(node); else toggle(node); }}
           onDoubleClick={() => pick(node)}
+          onKeyDown={(event) => {
+            if (node.expandable && ((event.key === "ArrowRight" && !isOpen) || (event.key === "ArrowLeft" && isOpen))) {
+              event.preventDefault();
+              toggle(node);
+            }
+          }}
         >
           <span
             className="selector-expander"
+            aria-hidden="true"
             onClick={(event) => {
               event.stopPropagation();
               toggle(node);
@@ -233,7 +288,7 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
           </span>
           <span className="selector-label">
             {node.key}
-            {node.published === false && <span className="tree-hint"> (unveröffentlicht)</span>}
+            {node.published === false && <span className="tree-hint"> {t("selector.unpublished")}</span>}
           </span>
         </button>,
       );
@@ -245,14 +300,14 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
   };
 
   return (
-    <div className="search-modal-backdrop" role="presentation" onClick={onClose}>
-      <div
-        className="search-modal element-selector"
-        role="dialog"
-        aria-modal="true"
-        aria-label={title ?? "Element auswählen"}
-        onClick={(event) => event.stopPropagation()}
-      >
+    <Modal title={title ?? t("selector.pick_element")} onClose={onClose} className="element-selector" footer={
+      <>
+        <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+        <button type="button" className="primary" disabled={!selected || !selectable(selected)} onClick={() => selected && pick(selected)}>
+          {t("common.apply")}
+        </button>
+      </>
+    }>
         <div className="selector-toolbar">
           {allowed.length > 1 &&
             allowed.map((candidate) => (
@@ -265,65 +320,32 @@ export function ElementSelector({ open, kinds, title, selectionError, closeOnPic
                 {KIND_LABELS[candidate]}
               </button>
             ))}
-          {title && <strong>{title}</strong>}
         </div>
         <input
           type="search"
           className="search-modal-input"
-          placeholder="Suchen (mind. 2 Zeichen) oder Baum durchsuchen …"
+          placeholder={t("selector.search_placeholder")}
           value={term}
           onChange={(event) => setTerm(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              onClose();
-            }
-          }}
         />
         {error && <p role="alert">{error}</p>}
         {selectionError && <p role="alert">{selectionError}</p>}
         <div className="selector-tree">
           {hits !== null
-            ? hits.map((hit) => (
+            ? hits.filter(selectable).map((hit) => (
                 <button
                   key={`${hit.kind}:${hit.id}`}
                   type="button"
                   className={`selector-row ${selected?.id === hit.id && selected.kind === hit.kind ? "selector-selected" : ""}`}
-                  onClick={() =>
-                    setSelected({
-                      id: hit.id,
-                      kind: hit.kind as ElementSelectorKind,
-                      key: hit.path,
-                      path: hit.path,
-                      type: "",
-                      expandable: false,
-                    })
-                  }
-                  onDoubleClick={() =>
-                    pick({
-                      id: hit.id,
-                      kind: hit.kind as ElementSelectorKind,
-                      key: hit.path,
-                      path: hit.path,
-                      type: "",
-                      expandable: false,
-                    })
-                  }
+                  onClick={() => setSelected(hit)}
+                  onDoubleClick={() => pick(hit)}
                 >
-                  <span className="selector-expander">·</span>
+                  <span className="selector-expander" aria-hidden="true">·</span>
                   <span className="selector-label">{hit.path}</span>
                 </button>
               ))
             : renderRows(roots, 0)}
         </div>
-        <div className="actions">
-          <button type="button" disabled={!selected} onClick={() => selected && pick(selected)}>
-            Übernehmen
-          </button>
-          <button type="button" onClick={onClose}>
-            Abbrechen
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

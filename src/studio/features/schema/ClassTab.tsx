@@ -1,5 +1,6 @@
 // Class tab: edit field definitions and the object form layout without
 // changing the stored shape of object data.
+import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
 import * as api from "../../../api/endpoints";
@@ -26,6 +27,7 @@ interface DataLossChange {
 }
 
 export function ClassTab({ classId }: Props) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
@@ -34,6 +36,8 @@ export function ClassTab({ classId }: Props) {
   const [name, setName] = useState("");
   const [group, setGroup] = useState("");
   const [classKey, setClassKey] = useState("");
+  const [allowInheritance, setAllowInheritance] = useState(false);
+  const [inheritanceLocked, setInheritanceLocked] = useState(false);
   const [fields, setFields] = useState<EditableField[]>([
     {
       name: "title",
@@ -53,7 +57,7 @@ export function ClassTab({ classId }: Props) {
     },
   ]);
   const [layout, setLayout] = useState<ClassLayoutNode[]>([
-    { type: "localizedfields", title: "Lokalisierte Felder", children: [{ type: "field", field: "title" }] },
+    { type: "localizedfields", title: t("schema.localizedfields"), children: [{ type: "field", field: "title" }] },
   ]);
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
   const [classes, setClasses] = useState<Class[] | null>(null);
@@ -88,6 +92,8 @@ export function ClassTab({ classId }: Props) {
           setName(found.name);
           setGroup(found.group_name ?? "");
           setClassKey(found.key ?? "");
+          setAllowInheritance(found.definition.allow_inheritance === true);
+          setInheritanceLocked(found.definition.allow_inheritance === true);
           setFields(
             found.definition.fields.map((field) =>
               toEditable({ ...field, localized: field.localized || localizedFields.has(field.name) }),
@@ -141,6 +147,7 @@ export function ClassTab({ classId }: Props) {
 
   const buildDefinition = () => ({
     name: classId === 0 ? name : undefined,
+    allow_inheritance: allowInheritance,
     fields: fields.map((field) => {
       const definition: ClassField = {
         name: field.name.trim(),
@@ -177,7 +184,7 @@ export function ClassTab({ classId }: Props) {
       const definition = buildDefinition();
       if (classId === 0) {
         const created = await api.createClass(csrfToken ?? "", name, group, definition);
-        setNotice(`Klasse „${name}“ angelegt.`);
+        setNotice(t("classes.created", { name: name }));
         setDirty(activeKey, false);
         notifyTreeChanged();
         openTab({ kind: "class", title: name, ref: created.id });
@@ -195,7 +202,8 @@ export function ClassTab({ classId }: Props) {
         setDataLoss(result);
         return;
       }
-      setNotice("Klasse gespeichert.");
+      setNotice(t("classes.saved"));
+      setInheritanceLocked(allowInheritance);
       setDirty(activeKey, false);
       notifyTreeChanged();
       openTab({ kind: "class", title: name, ref: classId });
@@ -209,9 +217,9 @@ export function ClassTab({ classId }: Props) {
   const discard = async () => {
     const tab = useTabsStore.getState().tabs.find((candidate) => candidate.key === activeKey);
     if (tab?.dirty) {
-      const confirmed = await uiConfirm(`Änderungen an „${tab.title}“ verwerfen und Tab schließen?`, {
-        title: "Änderungen verwerfen",
-        confirmLabel: "Verwerfen",
+      const confirmed = await uiConfirm(t("schema.discard_confirm", { title: tab.title }), {
+        title: t("common.discard_title"),
+        confirmLabel: t("common.discard"),
         danger: true,
       });
       if (!confirmed) {
@@ -235,6 +243,12 @@ export function ClassTab({ classId }: Props) {
           classes={classes}
           collectionKeys={collectionKeys}
           layout={layout}
+          allowInheritance={allowInheritance}
+          inheritanceLocked={inheritanceLocked}
+          onAllowInheritanceChange={(value) => {
+            setAllowInheritance(value);
+            setDirty(activeKey, true);
+          }}
           onClassChange={(patch) => {
             if (patch.name !== undefined) setName(patch.name);
             if (patch.groupName !== undefined) setGroup(patch.groupName);
@@ -261,16 +275,16 @@ export function ClassTab({ classId }: Props) {
         />
         {dataLoss && (
           <div className="data-loss" role="alert">
-            <p>Diese Änderung kann gespeicherte Objektdaten entfernen:</p>
+            <p>{t("classes.data_loss_intro")}</p>
             <ul>
               {dataLoss.map((change, index) => (
                 <li key={index}>
                   <strong>{change.old_name}</strong> (
                   {change.kind === "removed"
-                    ? "entfernt"
+                    ? t("classes.change_removed")
                     : change.kind === "localized_changed"
-                      ? "Mehrsprachigkeit geändert"
-                      : "Typ geändert"}
+                      ? t("classes.change_localized")
+                      : t("classes.change_type")}
                   ):{" "}
                   {change.reason}
                 </li>
@@ -278,23 +292,23 @@ export function ClassTab({ classId }: Props) {
             </ul>
             <div className="actions">
               <button type="button" disabled={busy} onClick={() => void save(true)}>
-                Trotzdem speichern
+                {t("classes.save_anyway")}
               </button>
               <button type="button" disabled={busy} onClick={() => setDataLoss(null)}>
-                Abbrechen
+                {t("common.cancel")}
               </button>
             </div>
           </div>
         )}
       </div>
-      <ActionFooter label="Klassenaktionen" info={
-          <strong>{classId === 0 ? name || "Neue Klasse" : name}</strong>
+      <ActionFooter label={t("classes.actions")} info={
+          <strong>{classId === 0 ? name || t("classes.new") : name}</strong>
         }>
           <button type="button" disabled={busy} onClick={() => void save()}>
-            Speichern
+            {t("common.save")}
           </button>
           <button type="button" className="context-danger" disabled={busy} onClick={() => void discard()}>
-            Verwerfen
+            {t("common.discard")}
           </button>
       </ActionFooter>
     </div>

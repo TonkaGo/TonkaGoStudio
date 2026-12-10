@@ -1,6 +1,7 @@
 // Asset grid tab (editor-style): table of all assets recursively with
 // search, type filter, sortable columns, pagination, row selection and
 // batch actions (CSV export, delete). A row click opens the asset tab.
+import { useT } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import { assetGrid, deleteAsset, type Asset } from "../../../api/assets";
@@ -10,16 +11,6 @@ import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBa
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
 import { uiConfirm } from "../../ui/dialogs";
-
-const TYPE_FILTERS: { value: string; label: string }[] = [
-  { value: "", label: "Alle" },
-  { value: "image", label: "Bilder" },
-  { value: "document", label: "Dokumente" },
-  { value: "video", label: "Videos" },
-  { value: "audio", label: "Audio" },
-  { value: "other", label: "Sonstige" },
-  { value: "folder", label: "Ordner" },
-];
 
 // thumbnailURL serves the small thumbnail of an image asset (public
 // endpoint, cached).
@@ -43,6 +34,16 @@ export function formatSize(bytes: number): string {
 type SortColumn = "" | "filename" | "size" | "updated";
 
 export function AssetGridTab() {
+  const t = useT();
+  const typeFilters: { value: string; label: string }[] = [
+    { value: "", label: t("common.all") },
+    { value: "image", label: t("assets.type_images") },
+    { value: "document", label: t("assets.type_documents") },
+    { value: "video", label: t("assets.type_videos") },
+    { value: "audio", label: t("assets.type_audio") },
+    { value: "other", label: t("assets.type_other") },
+    { value: "folder", label: t("assets.type_folder") },
+  ];
   const openTab = useOpenTab();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [items, setItems] = useState<Asset[]>([]);
@@ -140,7 +141,7 @@ export function AssetGridTab() {
     if (selected.size === 0) {
       return;
     }
-    if (!(await uiConfirm(`${selected.size} Asset(s) löschen? Gesperrte oder Elemente mit Abhängigkeiten werden abgewiesen.`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
+    if (!(await uiConfirm(t("assets.batch_delete_confirm", { count: selected.size }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     setBatchBusy(true);
@@ -153,9 +154,9 @@ export function AssetGridTab() {
     setBatchBusy(false);
     setBatchProgress(null);
     if (progress.failures.length > 0) {
-      setError(`${progress.failures.length} von ${ids.length} nicht gelöscht — ${failureSummary(progress.failures)}`);
+      setError(t("common.batch_failures", { count: progress.failures.length, count2: ids.length, summary: failureSummary(progress.failures) }));
     } else {
-      setNotice(`${ids.length} Asset(s) gelöscht.`);
+      setNotice(t("assets.batch_deleted", { count: ids.length }));
     }
     void load();
   };
@@ -168,7 +169,7 @@ export function AssetGridTab() {
       <div className="grid-toolbar">
         <input
           type="search"
-          placeholder="Suchen (Name/Pfad) …"
+          placeholder={t("assets.search_placeholder")}
           value={query}
           onChange={(event) => {
             setPage(1);
@@ -182,7 +183,7 @@ export function AssetGridTab() {
             setTypeFilter(event.target.value);
           }}
         >
-          {TYPE_FILTERS.map((filter) => (
+          {typeFilters.map((filter) => (
             <option key={filter.value} value={filter.value}>
               {filter.label}
             </option>
@@ -191,33 +192,33 @@ export function AssetGridTab() {
         <span className="grid-total">{total} Assets</span>
         <span className="grid-spacer" />
         <button type="button" disabled={items.length === 0} onClick={exportPageCSV}>
-          CSV exportieren (Seite)
+          {t("common.export_csv_page")}
         </button>
         <button type="button" disabled={selected.size === 0 || batchBusy} onClick={() => void batchDelete()}>
-          {batchBusy ? batchProgress ?? "Löschen …" : `Löschen (${selected.size})`}
+          {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
         </button>
       </div>
       <table className="grid-table">
         <thead>
           <tr>
             <th>
-              <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Alle auswählen" />
+              <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t("common.select_all")} />
             </th>
             <th />
             <th>
               <button type="button" onClick={() => toggleSort("filename")}>
-                Name {sortIndicator("filename")}
+                {t("common.name")} {sortIndicator("filename")}
               </button>
             </th>
-            <th>Typ</th>
+            <th>{t("common.type")}</th>
             <th>
               <button type="button" onClick={() => toggleSort("size")}>
-                Größe {sortIndicator("size")}
+                {t("assets.size")} {sortIndicator("size")}
               </button>
             </th>
             <th>
               <button type="button" onClick={() => toggleSort("updated")}>
-                Geändert {sortIndicator("updated")}
+                {t("common.modified")} {sortIndicator("updated")}
               </button>
             </th>
           </tr>
@@ -230,7 +231,7 @@ export function AssetGridTab() {
               onClick={() => openTab({ kind: "asset", title: asset.path || asset.filename, ref: asset.id })}
             >
               <td onClick={(event) => event.stopPropagation()}>
-                <input type="checkbox" checked={selected.has(asset.id)} onChange={() => toggleRow(asset.id)} aria-label={`${asset.filename} auswählen`} />
+                <input type="checkbox" checked={selected.has(asset.id)} onChange={() => toggleRow(asset.id)} aria-label={t("assets.select_row", { filename: asset.filename })} />
               </td>
               <td className="grid-thumb">
                 {thumbnailURL(asset) ? <img src={thumbnailURL(asset) ?? ""} alt="" loading="lazy" /> : <span className="grid-icon"><Icon name={asset.type === "folder" ? "folder" : "image"} /></span>}
@@ -244,7 +245,7 @@ export function AssetGridTab() {
           {items.length === 0 && !error && (
             <tr>
               <td colSpan={6} className="grid-empty">
-                Keine Assets gefunden.
+                {t("assets.none_found")}
               </td>
             </tr>
           )}
@@ -252,13 +253,13 @@ export function AssetGridTab() {
       </table>
       <div className="grid-pagination">
         <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          <Icon name="keyboard_arrow_left" aria-hidden /> Zurück
+          <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
         </button>
         <span>
-          Seite {page} / {pages}
+          {t("common.page")} {page} / {pages}
         </span>
         <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-          Weiter <Icon name="keyboard_arrow_right" aria-hidden />
+          {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
         </button>
       </div>
     </div>

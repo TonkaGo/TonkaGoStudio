@@ -42,9 +42,74 @@
   gap: var(--tonkago-space-2);
 }
 
-.brick-settings-actions {
+.image-edit-modal {
+  width: min(900px, 92vw);
+  max-height: 84vh;
+}
+
+.image-edit-stage-wrap {
   display: flex;
+  justify-content: center;
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.image-edit-stage {
+  position: relative;
+  max-width: 100%;
+  max-height: 60vh;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+
+  > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+    pointer-events: none;
+  }
+}
+
+.image-edit-crop {
+  position: absolute;
+  border: 2px solid var(--tonkago-color-primary, #246b7a);
+  background: rgb(36 107 122 / 12%);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.image-edit-crop-draft {
+  border-style: dashed;
+}
+
+.image-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--tonkago-space-2);
+  margin: var(--tonkago-space-2) 0;
+}
+
+.image-edit-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  align-items: end;
+  gap: var(--tonkago-space-2);
+}
+
+.image-edit-fields .brick-setting {
+  margin: 0;
+}
+
+.image-edit-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-1);
+  margin: var(--tonkago-space-2) 0;
+  padding: 0;
+  list-style: none;
 }
 
 .document-subnav {
@@ -325,14 +390,14 @@
     margin-left: auto;
   }
 
-  .object-layout > .field-half,
-  .object-layout-tab-panel > .field-half,
-  .object-layout-panel > .field-half,
-  .object-layout-group > .field-half,
-  .object-layout > .field-third,
-  .object-layout-tab-panel > .field-third,
-  .object-layout-panel > .field-third,
-  .object-layout-group > .field-third {
+  .object-layout .field-half,
+  .object-layout-tab-panel .field-half,
+  .object-layout-panel .field-half,
+  .object-layout-group .field-half,
+  .object-layout .field-third,
+  .object-layout-tab-panel .field-third,
+  .object-layout-panel .field-third,
+  .object-layout-group .field-third {
     flex-basis: 100%;
   }
 }

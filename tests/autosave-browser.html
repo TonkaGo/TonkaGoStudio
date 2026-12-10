@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>AutoSave browser test</title></head>
+<body>
+<div id="root"></div>
+<script>
+window.autosaveFixture = { enabled: false, failSettings: false, saves: [], draft: JSON.parse(sessionStorage.getItem("autosaveTestDraft") || "null"), draftDeleted: Number(sessionStorage.getItem("autosaveTestDraftDeleted") || 0) };
+window.fetch = async (input, init = {}) => {
+  const url = new URL(String(input), location.origin);
+  const path = url.pathname;
+  const method = init.method || "GET";
+  let data = [];
+  if (path.endsWith("/settings") && method === "GET") {
+    if (window.autosaveFixture.failSettings) {
+      return Response.json({ error: { code: "unavailable", message: "Testfehler" } }, { status: 503 });
+    }
+    data = [{ key: "documents.autosave_enabled", value: window.autosaveFixture.enabled }];
+  } else if (path.endsWith("/documents/20") && method === "GET") {
+    data = { id: 20, site_id: 1, parent_id: null, key: "test", path: "/test", type: "page",
+      template: "site/pages/default.html", language: "de", published: false, locked: false,
+      seo_title: "", nav_name: "", link_target: "", link_document_id: null, link_asset_id: null,
+      updated_at: "2026-01-01T00:00:00Z", editables: [{ name: "headline", type: "input", data: { text: "start" } }] };
+  } else if (path.endsWith("/areas")) {
+    data = { areas: ["content"] };
+  } else if (path.endsWith("/editlock")) {
+    data = { locked: false, mine: false };
+  } else if (path.endsWith("/draft") && method === "PUT") {
+    window.autosaveFixture.saves.push(JSON.parse(init.body));
+    window.autosaveFixture.draft = { editables: JSON.parse(init.body).editables, updated_at: "2026-01-01T01:00:00Z" }; sessionStorage.setItem("autosaveTestDraft", JSON.stringify(window.autosaveFixture.draft));
+    data = { updated_at: window.autosaveFixture.draft.updated_at, base_version: 0 };
+  } else if (path.endsWith("/draft") && method === "GET") {
+    if (!window.autosaveFixture.draft) {
+      return Response.json({ error: { code: "not_found", message: "Kein Entwurf vorhanden." } }, { status: 404 });
+    }
+    data = { editables: window.autosaveFixture.draft.editables, updated_at: window.autosaveFixture.draft.updated_at, base_version: 0, differs: true };
+  } else if (path.endsWith("/draft") && method === "DELETE") {
+    window.autosaveFixture.draftDeleted++;
+    window.autosaveFixture.draft = null; sessionStorage.removeItem("autosaveTestDraft"); sessionStorage.setItem("autosaveTestDraftDeleted", String(window.autosaveFixture.draftDeleted));
+    return new Response(null, { status: 204 });
+  }
+  return Response.json(data);
+};
+</script>
+<script type="module" src="./autosave-browser.tsx"></script>
+</body>
+</html>

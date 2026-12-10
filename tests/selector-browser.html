@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Selector browser tests</title></head>
+<body>
+<button id="folder-mode">Ordnerauswahl</button>
+<button id="image-mode">Bildauswahl</button>
+<button id="mixed-mode">Gemischte Auswahl</button>
+<button id="settings-mode">Blockeinstellungen</button>
+<button id="autofocus-mode">Autofokus</button>
+<div id="root"></div>
+<pre id="picked"></pre>
+<script type="module">
+  import React, { useState } from "react";
+  import "../src/styles/main.scss";
+  import { createRoot } from "react-dom/client";
+  import { ElementSelector } from "../src/studio/ui/ElementSelector.tsx";
+  import { BrickSettingsModal } from "../src/studio/features/documents/BrickSettingsModal.tsx";
+  import { ModalHost } from "../src/studio/ui/ModalHost.tsx";
+  import { Modal } from "../src/studio/ui/Modal.tsx";
+  import { uiConfirm } from "../src/studio/ui/dialogs.ts";
+
+  window.testConfirm = () => uiConfirm("Auswahl verwerfen?");
+
+  const root = { id: 1, filename: "Root", path: "/root", type: "folder" };
+  const folder = { id: 2, filename: "Unterordner", path: "/root/unter", type: "folder" };
+  const image = { id: 3, filename: "Bild", path: "/root/bild", type: "image" };
+  const video = { id: 4, filename: "Video", path: "/root/video", type: "video" };
+  const documentNode = { id: 5, key: "Seite", path: "/seite", type: "page", published: true };
+  window.fetch = async (input) => {
+    const url = new URL(String(input), location.origin);
+    if (url.pathname.endsWith("/assets/3")) return Response.json(image);
+    if (url.pathname.endsWith("/assets/4")) return Response.json(video);
+    if (url.pathname.endsWith("/assets") && !url.searchParams.has("parent_id")) return Response.json([root]);
+    if (url.pathname.endsWith("/assets") && url.searchParams.get("parent_id") === "1") return Response.json([folder, image, video]);
+    if (url.pathname.endsWith("/assets")) return Response.json([]);
+    if (url.pathname.endsWith("/documents")) return Response.json([documentNode]);
+    if (url.pathname.endsWith("/search/selector")) {
+      const kind = url.searchParams.get("kind");
+      const candidates = kind === "asset" ? [root, folder, image, video] : [documentNode];
+      return Response.json(candidates.filter((item) => item.path.toLowerCase().includes(url.searchParams.get("q").toLowerCase()))
+        .map((item) => ({ kind, id: item.id, path: item.path, title: item.filename || item.key, type: item.type, published: true })));
+    }
+    return new Response("Unbekannte Testanfrage", { status: 404 });
+  };
+  function App() {
+    const [mode, setMode] = useState(null);
+    for (const candidate of ["folder", "image", "mixed", "settings", "autofocus"]) {
+      document.getElementById(`${candidate}-mode`).onclick = () => setMode(candidate);
+    }
+    if (mode === "autofocus") return React.createElement(Modal, {
+      title: "Autofokus-Test", onClose: () => setMode(null),
+    }, React.createElement("input", { autoFocus: true, "data-modal-autofocus": true, "aria-label": "Eingabe" }));
+    if (mode === "settings") return React.createElement(BrickSettingsModal, {
+      label: "Test", settings: [{ name: "target", type: "element", label: "Ziel",
+        allowed: ["asset", "document"], allowed_asset_types: ["image", "video"], allowed_document_types: ["page"] }],
+      data: {}, thumbnailNames: [], thumbnailError: null,
+      onClose: () => setMode(null),
+      onApply: (value) => { document.getElementById("picked").textContent = JSON.stringify(value); setMode(null); },
+    });
+    const filters = mode === "folder" ? { types: { asset: ["folder"] } }
+      : mode === "image" ? { types: { asset: ["image"] } }
+      : { types: { asset: ["image", "video"], document: ["page", "snippet"] } };
+    return React.createElement(ElementSelector, {
+      open: mode !== null,
+      kinds: mode === "mixed" ? ["asset", "document"] : ["asset"],
+      filters,
+      title: "Testauswahl",
+      onClose: () => setMode(null),
+      onPick: (kind, id) => { document.getElementById("picked").textContent = `${kind}:${id}`; },
+    });
+  }
+  createRoot(document.getElementById("root")).render(
+    React.createElement(React.StrictMode, null, React.createElement(App), React.createElement(ModalHost)),
+  );
+</script>
+</body>
+</html>

@@ -1,11 +1,13 @@
 // Blocks the studio until the session state is known; reacts to 401
 // events dispatched by the API client.
+import { useT } from "../i18n";
 import { useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 import { useAuthStore } from "./authStore";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const user = useAuthStore((state) => state.user);
   const ready = useAuthStore((state) => state.ready);
   const refresh = useAuthStore((state) => state.refresh);
@@ -20,7 +22,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   if (!ready) {
-    return <div className="studio-loading">Lade …</div>;
+    return <div className="studio-loading">{t("login.loading")}</div>;
   }
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;

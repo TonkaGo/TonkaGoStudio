@@ -1,5 +1,6 @@
 // Shared grid helpers (editor-style Grid 2.0): sequential batch
 // deletes and client-side CSV export of the current page.
+import { t } from "../i18n";
 import { ApiError } from "../../api/client";
 
 // csvCell escapes one CSV value (semicolon delimiter, Excel-friendly
@@ -54,5 +55,5 @@ export function failureSummary(failures: { id: number; message: string }[], max 
   return failures
     .slice(0, max)
     .map((failure) => `#${failure.id}: ${failure.message}`)
-    .join(" · ") + (failures.length > max ? ` (+${failures.length - max} weitere)` : "");
+    .join(" · ") + (failures.length > max ? t("common.batch_more", { count: failures.length - max }) : "");
 }

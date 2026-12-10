@@ -1,5 +1,6 @@
 // Notification bell of the studio header: unread count + inbox panel
 // (editor-style system notifications).
+import { useT } from "../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch, apiJson } from "../../api/client";
@@ -17,6 +18,7 @@ interface NotificationRow {
 
 // NotificationBell shows the unread badge and toggles the inbox panel.
 export function NotificationBell() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [entries, setEntries] = useState<NotificationRow[]>([]);
@@ -65,7 +67,7 @@ export function NotificationBell() {
       <button
         type="button"
         className="bell-button"
-        title="Benachrichtigungen"
+        title={t("notifications.title")}
         onClick={() => setOpen(!open)}
       >
         <Icon name="notifications" />
@@ -73,8 +75,8 @@ export function NotificationBell() {
       </button>
       {open && (
         <div className="notification-panel">
-          <h4>Benachrichtigungen</h4>
-          {entries.length === 0 && <p className="hint">Keine Einträge.</p>}
+          <h4>{t("notifications.title")}</h4>
+          {entries.length === 0 && <p className="hint">{t("notifications.none")}</p>}
           <ul>
             {entries.map((entry) => (
               <li key={entry.id} className={entry.read_at ? "notification-read" : "notification-unread"}>
@@ -85,11 +87,11 @@ export function NotificationBell() {
                 </div>
                 <div className="notification-actions">
                   {!entry.read_at && (
-                    <button type="button" title="Als gelesen markieren" onClick={() => void markRead(entry.id)}>
+                    <button type="button" title={t("notifications.mark_read")} onClick={() => void markRead(entry.id)}>
                       <Icon name="check" />
                     </button>
                   )}
-                  <button type="button" title="Entfernen" onClick={() => void remove(entry.id)}>
+                  <button type="button" title={t("common.remove")} onClick={() => void remove(entry.id)}>
                     <Icon name="close" />
                   </button>
                 </div>

@@ -1,5 +1,31 @@
 import { expect, test } from "bun:test";
 import { attachEditableTable, type EditableTableData } from "../src/studio/features/documents/editableTable";
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "bricks.move_up": "nach oben",
+    "common.name": "Name",
+    "recyclebin.element": "Element",
+    "schema.tab": "Tab",
+  },
+}));
+// Additional German texts (dynamically built or fragment-matched expectations).
+useI18nStore.setState((state) => ({
+  messages: {
+    ...state.messages,
+    "documents.table_cell_aria": "Zeile {rowIndex}, Spalte {col}",
+    "documents.table_col_left": "Spalte {col} nach links",
+    "documents.table_col_right": "Spalte {col} nach rechts",
+    "documents.table_col_delete": "Spalte {col} löschen",
+    "documents.table_row_up": "Zeile {rowIndex} nach oben",
+    "documents.table_row_down": "Zeile {rowIndex} nach unten",
+    "documents.table_row_delete": "Zeile {rowIndex} löschen",
+  },
+}));
 
 class Element {
   children: Element[] = [];

@@ -1,6 +1,7 @@
 // ElementExtras: the shared properties/tags/notes panel of the three
 // element tabs (documents, assets, objects) — one component, no
 // duplicated feature code (editor-style element side panel).
+import { useT } from "./i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -37,6 +38,7 @@ interface Props {
 }
 
 export function ElementExtras({ kind, id, section: controlledSection }: Props) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const [internalSection, setInternalSection] = useState<ExtrasSection>("eigenschaften");
@@ -174,22 +176,22 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
   return (
     <section className={`element-extras${controlledSection ? " element-extras-controlled" : ""}`}>
       {!controlledSection && (
-        <nav className="extras-subnav" role="tablist" aria-label="Elementdetails">
+        <nav className="extras-subnav" role="tablist" aria-label={t("extras.details_aria")}>
           <button type="button" role="tab" aria-selected={section === "eigenschaften"} className={section === "eigenschaften" ? "subnav-active" : ""} onClick={() => setInternalSection("eigenschaften")}>
-            Eigenschaften
+            {t("extras.properties")}
           </button>
           <button type="button" role="tab" aria-selected={section === "tags"} className={section === "tags" ? "subnav-active" : ""} onClick={() => setInternalSection("tags")}>
-            Tags
+            {t("extras.tags")}
           </button>
           <button type="button" role="tab" aria-selected={section === "notizen"} className={section === "notizen" ? "subnav-active" : ""} onClick={() => setInternalSection("notizen")}>
-            Notizen
+            {t("extras.notes")}
           </button>
           <button type="button" role="tab" aria-selected={section === "abhaengigkeiten"} className={section === "abhaengigkeiten" ? "subnav-active" : ""} onClick={() => setInternalSection("abhaengigkeiten")}>
-            Abhängigkeiten
+            {t("extras.dependencies")}
           </button>
           {(kind === "document" || kind === "object") && (
             <button type="button" role="tab" aria-selected={section === "zeitplan"} className={section === "zeitplan" ? "subnav-active" : ""} onClick={() => setInternalSection("zeitplan")}>
-              Zeitplan
+              {t("extras.schedule")}
             </button>
           )}
         </nav>
@@ -228,6 +230,7 @@ function ScheduleView({
   schedules: ElementSchedule[];
   onReload: () => void;
 }) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [action, setAction] = useState<"publish" | "unpublish">("publish");
   const [when, setWhen] = useState("");
@@ -271,25 +274,25 @@ function ScheduleView({
     <div className="extras-schedules">
       <div className="extras-note-composer">
         <select value={action} onChange={(event) => setAction(event.target.value as "publish" | "unpublish")}>
-          <option value="publish">Veröffentlichen</option>
-          <option value="unpublish">Veröffentlichung beenden</option>
+          <option value="publish">{t("schedule.publish")}</option>
+          <option value="unpublish">{t("schedule.unpublish")}</option>
         </select>
         <input type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} disabled={busy} />
         <button type="button" disabled={busy || !when} onClick={() => void add()}>
-          Einplanen
+          {t("schedule.add")}
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
       {schedules.map((schedule) => (
         <div key={schedule.id} className="extras-note">
           <div className="extras-note-head">
-            <strong>{schedule.action === "publish" ? "Veröffentlichen" : "Veröffentlichung beenden"}</strong>
+            <strong>{schedule.action === "publish" ? t("schedule.publish") : t("schedule.unpublish")}</strong>
             <small>
               {new Date(schedule.scheduled_at).toLocaleString("de-DE")}
-              {schedule.executed_at ? ` · ausgeführt ${new Date(schedule.executed_at).toLocaleString("de-DE")}` : " · ausstehend"}
+              {schedule.executed_at ? t("schedule.executed_at", { time: new Date(schedule.executed_at).toLocaleString("de-DE") }) : t("schedule.pending")}
             </small>
             {!schedule.executed_at && (
-              <button type="button" className="extras-remove" disabled={busy} onClick={() => void remove(schedule.id)} aria-label="Zeitplan löschen">
+              <button type="button" className="extras-remove" disabled={busy} onClick={() => void remove(schedule.id)} aria-label={t("schedule.delete")}>
                 <Icon name="delete" />
               </button>
             )}
@@ -297,9 +300,9 @@ function ScheduleView({
           {schedule.error && <p role="alert">{schedule.error}</p>}
         </div>
       ))}
-      {schedules.length === 0 && <p className="hint">Keine geplanten Aktionen.</p>}
+      {schedules.length === 0 && <p className="hint">{t("schedule.none")}</p>}
       <p className="hint">
-        Der Server führt geplante Aktionen alle 30 Sekunden aus; der Zeitpunkt ist serverseitig (UTC) zu verstehen.
+        {t("schedule.hint")}
       </p>
     </div>
   );
@@ -313,14 +316,15 @@ function DependencyView({
   dependencies: ElementDependencies | null;
   onOpen: (kind: ElementKind, id: number) => void;
 }) {
+  const t = useT();
   if (dependencies === null) {
-    return <p className="hint">Lade Abhängigkeiten …</p>;
+    return <p className="hint">{t("dependencies.loading")}</p>;
   }
   const label = (kind: string) => (kind === "document" ? "Dokument" : kind === "asset" ? "Asset" : "Objekt");
   return (
     <div className="extras-dependencies">
-      <h4>Dieses Element benötigt</h4>
-      {dependencies.requires.length === 0 && <p className="hint">Keine Abhängigkeiten.</p>}
+      <h4>{t("dependencies.required_title")}</h4>
+      {dependencies.requires.length === 0 && <p className="hint">{t("dependencies.none")}</p>}
       {dependencies.requires.map((edge) => (
         <button
           key={`${edge.kind}-${edge.target_kind}-${edge.target_id}-${edge.field_name ?? ""}`}
@@ -332,8 +336,8 @@ function DependencyView({
           {edge.field_name && <span className="tree-hint"> ({edge.field_name})</span>}
         </button>
       ))}
-      <h4>Wird benötigt von</h4>
-      {dependencies.required_by.length === 0 && <p className="hint">Keine Verweise auf dieses Element.</p>}
+      <h4>{t("dependencies.required_by_title")}</h4>
+      {dependencies.required_by.length === 0 && <p className="hint">{t("dependencies.not_referenced")}</p>}
       {dependencies.required_by.map((edge) => (
         <button
           key={`${edge.kind}-${edge.target_kind}-${edge.target_id}-${edge.field_name ?? ""}`}
@@ -362,6 +366,7 @@ function PropertyList({
   onSave: (property: ElementProperty) => Promise<void>;
   onRemove: (key: string) => Promise<void>;
 }) {
+  const t = useT();
   const [draftKey, setDraftKey] = useState("");
   const [draftType, setDraftType] = useState("text");
   const [draftData, setDraftData] = useState("");
@@ -385,8 +390,8 @@ function PropertyList({
         <div key={property.key} className={`extras-property ${property.inherited ? "extras-inherited" : ""}`}>
           <span className="extras-key">
             {property.key}
-            {property.inheritable && <span title="Vererbt an Unterordner" aria-label="Vererbt an Unterordner"><Icon name="arrow_downward" aria-hidden /></span>}
-            {property.inherited && <span title={`Geerbt von ${property.source_path}`} aria-label={`Geerbt von ${property.source_path}`}><Icon name="north_west" aria-hidden /></span>}
+            {property.inheritable && <span title={t("extras.inherit_children")} aria-label={t("extras.inherit_children")}><Icon name="arrow_downward" aria-hidden /></span>}
+            {property.inherited && <span title={t("extras.inherited_from", { path: property.source_path ?? "" })} aria-label={t("extras.inherited_from", { path: property.source_path ?? "" })}><Icon name="north_west" aria-hidden /></span>}
           </span>
           {property.inherited ? (
             <span className="extras-value">{property.data}</span>
@@ -402,21 +407,21 @@ function PropertyList({
             />
           )}
           {!property.inherited && (
-            <button type="button" className="extras-remove" disabled={busy} onClick={() => void onRemove(property.key)} aria-label={`${property.key} entfernen`}>
+            <button type="button" className="extras-remove" disabled={busy} onClick={() => void onRemove(property.key)} aria-label={t("extras.property_remove", { key: property.key })}>
               <Icon name="delete" />
             </button>
           )}
         </div>
       ))}
       <div className="extras-property extras-draft">
-        <input placeholder="Schlüssel" value={draftKey} onChange={(event) => setDraftKey(event.target.value)} disabled={busy} />
-        <select value={draftType} onChange={(event) => setDraftType(event.target.value)} disabled={busy} aria-label="Typ">
-          <option value="text">Text</option>
-          <option value="int">Zahl</option>
-          <option value="bool">Ja/Nein</option>
+        <input placeholder={t("extras.property_key")} value={draftKey} onChange={(event) => setDraftKey(event.target.value)} disabled={busy} />
+        <select value={draftType} onChange={(event) => setDraftType(event.target.value)} disabled={busy} aria-label={t("common.type")}>
+          <option value="text">{t("extras.value_text")}</option>
+          <option value="int">{t("extras.value_number")}</option>
+          <option value="bool">{t("extras.value_yesno")}</option>
         </select>
         <input
-          placeholder="Wert"
+          placeholder={t("extras.property_value")}
           value={draftData}
           onChange={(event) => setDraftData(event.target.value)}
           disabled={busy}
@@ -424,13 +429,13 @@ function PropertyList({
         />
         <label className="extras-inherit-check">
           <input type="checkbox" checked={draftInheritable} onChange={(event) => setDraftInheritable(event.target.checked)} disabled={busy} />
-          vererben
+          {t("extras.inherit_toggle")}
         </label>
         <button type="button" className="extras-add" disabled={busy || !draftKey.trim()} onClick={() => void submitDraft()}>
           <Icon name="add" />
         </button>
       </div>
-      {properties.length === 0 && <p className="hint">Noch keine Eigenschaften.</p>}
+      {properties.length === 0 && <p className="hint">{t("extras.no_properties")}</p>}
     </div>
   );
 }
@@ -447,6 +452,7 @@ function TagList({
   busy: boolean;
   onToggle: (tag: Tag, assigned: boolean) => Promise<void>;
 }) {
+  const t = useT();
   const assignedIDs = new Set(assigned.map((tag) => tag.id));
   return (
     <div className="extras-tags">
@@ -456,7 +462,7 @@ function TagList({
           {tag.parent_id ? `↳ ${tag.name}` : tag.name}
         </label>
       ))}
-      {tags.length === 0 && <p className="hint">Noch keine Tags (Verwaltung → Tags).</p>}
+      {tags.length === 0 && <p className="hint">{t("extras.no_tags_admin")}</p>}
     </div>
   );
 }
@@ -473,6 +479,7 @@ function NoteList({
   onAdd: (title: string, description: string) => Promise<void>;
   onRemove: (noteId: number) => Promise<void>;
 }) {
+  const t = useT();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
 
@@ -489,10 +496,10 @@ function NoteList({
   return (
     <div className="extras-notes">
       <div className="extras-note-composer">
-        <input placeholder="Titel" value={title} onChange={(event) => setTitle(event.target.value)} disabled={busy} />
-        <textarea placeholder="Beschreibung" value={description} onChange={(event) => setDescription(event.target.value)} disabled={busy} />
+        <input placeholder={t("extras.note_title")} value={title} onChange={(event) => setTitle(event.target.value)} disabled={busy} />
+        <textarea placeholder={t("extras.note_text")} value={description} onChange={(event) => setDescription(event.target.value)} disabled={busy} />
         <button type="button" disabled={busy || (!title.trim() && !description.trim())} onClick={submit}>
-          Notiz hinzufügen
+          {t("extras.note_add")}
         </button>
       </div>
       {notes.map((note) => (
@@ -500,14 +507,14 @@ function NoteList({
           <div className="extras-note-head">
             <strong>{note.title || note.type}</strong>
             <small>{new Date(note.created_at).toLocaleString("de-DE")} · {note.username || "system"}</small>
-            <button type="button" className="extras-remove" disabled={busy} onClick={() => void onRemove(note.id)} aria-label="Notiz löschen">
+            <button type="button" className="extras-remove" disabled={busy} onClick={() => void onRemove(note.id)} aria-label={t("extras.note_delete")}>
               <Icon name="delete" />
             </button>
           </div>
           {note.description && <p>{note.description}</p>}
         </div>
       ))}
-      {notes.length === 0 && <p className="hint">Noch keine Notizen.</p>}
+      {notes.length === 0 && <p className="hint">{t("extras.no_notes")}</p>}
     </div>
   );
 }

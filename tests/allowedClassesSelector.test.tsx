@@ -3,6 +3,81 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { Class } from "../src/api/types";
 import { AllowedClassesSelector, FieldInspector, updateAllowedClasses, updateAllowedKinds, type EditableField } from "../src/studio/features/schema/ClassLayoutEditor";
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "assets.linked_objects": "Objekte",
+    "assets.type_documents": "Dokumente",
+    "common.kind": "Art",
+    "common.page": "Seite",
+    "common.type": "Typ",
+    "documents.kind_page": "Seite",
+    "emaillog.document": "Dokument",
+    "emaillog.document_ref": "Seite",
+    "fields.group_select": "Auswahl",
+    "layout.nav_objects": "Objekte",
+    "layout.nav_pages": "Seiten",
+    "link.css_class": "Klasse",
+    "objects.class_column": "Klasse",
+    "objects.class_label": "Klasse",
+    "objects.fallback_title": "Objekt",
+    "objects.grid_title": "Objekte",
+    "objects.type_object": "Objekt",
+    "properties.for_assets": "Assets",
+    "properties.for_documents": "Dokumente",
+    "properties.for_objects": "Objekte",
+    "properties.type_select": "Auswahl",
+    "recyclebin.element": "Element",
+    "roles.for_assets": "Assets",
+    "roles.for_documents": "Dokumente",
+    "roles.for_objects": "Objekte",
+    "schema.allowed_asset_types": "Erlaubte Asset-Typen",
+    "schema.allowed_classes": "Erlaubte Objektklassen",
+    "schema.allowed_kinds": "Erlaubte Elementarten",
+    "schema.allowed_page_types": "Erlaubte Seitentypen",
+    "schema.class_not_found": "(Klasse nicht gefunden)",
+    "schema.classes_no_restriction_hint": "Keine Auswahl bedeutet: alle Objektklassen sind erlaubt.",
+    "schema.kind_class": "Klasse",
+    "schema.subtype_documents": "Dokumente",
+    "schema.subtype_pages": "Seiten",
+    "settings.kind_documents": "Dokumente",
+    "settings.kind_objects": "Objekte",
+    "tree.kind_page": "Seite",
+    "tree.objects_title": "Objekte",
+    "tree.pages_section": "Seiten",
+  },
+}));
+// Additional German texts (dynamically built or fragment-matched expectations).
+useI18nStore.setState((state) => ({
+  messages: {
+    ...state.messages,
+    "schema.field_settings": "Feldeinstellungen",
+    "schema.field_name": "Feldname",
+    "schema.required": "Pflichtfeld",
+    "schema.kinds_hint": "Elementart auswählen und für ihre Untertypen aufklappen. Ohne Einschränkung sind alle erlaubt.",
+    "schema.existing_refs_hint": "Bestehende Referenzen werden beim Ändern der Einschränkungen noch nicht geprüft.",
+    "schema.allow_kind": "{label} erlauben",
+    "schema.label_fallback": "Label (Fallback)",
+    "schema.label_key": "Label-Übersetzungsschlüssel",
+    "schema.title_key_example": "z. B. artikel.titel",
+    "schema.hint_fallback": "Hinweis (Fallback)",
+    "schema.hint_key": "Hinweis-Übersetzungsschlüssel",
+    "schema.tooltip_key_example": "z. B. artikel.titel.hinweis",
+    "schema.field_width": "Feldbreite",
+    "schema.width_full": "Voll",
+    "schema.width_half": "Halb",
+    "schema.width_third": "Drittel",
+    "schema.delete_field": "Feld löschen",
+    "schema.select_options": "Auswahloptionen",
+    "collections.options_label": "Feldsammlungen",
+    "collections.keys_placeholder": "Feldsammlungs-Keys",
+    "schema.options_placeholder": "Werte, durch Komma getrennt",
+  },
+}));
 
 const classes: Class[] = [
   { id: 1, key: "artikel", name: "Artikel", definition: { fields: [] } },

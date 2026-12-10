@@ -3,12 +3,14 @@
 // fields), dynamic columns from the class definition with per-user
 // column selection, pagination, row selection and batch actions
 // (CSV export, delete). A row click opens the object tab.
+import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { deleteObject, listClasses, objectGrid, type ObjectGridRow } from "../../../api/endpoints";
+import { deleteObject, getObject, listClasses, objectGrid, type ObjectGridRow } from "../../../api/endpoints";
 import type { Class, ClassField } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
+import { useTabsStore } from "../../workspace/tabsStore";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
@@ -50,6 +52,7 @@ function valueOf(data: Record<string, unknown>, field: string): string {
 }
 
 export function ObjectGridTab() {
+  const t = useT();
   const openTab = useOpenTab();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [classes, setClasses] = useState<Class[]>([]);
@@ -66,6 +69,13 @@ export function ObjectGridTab() {
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
   const [showColumns, setShowColumns] = useState(false);
+  // folderId scopes the listing to one folder's subtree (tab ref);
+  // 0 lists the whole tree.
+  const folderId = useTabsStore((state) => {
+    const tab = state.tabs.find((candidate) => candidate.key === state.activeKey);
+    return tab?.kind === "object-grid" ? Number(tab.ref) || 0 : 0;
+  });
+  const [folderPath, setFolderPath] = useState<string | null>(null);
 
   // selectedColumns is the per-user column choice (persisted per class
   // in localStorage, editor-style grid configuration).
@@ -108,6 +118,25 @@ export function ObjectGridTab() {
       .catch(() => setClasses([]));
   }, []);
 
+  // The folder scope line names the resolved folder path.
+  useEffect(() => {
+    if (folderId <= 0) {
+      setFolderPath(null);
+      return;
+    }
+    let active = true;
+    void getObject(folderId)
+      .then((detail) => {
+        if (active) setFolderPath(detail.object.path);
+      })
+      .catch(() => {
+        if (active) setFolderPath(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [folderId]);
+
   // columns are the dynamic columns of the selected class (the first
   // six are the default selection).
   const columns = useMemo<GridColumn[]>(() => {
@@ -149,6 +178,7 @@ export function ObjectGridTab() {
         order: order || undefined,
         page,
         per_page: 25,
+        parent: folderId > 0 ? folderId : undefined,
       });
       setRows(result.items);
       setTotal(result.total);
@@ -158,7 +188,7 @@ export function ObjectGridTab() {
     } catch (err) {
       setError(messageOf(err));
     }
-  }, [classKey, query, order, page]);
+  }, [classKey, query, order, page, folderId]);
 
   useEffect(() => {
     void load();
@@ -228,7 +258,7 @@ export function ObjectGridTab() {
     if (selected.size === 0) {
       return;
     }
-    if (!(await uiConfirm(`${selected.size} Objekt(e) löschen? Objekte mit Kindern oder Abhängigkeiten werden abgewiesen.`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
+    if (!(await uiConfirm(t("objects.batch_delete_confirm", { count: selected.size }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     setBatchBusy(true);
@@ -241,16 +271,24 @@ export function ObjectGridTab() {
     setBatchBusy(false);
     setBatchProgress(null);
     if (progress.failures.length > 0) {
-      setError(`${progress.failures.length} von ${ids.length} nicht gelöscht — ${failureSummary(progress.failures)}`);
+      setError(t("common.batch_failures", { count: progress.failures.length, count2: ids.length, summary: failureSummary(progress.failures) }));
     } else {
-      setNotice(`${ids.length} Objekt(e) gelöscht.`);
+      setNotice(t("objects.batch_deleted", { count: ids.length }));
     }
     void load();
   };
 
   return (
     <div className="grid-tab">
-      <h2>Objekte</h2>
+      <h2>{t("objects.grid_title")}</h2>
+      {folderPath && (
+        <p className="grid-folder-scope">
+          {t("objects.grid_in_folder", { path: folderPath })}{" "}
+          <button type="button" onClick={() => openTab({ kind: "object-grid", title: t("objects.grid_title"), ref: 0 })}>
+            {t("objects.grid_folder_clear")}
+          </button>
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <div className="grid-toolbar">
@@ -261,7 +299,7 @@ export function ObjectGridTab() {
             setClassKey(event.target.value);
           }}
         >
-          <option value="">Alle Klassen</option>
+          <option value="">{t("objects.all_classes")}</option>
           {classes.map((row) => (
             <option key={row.id} value={row.key || row.name}>
               {row.name}
@@ -270,28 +308,28 @@ export function ObjectGridTab() {
         </select>
         <input
           type="search"
-          placeholder="Suchen (Schlüssel/Pfad/Inhalt) …"
+          placeholder={t("objects.search_placeholder")}
           value={query}
           onChange={(event) => {
             setPage(1);
             setQuery(event.target.value);
           }}
         />
-        <span className="grid-total">{total} Objekte</span>
+        <span className="grid-total">{total} {t("objects.grid_title")}</span>
         <span className="grid-spacer" />
         <button type="button" onClick={() => setShowColumns(!showColumns)}>
-          Spalten <Icon name="expand_more" aria-hidden />
+          {t("objects.columns")} <Icon name="expand_more" aria-hidden />
         </button>
         <button type="button" disabled={rows.length === 0} onClick={exportPageCSV}>
-          CSV exportieren (Seite)
+          {t("common.export_csv_page")}
         </button>
         <button type="button" disabled={selected.size === 0 || batchBusy} onClick={() => void batchDelete()}>
-          {batchBusy ? batchProgress ?? "Löschen …" : `Löschen (${selected.size})`}
+          {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
         </button>
       </div>
       {showColumns && columns.length > 0 && (
         <div className="grid-columns-panel">
-          <strong>Spalten wählen</strong>
+          <strong>{t("objects.choose_columns")}</strong>
           {columns.map((column) => (
             <label key={column.key} className="checkbox">
               <input
@@ -308,7 +346,7 @@ export function ObjectGridTab() {
         <thead>
           <tr>
             <th>
-              <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Alle auswählen" />
+              <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t("common.select_all")} />
             </th>
             <th>
               <button type="button" onClick={() => toggleSort("id")}>
@@ -317,10 +355,10 @@ export function ObjectGridTab() {
             </th>
             <th>
               <button type="button" onClick={() => toggleSort("key")}>
-                Schlüssel {sortIndicator("key")}
+                {t("objects.key")} {sortIndicator("key")}
               </button>
             </th>
-            <th>Klasse</th>
+            <th>{t("objects.class_column")}</th>
             {visibleColumns.map((column) => (
               <th key={column.key}>
                 <button type="button" onClick={() => toggleSort(column.key)}>
@@ -328,15 +366,15 @@ export function ObjectGridTab() {
                 </button>
               </th>
             ))}
-            <th>Veröffentlicht</th>
+            <th>{t("objects.published_column")}</th>
             <th>
               <button type="button" onClick={() => toggleSort("created_at")}>
-                Erstellt {sortIndicator("created_at")}
+                {t("common.created_at")} {sortIndicator("created_at")}
               </button>
             </th>
             <th>
               <button type="button" onClick={() => toggleSort("updated_at")}>
-                Geändert {sortIndicator("updated_at")}
+                {t("common.modified")} {sortIndicator("updated_at")}
               </button>
             </th>
           </tr>
@@ -349,7 +387,7 @@ export function ObjectGridTab() {
               onClick={() => openTab({ kind: "object", title: row.path, ref: row.id })}
             >
               <td onClick={(event) => event.stopPropagation()}>
-                <input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleRow(row.id)} aria-label={`${row.key} auswählen`} />
+                <input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleRow(row.id)} aria-label={t("objects.select_row", { key: row.key })} />
               </td>
               <td>{row.id}</td>
               <td>{row.key}</td>
@@ -367,7 +405,7 @@ export function ObjectGridTab() {
           {rows.length === 0 && !error && (
             <tr>
               <td colSpan={7 + visibleColumns.length} className="grid-empty">
-                Keine Objekte gefunden.
+                {t("objects.none_found")}
               </td>
             </tr>
           )}
@@ -375,13 +413,13 @@ export function ObjectGridTab() {
       </table>
       <div className="grid-pagination">
         <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          <Icon name="keyboard_arrow_left" aria-hidden /> Zurück
+          <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
         </button>
         <span>
-          Seite {page} / {pages}
+          {t("common.page")} {page} / {pages}
         </span>
         <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-          Weiter <Icon name="keyboard_arrow_right" aria-hidden />
+          {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
         </button>
       </div>
     </div>
