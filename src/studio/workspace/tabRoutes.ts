@@ -135,8 +135,11 @@ export function tabFromPath(pathname: string): TabTarget | null {
       if (second) {
         try {
           const route = decodeURIComponent(second);
-          if (!route) {
-            console.error("Empty plugin tab route");
+          // Only registered plugin routes may open in the admin shell;
+          // anything else (javascript:, external hosts) is refused so a
+          // crafted admin URL cannot script the admin origin.
+          if (!route.startsWith("/admin/plugins/")) {
+            console.error("Invalid plugin tab route");
             return null;
           }
           const label = route.startsWith("/admin/plugins/") ? route.slice("/admin/plugins/".length) : route;

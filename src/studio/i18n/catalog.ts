@@ -882,7 +882,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"translations.catalogs_update": "“Update catalogs”",
 	"translations.catalogs_overwrite_confirm": "“Overwrite delivered catalog texts? Existing changes to catalog keys will be lost.”",
 	"translations.catalogs_reinstalled": "“Catalogs reinstalled: {count} entries.”",
-	"assets.path_not_folder": "{segment}\" is not an asset folder.",
+	"assets.path_not_folder": "“{segment}” is not an asset folder.",
 	"assets.folder_unresolved": "The asset folder could not be determined.",
 	"tree.search_in": "Search in {name}",
 	"objects.grid_in_folder": "Folder: {path}",
