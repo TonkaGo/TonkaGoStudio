@@ -4,6 +4,116 @@
  */
 
 export interface paths {
+    "/translations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List translations in a domain, or list domains */
+        get: operations["listTranslations"];
+        put?: never;
+        /** Create or replace one translation */
+        post: operations["upsertTranslation"];
+        /** Delete all languages of one key in a domain */
+        delete: operations["deleteTranslation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/translations/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export one translation domain as CSV or XLIFF */
+        get: operations["exportTranslations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/translations/catalogs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reinstall the shipped translation catalogs
+         * @description Installs the shipped catalog rows (core studio texts, bundle catalogs, brick manifest texts). Missing keys are added; with overwrite=true existing catalog texts are replaced. Requires settings.manage.
+         */
+        post: operations["installTranslationCatalogs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/translations/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import CSV or XLIFF into the selected domain */
+        post: operations["importTranslations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/{id}/brick-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Render one unsaved brick for the document editor */
+        post: operations["previewBrick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/search/selector": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search selectable elements by kind, subtype and class
+         * @description Requires list access at the root and view access for each returned element.
+         */
+        get: operations["searchSelector"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/email-templates": {
         parameters: {
             query?: never;
@@ -233,6 +343,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/objects/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder all children of one object-tree parent
+         * @description Updates sort_index only; every sibling ID must be included exactly once and stays under the same parent.
+         */
+        post: operations["reorderObjects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/objects/{id}": {
         parameters: {
             query?: never;
@@ -252,7 +382,11 @@ export interface paths {
         delete: operations["deleteObject"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Patch object fields
+         * @description Replaces the specified fields in the working state. For inherited objects, when inheritance writes are enabled, only explicit overrides are patched; a localized field's language map is replaced as a whole. A null value explicitly clears the field rather than restoring inheritance.
+         */
+        patch: operations["patchObject"];
         trace?: never;
     };
     "/objects/{id}/publish": {
@@ -384,6 +518,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Translation: {
+            /** @default messages */
+            domain: string;
+            key: string;
+            language: string;
+            text: string;
+        };
         SiteSettings: {
             /** Format: int64 */
             root_document_id?: number;
@@ -458,6 +599,8 @@ export interface components {
         };
         ClassDefinition: {
             name?: string;
+            /** @description Class opt-in for object inheritance, false when omitted; inherited writes are experimental and disabled by default. */
+            allow_inheritance?: boolean;
             fields: components["schemas"]["ClassField"][];
             layout?: components["schemas"]["ClassLayoutNode"][];
         };
@@ -499,10 +642,12 @@ export interface components {
             key?: string;
             /** Format: int64 */
             parent_id?: number | null;
-            /** @description Class name; required for objects */
+            /** @description Class name for ordinary objects; omitted for inherited objects */
             class?: string;
-            /** @description Field values; required for objects */
+            /** @description Field values or */
             data?: Record<string, never>;
+            /** @description Inherit from the parent object and use its class */
+            inherit_parent?: boolean;
             sort_index?: number;
         };
         Object: {
@@ -517,6 +662,7 @@ export interface components {
             /** Format: int64 */
             class_id?: number | null;
             class_name?: string | null;
+            inherit_parent?: boolean;
             published?: boolean;
             data?: Record<string, never>;
             sort_index?: number;
@@ -527,6 +673,29 @@ export interface components {
             object?: components["schemas"]["Object"];
             class_name?: string | null;
             class_definition?: components["schemas"]["ClassDefinition"] | null;
+            /** @description Present for inherited objects. The saved overrides, effective working values, parent values and base version are read together. Inherited writes are experimental and disabled by default. Patch and move for inherited objects are not yet supported. */
+            inheritance?: {
+                overrides: {
+                    [key: string]: unknown;
+                };
+                effective_data: {
+                    [key: string]: unknown;
+                };
+                parent_data: {
+                    [key: string]: unknown;
+                };
+                /** @description Source object ID per field or per language for localized fields. */
+                origins: {
+                    [key: string]: {
+                        /** Format: int64 */
+                        object_id?: number;
+                        languages?: {
+                            [key: string]: number;
+                        };
+                    };
+                };
+                base_version: number;
+            };
             versions?: components["schemas"]["Version"][];
         };
         Version: {
@@ -545,7 +714,9 @@ export interface components {
             actor_kind?: "system" | null;
         };
         SaveRequest: {
-            data: Record<string, never>;
+            data?: Record<string, never>;
+            /** @description Explicit overrides for an inherited object */
+            overrides?: Record<string, never>;
             base_version: number;
             note?: string | null;
         };
@@ -567,6 +738,8 @@ export interface components {
                 label?: string | null;
                 /** @description input | textarea | wysiwyg | asset | assetlist | link */
                 type?: string;
+                /** @description Optional WYSIWYG toolbar action names; an empty array hides all actions. */
+                toolbar?: string[];
             }[];
         };
         WysiwygStyle: {
@@ -641,6 +814,326 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listTranslations: {
+        parameters: {
+            query?: {
+                domain?: string;
+                language?: string;
+                /** @description Set to true to return domain names instead of translations. */
+                domains?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Translation rows or domain names */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Translation"][] | string[];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    upsertTranslation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Translation"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    deleteTranslation: {
+        parameters: {
+            query: {
+                domain?: string;
+                key: string;
+            };
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Translation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exportTranslations: {
+        parameters: {
+            query?: {
+                domain?: string;
+                format?: "csv" | "xliff";
+                /** @description Required for XLIFF. */
+                language?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Translation file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    installTranslationCatalogs: {
+        parameters: {
+            query?: {
+                /** @description Replace existing catalog texts with the shipped defaults. */
+                overwrite?: boolean;
+            };
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Number of installed rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        installed?: number;
+                    };
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    importTranslations: {
+        parameters: {
+            query?: {
+                domain?: string;
+            };
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Import counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        imported: number;
+                        skipped: number;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    previewBrick: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    type: string;
+                    data?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Editmode brick markup */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        html: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            /** @description Document or brick type not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Brick registry unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    searchSelector: {
+        parameters: {
+            query: {
+                q?: string;
+                kind: "asset" | "document" | "object";
+                /** @description Allowed subtypes; repeat for multiple values. */
+                type?: string[];
+                /** @description Allowed object class keys or names; repeat for multiple values. */
+                class?: string[];
+                /** @description Maximum results, from 1 to 50. Invalid values use the default of 10. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching, accessible elements */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "asset" | "document" | "object";
+                        /** Format: int64 */
+                        id: number;
+                        path: string;
+                        title: string;
+                        type: string;
+                        class_key?: string;
+                        class_name?: string;
+                        published: boolean;
+                    }[];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            /** @description Selector search unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listEmailTemplates: {
         parameters: {
             query?: never;
@@ -1182,6 +1675,38 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    reorderObjects: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: int64 */
+                    parent_id?: number | null;
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Reordered */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     getObject: {
         parameters: {
             query?: never;
@@ -1266,6 +1791,42 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    patchObject: {
+        parameters: {
+            query?: {
+                base_version?: number;
+            };
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                id: components["parameters"]["ID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];

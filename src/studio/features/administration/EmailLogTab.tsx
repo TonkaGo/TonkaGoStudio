@@ -1,6 +1,7 @@
 // E-Mail-Log tab of the Verwaltungsbereich (editor-style email log):
 // newest send attempts with status and error messages. Requires
 // settings.manage.
+import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
 import { apiJson } from "../../../api/client";
@@ -18,6 +19,7 @@ interface EmailLogRow {
 }
 
 export function EmailLogTab() {
+  const t = useT();
   const [rows, setRows] = useState<EmailLogRow[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,33 +33,33 @@ export function EmailLogTab() {
 
   return (
     <div className="email-log-tab">
-      <h2>E-Mail-Log</h2>
+      <h2>{t("emaillog.title")}</h2>
       {error && <p role="alert">{error}</p>}
       <button type="button" className="sidebar-action" onClick={load}>
-        Aktualisieren
+        {t("common.refresh")}
       </button>
       <table className="predefined-table">
         <thead>
           <tr>
-            <th>Status</th>
-            <th>Betreff</th>
-            <th>Empfänger</th>
-            <th>Gesendet</th>
-            <th>Dokument</th>
+            <th>{t("common.status")}</th>
+            <th>{t("documents.email_subject")}</th>
+            <th>{t("emaillog.recipient")}</th>
+            <th>{t("emaillog.sent")}</th>
+            <th>{t("emaillog.document")}</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              <td><span role="img" aria-label={row.status === "sent" ? "Gesendet" : "Fehler"}><Icon name={row.status === "sent" ? "check" : "close"} aria-hidden /></span></td>
+              <td><span role="img" aria-label={row.status === "sent" ? t("emaillog.sent") : t("common.error")}><Icon name={row.status === "sent" ? "check" : "close"} aria-hidden /></span></td>
               <td>{row.subject}</td>
               <td>{row.recipients.join(", ")}</td>
               <td>{new Date(row.sent_at).toLocaleString("de-DE")}</td>
               <td>
                 {row.document_id ? (
                   <a href={`/admin/documents/${row.document_id}`}>
-                    Seite {row.document_id}
+                    {t("emaillog.document_ref")} {row.document_id}
                   </a>
                 ) : (
                   "—"
@@ -68,7 +70,7 @@ export function EmailLogTab() {
           ))}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={6}>Noch keine Versendungen.</td>
+              <td colSpan={6}>{t("emaillog.none_yet")}</td>
             </tr>
           )}
         </tbody>

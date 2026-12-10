@@ -2,6 +2,18 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ReferenceInput } from "../src/studio/ui/ReferenceInput";
 import { CollectionEditor } from "../src/studio/features/objects/ObjectTab";
+import { useI18nStore } from "../src/studio/i18n";
+
+// German source texts for the converted studio keys (exact original wording).
+useI18nStore.setState((state) => ({
+  language: "de",
+  messages: {
+    ...state.messages,
+    "link.rel": "Relation",
+    "schema.tab": "Tab",
+    "selector.invalid_saved_relation": "Ungültige gespeicherte Relation.",
+  },
+}));
 
 test("shows both legacy and typed references without discarding them", () => {
   const html = renderToStaticMarkup(<ReferenceInput

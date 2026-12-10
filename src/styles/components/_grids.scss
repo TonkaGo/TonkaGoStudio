@@ -14,6 +14,19 @@
   }
 }
 
+.grid-folder-scope {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  margin: 0 0 var(--tonkago-space-2);
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.85rem;
+
+  button {
+    padding: 0 var(--tonkago-space-2);
+  }
+}
+
 .grid-toolbar {
   display: flex;
   gap: var(--tonkago-space-2);
@@ -89,35 +102,6 @@
   gap: var(--tonkago-space-3);
   align-items: center;
   justify-content: center;
-}
-
-.upload-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgb(0 0 0 / 40%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000;
-}
-
-.upload-modal {
-  @include card;
-  width: 26rem;
-  max-height: 70vh;
-  overflow: auto;
-
-  h3 {
-    margin-top: 0;
-  }
-
-  ul {
-    @include reset-list;
-  }
-
-  li {
-    padding: var(--tonkago-space-1) 0;
-  }
 }
 
 .upload-done {

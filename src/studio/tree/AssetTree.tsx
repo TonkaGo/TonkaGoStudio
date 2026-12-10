@@ -1,13 +1,15 @@
 // Asset tree in the assets sidebar: folders and files with lazy
 // children, drag & drop upload with a progress modal, right-click
 // context menu (rename, lock, delete) and refresh on tree changes.
-import { useCallback, useEffect, useState } from "react";
+import { useT } from "../i18n";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
 import {
   createAssetFolder,
   listRootAssets,
   listAssetChildren,
+  getAsset,
   uploadAsset,
   deleteAsset,
   renameAsset,
@@ -15,6 +17,9 @@ import {
   type Asset,
 } from "../../api/assets";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { useSidebarSearch } from "./sidebarSearch";
+import { TreeChildSearch, TreePager, usePagedList, useTreePageSize } from "./treePager";
+import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
@@ -24,13 +29,20 @@ import { Icon } from "../ui/Icon";
 interface AssetNodeProps {
   asset: Asset;
   onReload: () => void;
+  expandedPath?: number[];
+  focusAssetId?: number | null;
 }
 
-function AssetNode({ asset, onReload }: AssetNodeProps) {
+function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodeProps) {
+  const t = useT();
   const [children, setChildren] = useState<Asset[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const pageSize = useTreePageSize();
+  const [childQuery, setChildQuery] = useState("");
+  const pagedChildren = usePagedList(children ?? [], childQuery, pageSize, (item) => item.filename);
+  const nodeRef = useRef<HTMLLIElement>(null);
   const openTab = useOpenTab();
   const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -50,6 +62,16 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
   }, [expanded, asset.id, onReload]);
 
   useEffect(reload, [reload]);
+
+  useEffect(() => {
+    if (!expandedPath?.includes(asset.id)) return;
+    setExpanded(true);
+    if (children === null) void listAssetChildren(asset.id).then(setChildren);
+  }, [expandedPath, asset.id, children]);
+
+  useEffect(() => {
+    if (focusAssetId === asset.id) nodeRef.current?.scrollIntoView({ block: "nearest" });
+  }, [focusAssetId, asset.id]);
 
   const uploadFiles = async (files: FileList | File[] | null) => {
     if (!files) {
@@ -81,14 +103,14 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
   };
 
   const rename = async () => {
-    const newFilename = await uiPrompt("Neuer Name", asset.filename, { title: "Umbenennen" });
+    const newFilename = await uiPrompt(t("tree.new_name"), asset.filename, { title: t("common.rename") });
     if (!newFilename || newFilename === asset.filename) {
       return;
     }
     try {
       await renameAsset(csrfToken ?? "", asset.id, newFilename);
     } catch (err) {
-      void uiAlert(messageOf(err), { title: "Umbenennen fehlgeschlagen" });
+      void uiAlert(messageOf(err), { title: t("tree.rename_failed") });
       return;
     }
     notifyTreeChanged();
@@ -100,19 +122,19 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
   };
 
   const remove = async () => {
-    if (!(await uiConfirm(`„${asset.path}“ löschen?`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
+    if (!(await uiConfirm(t("tree.delete_confirm", { path: asset.path }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     try {
       await deleteAsset(csrfToken ?? "", asset.id);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Löschen fehlgeschlagen", { title: "Löschen fehlgeschlagen" });
+      void uiAlert(err instanceof Error ? err.message : t("tree.delete_failed"), { title: t("tree.delete_failed") });
     }
   };
 
   const addFolder = async () => {
-    const filename = await uiPrompt("Ordnername", "", { title: "Neuer Ordner" });
+    const filename = await uiPrompt(t("tree.folder_name_prompt"), "", { title: t("tree.new_folder") });
     if (!filename) {
       return;
     }
@@ -123,14 +145,14 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
   const items: MenuItem[] = [];
   if (asset.type === "folder") {
     items.push(
-      { label: "Neuer Ordner", action: () => void addFolder() },
-      { label: "Dateien hochladen", action: () => window.dispatchEvent(new CustomEvent("tonkago:upload-start", { detail: { files: [] } })) },
+      { label: t("tree.new_folder"), action: () => void addFolder() },
+      { label: t("tree.upload_files"), action: () => window.dispatchEvent(new CustomEvent("tonkago:upload-start", { detail: { files: [] } })) },
     );
   }
   items.push(
-    { label: "Umbenennen", action: () => void rename() },
+    { label: t("common.rename"), action: () => void rename() },
     { label: asset.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
-    { label: "Löschen", action: () => void remove(), danger: true },
+    { label: t("common.delete"), action: () => void remove(), danger: true },
   );
   // Native studio module menu items (bundle registrations via the SDK).
   for (const spec of moduleMenus) {
@@ -152,12 +174,14 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
       await moveAsset(csrfToken ?? "", sourceId, asset.type === "folder" ? asset.id : null);
       notifyTreeChanged();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Verschieben fehlgeschlagen", { title: "Verschieben fehlgeschlagen" });
+      void uiAlert(err instanceof Error ? err.message : t("tree.move_failed"), { title: t("tree.move_failed") });
     }
   };
 
   return (
     <li
+      ref={nodeRef}
+      className={focusAssetId === asset.id ? "tree-locate-target" : undefined}
       onDragOver={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -178,7 +202,7 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
         {asset.type === "folder" ? (
-          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${asset.filename} ${expanded ? "einklappen" : "ausklappen"}`}>
+          <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${asset.filename} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
           </button>
         ) : <span className="tree-toggle" aria-hidden="true" />}
@@ -199,18 +223,26 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
           }}
         >
           <Icon name={asset.type === "folder" ? "folder" : "image"} /> <span className="tree-node-name">{asset.filename}</span>
-          {asset.locked && <span className="tree-lock-icon" title="Gesperrt"><Icon name="lock" /></span>}
+          {asset.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
       </div>
-      {expanded && (
+      {expanded && children !== null && (
         <>
-          {children !== null && (
-            <ul>
-              {children.map((child) => (
-                <AssetNode key={child.id} asset={child} onReload={onReload} />
-              ))}
-            </ul>
+          {(pagedChildren.pages > 1 || childQuery !== "") && (
+            <TreeChildSearch name={asset.filename} value={childQuery} onChange={setChildQuery} />
           )}
+          <ul>
+            {pagedChildren.visible.map((child) => (
+              <AssetNode
+                key={child.id}
+                asset={child}
+                onReload={onReload}
+                expandedPath={expandedPath}
+                focusAssetId={focusAssetId}
+              />
+            ))}
+          </ul>
+          <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
         </>
       )}
       {menu && <TreeContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
@@ -219,7 +251,15 @@ function AssetNode({ asset, onReload }: AssetNodeProps) {
 }
 
 export function AssetTree() {
+  const t = useT();
+  const openTab = useOpenTab();
+  const query = useSidebarSearch((state) => state.query);
+  const pageSize = useTreePageSize();
   const [roots, setRoots] = useState<Asset[]>([]);
+  const [locatePath, setLocatePath] = useState<number[]>([]);
+  const [focusAssetId, setFocusAssetId] = useState<number | null>(null);
+  const [results, setResults] = useState<QuickSearchHit[] | null>(null);
+  const pagedHits = usePagedList(results ?? [], "", pageSize);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const assetsDirty = useSectionDirty(["asset"]);
 
@@ -229,6 +269,44 @@ export function AssetTree() {
 
   useEffect(load, [load]);
   useTreeRefresh(load);
+
+  // The shared sidebar search field lists flat asset hits (quick
+  // search over all assets the caller may view).
+  useEffect(() => {
+    if (query.trim() === "") {
+      setResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void quickSearch(query.trim(), 50)
+        .then((hits) => setResults(hits.filter((hit) => hit.kind === "asset")))
+        .catch(() => setResults(null));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    const locate = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: unknown }>).detail?.id;
+      if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) return;
+      void (async () => {
+        try {
+          const path: number[] = [];
+          let current: Asset | null = await getAsset(id);
+          while (current) {
+            path.unshift(current.id);
+            current = current.parent_id === null ? null : await getAsset(current.parent_id);
+          }
+          setLocatePath(path);
+          setFocusAssetId(id);
+        } catch (error) {
+          void uiAlert(error instanceof Error ? error.message : t("tree.asset_not_found"), { title: t("tree.asset_not_found_title") });
+        }
+      })();
+    };
+    window.addEventListener("tonkago:locate-asset", locate);
+    return () => window.removeEventListener("tonkago:locate-asset", locate);
+  }, []);
 
   const uploadFiles = async (files: FileList | File[] | null) => {
     if (!files) {
@@ -274,15 +352,41 @@ export function AssetTree() {
         }
       }}
     >
-      <SidebarSection title="Assets" dirty={assetsDirty}>
-        <ul>
-          <AssetMainNode onReload={load} onUpload={uploadFiles} />
-          {roots.map((asset) => (
-            <AssetNode key={asset.id} asset={asset} onReload={load} />
-          ))}
-          {roots.length === 0 && <li className="tree-empty">Keine Assets</li>}
-        </ul>
-      </SidebarSection>
+      {results ? (
+        <>
+          <ul>
+            {pagedHits.visible.map((hit) => (
+              <li key={hit.id}>
+                <button
+                  type="button"
+                  className="tree-label"
+                  onClick={() => openTab({ kind: "asset", title: hit.path, ref: hit.id })}
+                >
+                  <Icon name="image" /> {hit.path}
+                </button>
+              </li>
+            ))}
+            {results.length === 0 && <li className="tree-empty">{t("tree.no_hits")}</li>}
+          </ul>
+          <TreePager page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
+        </>
+      ) : (
+        <SidebarSection title="Assets" dirty={assetsDirty}>
+          <ul>
+            <AssetMainNode onReload={load} onUpload={uploadFiles} />
+            {roots.map((asset) => (
+              <AssetNode
+                key={asset.id}
+                asset={asset}
+                onReload={load}
+                expandedPath={locatePath}
+                focusAssetId={focusAssetId}
+              />
+            ))}
+            {roots.length === 0 && <li className="tree-empty">{t("tree.no_assets")}</li>}
+          </ul>
+        </SidebarSection>
+      )}
     </div>
   );
 }
@@ -292,13 +396,14 @@ export function AssetTree() {
 // offers "Neuer Ordner"/upload via right-click and opens the asset
 // grid on click.
 function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload: (files: FileList | File[] | null) => Promise<void> }) {
+  const t = useT();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
 
   const addRootFolder = async () => {
-    const filename = await uiPrompt("Ordnername", "", { title: "Neuer Ordner" });
+    const filename = await uiPrompt(t("tree.folder_name_prompt"), "", { title: t("tree.new_folder") });
     if (!filename) {
       return;
     }
@@ -313,7 +418,7 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
       notifyTreeChanged();
       onReload();
     } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : "Verschieben fehlgeschlagen", { title: "Verschieben fehlgeschlagen" });
+      void uiAlert(err instanceof Error ? err.message : t("tree.move_failed"), { title: t("tree.move_failed") });
     }
   };
 
@@ -357,9 +462,9 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
           x={menu.x}
           y={menu.y}
           items={[
-            { label: "Neuer Ordner", action: () => void addRootFolder() },
-            { label: "Dateien hochladen", action: () => window.dispatchEvent(new CustomEvent("tonkago:upload-start", { detail: { files: [] } })) },
-            { label: "Asset-Übersicht öffnen", action: () => openTab({ kind: "asset-grid", title: "Assets", ref: 0 }) },
+            { label: t("tree.new_folder"), action: () => void addRootFolder() },
+            { label: t("tree.upload_files"), action: () => window.dispatchEvent(new CustomEvent("tonkago:upload-start", { detail: { files: [] } })) },
+            { label: t("tree.open_asset_grid"), action: () => openTab({ kind: "asset-grid", title: "Assets", ref: 0 }) },
           ]}
           onClose={() => setMenu(null)}
         />

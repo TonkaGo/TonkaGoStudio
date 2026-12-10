@@ -2,6 +2,12 @@
 <html lang="de">
 <head><meta charset="utf-8"><title>Editable browser tests</title></head>
 <body>
+<button id="test-image-drop" type="button">Bild-Drop testen</button>
+<pre id="image-test-result">Bereit</pre>
+<button id="test-upload-folder" type="button">Upload-Ziel testen</button>
+<pre id="upload-test-result">Bereit</pre>
+<button id="test-toolbar" type="button">Toolbar testen</button>
+<pre id="toolbar-test-result">Bereit</pre>
 <div id="root"></div>
 <pre id="changes"></pre>
 <pre id="area-changes"></pre>
@@ -14,21 +20,37 @@
   const assets = [
     { id: 1, filename: "bild.png", path: "/bild.png", type: "image" },
     { id: 2, filename: "test.pdf", path: "/test.pdf", type: "document" },
+    { id: 3, filename: "bild2.png", path: "/bild2.png", type: "image" },
   ];
   const editor = React.createRef();
+  const uploadedParents = [];
   window.editableTestEditor = editor;
-  window.fetch = async (input) => {
+  window.fetch = async (input, init) => {
     const url = String(input);
     let data;
     if (url.endsWith("/wysiwyg/styles")) data = [];
-    else if (url.endsWith("/assets")) data = assets;
+    else if (url.endsWith("/documents/20/brick-preview")) {
+      const request = JSON.parse(init.body);
+      if (request.type === "wysiwyg") data = { html: '<div data-tonkago-editable="text" data-tonkago-type="wysiwyg" data-tonkago-value=""></div>' };
+      else if (request.type === "image") data = { html: '<span data-tonkago-editable="asset_id" data-tonkago-type="image" data-tonkago-value="" data-tonkago-brick-storage="flat"></span>' };
+      else if (request.type === "link") data = { html: '<span data-tonkago-editable="label" data-tonkago-type="link" data-tonkago-value="" data-tonkago-brick-storage="flat"></span>' };
+      else return new Response("Unbekannter Brick", { status: 404 });
+    }
+    else if (url.endsWith("/assets")) data = [...assets, { id: 55, filename: "uploads", type: "folder" }];
+    else if (url.endsWith("/assets/upload")) {
+      uploadedParents.push(init.body.get("parent_id"));
+      data = assets[0];
+    }
+    else if (url.endsWith("/assets/12")) data = { id: 12, filename: "chosen", type: "folder" };
     else if (url.endsWith("/assets/1")) data = assets[0];
     else if (url.endsWith("/assets/2")) data = assets[1];
+    else if (url.endsWith("/assets/3")) data = assets[2];
     else return new Response("Unbekannte Testanfrage", { status: 404 });
     return Response.json(data);
   };
   createRoot(document.getElementById("root")).render(React.createElement(React.Fragment, null,
     React.createElement(IframeLayoutEditor, {
+      documentId: 20,
       areas: ["content"],
       ref: editor,
       areaData: {
@@ -37,6 +59,9 @@
             { id: "link-1", type: "link", data: { label: "Mehr erfahren", target: "/kontakt" } },
             { id: "richtext-1", type: "richtext", data: { text: "<p>Formatierten Text bearbeiten</p>" } },
             { id: "image-1", type: "image", data: { asset_id: "1", alt: "Berg", thumbnail: "thumb" } },
+            { id: "image-empty", type: "image", data: {} },
+            { id: "custom-image-1", type: "custom-image", data: { photo: "" } },
+            { id: "custom-text-1", type: "custom-text", data: { body: { text: "Vorher", metadata: "erhalten" } } },
           ],
         },
       },
@@ -47,12 +72,161 @@
       reloadKey: 0,
       brickTypes: [
         { key: "link", label: "Link", fields: [{ name: "label", type: "input" }, { name: "target", type: "input" }] },
-        { key: "richtext", label: "Text (Rich)", fields: [{ name: "text", type: "wysiwyg" }] },
+        { key: "richtext", label: "Text (Rich)", fields: [{ name: "text", type: "wysiwyg", toolbar: ["italic", "link"] }] },
+        { key: "wysiwyg", label: "WYSIWYG", fields: [{ name: "text", type: "wysiwyg", label: "Text", toolbar: ["bold", "internalLink"] }] },
         { key: "image", label: "Bild", fields: [{ name: "asset_id", type: "asset" }, { name: "alt", type: "input" }] },
+        { key: "custom-image", label: "Bild", fields: [{ name: "photo", type: "asset" }] },
+        { key: "custom-text", label: "Eigener Text", fields: [{ name: "body", type: "customtext" }] },
       ],
     }),
     React.createElement(ModalHost),
   ));
+
+  document.getElementById("test-upload-folder").addEventListener("click", async () => {
+    const result = document.getElementById("upload-test-result");
+    try {
+      const doc = document.querySelector("iframe").contentDocument;
+      for (const name of ["upload-explicit", "upload-default"]) {
+        const marker = doc.querySelector(`[data-tonkago-editable="${name}"]`);
+        const input = marker.querySelector('input[type="file"]');
+        const transfer = new doc.defaultView.DataTransfer();
+        transfer.items.add(new doc.defaultView.File(["test"], "test.png", { type: "image/png" }));
+        input.files = transfer.files;
+        input.dispatchEvent(new doc.defaultView.Event("change", { bubbles: true }));
+        const expected = name === "upload-explicit" ? 1 : 2;
+        for (let i = 0; i < 100 && uploadedParents.length < expected; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+      }
+      if (JSON.stringify(uploadedParents) !== JSON.stringify(["12", "55"])) {
+        throw new Error(`Falsche Upload-Ziele: ${JSON.stringify(uploadedParents)}`);
+      }
+      const marker = doc.querySelector('[data-brick-id="custom-image-1"] [data-tonkago-editable="photo"]');
+      const transfer = new doc.defaultView.DataTransfer();
+      transfer.setData("text/tonkago-asset", "1");
+      transfer.setData("text/tonkago-asset-mime", "image/png");
+      marker.dispatchEvent(new doc.defaultView.DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+      for (let i = 0; i < 100 && marker.dataset.tonkagoValue !== "1"; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      const areas = JSON.parse(document.getElementById("area-changes").textContent);
+      const data = areas["areas:content"].bricks.find((brick) => brick.id === "custom-image-1").data;
+      if (data.photo !== "1" || "asset_id" in data) throw new Error("Bildfeld nicht unter eigenem Namen gespeichert");
+      result.textContent = "PASS";
+    } catch (error) {
+      result.textContent = `FAIL: ${error instanceof Error ? error.message : String(error)}`;
+      throw error;
+    }
+  });
+
+  document.getElementById("test-toolbar").addEventListener("click", async () => {
+    const result = document.getElementById("toolbar-test-result");
+    const assert = (condition, message) => { if (!condition) throw new Error(message); };
+    try {
+      const doc = document.querySelector("iframe").contentDocument;
+      const check = (marker, expected) => {
+        marker.focus();
+        const toolbar = doc.querySelector(".tonkago-wysiwyg-inline-toolbar:not([hidden])");
+        const actions = [...toolbar.querySelectorAll("[data-wysiwyg-action]")].map((item) => item.dataset.wysiwygAction);
+        assert(JSON.stringify(actions) === JSON.stringify(expected), `Toolbar: ${JSON.stringify(actions)}`);
+        const children = [...toolbar.querySelector(".tonkago-wysiwyg-toolbar").children];
+        assert(children.every((child, index) => child.classList.contains(index % 2 === 0 ? "tonkago-wysiwyg-group" : "tonkago-wysiwyg-separator")),
+          "Ungültige Toolbar-Trenner");
+        assert(children.length === 0 || children.length % 2 === 1, "Überflüssiger Toolbar-Trenner");
+      };
+      const configured = doc.querySelector('[data-tonkago-editable="configured"] .tonkago-editable-wysiwyg');
+      check(configured, ["bold", "internalLink"]);
+      configured.innerHTML = "<p>Seitenänderung</p>";
+      configured.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
+      assert(JSON.parse(document.getElementById("changes").textContent)[2].text === "<p>Seitenänderung</p>",
+        "Seitenänderung wurde nicht gemeldet");
+      check(doc.querySelector('[data-brick-id="richtext-1"] [data-tonkago-editable="text"]'), ["italic", "link"]);
+      assert(editor.current.addBrick("content", "wysiwyg"), "Brick konnte nicht erstellt werden");
+      for (let i = 0; i < 100 && !doc.querySelector('[data-brick="wysiwyg"] [data-tonkago-editable="text"]'); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      const newBrick = doc.querySelector('[data-brick="wysiwyg"] [data-tonkago-editable="text"]');
+      check(newBrick, ["bold", "internalLink"]);
+      newBrick.innerHTML = "<p>Brickänderung</p>";
+      newBrick.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
+      const saved = JSON.parse(document.getElementById("area-changes").textContent)["areas:content"].bricks;
+      assert(saved.find((brick) => brick.type === "wysiwyg")?.data.text === "<p>Brickänderung</p>",
+        "Brickänderung wurde nicht übernommen");
+      const empty = doc.querySelector('[data-tonkago-editable="empty-toolbar"] .tonkago-editable-wysiwyg');
+      check(empty, []);
+      assert(empty.isContentEditable, "Leere Toolbar muss bearbeitbar bleiben");
+      assert(!empty.hasAttribute("aria-keyshortcuts"), "Leere Toolbar darf keinen Tastaturzugang bewerben");
+      const format = doc.querySelector('[data-tonkago-editable="format-toolbar"] .tonkago-editable-wysiwyg');
+      check(format, ["format"]);
+      format.dispatchEvent(new doc.defaultView.KeyboardEvent("keydown", { key: "F10", altKey: true, bubbles: true }));
+      assert(doc.activeElement?.tagName === "SELECT", "Alt+F10 muss die Formatauswahl fokussieren");
+      const standard = doc.querySelector('[data-tonkago-editable="default-toolbar"] .tonkago-editable-wysiwyg');
+      standard.focus();
+      assert(doc.querySelectorAll(".tonkago-wysiwyg-inline-toolbar:not([hidden]) [data-wysiwyg-action]").length === 22,
+        "Standard-Toolbar ist nicht vollständig");
+      const invalid = doc.querySelector('[data-tonkago-editable="invalid-toolbar"]');
+      assert(invalid.nextElementSibling?.getAttribute("role") === "alert", "Ungültige Toolbar wird nicht gemeldet");
+      result.textContent = "PASS";
+    } catch (error) {
+      result.textContent = `FAIL: ${error instanceof Error ? error.message : String(error)}`;
+      throw error;
+    }
+  });
+
+  document.getElementById("test-image-drop").addEventListener("click", async () => {
+    const result = document.getElementById("image-test-result");
+    const assert = (condition, message) => { if (!condition) throw new Error(message); };
+    const waitFor = async (condition) => {
+      for (let i = 0; i < 100; i++) {
+        if (condition()) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error("Bild-Drop wurde nicht übernommen");
+    };
+    try {
+      const doc = document.querySelector("iframe").contentDocument;
+      const markers = [
+        doc.querySelector('[data-tonkago-editable="empty"]'),
+        doc.querySelector('[data-brick-id="image-empty"] [data-tonkago-type="image"]'),
+      ];
+      const existing = doc.querySelector('[data-tonkago-editable="existing"]');
+      [...existing.querySelectorAll("button")].find((button) => button.textContent.includes("Leer")).click();
+      assert(existing.querySelector(".tonkago-image-placeholder") && !existing.querySelector("figure"),
+        "Leeren eines vorhandenen Bildes zeigt keinen Platzhalter");
+      for (const marker of markers) {
+        assert(marker?.querySelector(".tonkago-image-placeholder"), "Platzhalter fehlt");
+        const drop = async (id) => {
+          const transfer = new doc.defaultView.DataTransfer();
+          transfer.setData("text/tonkago-asset", String(id));
+          transfer.setData("text/tonkago-asset-mime", "image/png");
+          marker.dispatchEvent(new doc.defaultView.DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+          await waitFor(() => marker.getAttribute("data-tonkago-value") === String(id));
+        };
+        await drop(1);
+        assert(!marker.querySelector(".tonkago-image-placeholder") && marker.querySelector("figure img"),
+          "Platzhalter wurde nach dem Drop nicht ersetzt");
+        assert([...marker.querySelectorAll("button")].some((button) => button.textContent.includes("Zuschneiden")),
+          "Bildaktionen fehlen nach dem Drop");
+        await drop(3);
+        let located;
+        window.addEventListener("tonkago:locate-asset", (event) => { located = event.detail.id; }, { once: true });
+        [...marker.querySelectorAll("button")].find((button) => button.textContent.includes("Im Baum")).click();
+        assert(located === 3, "Menü verwendet nicht das aktuelle Asset");
+        [...marker.querySelectorAll("button")].find((button) => button.textContent.includes("Leer")).click();
+        assert(marker.querySelector(".tonkago-image-placeholder") && !marker.querySelector("figure"),
+          "Leeren stellt den Platzhalter nicht wieder her");
+        assert(![...marker.querySelectorAll("button")].some((button) => button.textContent.includes("Zuschneiden")),
+          "Bildaktionen bleiben nach dem Leeren sichtbar");
+      }
+      const areas = JSON.parse(document.getElementById("area-changes").textContent);
+      assert(areas["areas:content"].bricks.find((brick) => brick.id === "image-empty").data.asset_id === "",
+        "Brick-Daten wurden nicht aktualisiert");
+      result.textContent = "PASS";
+    } catch (error) {
+      result.textContent = `FAIL: ${error instanceof Error ? error.message : String(error)}`;
+      throw error;
+    }
+  });
 </script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 // Tag configuration tab of the Verwaltungsbereich (editor-style):
 // hierarchical tag tree with create, rename, move and delete. Assignment
 // happens in the element editors (ElementExtras).
+import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { deleteTag, listTags, saveTag, type Tag } from "../../../api/elements";
@@ -54,6 +55,7 @@ function emptyDraft(parentId: number | null) {
 }
 
 export function TagsTab() {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [tags, setTags] = useState<Tag[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export function TagsTab() {
     try {
       const payload = { name: draft.name.trim(), parent_id: draft.parent_id, id: draft.id || undefined };
       const saved = await saveTag(csrfToken ?? "", payload);
-      setNotice(editingId === null ? "Tag angelegt." : "Tag gespeichert.");
+      setNotice(editingId === null ? t("tags.created") : t("tags.saved"));
       setEditingId(null);
       setDraft(emptyDraft(saved.parent_id));
       load();
@@ -106,14 +108,14 @@ export function TagsTab() {
   };
 
   const remove = async (tag: Tag) => {
-    if (!(await uiConfirm(`Tag „${tag.name}“ löschen? Zugeordnete Elemente verlieren den Tag.`, { title: "Löschen", confirmLabel: "Löschen", danger: true }))) {
+    if (!(await uiConfirm(t("tags.delete_confirm", { name: tag.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     setError(null);
     setNotice(null);
     try {
       await deleteTag(csrfToken ?? "", tag.id);
-      setNotice(`Tag „${tag.name}“ gelöscht.`);
+      setNotice(t("tags.deleted", { name: tag.name }));
       if (editingId === tag.id) {
         setEditingId(null);
         setDraft(emptyDraft(null));
@@ -146,11 +148,11 @@ export function TagsTab() {
 
   return (
     <div className="tags-tab">
-      <h2>Tags</h2>
+      <h2>{t("tags.title")}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <button type="button" className="sidebar-action" onClick={() => startCreate(null)}>
-        <Icon name="add" aria-hidden /> Neuer Tag
+        <Icon name="add" aria-hidden /> {t("tags.new")}
       </button>
       <div className="tags-tree">
         {rows.map(({ node, depth }) => {
@@ -162,7 +164,7 @@ export function TagsTab() {
                 <div className="tag-edit">
                   <input
                     value={draft.name}
-                    placeholder="Tag-Name"
+                    placeholder={t("tags.name_placeholder")}
                     onChange={(event) => setDraft({ ...draft, name: event.target.value })}
                   />
                   <label>
@@ -182,10 +184,10 @@ export function TagsTab() {
                     </select>
                   </label>
                   <button type="button" disabled={busy} onClick={() => void save()}>
-                    Speichern
+                    {t("common.save")}
                   </button>
                   <button type="button" onClick={() => setEditingId(null)}>
-                    Abbrechen
+                    {t("common.cancel")}
                   </button>
                 </div>
               ) : (
@@ -194,16 +196,16 @@ export function TagsTab() {
                     {labelOf(tag)}
                     {tag.parent_id !== null && <span className="tree-hint"> (Kind)</span>}
                   </span>
-                  <button type="button" className="tree-row-action" aria-label={`Unter-Tag für ${tag.name} anlegen`} onClick={() => startCreate(tag.id)}>
+                  <button type="button" className="tree-row-action" aria-label={t("tags.create_child", { name: tag.name })} onClick={() => startCreate(tag.id)}>
                     <Icon name="add" aria-hidden />
                   </button>
-                  <button type="button" className="tree-row-action" aria-label={`Tag ${tag.name} bearbeiten`} onClick={() => startEdit(tag)}>
+                  <button type="button" className="tree-row-action" aria-label={t("tags.edit_row", { name: tag.name })} onClick={() => startEdit(tag)}>
                     <Icon name="edit" aria-hidden />
                   </button>
                   <button
                     type="button"
                     className="tree-row-action"
-                    aria-label={`Tag ${tag.name} löschen`}
+                    aria-label={t("tags.delete_row", { name: tag.name })}
                     onClick={() => void remove(tag)}
                   >
                     <Icon name="close" aria-hidden />
@@ -213,11 +215,11 @@ export function TagsTab() {
             </div>
           );
         })}
-        {rows.length === 0 && <p className="hint">Noch keine Tags.</p>}
+        {rows.length === 0 && <p className="hint">{t("tags.none")}</p>}
       </div>
       {editingId === null && draft.parent_id !== null && (
         <p className="hint">
-          Neuer Tag unter „{tags.find((tag) => tag.id === draft.parent_id)?.name ?? "?"}“ anlegen.
+          {t("tags.new_child_label", { name: tags.find((tag) => tag.id === draft.parent_id)?.name ?? "?" })}
         </p>
       )}
     </div>

@@ -28,6 +28,25 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   Dokument-/Asset-/Objekt-Baum; Verwaltung:
   modulares Menü), rechts der `WorkspaceTabs`-Bereich, dazu
   `UploadProgressModal` und `SearchModal`.
+- **Dialoge:** `studio/ui/Modal.tsx` stellt den gemeinsamen Rahmen mit
+  Header, scrollbarem Inhalt und optionalem Footer bereit. Portale erlauben
+  verschachtelte Dialoge; Escape und Tab gelten jeweils nur für den
+  obersten Dialog, beim Schließen kehrt der Fokus zurück. `ModalHost`
+  verwaltet weiterhin die Warteschlange für Alert, Confirm und Prompt.
+  Iframe-Plugins verwalten ihre eigenen Dialoge.
+- **AutoSave:** `documents.autosave_enabled` steuert das Dokument-AutoSave
+  für Seiten und Snippets; standardmäßig ist er aktiv. Bei
+  fehlgeschlagener Einstellungsabfrage wird nicht automatisch gespeichert
+  und ein Fehler angezeigt. AutoSave schreibt periodisch in den privaten
+  Entwurf (`PUT /documents/{id}/draft` → `version_drafts`, ein Entwurf je
+  Dokument und Benutzer, ohne Version und ohne Save-Hooks). Explizites
+  Speichern, Veröffentlichen und Wiederherstellen verwerfen den eigenen,
+  nicht neueren Entwurf bedingungsweise anhand der Versionszeit; ein
+  paralleler neuerer Entwurf bleibt erhalten. Dokumentdetail und
+  Editmode-Vorschau überlagern den eigenen Entwurf (Name-basiert, Typen
+  der Arbeitskette bleiben); ein abweichender Entwurf wird beim Öffnen im
+  Dialog zum Fortsetzen oder Verwerfen angeboten. Der Rollout ist
+  gemeinsam mit Migration 0046 ausstehend.
 - **Bereiche:** `area`-State (`content` | `admin`) — initiale Area aus
   `user.perspective`, URL-Sync schaltet automatisch um.
 - **`SectionSubnav`** (`studio/ui/SectionSubnav.tsx`) ist die gemeinsame
@@ -41,6 +60,40 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   nach Fachbereich. `studio/shared/` enthält fachübergreifende Logik,
   `studio/ui/` wiederverwendbare UI-Bausteine und `studio/workspace/`
   Tabverwaltung und eigenständige Workspace-Ansichten.
+- **Objektvererbung (Arbeitsstand):** `ClassTab` bietet das Opt-in
+  `allow_inheritance`. Baum und Objekteditor enthalten eine noch nicht
+  freigegebene Integration für vererbende Kinder: effektive Werte,
+  Herkunft sowie explizite feld- und sprachweise Überschreibungen. Der
+  Schreibpfad übermittelt nur eigene Werte; während des Speicherns und
+  Neuladens sind Standard-Feldeingaben gesperrt, damit spätere Eingaben
+  nicht überschrieben werden. Die generierten API-Typen enthalten auch
+  den experimentellen Objekt-PATCH: Bei aktivierter Vererbung ändert er
+  eigene Overrides, wobei `null` einen Wert ausdrücklich leert.
+  Vererbende Objekte sind im Baum nicht ziehbar. Ihre Kontextmenü-
+  Sortierung schreibt die vollständige Geschwisterreihenfolge unter
+  demselben Elternobjekt und kann den Vererbungs-Elternbezug nicht ändern.
+  Das Objekt-Grid zeigt effektive gespeicherte Arbeitswerte; Suche und
+  Sortierung erfolgen vor der Pagination auf diesen Werten. Ohne Leserecht
+  auf einen Vorfahren wird das vererbende Objekt nicht aufgeführt.
+  Mehrfachauswahlen verwenden im Editor und in der Payload strukturierte
+  Listen statt kommagetrennter Zeichenketten; lokalisierte Feldsammlungen
+  und Mehrfachauswahlen werden auch beim regulären Speichern je Sprache
+  strukturiert übermittelt. Datum mit Zeit und Uhrzeit verwenden ihre
+  jeweiligen nativen Eingabetypen.
+  Feldänderungen an Klassen mit vererbenden
+  Objekten werden serverseitig bis zur vollständigen Datenmigration
+  abgewiesen. Löschschutz, Schemaänderungen
+  und die vollständige Browserprüfung bleiben vor der Freigabe offen.
+  Automatik und Darstellung: Das Anlegen eines Objekts unter einem
+  Objekt-Elternknoten derselben Klasse erbt automatisch, wenn die Klasse
+  `allow_inheritance` setzt (Regular-Create-Pfad, Overrides only); der
+  Anlagedialog zeigt einen Hinweis, wenn die gewählte Klasse der
+  Elternklasse entspricht. Im Editor sind geerbte Werte ausgegraut-kursiv
+  (`.field-inherited`), eigene Werte erhalten ein X in der Feldzeile
+  (`.inheritance-restore`), das die Vererbung wiederherstellt; der
+  Objektbaum markiert vererbende Kinder mit `subdirectory_arrow_left`
+  (`.tree-inherited-icon`). Der isolierte Browserlauf liegt unter
+  `tests/object-inheritance-ui-browser.html`.
 - **Erweiterungen:** Kompilierte Bundles liefern Navigationseinträge und
   eigene Workspace-Tabs als native Studio-Module oder mit sandboxed Iframe. Die Studio-URL
   `/admin/plugin-view/<kodierte-Plugin-Route>` ist von der tatsächlichen
@@ -67,9 +120,19 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   WYSIWYG-Einsatzstellen behalten ihren bisherigen Editor. Area-Bricks
   verwenden dieselben Marker und Callback-Pfade: Link-Bricks öffnen das
   gemeinsame Link-Modal und speichern das vollständige Link-Datenobjekt;
-  Richtext-Bricks sind direkt als WYSIWYG editierbar. Bild-Editables
-  übernehmen Alt-Text und Titel aus den Asset-Metadaten, sofern kein
-  Editable-Alt-Text gesetzt ist. Im Inline-Modus wird ausschließlich
+  Richtext-Bricks sind direkt als WYSIWYG editierbar.
+  Die optionale WYSIWYG-Toolbar-Konfiguration kommt bei Seiten aus dem
+  Editmode-Marker und bei Bricks aus dem Feldmanifest; der gemeinsame
+  Inline-Editor filtert damit seine Bedienelemente. Ungültige Konfiguration
+  wird im Iframe gemeldet; der serverseitige Sanitizer bleibt unabhängig.
+  Bild-Editables übernehmen Alt-Text und Titel aus den Asset-Metadaten, sofern kein
+  Editable-Alt-Text gesetzt ist. Seitenbilder und Bild-Bricks laufen durch
+  denselben Image-Editable-Handler: Asset-Suche, Zuschnitt, Marker/Hotspots,
+  Asset-Tab, Baumposition, Upload und Leeren. Uploads verwenden den
+  im Editable-Marker ausdrücklich konfigurierten Ordner oder den automatisch angelegten Asset-Root-Ordner
+  `uploads`. Leere Bild-Editables stellen im Editmode eine mindestens
+  240 × 160 Pixel große Drop-Fläche bereit. Der Asset-Baum expandiert den
+  Pfad und hebt das Ziel beim „Im Baum“-Befehl hervor. Im Inline-Modus wird ausschließlich
   Klartext aus der Zwischenablage eingefügt und Inhalts-Drop unterbunden;
   die serverseitige HTML-Allowlist gilt weiterhin.
   Weitere Editable-Typen sind noch offen.
@@ -85,46 +148,10 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   wenn kein Entwurf existiert. Eine Datenbankmarkierung unterscheidet leere
   Entwürfe von fehlenden. Neue Dokumentversions-Snapshots speichern zu jedem
   Editable seinen Typ; ältere Snapshots ohne Typen werden nicht restauriert.
-  Eingebaute Checkboxen verwenden intern `core/checkbox` (außerhalb der
-  erlaubten Plugin-Key-Syntax), damit ein Plugin namens `checkbox` unverändert
-  bleibt. `label` und `class` werden im Editmodus gerendert; `reload=true`
-  wird ausdrücklich abgewiesen, solange ein verlustfreier Reload fehlt.
-  `core/multiselect` speichert geordnete Zeichenketten und erhält auch
-  entfernte Template-Optionen; `core/table` speichert eine begrenzte
-  rechteckige Textmatrix. Beide werden serverseitig für Save, Publish und
-  Restore validiert. Die Mehrfachauswahl validiert keine Template-Allowlist.
-  `core/numeric` und `core/date` speichern eine Zahl bzw. ein Kalenderdatum
-  oder `null`. Save, Publish und Restore prüfen serverseitig Datenform und
-  Datum; Numeric-Grenzen, Präzision und Pflichtfeld werden nur im Studio
-  geprüft, da Template-Optionen dem Service nicht vertrauenswürdig vorliegen.
-  Ungültige Eingaben blockieren Speichern und Veröffentlichen; der verborgene Editor bleibt
-  bei Bereichswechseln gemountet, damit diese Eingaben erhalten bleiben.
-  Ein angezeigter Numeric-Default wird beim Speichern übernommen, wenn noch
-  kein Wert existiert. Eine gespeicherte `null` bleibt dagegen leer.
-  `core/pdf` speichert eine kanonische Asset-ID oder eine leere Zeichenkette.
-  Der Service prüft PDF-Typ und Leserecht bei Save, Publish und Restore;
-  Abhängigkeiten aus Entwurf und Live-Inhalt schützen vor regulärem Löschen.
-  Die öffentliche Ausgabe verwendet die originale Asset-URL, keine
-  Bild-Thumbnail-URL. Eine erzwungene Löschung kann eine ungültige
-  Referenz hinterlassen.
-  `core/video` speichert eine kanonische Asset-ID oder eine leere
-  Zeichenkette und prüft bei Save, Publish und Restore den lokalen
-  Video-Assettyp sowie `video/*`-MIME. Die Studio-Auswahl zeigt eine
-  lokale Player-Vorschau; Remote-Quellen sind nicht zugelassen.
-  `core/snippet` speichert eine Dokument-ID oder leer. Die Studio-Auswahl
-  akzeptiert nur Snippet-Dokumente; Service und Preview prüfen Zieltyp und
-  Dokumentzugriff. Die Vorschau und öffentliche Ausgabe rendern den
-  Snippet-Content vor dem Layout-Head, begrenzen Rekursion und deaktivieren
-  den SSR-Cache für Seiten mit Snippets. Beide Editables schützen ihre
-  referenzierten Ziele über Live- und Draft-Abhängigkeiten.
-  `core/renderlet` ist read-only und ruft ausschließlich explizit mit
-  `WithRenderlet` registrierte Projekt-Callbacks unter einem festen Namen auf;
-  Controller- und URL-Auflösung sind nicht template-gesteuert.
-  `.Doc.ScheduledBlock` nutzt Brick-Areas mit optionalen UTC-Grenzen
-  `visible_from` und `visible_until`; das Zeitfenster ist links inklusive und
-  rechts exklusiv. Studio validiert die Eingabe, der Service prüft sie
-  nochmals beim Speichern, Veröffentlichen und Wiederherstellen. Seiten mit
-  geplanten Blöcken umgehen den SSR-Cache.
+  Weitere Studio-Widgets sind teilweise vorbereitet, aber die entsprechenden
+  Template-Methoden und vollständigen Core-Schreibpfade fehlen in diesem
+  Core-Stand. Die verfügbare Schnittstelle dokumentiert der Core in
+  `docs/editables.md`.
   Tabellenlöschungen nutzen den gemeinsamen Bestätigungsdialog. Die
   Bildauswahl prüft den Asset-Typ vor Übernahme und hält den Dialog bei
   einem Fehler geöffnet.
@@ -202,10 +229,13 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
 
 ## 6. Editier-Flows
 
-- **Übersetzungen (`features/translations/TranslationsTab.tsx`):** Texte werden nach Schlüssel
-  gruppiert und je Sprache in einer bearbeitbaren Tabellenspalte angezeigt.
-  Import und Export bleiben verfügbar; das Löschen betrifft alle Sprachen
-  eines Schlüssels und erfordert eine Bestätigung.
+- **Übersetzungen (`features/translations/TranslationsTab.tsx`):** Texte
+  werden je Bereich nach Schlüssel gruppiert und je Sprache in einer
+  bearbeitbaren Tabellenspalte angezeigt. `messages`, `studio` und
+  vorhandene oder neue Bundle-Bereiche sind wählbar. Import und Export
+  beziehen sich auf den gewählten Bereich; das bestätigte Löschen betrifft
+  alle Sprachen des Schlüssels innerhalb dieses Bereichs. Objekt-Layouts
+  lesen ihre Beschriftungen aus `studio`.
 - **Dokumente (`features/documents/DocumentTab.tsx`):** Abschnitts-Navigation (Edit/
   Preview/Eigenschaften/Versionen/Extras/Workflow), Einstellungs-Sidebar,
   einklappbare Sidebar mit links angeordneter Symbolleiste, einem aktiven
@@ -215,7 +245,7 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
   `/documents/{id}/preview` same-origin und injiziert pro Area eine
   Brick-Toolbar, pro Brick Feld-Widgets (inkl. WYSIWYG via `wysiwyg.ts`)
   und pro Editable-Marker Inline-Controls; Struktur-Änderungen mutieren
-  den Iframe-DOM direkt. Draft/AutoSave (Debounce → `POST /save`),
+  den Iframe-DOM direkt. Draft/AutoSave (Debounce → `PUT /draft`),
   Publish/Unpublish, Versions-Panel (Restore), Translations-Panel.
 - **Arbeitsbereich:** Bereichsübergreifend randbündige Tab-Leiste und
   unabhängig scrollender Inhalt; Dokumente, Assets, Objekte, Klassen und
@@ -239,7 +269,9 @@ werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
   Objekt-Relationsfelder eine Mehrfachauswahl vorhandener Objektklassen.
   Gespeicherte Namen und unbekannte Klassen bleiben sichtbar; eine leere
   Auswahl erlaubt alle Klassen. Bestandswerte werden beim Objektspeichern
-  geprüft, nicht schon beim Ändern der Klassendefinition.
+  geprüft, nicht schon beim Ändern der Klassendefinition. Mehrfach-Asset-
+  und Mehrfach-Relationsfelder verwenden den Referenz-Editor; nur echte
+  Feldsammlungen verwenden den Feldsammlungs-Editor.
 - **Gemischte Relationen (in Entwicklung):** `ReferenceInput` speichert
   typisierte Referenzen und akzeptiert bisherige Objekt-IDs. Auswahl und
   Drag-and-drop prüfen Ziele und Typfilter; die Prüfung von Bestandswerten
@@ -265,20 +297,34 @@ Editier-Controls direkt in den DOM:
 
 - Brick-Toolbar (Einfügen danach, Reihenfolge, Ausschneiden/Kopieren, Entfernen) und
   Brick-Feld-Widgets (Manifest-getrieben, `data-tonkago-*`-Marker).
-- Ein manifestgesteuertes Einstellungsmodal bietet Select-, Asset-Ordner-
-  und Thumbnail-Auswahl; die Vorschau wird nach dem Speichern aktualisiert.
+- Ein manifestgesteuertes Einstellungsmodal bietet Select-, Asset-Ordner-,
+  Thumbnail- und gemischte Elementauswahl. Der Selektor filtert Baum und
+  Suche nach Elementart, Untertyp und Objektklasse; Navigationsordner bleiben
+  sichtbar. Der Core prüft Ziele und Rechte erneut beim Speichern,
+  Veröffentlichen und Wiederherstellen. Die Vorschau wird nach dem Speichern
+  aktualisiert.
 - WYSIWYG-Editables erhalten eine Quill-artige Toolbar
-  (`studio/wysiwyg.ts`) mit `document.execCommand`; der HTML-Output
+  (`studio/wysiwyg.ts`) nahe dem aktiven Textfeld, ober- oder unterhalb
+  abhängig vom Platz im Vorschau-Iframe und auf dessen Breite begrenzt.
+  Sie passt sich der Feldbreite an und folgt Scrollen und
+  Größenänderungen. Die Toolbar verwendet `document.execCommand`; der HTML-Output
   wird beim Speichern **serverseitig** durch den Allowlist-Sanitizer
   (`internal/core/htmlsan`) gereinigt.
+- Neu eingefügte und kopierte Bricks erhalten ihr HTML asynchron über die
+  CSRF-geschützte serverseitige Brick-Vorschau. Marker werden anschließend
+  mit denselben Editoren wie gespeicherte Bricks verbunden; Fehler erscheinen
+  am Block. In der Zwischenzeit geänderte Daten werden erneut gerendert.
+- Bildauswahl, Drop und Leeren aktualisieren Platzhalter, Vorschau und
+  kontextabhängige Menüaktionen unmittelbar im gemeinsamen Bild-Handler.
 - Die interne Zielauswahl für Rich-Text, Link- und Bild-Editables sowie
   Link-Felder von Bricks speichert Dokumentlinks als
   `/_tonkago/document/{id}` und Assetlinks als `/asset/{id}`. Die öffentliche
   Dokumentroute leitet nur veröffentlichte Ziele zur aktuellen,
   siteabhängigen URL weiter; bestehende URLs bleiben unverändert.
-- AutoSave: debounced Draft-Save; der Server dedupliziert per
-  Content-Hash. Save liest die Werte zum Save-Zeitpunkt aus dem
-  Iframe-DOM (ReferenceCMS-Prinzip: Zustand im Iframe, Dirty-Flags im Studio).
+- AutoSave: debounced Draft-Write in den privaten Entwurf; explizites
+  Speichern erzeugt die Version (Deduplizierung per Content-Hash) und
+  liest die Werte zum Save-Zeitpunkt aus dem Iframe-DOM (ReferenceCMS-Prinzip:
+  Zustand im Iframe, Dirty-Flags im Studio).
 
 ## 8. Styling
 

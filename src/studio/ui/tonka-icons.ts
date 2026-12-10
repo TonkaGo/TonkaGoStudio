@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 export interface TonkaIconDef {
   ligature: string;
 }
@@ -34,6 +35,6 @@ export function getAvailableIcons(): string[] {
 }
 
 export function registerTonkaIcon(name: string, icon: TonkaIconDef): void {
-  if (!name || !icon.ligature) throw new Error("Icon must have name and ligature");
+  if (!name || !icon.ligature) throw new Error(t("common.icon_invalid"));
   tonkaIcons[name] = icon;
 }

@@ -1,23 +1,80 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
-// --- create / site modals ---
-
-.modal-backdrop {
+.studio-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1200;
-  background: rgb(0 0 0 / 35%);
+  z-index: 3000;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 45%);
 }
+
+.studio-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(40rem, 100%);
+  max-height: min(90vh, 60rem);
+  min-height: 0;
+  overflow: hidden;
+  color: var(--tonkago-color-text);
+  background: var(--tonkago-color-surface);
+  border-radius: var(--tonkago-radius-md);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
+}
+
+.studio-modal-header,
+.studio-modal-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-3) var(--tonkago-space-4);
+}
+
+.studio-modal-header {
+  border-bottom: 1px solid var(--tonkago-color-border);
+
+  h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 1.1rem;
+  }
+}
+
+.studio-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.studio-modal-body {
+  min-height: 0;
+  overflow: auto;
+  padding: var(--tonkago-space-4);
+}
+
+.studio-modal-footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid var(--tonkago-color-border);
+
+  .primary {
+    background: var(--tonkago-color-primary);
+    color: var(--tonkago-color-text-inverse, #fff);
+    border-color: var(--tonkago-color-primary);
+  }
+}
+
+// --- create / site modals ---
 
 .site-modal-backdrop {
   left: calc(3.5rem + var(--tonkago-tree-width));
 }
 
-.modal.site-modal {
+.site-modal {
   width: min(40rem, 92%);
 }
 
@@ -51,19 +108,7 @@
   }
 }
 
-.modal {
-  background: var(--tonkago-color-surface);
-  border-radius: var(--tonkago-radius-md);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
-  width: min(30rem, 92vw);
-  max-height: 84vh;
-  overflow: auto;
-  padding: var(--tonkago-space-4);
-
-  h3 {
-    margin: 0 0 var(--tonkago-space-3);
-  }
-
+.modal-form {
   .field {
     display: block;
     margin-bottom: var(--tonkago-space-3);
@@ -121,26 +166,6 @@
     }
   }
 
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--tonkago-space-2);
-    margin-top: var(--tonkago-space-3);
-
-    .primary {
-      background: var(--tonkago-color-primary);
-      color: var(--tonkago-color-text-inverse, #fff);
-      border: none;
-      border-radius: var(--tonkago-radius-sm);
-      padding: 0.45rem 0.9rem;
-      cursor: pointer;
-
-      &:disabled {
-        opacity: 0.5;
-        cursor: default;
-      }
-    }
-  }
 }
 
 .tree-locked .tree-label,
@@ -155,47 +180,34 @@
 
 
 
-// --- modal dialogs ---
-
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  background: rgb(20 24 28 / 45%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.modal-confirm-danger {
+  color: var(--tonkago-color-text-inverse, #fff);
+  background: var(--tonkago-color-danger);
+  border-color: var(--tonkago-color-danger);
 }
 
-.modal-card {
-  @include card;
-  min-width: 22rem;
-  max-width: 26rem;
-  box-shadow: 0 12px 40px rgb(20 24 28 / 30%);
-
-  h3 {
-    margin: 0 0 var(--tonkago-space-2);
-  }
+.dialog-modal {
+  width: min(26rem, 100%);
 
   .modal-message {
-    margin: 0 0 var(--tonkago-space-3);
+    margin: 0;
     white-space: pre-wrap;
   }
 
   .modal-input {
     width: 100%;
-    margin-bottom: var(--tonkago-space-3);
-  }
-
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--tonkago-space-2);
+    margin-top: var(--tonkago-space-3);
   }
 }
 
-.modal-confirm-danger {
-  color: var(--tonkago-color-text-inverse, #fff);
-  background: var(--tonkago-color-danger);
-  border-color: var(--tonkago-color-danger);
+.upload-modal-content {
+  width: min(26rem, 100%);
+
+  ul {
+    @include reset-list;
+  }
+
+  li {
+    padding: var(--tonkago-space-1) 0;
+  }
 }

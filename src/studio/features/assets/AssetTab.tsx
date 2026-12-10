@@ -3,6 +3,7 @@
 // image and stored in the metadata; the image editor crops/scales and
 // creates a new version.
 
+import { t, useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "../../../api/client";
@@ -37,6 +38,7 @@ interface Props {
 type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | "extras" | "workflow";
 
 export function AssetTab({ assetId }: Props) {
+  const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
   const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === state.activeKey && tab.dirty));
@@ -91,7 +93,7 @@ export function AssetTab({ assetId }: Props) {
       const updated = await updateAssetMetadata(csrfToken ?? "", assetId, metadata);
       setAsset(updated);
       setVersions(await listAssetVersions(assetId));
-      setNotice("Metadaten gespeichert.");
+      setNotice(t("assets.meta_saved"));
       setDirty(activeKey, false);
     } catch (err) {
       setError(messageOf(err));
@@ -109,7 +111,7 @@ export function AssetTab({ assetId }: Props) {
         method: "POST",
         body: JSON.stringify(editForm),
       }, csrfToken ?? "");
-      setNotice("Bearbeitung als neue Version gespeichert.");
+      setNotice(t("assets.edit_saved_version"));
       setDirty(activeKey, false);
       setEditForm({ crop_x: 0, crop_y: 0, crop_w: 0, crop_h: 0, width: 0, height: 0 });
       load();
@@ -150,7 +152,7 @@ export function AssetTab({ assetId }: Props) {
           items={assetSections(isImage)}
           activeKey={section}
           onSelect={setSection}
-          ariaLabel="Assetbereiche"
+          ariaLabel={t("assets.sections")}
         />
         <div className="asset-content">
           {section === "vorschau" && (
@@ -174,11 +176,11 @@ export function AssetTab({ assetId }: Props) {
           {section === "metadaten" && (
             <div className="asset-form">
               <label>
-                Alt-Text (de)
+                {t("assets.alt_text_de")}
                 <input value={alt.de ?? ""} onChange={(event) => patch({ alt: { ...alt, de: event.target.value } })} />
               </label>
               <label>
-                Titel
+                {t("assets.title")}
                 <input value={metadata.title ?? ""} onChange={(event) => patch({ title: event.target.value })} />
               </label>
               <label>
@@ -186,7 +188,7 @@ export function AssetTab({ assetId }: Props) {
                 <input value={metadata.copyright ?? ""} onChange={(event) => patch({ copyright: event.target.value })} />
               </label>
               <label>
-                SEO-Beschreibung
+                {t("assets.seo_description")}
                 <input
                   value={metadata.seo_description ?? ""}
                   onChange={(event) => patch({ seo_description: event.target.value })}
@@ -200,13 +202,12 @@ export function AssetTab({ assetId }: Props) {
               <div className="focus-picker">
                 <FocusPicker assetId={assetId} focusX={metadata.focus_x ?? 50} focusY={metadata.focus_y ?? 50} onPick={(fx, fy) => patch({ focus_x: fx, focus_y: fy })} />
                 <p className="hint">
-                  Fokuspunkt: Klick setzt den Punkt, auf den Thumbnails (Modus „focus“) zentriert zuschneiden.
-                  Aktuell: {Math.round(metadata.focus_x ?? 50)}% / {Math.round(metadata.focus_y ?? 50)}%
+                  {t("assets.focus_hint")} {Math.round(metadata.focus_x ?? 50)}% / {Math.round(metadata.focus_y ?? 50)}%
                 </p>
               </div>
               <div className="crop-form">
                 <label>
-                  Ziel-Breite (px, 0 = wie Zuschnitt)
+                  {t("assets.target_width")}
                   <input
                     type="number"
                     value={editForm.width}
@@ -214,7 +215,7 @@ export function AssetTab({ assetId }: Props) {
                   />
                 </label>
                 <label>
-                  Ziel-Höhe (px)
+                  {t("assets.target_height")}
                   <input
                     type="number"
                     value={editForm.height}
@@ -222,8 +223,7 @@ export function AssetTab({ assetId }: Props) {
                   />
                 </label>
                 <p className="hint">
-                  Ohne Zuschnitt-Angaben wird um den Fokuspunkt auf die Zielgröße zugeschnitten. Die Bearbeitung
-                  erzeugt eine neue Version; das Original bleibt in der Historie.
+                  {t("assets.crop_hint")}
                 </p>
               </div>
             </div>
@@ -236,10 +236,10 @@ export function AssetTab({ assetId }: Props) {
               <table>
                 <thead>
                   <tr>
-                    <th>Nr.</th>
-                    <th>Art</th>
-                    <th>Größe</th>
-                    <th>Erstellt</th>
+                    <th>{t("common.number")}</th>
+                    <th>{t("common.kind")}</th>
+                    <th>{t("assets.size")}</th>
+                    <th>{t("common.created_at")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -256,18 +256,18 @@ export function AssetTab({ assetId }: Props) {
             </div>
           )}
         </div>
-        <ActionFooter label="Assetaktionen" info={<>
+        <ActionFooter label={t("assets.actions")} info={<>
             <strong title={asset.path}>{asset.path}</strong>
-            {isDirty && <span>Ungespeicherte Änderungen</span>}
+            {isDirty && <span>{t("common.unsaved")}</span>}
           </>}>
             {section === "metadaten" && (
               <>
-                <button type="button" disabled={busy} onClick={() => void save()}>Speichern</button>
-                <button type="button" disabled={busy} onClick={() => void remove()}>Löschen</button>
+                <button type="button" disabled={busy} onClick={() => void save()}>{t("common.save")}</button>
+                <button type="button" disabled={busy} onClick={() => void remove()}>{t("common.delete")}</button>
               </>
             )}
             {section === "bearbeiten" && isImage && (
-              <button type="button" disabled={busy} onClick={() => void saveEdit()}>Als neue Version speichern</button>
+              <button type="button" disabled={busy} onClick={() => void saveEdit()}>{t("assets.save_new_version")}</button>
             )}
         </ActionFooter>
       </div>
@@ -277,9 +277,9 @@ export function AssetTab({ assetId }: Props) {
 
 function assetSections(isImage: boolean): SectionNavItem<Section>[] {
   return [
-    { key: "vorschau", label: "Vorschau", icon: "visibility" },
-    { key: "metadaten", label: "Metadaten", icon: "tune" },
-    ...(isImage ? [{ key: "bearbeiten" as const, label: "Bild bearbeiten", icon: "image" }] : []),
+    { key: "vorschau", label: t("common.preview"), icon: "visibility" },
+    { key: "metadaten", label: t("assets.metadata_tab"), icon: "tune" },
+    ...(isImage ? [{ key: "bearbeiten" as const, label: t("assets.edit_image"), icon: "image" }] : []),
     { key: "versionen", label: "Versionen", icon: "history" },
     { key: "extras", label: "Eigenschaften · Tags · Notizen", icon: "sell" },
     { key: "workflow", label: "Workflow", icon: "checklist" },
@@ -289,6 +289,7 @@ function assetSections(isImage: boolean): SectionNavItem<Section>[] {
 // FolderView lists the direct children of a folder; a row click opens
 // the asset or folder tab of that child.
 function FolderView({ asset }: { asset: Asset }) {
+  const t = useT();
   const openTab = useOpenTab();
   const [children, setChildren] = useState<Asset[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -304,17 +305,17 @@ function FolderView({ asset }: { asset: Asset }) {
     <div className="grid-tab asset-tab">
       <h2><Icon name="folder" /> {asset.filename}</h2>
       <p className="hint">
-        {asset.path} · {children.length} Objekte
+        {asset.path} · {children.length} {t("assets.linked_objects")}
       </p>
       {error && <p role="alert">{error}</p>}
       <table className="grid-table">
         <thead>
           <tr>
             <th />
-            <th>Name</th>
-            <th>Typ</th>
-            <th>Größe</th>
-            <th>Geändert</th>
+            <th>{t("common.name")}</th>
+            <th>{t("common.type")}</th>
+            <th>{t("assets.size")}</th>
+            <th>{t("common.modified")}</th>
           </tr>
         </thead>
         <tbody>
@@ -332,7 +333,7 @@ function FolderView({ asset }: { asset: Asset }) {
           {children.length === 0 && !error && (
             <tr>
               <td colSpan={5} className="grid-empty">
-                Dieser Ordner ist leer. Dateien über den Baum hochladen oder hierher ziehen.
+                {t("assets.empty_folder_hint")}
               </td>
             </tr>
           )}
@@ -362,7 +363,7 @@ function FocusPicker({
   };
 
   return (
-    <div className="focus-picker-stage" onClick={handleClick} role="img" aria-label="Fokuspunkt setzen">
+    <div className="focus-picker-stage" onClick={handleClick} role="img" aria-label={t("assets.set_focus")}>
       <img src={assetContentURL(assetId)} alt="" draggable={false} />
       <span className="focus-crosshair" style={{ left: `${focusX}%`, top: `${focusY}%` }} />
     </div>

@@ -1,4 +1,5 @@
 // Edit-lock banner: shown when another user holds the element lock.
+import { useT } from "./i18n";
 import { Icon } from "./ui/Icon";
 
 interface Props {
@@ -7,14 +8,15 @@ interface Props {
 }
 
 export function EditLockBanner({ holder, onTakeover }: Props) {
+  const t = useT();
   return (
     <div className="editlock-banner" role="alert">
       <Icon name="lock" />
       <span>
-        Das Element wird gerade von <strong>{holder}</strong> bearbeitet.
+        {t("editlock.locked_prefix")} <strong>{holder}</strong> {t("editlock.edited_suffix")}
       </span>
       <button type="button" onClick={onTakeover}>
-        Sperre übernehmen
+        {t("editlock.takeover")}
       </button>
     </div>
   );

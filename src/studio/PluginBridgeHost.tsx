@@ -2,6 +2,7 @@
 // (ARCHITECTURE.md §Erweiterbarkeit). Renders toasts (shared with the
 // studio SDK) and the element selector for plugin requests; mounted
 // once in the layout.
+import { useT } from "./i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuthStore } from "./auth/authStore";
@@ -16,6 +17,7 @@ interface SelectRequest {
 }
 
 export function PluginBridgeHost() {
+  const t = useT();
   const user = useAuthStore((state) => state.user);
   const openTab = useOpenTab();
   const toasts = useToastStore((state) => state.toasts);
@@ -85,7 +87,7 @@ export function PluginBridgeHost() {
       <ElementSelector
         open={selectRequest !== null}
         kinds={selectRequest?.kinds}
-        title="Ziel für das Bundle auswählen"
+        title={t("plugins.pick_target")}
         onClose={closeSelector}
         onPick={(kind, id, path) => {
           setSelectRequest((request) => {

@@ -1,5 +1,6 @@
 // URL sync for the studio tabs: every tab has its own admin URL and a
 // reload reopens it (ARCHITECTURE.md §14).
+import { t } from "../i18n";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -30,7 +31,7 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
     case "asset-grid":
       return "/admin/assets-grid";
     case "object-grid":
-      return "/admin/objects-grid";
+      return Number(tab.ref) > 0 ? `/admin/objects-grid/${tab.ref}` : "/admin/objects-grid";
     case "language":
       return String(tab.ref) ? `/admin/languages/${tab.ref}` : "/admin/languages/new";
     case "users":
@@ -80,44 +81,45 @@ export function tabFromPath(pathname: string): TabTarget | null {
   const [head, second] = rest;
   switch (head) {
     case "objects":
-      if (second === "new") return { kind: "object", ref: 0, title: "Neues Objekt" };
-      if (second) return { kind: "object", ref: Number(second), title: `Objekt ${second}` };
+      if (second === "new") return { kind: "object", ref: 0, title: t("objects.new") };
+      if (second) return { kind: "object", ref: Number(second), title: t("objects.tab_title", { second: second }) };
       return { kind: "dashboard", ref: 0, title: "Dashboard" };
     case "classes":
-      if (second === "new") return { kind: "class", ref: 0, title: "Neue Klasse" };
-      if (second) return { kind: "class", ref: Number(second), title: `Klasse ${second}` };
-      return { kind: "class-list", ref: 0, title: "Klassen" };
+      if (second === "new") return { kind: "class", ref: 0, title: t("classes.new") };
+      if (second) return { kind: "class", ref: Number(second), title: t("classes.tab_title", { second: second }) };
+      return { kind: "class-list", ref: 0, title: t("classes.list_title") };
     case "documents":
-      if (second) return { kind: "document", ref: Number(second), title: `Seite ${second}` };
-      return { kind: "document", ref: 0, title: "Neue Seite" };
+      if (second) return { kind: "document", ref: Number(second), title: t("documents.tab_title", { second: second }) };
+      return { kind: "document", ref: 0, title: t("documents.new") };
     case "assets":
       if (second === "grid") return { kind: "asset-grid", ref: 0, title: "Assets" };
       if (second) return { kind: "asset", ref: Number(second), title: `Asset ${second}` };
       return null;
     case "objects-grid":
-      return { kind: "object-grid", ref: 0, title: "Objekte" };
+      if (second) return { kind: "object-grid", ref: Number(second), title: t("objects.grid_title") };
+      return { kind: "object-grid", ref: 0, title: t("objects.grid_title") };
     case "languages":
-      if (second === "new") return { kind: "language", ref: "", title: "Neue Sprache" };
-      if (second) return { kind: "language", ref: second, title: `Sprache ${second}` };
-      return { kind: "language-list", ref: 0, title: "Sprachen" };
+      if (second === "new") return { kind: "language", ref: "", title: t("languages.new") };
+      if (second) return { kind: "language", ref: second, title: t("languages.tab_title", { second: second }) };
+      return { kind: "language-list", ref: 0, title: t("languages.title") };
     case "users":
-      return { kind: "users", ref: 0, title: "Benutzer" };
+      return { kind: "users", ref: 0, title: t("users.title") };
     case "roles":
-      return { kind: "roles", ref: 0, title: "Rollen" };
+      return { kind: "roles", ref: 0, title: t("roles.title") };
     case "tags":
       return { kind: "tags", ref: 0, title: "Tags" };
     case "predefined-properties":
       return { kind: "predefined-properties", ref: 0, title: "Vordefinierte Properties" };
     case "fieldcollections":
-      if (second === "new") return { kind: "fieldcollections", ref: "new", title: "Neue Feldsammlung" };
-      if (second) return { kind: "fieldcollections", ref: decodeURIComponent(second), title: `Feldsammlung ${decodeURIComponent(second)}` };
-      return { kind: "fieldcollections", ref: "", title: "Feldsammlungen" };
+      if (second === "new") return { kind: "fieldcollections", ref: "new", title: t("collections.new") };
+      if (second) return { kind: "fieldcollections", ref: decodeURIComponent(second), title: t("collections.tab_title", { second: decodeURIComponent(second) }) };
+      return { kind: "fieldcollections", ref: "", title: t("collections.title") };
     case "settings":
       return { kind: "settings", ref: 0, title: "Systemeinstellungen" };
     case "translations":
-      return { kind: "translations", ref: 0, title: "Übersetzungen" };
+      return { kind: "translations", ref: 0, title: t("translations.title") };
     case "thumbnails":
-      if (second === "new") return { kind: "thumbnails", ref: "new", title: "Neue Thumbnail-Konfiguration" };
+      if (second === "new") return { kind: "thumbnails", ref: "new", title: t("thumbnails.new") };
       if (second) return { kind: "thumbnails", ref: Number(second), title: `Thumbnail ${second}` };
       return { kind: "thumbnails", ref: 0, title: "Thumbnails" };
     case "recyclebin":

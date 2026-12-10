@@ -2,6 +2,7 @@
 // the template as blocks; each area lists its bricks with add, sort,
 // remove, cut/copy/paste and HTML5 drag & drop reordering
 // (ARCHITECTURE.md §6.2).
+import { useT } from "../../i18n";
 import { useState } from "react";
 import { Icon } from "../../ui/Icon";
 
@@ -28,6 +29,7 @@ interface Props {
 
 // LayoutEditor edits the brick areas of one document.
 export function LayoutEditor({ areas, areaData, onChange }: Props) {
+  const t = useT();
   const [selectedBrick, setSelectedBrick] = useState<string | null>(null);
   const [clipboard, setClipboard] = useState<BrickInstance | null>(null);
   const [error] = useState<string | null>(null);
@@ -122,13 +124,13 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
     <div className="layout-editor">
       {error && <p role="alert">{error}</p>}
       <div className="brick-types">
-        <span className="hint">Brick hinzufügen:</span>
+        <span className="hint">{t("bricks.add_hint")}</span>
         {["headline", "richtext", "image", "link", "gallery"].map((type) => (
           <button
             key={type}
             type="button"
             onClick={() => areas.length > 0 && addBrick(areas[0], type)}
-            title={`Brick „${type}“ in der ersten Area hinzufügen`}
+            title={t("bricks.add_to_first_area", { type: type })}
           >
             <Icon name="add" aria-hidden /> {type}
           </button>
@@ -139,11 +141,11 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
           <div className="brick-area-head">
             <h3>Area: {area}</h3>
             <button type="button" disabled={!clipboard} onClick={() => pasteBrick(area)}>
-              Einfügen
+              {t("common.paste")}
             </button>
           </div>
           <div className="brick-area-body">
-            {bricksOf(area).length === 0 && <p className="hint">Leer — Bricks über die Buttons oben hinzufügen.</p>}
+            {bricksOf(area).length === 0 && <p className="hint">{t("bricks.empty_hint")}</p>}
             {bricksOf(area).map((brick, index) => (
               <div
                 key={brick.id}
@@ -162,11 +164,11 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
                 <div className="brick-head">
                   <strong>{brick.type}</strong>
                   <span className="brick-actions">
-                    <button type="button" onClick={() => moveBrick(area, index, -1)} aria-label="nach oben"><Icon name="arrow_upward" aria-hidden /></button>
-                    <button type="button" onClick={() => moveBrick(area, index, 1)} aria-label="nach unten"><Icon name="arrow_downward" aria-hidden /></button>
-                    <button type="button" onClick={() => copyBrick(area, brick.id)}>Kopieren</button>
-                    <button type="button" onClick={() => cutBrick(area, brick.id)}>Ausschneiden</button>
-                    <button type="button" onClick={() => removeBrick(area, brick.id)} className="context-danger">Entfernen</button>
+                    <button type="button" onClick={() => moveBrick(area, index, -1)} aria-label={t("bricks.move_up")}><Icon name="arrow_upward" aria-hidden /></button>
+                    <button type="button" onClick={() => moveBrick(area, index, 1)} aria-label={t("bricks.move_down")}><Icon name="arrow_downward" aria-hidden /></button>
+                    <button type="button" onClick={() => copyBrick(area, brick.id)}>{t("common.copy")}</button>
+                    <button type="button" onClick={() => cutBrick(area, brick.id)}>{t("common.cut")}</button>
+                    <button type="button" onClick={() => removeBrick(area, brick.id)} className="context-danger">{t("common.remove")}</button>
                   </span>
                 </div>
                 {selectedBrick === brick.id &&
@@ -184,10 +186,9 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
           </div>
         </div>
       ))}
-      {clipboard && <p className="hint">Kopiert: {clipboard.type} — in einer Area einfügen.</p>}
+      {clipboard && <p className="hint">{t("bricks.clipboard_status", { type: clipboard.type })}</p>}
       <p className="hint">
-        Die Bereiche sind im Template vordefiniert. Bricks können per Drag & Drop sortiert und zwischen
-        Bereichen ausgeschnitten und eingefügt werden.
+        {t("layout.areas_hint")}
       </p>
     </div>
   );
