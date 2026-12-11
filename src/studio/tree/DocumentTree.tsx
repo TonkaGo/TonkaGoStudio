@@ -3,7 +3,7 @@
 // Seite/Snippet/Link/Ordner, rename, lock, delete, Zur Startseite
 // umwandeln) and refresh on tree changes.
 import { t, useT } from "../i18n";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
 import {
@@ -39,6 +39,9 @@ interface DocNodeProps {
   document: Document;
   homeIDs: Set<number>;
   onReload: () => void;
+  locateID?: number | null;
+  locateAncestors?: Document[] | null;
+  onLocateHandled?: () => void;
 }
 
 // Drop position of a document drag on one row: the top band inserts
@@ -66,7 +69,7 @@ function docIcon(type: string, home: boolean): string {
   }
 }
 
-function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
+function DocNode({ document, homeIDs, onReload, locateID, locateAncestors, onLocateHandled }: DocNodeProps) {
   const t = useT();
   const [children, setChildren] = useState<Document[] | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -87,6 +90,54 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
     }
     setExpanded(!expanded);
   };
+
+  // Locate (Pimcore-style): when the header asks for a document,
+  // expand only the ancestors on its path (computed by the tree root
+  // from the parent chain), clear the child filter and jump the
+  // pager to the page holding the next level. The target node itself
+  // highlights and scrolls into view.
+  const isLocateTarget = locateID != null && locateID === document.id;
+  const locateRef = useRef<HTMLLIElement | null>(null);
+  const locatePath = useMemo<Document[]>(() => {
+    if (locateID == null || locateID === document.id || !locateAncestors) {
+      return [];
+    }
+    const index = locateAncestors.findIndex((entry) => entry.id === document.id);
+    return index >= 0 ? locateAncestors.slice(index + 1) : [];
+  }, [locateID, locateAncestors, document.id]);
+  const locateChildID = locatePath[0]?.id ?? null;
+  useEffect(() => {
+    if (locateChildID == null) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      if (children === null) {
+        const loaded = await listDocumentChildren(document.id);
+        if (cancelled) return;
+        setChildren(loaded);
+      }
+      setExpanded(true);
+      setChildQuery("");
+      if (locateChildID != null) {
+        const page = Math.floor((children ?? []).findIndex((child) => child.id === locateChildID) / pageSize) + 1;
+        if (page > 0) {
+          pagedChildren.setPage(page);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Runs once per locate request; children/pageSize are inputs to
+    // the async load above, the path decides the expansion.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locateChildID, document.id]);
+  useEffect(() => {
+    if (!isLocateTarget) return;
+    locateRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    onLocateHandled?.();
+  }, [isLocateTarget, onLocateHandled]);
 
   const reload = useCallback(() => {
     if (expanded) {
@@ -247,7 +298,8 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
 
   return (
     <li
-      className={dropPos ? `tree-drop-${dropPos}` : ""}
+      ref={locateRef}
+      className={`${dropPos ? `tree-drop-${dropPos}` : ""}${isLocateTarget ? " tree-locate-target" : ""}`}
       onDragOver={onRowDragOver}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node)) {
@@ -305,7 +357,15 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
           )}
           <ul>
             {pagedChildren.visible.map((child) => (
-              <DocNode key={child.id} document={child} homeIDs={homeIDs} onReload={onReload} />
+              <DocNode
+                key={child.id}
+                document={child}
+                homeIDs={homeIDs}
+                onReload={onReload}
+                locateID={locateID}
+                locateAncestors={locatePath}
+                onLocateHandled={onLocateHandled}
+              />
             ))}
           </ul>
           <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
@@ -785,6 +845,38 @@ export function DocumentTree() {
   const [homeIDs, setHomeIDs] = useState<Set<number>>(new Set());
   const [results, setResults] = useState<QuickSearchHit[] | null>(null);
   const pagedHits = usePagedList(results ?? [], "", pageSize);
+  // Locate request from the document header (Pimcore-style): the
+  // ancestor chain is resolved here once, then threaded down.
+  const [locateID, setLocateID] = useState<number | null>(null);
+  const [locateAncestors, setLocateAncestors] = useState<Document[] | null>(null);
+  useEffect(() => {
+    const onLocate = (event: Event) => {
+      const id = Number((event as CustomEvent<{ id?: number }>).detail?.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        return;
+      }
+      void (async () => {
+        const chain: Document[] = [];
+        let cursor = id;
+        const seen = new Set<number>();
+        while (cursor > 0 && !seen.has(cursor)) {
+          seen.add(cursor);
+          const current = await getDocument(cursor).catch(() => null);
+          if (!current) break;
+          chain.unshift(current);
+          cursor = current.parent_id ?? 0;
+        }
+        setLocateID(id);
+        setLocateAncestors(chain);
+      })();
+    };
+    window.addEventListener("tonkago:tree-locate-document", onLocate);
+    return () => window.removeEventListener("tonkago:tree-locate-document", onLocate);
+  }, []);
+  const clearLocate = useCallback(() => {
+    setLocateID(null);
+    setLocateAncestors(null);
+  }, []);
 
   const load = useCallback(() => {
     void listRootDocuments().then(setRoots);
@@ -839,7 +931,15 @@ export function DocumentTree() {
           <ul>
             <MainNode onReload={load} />
             {roots.map((document) => (
-              <DocNode key={document.id} document={document} homeIDs={homeIDs} onReload={load} />
+              <DocNode
+                key={document.id}
+                document={document}
+                homeIDs={homeIDs}
+                onReload={load}
+                locateID={locateID}
+                locateAncestors={locateAncestors}
+                onLocateHandled={clearLocate}
+              />
             ))}
             {roots.length === 0 && <li className="tree-empty">{t("tree.no_pages")}</li>}
           </ul>
