@@ -75,7 +75,21 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
   };
 
   const remove = async () => {
-    if (!(await uiConfirm(t("tree.delete_confirm", { path: node.path }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    let message = t("tree.delete_confirm", { path: node.path });
+    if (node.type === "folder") {
+      try {
+        const children = await api.listChildren(node.id);
+        if (children.length > 0) {
+          message =
+            t("tree.delete_confirm_with_children", { path: node.path }) +
+            "\n" +
+            (children.length === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count: children.length }));
+        }
+      } catch {
+        // Keep the plain confirmation when the child list cannot load.
+      }
+    }
+    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     try {
