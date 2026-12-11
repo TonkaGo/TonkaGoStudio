@@ -1000,4 +1000,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"profile.password_check_common": "Not a common password",
 	"profile.password_check_pattern": "No sequence or repetition",
 	"profile.password_check_account": "Does not contain username/email",
+	"profile.password_show": "Show password",
+	"profile.password_hide": "Hide password",
 };
