@@ -2,8 +2,10 @@ import { STUDIO_LANGUAGES, useT } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import * as endpoints from "../../api/endpoints";
 import { apiJson } from "../../api/client";
-import type { User } from "../../api/types";
+import type { PasskeyInfo, User } from "../../api/types";
+import { passkeysSupported, registerPasskey } from "../auth/passkey";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "../shared/messages";
 import { Modal } from "./Modal";
@@ -24,6 +26,8 @@ export function ProfileMenu({ user }: { user: User }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [passkeys, setPasskeys] = useState<PasskeyInfo[] | null>(null);
+  const [twofaEmail, setTwofaEmail] = useState(user.twofa_email_enabled ?? false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,8 +53,65 @@ export function ProfileMenu({ user }: { user: User }) {
     setConfirmation("");
     setError("");
     setNotice("");
+    setTwofaEmail(user.twofa_email_enabled ?? false);
+    setPasskeys(null);
     setOpen(false);
     setEditing(true);
+    void endpoints.listPasskeys()
+      .then((result) => {
+        setPasskeys(result.passkeys);
+        setTwofaEmail(result.twofa_email);
+      })
+      .catch(() => setPasskeys([]));
+  };
+
+  const addPasskey = async () => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await registerPasskey(csrfToken ?? "", t("profile.passkey_default_name"));
+      const result = await endpoints.listPasskeys();
+      setPasskeys(result.passkeys);
+      setNotice(t("profile.passkey_added"));
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removePasskey = async (id: string) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await endpoints.deletePasskey(id, csrfToken ?? "");
+      setPasskeys((keys) => (keys ?? []).filter((key) => key.id !== id));
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleTwofaEmail = async () => {
+    const next = !twofaEmail;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await endpoints.setEmailTwoFA(next, csrfToken ?? "");
+      setTwofaEmail(next);
+      useAuthStore.setState((state) => ({
+        user: state.user ? { ...state.user, twofa_email_enabled: next } : state.user,
+      }));
+      setNotice(next ? t("profile.twofa_on") : t("profile.twofa_off"));
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const saveProfile = async () => {
@@ -143,6 +204,27 @@ export function ProfileMenu({ user }: { user: User }) {
             <label className="field"><span>{t("profile.new_password")}</span><input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
             <label className="field"><span>{t("profile.repeat_password")}</span><input type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>
             <button type="button" disabled={busy || !currentPassword || !newPassword || !confirmation} onClick={() => void changePassword()}>{t("profile.change_password")}</button>
+            <p className="hint">{t("profile.password_policy_hint")}</p>
+            <h3>{t("profile.security_title")}</h3>
+            <label className="field">
+              <span>{t("profile.twofa_email")}</span>
+              <input type="checkbox" checked={twofaEmail} disabled={busy} onChange={() => void toggleTwofaEmail()} />
+            </label>
+            <p className="hint">{t("profile.twofa_email_hint")}</p>
+            {passkeysSupported() && (
+              <>
+                <h4>{t("profile.passkeys_title")}</h4>
+                {passkeys === null && <p className="hint">{t("common.loading")}</p>}
+                {passkeys !== null && passkeys.length === 0 && <p className="hint">{t("profile.passkeys_empty")}</p>}
+                {passkeys?.map((key) => (
+                  <div key={key.id} className="passkey-row">
+                    <span>{key.name || t("profile.passkey_default_name")}</span>
+                    <button type="button" disabled={busy} onClick={() => void removePasskey(key.id)}>{t("common.delete")}</button>
+                  </div>
+                ))}
+                <button type="button" disabled={busy} onClick={() => void addPasskey()}>{t("profile.add_passkey")}</button>
+              </>
+            )}
             {error && <p role="alert">{error}</p>}
             {notice && <p role="status">{notice}</p>}
         </Modal>
