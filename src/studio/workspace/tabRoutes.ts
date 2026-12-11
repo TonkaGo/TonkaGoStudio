@@ -180,7 +180,7 @@ export function useTabLocation() {
 // useOpenTab opens a tab and navigates to its URL.
 export function useOpenTab() {
   const navigate = useNavigate();
-  return (tab: { kind: TabKind; ref: number | string; title: string }) => {
+  return (tab: { kind: TabKind; ref: number | string; title: string; panel?: string }) => {
     useTabsStore.getState().openTab(tab);
     navigate(pathForTab(tab).replace(/^\/admin(?=\/|$)/, "") || "/");
   };
