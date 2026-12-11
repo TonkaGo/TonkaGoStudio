@@ -233,18 +233,42 @@ export async function moveDocument(csrfToken: string, id: number, parentId: numb
   }, csrfToken);
 }
 
+// copyDocument deep-copies the document (with its subtree) under the
+// given parent and returns the new node's id and path.
+export async function copyDocument(
+  csrfToken: string,
+  id: number,
+  parentId: number | null,
+): Promise<{ id: number; path: string }> {
+  return apiJson<{ id: number; path: string }>(
+    `/documents/${id}/copy`,
+    { method: "POST", body: JSON.stringify({ parent_id: parentId }) },
+    csrfToken,
+  );
+}
+
 // listDocumentAreas returns the area names a template declares.
 export async function listDocumentAreas(template: string): Promise<{ areas: string[] }> {
   return apiJson<{ areas: string[] }>(`/documents/areas?template=${encodeURIComponent(template)}`);
 }
 
 export interface DocumentSiteInput {
-  root_document_id: number;
+  root_document_id: number | null;
   domains: string[];
   error_document_id?: number | null;
   error_documents?: Record<string, number> | null;
   redirect_to_main_domain?: boolean;
   is_default?: boolean;
+}
+
+// removeDocumentHome turns a home page back into a normal page: it
+// clears the root document of the site that owns it (the site row
+// itself stays, so domains keep resolving to the remaining sites).
+export async function removeDocumentHome(csrfToken: string, siteId: number): Promise<void> {
+  await apiFetch(`/sites/${siteId}`, {
+    method: "PUT",
+    body: JSON.stringify({ root_document_id: null }),
+  }, csrfToken);
 }
 
 // saveDocumentSite creates or updates the site definition of a home
