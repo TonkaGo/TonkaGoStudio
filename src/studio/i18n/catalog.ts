@@ -510,6 +510,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"properties.for_objects": "Objects",
 	"properties.inheritable": "Inheritable",
 	"properties.inheritable_hint": "Inheritable (children inherit the property)",
+	"properties.inline_hint": "Click a cell to edit it directly — changes save automatically.",
 	"properties.key_label": "Key (identifier on the element)",
 	"properties.nav": "Predefined properties",
 	"properties.new_definition": "New definition",
