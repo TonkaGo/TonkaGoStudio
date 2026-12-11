@@ -22,6 +22,7 @@ import { Icon } from "./ui/Icon";
 import { SearchModal } from "./ui/SearchModal";
 import { UploadProgressModal } from "./UploadProgressModal";
 import { PluginBridgeHost } from "./PluginBridgeHost";
+import { ToastStack } from "./ui/ToastStack";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
 import { tabFromPath, useOpenTab, useTabLocation } from "./workspace/tabRoutes";
 import { type TabKind, useTabsStore } from "./workspace/tabsStore";
@@ -251,6 +252,7 @@ export function StudioLayout() {
       <UploadProgressModal />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <PluginBridgeHost />
+      <ToastStack />
     </div>
   );
 }
