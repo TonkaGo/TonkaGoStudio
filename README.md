@@ -87,6 +87,12 @@ zulassen; die endgültige Prüfung erfolgt zusätzlich im Core.
 Bedienicons in Studio und Dokumentvorschau verwenden die lokal
 ausgelieferte Icon-Schrift; in der Vorschau übernehmen sie die
 Textfarbe ihres jeweiligen Bedienelements.
+Funktionen aus Verwaltung und Plugins/Modulen lassen sich im
+Verwaltungs-Menü per Rechtsklick „An Sidebar anheften“ an die linke
+Icon-Rail pinnen (gespeicherte Reihenfolge, Ziehen zum Umsortieren,
+Rechtsklick mit Nach oben/unten und „Von Sidebar lösen“). Die Liste
+ist pro Benutzer im Profil gespeichert (`rail_pinned`, API
+`PUT /auth/me/rail`) und folgt den Rechten des Benutzers.
 Die Anmeldeseite zeigt statt des Texttitels das Tonka-Logo.
 Input, Textarea und WYSIWYG werden direkt
 an ihrer Position in der Vorschau bearbeitet. WYSIWYG verwendet das
