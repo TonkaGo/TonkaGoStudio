@@ -6,6 +6,10 @@ import { useEffect, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { apiFetch, apiJson } from "../../../api/client";
 import { assignUserRole, listRoles, listUserRoles, unassignUserRole, type RoleView } from "../../../api/roles";
+import * as endpoints from "../../../api/endpoints";
+import type { LoginOptions } from "../../../api/types";
+import { PasswordStrengthMeter } from "../../auth/PasswordStrengthMeter";
+import { assessPassword } from "../../auth/passwordStrength";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
@@ -32,6 +36,13 @@ export function UsersTab() {
   const [newPassword, setNewPassword] = useState("");
   const [roles, setRoles] = useState<RoleView[]>([]);
   const [userRoles, setUserRoles] = useState<number[]>([]);
+  const [passwordPolicy, setPasswordPolicy] = useState<LoginOptions["password_policy"] | null>(null);
+
+  useEffect(() => {
+    void endpoints.loginOptions()
+      .then((options) => setPasswordPolicy(options.password_policy))
+      .catch(() => setPasswordPolicy(null));
+  }, []);
 
   const load = () => {
     void apiJson<StudioUser[]>("/users")
@@ -116,7 +127,7 @@ export function UsersTab() {
   };
 
   const resetPassword = async (user: StudioUser) => {
-    if (newPassword.length < 8) {
+    if (!assessPassword(newPassword, passwordPolicy, user.username, user.email).accepted) {
       setError(t("users.password_min"));
       return;
     }
@@ -163,6 +174,7 @@ export function UsersTab() {
               onChange={(event) => setNewUser({ ...newUser, password: event.target.value })}
             />
           </label>
+          <PasswordStrengthMeter password={newUser.password} policy={passwordPolicy} username={newUser.username} email={newUser.email} />
           <label className="checkbox">
             <input
               type="checkbox"
@@ -256,6 +268,7 @@ export function UsersTab() {
             {t("users.new_password_hint")}
             <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
           </label>
+          <PasswordStrengthMeter password={newPassword} policy={passwordPolicy} username={editing.username} email={editing.email} />
           <button type="button" onClick={() => void resetPassword(editing)}>
             {t("users.set_password")}
           </button>

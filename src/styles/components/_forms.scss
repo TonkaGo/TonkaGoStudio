@@ -413,3 +413,51 @@
   color: var(--tonkago-color-danger, #b42318);
   font-size: 0.85rem;
 }
+
+.password-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.35rem 0 0.6rem;
+  font-size: 0.82rem;
+
+  .password-strength-bar {
+    display: flex;
+    gap: 0.25rem;
+
+    span {
+      flex: 1;
+      height: 0.3rem;
+      border-radius: 999px;
+      background: var(--tonkago-color-border, #d0d5dd);
+
+      &.is-filled {
+        background: var(--tonkago-color-success, #027a48);
+      }
+    }
+  }
+
+  &[data-score="0"] .password-strength-bar span.is-filled,
+  &[data-score="1"] .password-strength-bar span.is-filled {
+    background: var(--tonkago-color-danger, #b42318);
+  }
+
+  &[data-score="2"] .password-strength-bar span.is-filled {
+    background: var(--tonkago-color-warning, #b54708);
+  }
+
+  .password-strength-label {
+    font-weight: 600;
+  }
+
+  .password-strength-checks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--tonkago-color-text-muted, #667085);
+
+    .is-ok {
+      color: var(--tonkago-color-success, #027a48);
+    }
+  }
+}

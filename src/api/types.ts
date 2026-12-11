@@ -27,6 +27,14 @@ export interface LoginOptions {
   password_enabled: boolean;
   passkeys_enabled: boolean;
   passkey_passwordless: boolean;
+  // Shipped password policy mirrored from the server so the
+  // strength meter matches the enforced rules exactly.
+  password_policy: {
+    min_length: number;
+    require_symbol: boolean;
+    min_strength: number;
+    max_score: number;
+  };
 }
 
 // TwoFactorRequired is the pending-login payload (password verified,
