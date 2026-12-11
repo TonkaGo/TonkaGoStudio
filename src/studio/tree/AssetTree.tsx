@@ -74,8 +74,10 @@ function pickUploadFolder(): Promise<File[]> {
 // uploadFilesTo uploads a list of files sequentially into the target
 // folder (parentId null = root), reporting progress through the shared
 // upload events. Entries are keyed by index so duplicate filenames
-// (common with folder uploads) stay distinct. Oversized files are
-// rejected client-side with a clear message.
+// (common with folder uploads) stay distinct. Files picked from a
+// folder (webkitRelativePath) recreate their subfolders on the server
+// like the file manager on the PC does. Oversized files are rejected
+// client-side with a clear message.
 async function uploadFilesTo(
   files: FileList | File[] | null,
   parentId: number | null,
@@ -89,6 +91,27 @@ async function uploadFilesTo(
     return;
   }
   const csrfToken = useAuthStore.getState().csrfToken ?? "";
+  // Cache of created subfolders per relative directory path.
+  const folderCache = new Map<string, number | null>();
+  const ensureSubFolder = async (relativeDir: string): Promise<number | null> => {
+    if (folderCache.has(relativeDir)) {
+      return folderCache.get(relativeDir) ?? null;
+    }
+    let current: number | null = parentId;
+    const segments = relativeDir.split("/").filter((segment) => segment !== "");
+    for (const segment of segments) {
+      const existing = await listAssetChildren(current ?? 0).catch(() => [] as Asset[]);
+      const match = existing.find((child) => child.type === "folder" && child.filename === segment);
+      if (match) {
+        current = match.id;
+      } else {
+        const created = await createAssetFolder(csrfToken, segment, current);
+        current = created.id;
+      }
+    }
+    folderCache.set(relativeDir, current);
+    return current;
+  };
   window.dispatchEvent(
     new CustomEvent("tonkago:upload-start", {
       detail: { files: list.map((file, index) => `${index + 1}. ${file.webkitRelativePath || file.name}`) },
@@ -112,7 +135,13 @@ async function uploadFilesTo(
       continue;
     }
     try {
-      await uploadAsset(csrfToken, parentId, file);
+      // Folder uploads (webkitRelativePath) recreate the subfolder
+      // structure below the target folder, like the PC file manager.
+      const relativeDir = file.webkitRelativePath.includes("/")
+        ? file.webkitRelativePath.slice(0, file.webkitRelativePath.lastIndexOf("/"))
+        : "";
+      const target = relativeDir ? await ensureSubFolder(relativeDir) : parentId;
+      await uploadAsset(csrfToken, target, file);
       window.dispatchEvent(
         new CustomEvent("tonkago:upload-progress", {
           detail: { file: label, index, total: list.length, status: "done" },
