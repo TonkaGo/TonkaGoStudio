@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiJson } from "../../../api/client";
 import { getAsset, type Asset } from "../../../api/assets";
 import {
+  createDocument,
   discardDocumentDraft,
   getDocument,
   getDocumentDraft,
@@ -20,6 +21,8 @@ import {
   type Document,
   type DocumentVersion,
 } from "../../../api/documents";
+import { listLanguages, type Language } from "../../../api/languages";
+import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { IframeLayoutEditor, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
@@ -101,7 +104,8 @@ const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
 });
 
 // PreviewFrame toggles the ReferenceCMS-style editable outline inside the
-// same-origin preview iframe (dashed outline + name label per marker).
+// same-origin preview iframe (dashed outline + name label per
+// marker); the eye itself lives in the settings rail above.
 function PreviewFrame({ src, title, editablesVisible }: { src: string; title: string; editablesVisible: boolean }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const apply = useCallback(() => {
@@ -170,6 +174,103 @@ export function DocumentTab({ documentId }: Props) {
     window.dispatchEvent(
       new CustomEvent("tonkago:tree-locate-document", { detail: { id: documentId } }),
     );
+  };
+  // Footer "Mehr" menu (ReferenceCMS-style): translation linking plus
+  // window actions, opened upwards from the action footer.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreSubmenu, setMoreSubmenu] = useState<"none" | "translation" | "new">("none");
+  const [translationMembers, setTranslationMembers] = useState<Document[]>([]);
+  const [availableLanguages, setAvailableLanguages] = useState<Language[]>([]);
+  const [translationSelectorOpen, setTranslationSelectorOpen] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
+        setMoreOpen(false);
+        setMoreSubmenu("none");
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMoreOpen(false);
+        setMoreSubmenu("none");
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
+  const loadMoreData = useCallback(() => {
+    void listDocumentTranslations(documentId)
+      .then(setTranslationMembers)
+      .catch((err) => setMoreError(messageOf(err)));
+    void listLanguages()
+      .then((rows) => setAvailableLanguages(rows.filter((row) => row.active)))
+      .catch((err) => setMoreError(messageOf(err)));
+  }, [documentId]);
+  useEffect(() => {
+    if (moreOpen) loadMoreData();
+  }, [moreOpen, loadMoreData]);
+  const closeMore = () => {
+    setMoreOpen(false);
+    setMoreSubmenu("none");
+  };
+  const openLivePage = () => {
+    window.open(document?.path || "/", "_blank", "noopener");
+    closeMore();
+  };
+  const openPreviewWindow = () => {
+    window.open(previewURL, "_blank", "noopener");
+    closeMore();
+  };
+  const openTranslationMember = (member: Document) => {
+    openTab({ kind: "document", title: member.path || member.key, ref: member.id });
+    closeMore();
+  };
+  const linkExistingTranslation = async (targetId: number) => {
+    setMoreError(null);
+    try {
+      await linkDocumentTranslation(csrfToken ?? "", documentId, targetId);
+      setTranslationSelectorOpen(false);
+      closeMore();
+      setNotice(t("documents.link_translation"));
+    } catch (err) {
+      setMoreError(messageOf(err));
+    }
+  };
+  const unlinkTranslationMember = async (member: Document) => {
+    setMoreError(null);
+    try {
+      await unlinkDocumentTranslation(csrfToken ?? "", documentId, member.id);
+      loadMoreData();
+    } catch (err) {
+      setMoreError(messageOf(err));
+    }
+  };
+  const createTranslation = async (language: string, inherit: boolean) => {
+    if (!document) return;
+    setMoreError(null);
+    try {
+      const parentID = inherit ? document.parent_id : document.parent_id;
+      const created = await createDocument(csrfToken ?? "", {
+        site_id: document.site_id,
+        parent_id: parentID ?? null,
+        key: document.key,
+        type: document.type,
+        language,
+      });
+      await linkDocumentTranslation(csrfToken ?? "", documentId, created.id);
+      notifyTreeChanged();
+      closeMore();
+      openTab({ kind: "document", title: created.path || created.key, ref: created.id });
+    } catch (err) {
+      setMoreError(messageOf(err));
+    }
   };
   const [settings, setSettings] = useState<DocumentSettings>(emptySettings());
   // Flat editables placed by the page template ({{ .Doc.Editable.Input ... }}):
@@ -733,8 +834,6 @@ export function DocumentTab({ documentId }: Props) {
                   reloadKey={reloadKey}
                   brickTypes={brickTypes}
                   editablesVisible={editablesVisible}
-                  onEditablesVisibleChange={setEditablesVisible}
-                  onReloadPreview={() => setReloadKey((current) => current + 1)}
                 />
               )}
               {document.type === "link" && (
@@ -759,8 +858,6 @@ export function DocumentTab({ documentId }: Props) {
                     reloadKey={reloadKey}
                     brickTypes={brickTypes}
                     editablesVisible={editablesVisible}
-                    onEditablesVisibleChange={setEditablesVisible}
-                    onReloadPreview={() => setReloadKey((current) => current + 1)}
                   />
                 ) : <label className="email-body-editor">
                   {t("documents.mail_body")}
@@ -805,6 +902,16 @@ export function DocumentTab({ documentId }: Props) {
                       <Icon name={item.icon} />
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    className="document-settings-eye"
+                    aria-pressed={editablesVisible}
+                    aria-label={t("documents.show_editables")}
+                    title={t("documents.show_editables")}
+                    onClick={() => setEditablesVisible((visible) => !visible)}
+                  >
+                    <Icon name={editablesVisible ? "visibility" : "visibility_off"} aria-hidden />
+                  </button>
                   <button
                     type="button"
                     aria-label={settingsOpen ? t("documents.settings_collapse") : t("documents.settings_expand")}
@@ -903,24 +1010,6 @@ export function DocumentTab({ documentId }: Props) {
       </div>
       {activePanel === "preview" && isPage && (
         <div className="document-preview-toolbar" role="group" aria-label={t("documents.preview_size")}>
-          <button
-            type="button"
-            aria-label={t("documents.reload_preview")}
-            title={t("documents.reload_preview")}
-            onClick={() => setReloadKey((current) => current + 1)}
-          >
-            <Icon name="refresh" /> {t("documents.reload_preview")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={editablesVisible}
-            aria-label={t("documents.show_editables")}
-            title={t("documents.show_editables")}
-            className={editablesVisible ? "document-preview-size-active" : ""}
-            onClick={() => setEditablesVisible((visible) => !visible)}
-          >
-            <Icon name={editablesVisible ? "visibility" : "visibility_off"} /> {t("documents.show_editables")}
-          </button>
           {previewDevices(t).map((device) => (
             <button
               key={device.key}
@@ -936,11 +1025,98 @@ export function DocumentTab({ documentId }: Props) {
         </div>
       )}
       <ActionFooter label={t("documents.actions")} info={<>
+          <button
+            type="button"
+            className="document-footer-reload"
+            aria-label={t("documents.reload_preview")}
+            title={t("documents.reload_preview")}
+            onClick={() => setReloadKey((current) => current + 1)}
+          >
+            <Icon name="refresh" aria-hidden />
+          </button>
+          <div className="document-more-menu" ref={moreRef}>
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => {
+                setMoreOpen((open) => !open);
+                setMoreSubmenu("none");
+              }}
+            >
+              {t("documents.more")} <Icon name={moreOpen ? "expand_less" : "expand_more"} aria-hidden />
+            </button>
+            {moreOpen && (
+              <div className="document-more-popover" role="menu">
+                <div
+                  className={`document-more-item-host${moreSubmenu === "translation" ? " is-open" : ""}`}
+                  onMouseEnter={() => setMoreSubmenu("translation")}
+                  onMouseLeave={() => setMoreSubmenu("none")}
+                >
+                  <button type="button" className="document-more-item" aria-haspopup="menu">
+                    <Icon name="translate" aria-hidden /> {t("documents.translation")} <Icon name="chevron_right" aria-hidden />
+                  </button>
+                  {moreSubmenu === "translation" && (
+                    <div className="document-more-submenu" role="menu">
+                      <button
+                        type="button"
+                        className="document-more-item"
+                        onClick={() => setTranslationSelectorOpen(true)}
+                      >
+                        <Icon name="link" aria-hidden /> {t("documents.translation_link_existing")}
+                      </button>
+                      <div className="document-more-item-host">
+                        <span className="document-more-heading">
+                          <Icon name="description" aria-hidden /> {t("documents.translation_new")}
+                        </span>
+                        {availableLanguages.map((language) => (
+                          <span key={language.code} className="document-more-language-row">
+                            <span className="document-more-language">{language.code} · {language.name}</span>
+                            <button type="button" onClick={() => void createTranslation(language.code, false)}>
+                              {t("documents.translation_new_empty")}
+                            </button>
+                            <button type="button" onClick={() => void createTranslation(language.code, true)}>
+                              {t("documents.translation_new_inherit")}
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                      {translationMembers.filter((member) => member.id !== documentId).map((member) => (
+                        <span key={member.id} className="document-more-language-row">
+                          <button type="button" onClick={() => openTranslationMember(member)}>
+                            {t("documents.translation_open")} · {member.language || "—"}
+                          </button>
+                          <button type="button" onClick={() => void unlinkTranslationMember(member)}>
+                            {t("documents.translation_unlink")} · {member.language || "—"}
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button type="button" className="document-more-item" onClick={openLivePage}>
+                  <Icon name="open_in_new" aria-hidden /> {t("documents.open_new_window")}
+                </button>
+                <button type="button" className="document-more-item" onClick={openPreviewWindow}>
+                  <Icon name="visibility" aria-hidden /> {t("documents.preview_new_window")}
+                </button>
+                {moreError && <p role="alert" className="document-more-error">{moreError}</p>}
+              </div>
+            )}
+          </div>
           <strong title={document.path}>{document.path}</strong>
           <span>{document.type}</span>
           {document.published && <span className="document-published">{t("documents.published_badge")}</span>}
           {isDirty && <span>{t("common.unsaved")}</span>}
         </>}>
+
+      <ElementSelector
+        open={translationSelectorOpen}
+        kinds={["document"]}
+        title={t("documents.translation_link_existing")}
+        onClose={() => setTranslationSelectorOpen(false)}
+        onPick={(_kind, id) => void linkExistingTranslation(id)}
+      />
           {document.type !== "folder" && (
             <button type="button" disabled={busy} onClick={() => void saveDocument()}>
               <Icon name="save" /> {isEditable ? t("documents.save_draft") : t("common.save")}

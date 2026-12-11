@@ -271,6 +271,12 @@
     &:last-child {
       margin-top: auto;
     }
+
+    &.document-settings-eye[aria-pressed="true"] {
+      color: var(--tonkago-color-primary);
+      background: var(--tonkago-color-surface);
+      box-shadow: inset -2px 0 0 var(--tonkago-color-primary);
+    }
   }
 }
 
@@ -368,6 +374,7 @@
 }
 
 .document-preview-stage {
+  position: relative;
   display: flex;
   flex: 1;
   justify-content: center;
