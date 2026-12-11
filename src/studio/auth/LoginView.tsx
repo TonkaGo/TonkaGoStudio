@@ -10,6 +10,7 @@ import * as api from "../../api/endpoints";
 import type { LoginOptions } from "../../api/types";
 import { ApiError } from "../../api/client";
 import logoUrl from "../ui/tonka-logo.png";
+import { PasswordInput } from "./PasswordInput";
 import { useAuthStore } from "./authStore";
 import { passkeysSupported } from "./passkey";
 
@@ -152,11 +153,10 @@ export function LoginView() {
             {options?.password_enabled !== false && (
               <label>
                 {t("login.password")}
-                <input
-                  type="password"
+                <PasswordInput
                   name="password"
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={setPassword}
                   autoComplete="current-password"
                   required
                 />

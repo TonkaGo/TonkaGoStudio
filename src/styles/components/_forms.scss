@@ -414,6 +414,43 @@
   font-size: 0.85rem;
 }
 
+.password-input {
+  position: relative;
+  display: block;
+
+  input {
+    width: 100%;
+    padding-right: 2.4rem;
+  }
+
+  .password-input-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.35rem;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--tonkago-color-text-muted, #667085);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--tonkago-color-text, #1d2939);
+      background: var(--tonkago-color-border, #eaecf0);
+    }
+
+    .material-symbol {
+      font-size: 1.15rem;
+    }
+  }
+}
+
 .password-strength {
   display: flex;
   flex-direction: column;
