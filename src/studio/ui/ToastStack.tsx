@@ -32,17 +32,29 @@ export function ToastStack() {
   }
 
   const stack = (
-    <div className={`plugin-bridge-toasts studio-toast-stack${host ? " studio-toast-stack-anchored" : ""}`} role="status" aria-live="polite">
+    <div className={`plugin-bridge-toasts studio-toast-stack${host ? " studio-toast-stack-anchored" : ""}`} role={toasts.some((toast) => toast.kind === "error") ? "alert" : "status"} aria-live="polite">
       {toasts.map((toast) => (
-        <button
+        <div
           key={toast.id}
-          type="button"
           className={`plugin-bridge-toast toast-${toast.kind}`}
-          onClick={() => dismiss(toast.id)}
         >
-          <span className="studio-toast-message">{toast.message}</span>
-          <Icon name="close" aria-hidden className="studio-toast-close" />
-        </button>
+          <button
+            type="button"
+            className="studio-toast-main"
+            onClick={() => dismiss(toast.id)}
+          >
+            <span className="studio-toast-message">{toast.message}</span>
+            {toast.detail && <span className="studio-toast-detail">{toast.detail}</span>}
+          </button>
+          <button
+            type="button"
+            className="studio-toast-dismiss"
+            aria-label="Close"
+            onClick={() => dismiss(toast.id)}
+          >
+            <Icon name="close" aria-hidden className="studio-toast-close" />
+          </button>
+        </div>
       ))}
     </div>
   );

@@ -23,6 +23,8 @@ import { SearchModal } from "./ui/SearchModal";
 import { UploadProgressModal } from "./UploadProgressModal";
 import { PluginBridgeHost } from "./PluginBridgeHost";
 import { ToastStack } from "./ui/ToastStack";
+import { ErrorLogPanel } from "./ui/ErrorLogPanel";
+import { useErrorLogStore } from "./ui/errorLogStore";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
 import { tabFromPath, useOpenTab, useTabLocation } from "./workspace/tabRoutes";
 import { type TabKind, useTabsStore } from "./workspace/tabsStore";
@@ -65,6 +67,8 @@ export function StudioLayout() {
   const query = useSidebarSearch((state) => state.query);
   const setQuery = useSidebarSearch((state) => state.setQuery);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [errorLogOpen, setErrorLogOpen] = useState(false);
+  const errorCount = useErrorLogStore((state) => state.entries.length);
   // Live updates: element events from the server refresh the trees.
   useStudioEvents(user !== null);
 
@@ -144,6 +148,16 @@ export function StudioLayout() {
             <img className="studio-brand" src={`${import.meta.env.BASE_URL}favicon-96x96.png`} alt="TonkaGo Studio" />
             <ProfileMenu user={user} />
             <NotificationBell />
+            <button
+              type="button"
+              className="studio-rail-button studio-error-log-button"
+              aria-label={t("errors.log_title")}
+              title={t("errors.log_title")}
+              onClick={() => setErrorLogOpen(true)}
+            >
+              <Icon name="error" />
+              {errorCount > 0 && <span className="studio-error-log-count">{errorCount}</span>}
+            </button>
             <button
               type="button"
               className="studio-rail-button"
@@ -253,6 +267,7 @@ export function StudioLayout() {
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <PluginBridgeHost />
       <ToastStack />
+      <ErrorLogPanel open={errorLogOpen} onClose={() => setErrorLogOpen(false)} />
     </div>
   );
 }
