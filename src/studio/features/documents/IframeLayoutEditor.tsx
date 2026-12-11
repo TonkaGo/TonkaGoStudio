@@ -780,6 +780,30 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     doc.addEventListener("keydown", escape);
   };
 
+  // annotateEditableOutline marks how the eye toggle should frame
+  // this editable: the marker itself when the widget replaces its
+  // content (inline/text), otherwise its first widget child. The
+  // label chip is anchored to the marker (position:relative) so it
+  // always sits at the editable's top-left corner.
+  const annotateEditableOutline = (doc: Document, marker: HTMLElement, name: string) => {
+    if (marker.querySelector(":scope > .tonkago-editable-label")) {
+      return;
+    }
+    if (getComputedStyle(marker).position === "static") {
+      marker.style.position = "relative";
+    }
+    const label = doc.createElement("span");
+    label.className = "tonkago-editable-label";
+    label.textContent = name;
+    marker.appendChild(label);
+    const widget = marker.querySelector<HTMLElement>(
+      ":scope > input, :scope > textarea, :scope > select, :scope > .tonkago-inline-text, :scope > figure, :scope > img",
+    );
+    if (!widget) {
+      marker.classList.add("tonkago-editable-self");
+    }
+  };
+
   // injectEditable attaches an input (or drop target) to one template
   // placed editable marker.
   const injectEditable = (doc: Document, marker: HTMLElement) => {
@@ -787,6 +811,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     const kind = marker.getAttribute("data-tonkago-type") ?? "input";
     const value = marker.getAttribute("data-tonkago-value") ?? "";
     const placeholder = marker.getAttribute("data-tonkago-placeholder") ?? name;
+    annotateEditableOutline(doc, marker, name);
 
     if (kind === "core/renderlet") {
       marker.title = `Renderlet: ${name}`;
@@ -1449,17 +1474,24 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         .tonkago-inline-text:focus { outline: 2px solid #4a7c8f; }
         textarea.tonkago-inline-text { display: block; width: 100%; min-height: 1lh; resize: none; overflow: hidden; }
         .tonkago-inline-measure { position: absolute; visibility: hidden; white-space: pre; font: inherit; letter-spacing: inherit; }
-        html.tonkago-editables-visible [data-tonkago-editable] {
-          outline: 2px dashed #c2185b !important; outline-offset: 2px;
-        }
         html.tonkago-editables-visible .tonkago-brick {
           outline: 1px solid #c2185b !important; outline-offset: 1px;
         }
-        html.tonkago-editables-visible [data-tonkago-editable]::after {
-          content: attr(data-tonkago-editable);
-          display: inline-block; margin: 2px 0 2px 4px; padding: 1px 5px;
-          background: #c2185b; color: #fff; border-radius: 3px;
-          font: 10px/1.4 system-ui, sans-serif; vertical-align: top;
+        /* Outline the visible widget, not the marker box: the marker
+           grows with injected controls (too wide) or stays inline
+           while the widget spans the column (too small). */
+        html.tonkago-editables-visible [data-tonkago-editable] > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label) {
+          outline: 2px dashed #c2185b !important; outline-offset: 2px;
+        }
+        html.tonkago-editables-visible [data-tonkago-editable].tonkago-editable-self {
+          outline: 2px dashed #c2185b !important; outline-offset: 2px;
+        }
+        .tonkago-editable-label {
+          position: absolute; left: 0; top: -1.15em; z-index: 40;
+          padding: 1px 5px; border-radius: 3px;
+          background: #c2185b; color: #fff;
+          font: 10px/1.4 system-ui, sans-serif; white-space: nowrap;
+          pointer-events: none;
         }
       `;
       doc.head.appendChild(style);
