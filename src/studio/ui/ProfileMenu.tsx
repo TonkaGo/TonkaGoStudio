@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import * as endpoints from "../../api/endpoints";
 import { apiJson } from "../../api/client";
 import type { PasskeyInfo, User } from "../../api/types";
+import { PasswordInput } from "../auth/PasswordInput";
 import { PasswordStrengthMeter } from "../auth/PasswordStrengthMeter";
 import { passkeysSupported, registerPasskey } from "../auth/passkey";
 import { useAuthStore } from "../auth/authStore";
@@ -205,10 +206,10 @@ export function ProfileMenu({ user }: { user: User }) {
             </label>
             <button type="button" disabled={busy} onClick={() => void saveProfile()}>{t("profile.save")}</button>
             <h3>{t("profile.change_password")}</h3>
-            <label className="field"><span>{t("profile.current_password")}</span><input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label>
-            <label className="field"><span>{t("profile.new_password")}</span><input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
+            <label className="field"><span>{t("profile.current_password")}</span><PasswordInput autoComplete="current-password" value={currentPassword} onChange={setCurrentPassword} /></label>
+            <label className="field"><span>{t("profile.new_password")}</span><PasswordInput autoComplete="new-password" value={newPassword} onChange={setNewPassword} /></label>
             <PasswordStrengthMeter password={newPassword} policy={passwordPolicy} username={user.username} email={email} />
-            <label className="field"><span>{t("profile.repeat_password")}</span><input type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>
+            <label className="field"><span>{t("profile.repeat_password")}</span><PasswordInput autoComplete="new-password" value={confirmation} onChange={setConfirmation} /></label>
             <button type="button" disabled={busy || !currentPassword || !newPassword || !confirmation} onClick={() => void changePassword()}>{t("profile.change_password")}</button>
             <p className="hint">{t("profile.password_policy_hint")}</p>
             <h3>{t("profile.security_title")}</h3>

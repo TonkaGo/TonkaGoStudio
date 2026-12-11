@@ -8,6 +8,7 @@ import { apiFetch, apiJson } from "../../../api/client";
 import { assignUserRole, listRoles, listUserRoles, unassignUserRole, type RoleView } from "../../../api/roles";
 import * as endpoints from "../../../api/endpoints";
 import type { LoginOptions } from "../../../api/types";
+import { PasswordInput } from "../../auth/PasswordInput";
 import { PasswordStrengthMeter } from "../../auth/PasswordStrengthMeter";
 import { assessPassword } from "../../auth/passwordStrength";
 import { useAuthStore } from "../../auth/authStore";
@@ -168,11 +169,7 @@ export function UsersTab() {
           </label>
           <label>
             {t("users.initial_password")}
-            <input
-              type="password"
-              value={newUser.password}
-              onChange={(event) => setNewUser({ ...newUser, password: event.target.value })}
-            />
+            <PasswordInput value={newUser.password} onChange={(value) => setNewUser({ ...newUser, password: value })} />
           </label>
           <PasswordStrengthMeter password={newUser.password} policy={passwordPolicy} username={newUser.username} email={newUser.email} />
           <label className="checkbox">
@@ -266,7 +263,7 @@ export function UsersTab() {
           <h4>{t("users.reset_password")}</h4>
           <label>
             {t("users.new_password_hint")}
-            <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+            <PasswordInput value={newPassword} onChange={setNewPassword} />
           </label>
           <PasswordStrengthMeter password={newPassword} policy={passwordPolicy} username={editing.username} email={editing.email} />
           <button type="button" onClick={() => void resetPassword(editing)}>
