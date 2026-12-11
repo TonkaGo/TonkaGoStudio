@@ -185,6 +185,19 @@ export function listDocumentTranslations(id: number): Promise<Document[]> {
   return apiJson<Document[]>(`/documents/${id}/translations`);
 }
 
+// createDocumentTranslation creates a linked translation under the
+// matching language folder (editor-style; inherit copies content).
+export async function createDocumentTranslation(
+  csrfToken: string,
+  id: number,
+  input: { language: string; inherit: boolean },
+): Promise<Document> {
+  return apiJson<Document>(`/documents/${id}/translations/create`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, csrfToken);
+}
+
 // linkDocumentTranslation puts the target into the source's group.
 export async function linkDocumentTranslation(csrfToken: string, id: number, targetId: number): Promise<void> {
   await apiFetch(`/documents/${id}/translations/${targetId}`, { method: "POST" }, csrfToken);
