@@ -13,10 +13,20 @@ interface AuthState {
   // Global permissions of the session user (drives rail/area visibility).
   permissions: string[];
   ready: boolean; // false until the first auth/me resolved
-  login: (username: string, password: string) => Promise<void>;
+  // Pending second factor after a verified first step (password or
+  // OIDC): methods the user may still use, plus the masked email.
+  pendingTwoFactor: { methods: string[]; emailHint: string } | null;
+  login: (username: string, password: string) => Promise<"ok" | "two_factor">;
+  verifyEmailCode: (code: string) => Promise<void>;
+  loginWithPasskey: (username: string) => Promise<void>;
+  clearPendingTwoFactor: () => void;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   hasPermission: (permission: string) => boolean;
+}
+
+function isTwoFactorRequired(value: unknown): value is { status: string; methods: string[]; email_hint?: string } {
+  return Boolean(value) && typeof value === "object" && (value as { status?: string }).status === "two_factor_required";
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -24,11 +34,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   csrfToken: null,
   permissions: [],
   ready: false,
+  pendingTwoFactor: null,
 
   login: async (username, password) => {
-    const session = await api.login(username, password);
-    set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true });
+    try {
+      const session = await api.login(username, password);
+      set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true, pendingTwoFactor: null });
+      return "ok";
+    } catch (err) {
+      const pending = (err as { payload?: unknown })?.payload;
+      if (isTwoFactorRequired(pending)) {
+        set({ pendingTwoFactor: { methods: pending.methods ?? [], emailHint: pending.email_hint ?? "" }, ready: true });
+        return "two_factor";
+      }
+      throw err;
+    }
   },
+
+  verifyEmailCode: async (code) => {
+    const session = await api.verifyEmailCode(code);
+    set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true, pendingTwoFactor: null });
+  },
+
+  loginWithPasskey: async (username) => {
+    const { loginWithPasskey } = await import("./passkey");
+    const response = await loginWithPasskey(username);
+    if (!response.ok) {
+      throw new Error("passkey_failed");
+    }
+    const session = (await response.json()) as { user: User; csrf_token: string; permissions?: string[] };
+    set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true, pendingTwoFactor: null });
+  },
+
+  clearPendingTwoFactor: () => set({ pendingTwoFactor: null }),
 
   logout: async () => {
     const token = get().csrfToken;

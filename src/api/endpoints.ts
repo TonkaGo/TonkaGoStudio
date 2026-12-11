@@ -5,9 +5,11 @@ import { ApiError, apiFetch, apiJson } from "./client";
 import type {
   Class,
   ClassDefinition,
+  LoginOptions,
   ObjectDetail,
   ObjectKind,
   ObjectNode,
+  PasskeyInfo,
   SessionResponse,
   VersionResult,
 } from "./types";
@@ -27,6 +29,36 @@ export async function logout(csrfToken: string): Promise<void> {
 
 export async function me(): Promise<SessionResponse> {
   return apiJson<SessionResponse>("/auth/me");
+}
+
+export async function loginOptions(): Promise<LoginOptions> {
+  return apiJson<LoginOptions>("/auth/login-options");
+}
+
+export async function verifyEmailCode(code: string): Promise<SessionResponse> {
+  return apiJson<SessionResponse>("/auth/verify-email-code", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export async function listPasskeys(): Promise<{ passkeys: PasskeyInfo[]; twofa_email: boolean; passkey_enabled: boolean }> {
+  return apiJson("/auth/me/passkeys");
+}
+
+export async function deletePasskey(id: string, csrfToken: string): Promise<void> {
+  await apiFetch(`/auth/me/passkeys/${encodeURIComponent(id)}`, { method: "DELETE" }, csrfToken);
+}
+
+export async function setEmailTwoFA(enabled: boolean, csrfToken: string): Promise<void> {
+  await apiFetch("/auth/me/twofa-email", {
+    method: "POST",
+    body: JSON.stringify({ enabled }),
+  }, csrfToken);
+}
+
+export function oidcLoginURL(): string {
+  return "/admin/api/v1/auth/oidc/login";
 }
 
 // --- search and field types ---

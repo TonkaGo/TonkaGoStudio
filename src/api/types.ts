@@ -13,6 +13,37 @@ export interface User {
   perspective?: string;
   // Pinned studio rail keys in display order (per user).
   rail_pinned?: string[];
+  // Email-code second factor enabled for this user.
+  twofa_email_enabled?: boolean;
+  // Password login disabled for this user (SSO/passkey only).
+  password_login_disabled?: boolean;
+}
+
+// LoginOptions describes the enabled login methods (GET
+// /auth/login-options); configuration only, never account data.
+export interface LoginOptions {
+  oidc_enabled: boolean;
+  oidc_provider: string;
+  password_enabled: boolean;
+  passkeys_enabled: boolean;
+  passkey_passwordless: boolean;
+}
+
+// TwoFactorRequired is the pending-login payload (password verified,
+// second factor outstanding).
+export interface TwoFactorRequired {
+  status: "two_factor_required";
+  methods: string[];
+  email_hint: string;
+}
+
+// PasskeyInfo is one registered credential in the profile UI.
+export interface PasskeyInfo {
+  id: string;
+  name: string;
+  transports?: string[];
+  created_at: string;
+  last_used_at?: string;
 }
 
 export interface SessionResponse {
