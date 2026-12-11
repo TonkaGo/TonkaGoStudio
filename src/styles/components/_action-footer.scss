@@ -69,172 +69,118 @@
       background: var(--tonkago-color-surface-muted);
     }
   }
+}
 
-  .document-more-menu {
-    position: relative;
-    flex: 0 0 auto;
+// "Mehr" cascade menu (DocumentMoreMenu): level 1 is the footer
+// popover, deeper levels are fixed portals on <body>, so these
+// rules must live OUTSIDE .studio-action-footer - a nested rule
+// would never match the portal panels.
+.document-more-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.document-more-popover {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + var(--tonkago-space-2));
+  z-index: 30;
+  min-width: 16rem;
+  padding: var(--tonkago-space-1);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+}
+
+.document-more-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: var(--tonkago-radius-sm);
+  background: transparent;
+  color: var(--tonkago-color-text);
+  text-align: left;
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted);
   }
 
-  .document-more-popover {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + var(--tonkago-space-2));
-    z-index: 30;
-    min-width: 16rem;
-    padding: var(--tonkago-space-1);
-    border: 1px solid var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-md);
-    background: var(--tonkago-color-surface);
-    box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+  // Visually disabled but hover-transparent: a real `disabled`
+  // button swallows mouse events, so the cascade host loses its
+  // hover and the menu collapses while parked on the greyed row.
+  // Pointer events fall through to the host; clicks stay inert.
+  &.is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+    cursor: default;
+  }
+}
+
+.document-more-item-host {
+  position: relative;
+
+  &.is-open > .document-more-item {
+    background: var(--tonkago-color-surface-muted);
+  }
+}
+
+// Portal panels (DocumentMoreMenu): fixed at body level from the
+// host rect (loose/fixed positioning measured in JS) so clipped
+// ancestors (overflow:hidden tab content) can never cut them off
+// or steal their hover. Same looks as the in-popover submenu.
+.document-more-panel {
+  position: fixed;
+  z-index: 120;
+  width: 17rem;
+  max-width: calc(100vw - 1rem);
+  max-height: min(22rem, calc(100vh - 2rem));
+  overflow-y: auto;
+  padding: var(--tonkago-space-1);
+  padding-left: calc(var(--tonkago-space-1) + var(--tonkago-space-2));
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+  transform: translateY(-100%);
+
+  &.is-drop-down {
+    transform: none;
   }
 
-  .document-more-item {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: var(--tonkago-space-2);
-    padding: 0.45rem 0.6rem;
-    border: 0;
-    border-radius: var(--tonkago-radius-sm);
-    background: transparent;
-    color: var(--tonkago-color-text);
-    text-align: left;
-
-    &:hover {
-      background: var(--tonkago-color-surface-muted);
-    }
-
-    // Visually disabled but hover-transparent: a real `disabled`
-    // button swallows mouse events, so the cascade host loses its
-    // hover and the menu collapses while parked on the greyed row.
-    // Pointer events fall through to the host; clicks stay inert.
-    &.is-disabled {
-      opacity: 0.45;
-      pointer-events: none;
-      cursor: default;
-    }
+  &.is-flipped {
+    padding-left: var(--tonkago-space-1);
+    padding-right: calc(var(--tonkago-space-1) + var(--tonkago-space-2));
   }
+}
 
-  .document-more-item-host {
-    position: relative;
+.document-more-member-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-    &.is-open > .document-more-item {
-      background: var(--tonkago-color-surface-muted);
-    }
-  }
+.document-more-member-code {
+  flex: 0 0 auto;
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.8rem;
+}
 
-  .document-more-submenu {
-    position: absolute;
-    // Touching the host edge (left: 100%) so hover never crosses a
-    // gap; the extra left padding is part of the hoverable box.
-    // Never `overflow: auto` on the submenu itself: it would clip
-    // the next cascade level and the hover chain collapses as soon
-    // as the pointer enters the clipped-away part. Long lists scroll
-    // via .document-more-submenu-scroll instead.
-    // Vertical: bottom-aligned with the host (bottom: 0) so a tall
-    // panel grows upward into the free space above the footer
-    // instead of running past the window bottom edge.
-    left: 100%;
-    bottom: 0;
-    z-index: 31;
-    min-width: 17rem;
-    padding: var(--tonkago-space-1);
-    padding-left: calc(var(--tonkago-space-1) + var(--tonkago-space-2));
-    border: 1px solid var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-md);
-    background: var(--tonkago-color-surface);
-    box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
-
-    // Cascade levels (Pimcore-style): same touching-edge rule at
-    // every depth so each glide keeps its hover intent.
-    &.document-more-submenu-deep {
-      left: 100%;
-      bottom: 0;
-      z-index: 32;
-    }
-
-    &.document-more-submenu-deepest {
-      z-index: 33;
-    }
-
-    // Host row sits high in the viewport: open downward from its
-    // top edge instead (measured in JS) so the panel stays inside.
-    &.document-more-submenu-drop-down {
-      bottom: auto;
-      top: 0;
-    }
-
-    // No room on the right (deep levels near the window edge):
-    // flip to the host's left side, still touching (right: 100%)
-    // so the hover chain never crosses a gap. Set from JS when the
-    // level host sits in the right viewport half.
-    &.document-more-submenu-flipped {
-      left: auto;
-      right: 100%;
-      padding-left: var(--tonkago-space-1);
-      padding-right: calc(var(--tonkago-space-1) + var(--tonkago-space-2));
-    }
-  }
-
-  .document-more-submenu-scroll {
-    max-height: 22rem;
-    overflow-y: auto;
-  }
-
-  .document-more-member-label {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .document-more-member-code {
-    flex: 0 0 auto;
-    color: var(--tonkago-color-text-muted);
-    font-size: 0.8rem;
-  }
-
-  .document-more-heading {
-    display: flex;
-    align-items: center;
-    gap: var(--tonkago-space-2);
-    padding: 0.45rem 0.6rem;
-    color: var(--tonkago-color-text-muted);
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .document-more-language-row {
-    display: flex;
-    align-items: center;
-    gap: var(--tonkago-space-1);
-    padding: 0.2rem 0.6rem;
-
-    .document-more-language {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    button {
-      padding: 0.25rem 0.5rem;
-      border: 1px solid var(--tonkago-color-border);
-      border-radius: var(--tonkago-radius-sm);
-      background: transparent;
-      color: var(--tonkago-color-text);
-
-      &:hover {
-        border-color: var(--tonkago-color-primary);
-        color: var(--tonkago-color-primary);
-      }
-    }
-  }
-
+.document-more-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: 0.45rem 0.6rem;
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 @media (max-width: 900px) {
