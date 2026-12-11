@@ -133,10 +133,10 @@
 
   .material-symbol {
     display: block;
+    width: 1em;
+    height: 1em;
     line-height: 1;
-    // Material glyphs sit ~1px low in their line box; nudge up so the
-    // arrow reads optically centered in the square toggle.
-    transform: translateY(-1px);
+    text-align: center;
   }
 
   &.is-on,

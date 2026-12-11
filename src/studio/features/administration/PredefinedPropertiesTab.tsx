@@ -18,6 +18,7 @@ import { Icon } from "../../ui/Icon";
 import { useToastStore } from "../../ui/toastStore";
 import { PropertyValueEditor, propertyTypeLabelKey } from "../elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "../elements/PropertiesTable";
+import { sanitizePropertyKey } from "../elements/propertyKey";
 
 function emptyDraftKey(): string {
   return "";
@@ -90,7 +91,8 @@ export function PredefinedPropertiesTab() {
   };
 
   const submitDraft = async () => {
-    if (!draftName.trim() || !draftKey.trim()) {
+    const cleanKey = sanitizePropertyKey(draftKey);
+    if (!draftName.trim() || !cleanKey) {
       return;
     }
     setBusy(true);
@@ -98,7 +100,7 @@ export function PredefinedPropertiesTab() {
     try {
       await savePredefinedProperty(csrfToken ?? "", {
         name: draftName.trim(),
-        key: draftKey.trim(),
+        key: cleanKey,
         type: draftType,
         data: draftData,
         description: draftDescription,
@@ -155,8 +157,9 @@ export function PredefinedPropertiesTab() {
                 value={draftKey}
                 placeholder={t("properties.key_label")}
                 aria-label={t("properties.key_label")}
+                title={t("properties.key_hint")}
                 disabled={busy}
-                onChange={(event) => setDraftKey(event.target.value)}
+                onChange={(event) => setDraftKey(sanitizePropertyKey(event.target.value))}
               />
             </td>
             <td>
