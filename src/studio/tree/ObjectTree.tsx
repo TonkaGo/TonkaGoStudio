@@ -226,7 +226,7 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
-        {node.type === "folder" || inheritable || node.inherit_parent ? (
+        {(node.child_count ?? 0) > 0 || (expanded && children !== null && children.length > 0) ? (
           <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${node.key} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
           </button>
