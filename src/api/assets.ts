@@ -15,6 +15,8 @@ export interface Asset {
   width: number | null;
   height: number | null;
   locked: boolean;
+  // child_count comes with the tree list endpoints (0 for single Get).
+  child_count?: number;
   metadata: Record<string, unknown> | null;
   updated_at: string;
 }

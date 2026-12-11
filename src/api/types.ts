@@ -83,6 +83,8 @@ export interface ObjectNode {
   class_name: string | null;
   class_key?: string | null;
   inherit_parent?: boolean;
+  // child_count comes with the tree list endpoints (0 for single Get).
+  child_count?: number;
   published: boolean;
   locked: boolean;
   data?: unknown;
