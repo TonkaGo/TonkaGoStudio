@@ -236,7 +236,21 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
   };
 
   const remove = async () => {
-    if (!(await uiConfirm(t("tree.delete_confirm", { path: asset.path }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    let message = t("tree.delete_confirm", { path: asset.path });
+    if (asset.type === "folder") {
+      try {
+        const children = await listAssetChildren(asset.id);
+        if (children.length > 0) {
+          message =
+            t("tree.delete_confirm_with_children", { path: asset.path }) +
+            "\n" +
+            (children.length === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count: children.length }));
+        }
+      } catch {
+        // Keep the plain confirmation when the child list cannot load.
+      }
+    }
+    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     try {

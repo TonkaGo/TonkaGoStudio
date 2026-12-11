@@ -175,7 +175,14 @@ function DocNode({ document, homeIDs, onReload, locateID, locateAncestors, onLoc
   };
 
   const remove = async () => {
-    if (!(await uiConfirm(t("tree.delete_confirm", { path: document.path }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    const childCount = document.child_count ?? 0;
+    const message =
+      childCount > 0
+        ? t("tree.delete_confirm_with_children", { path: document.path }) +
+          "\n" +
+          (childCount === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count: childCount }))
+        : t("tree.delete_confirm", { path: document.path });
+    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
     try {
