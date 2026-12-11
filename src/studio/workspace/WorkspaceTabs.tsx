@@ -3,7 +3,7 @@
 // keeps the tab open; a right-click menu closes tabs in bulk (clean
 // tabs only) and offers an explicit discard.
 import { t, useT } from "../i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type WheelEvent } from "react";
 
 import { AssetGridTab } from "../features/assets/AssetGridTab";
 import { AssetTab } from "../features/assets/AssetTab";
@@ -62,8 +62,19 @@ export function WorkspaceTabs() {
   const activeKey = useTabsStore((state) => state.activeKey);
   const setActive = useTabsStore((state) => state.setActive);
   const [menu, setMenu] = useState<{ x: number; y: number; key: string } | null>(null);
+  const tabstripRef = useRef<HTMLDivElement>(null);
 
   const active = tabs.find((tab) => tab.key === activeKey);
+
+  // Pimcore-style strip scrolling: the scrollbar is hidden; the vertical
+  // mouse wheel scrolls the strip sideways when it overflows.
+  const onTabStripWheel = (event: WheelEvent<HTMLDivElement>) => {
+    const el = tabstripRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    event.preventDefault();
+    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    el.scrollLeft += delta;
+  };
 
   useEffect(() => {
     if (!tabs.some((tab) => tab.dirty)) return;
@@ -118,7 +129,7 @@ export function WorkspaceTabs() {
       }${active?.kind === "plugin" ? " workspace-plugin" : ""
       }`}
     >
-      <div className="tabstrip" role="tablist">
+      <div className="tabstrip" role="tablist" ref={tabstripRef} onWheel={onTabStripWheel}>
         {tabs.map((tab) => (
           <div
             key={tab.key}

@@ -8,6 +8,14 @@
   gap: var(--tonkago-space-1);
   border-bottom: 1px solid var(--tonkago-color-border);
   overflow-x: auto;
+  // Pimcore-style: no visible scrollbar; the wheel handler in
+  // WorkspaceTabs scrolls the strip sideways instead.
+  scrollbar-width: none; // Firefox
+  -ms-overflow-style: none; // legacy Edge/IE
+
+  &::-webkit-scrollbar {
+    display: none; // Chrome/Safari
+  }
 }
 
 .tab {
