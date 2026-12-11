@@ -107,22 +107,30 @@
 // used by both the element panel and the definitions table.
 .extras-inherit-toggle,
 .extras-inherit-check {
-  display: inline-flex;
+  display: grid;
   flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
+  place-items: center;
   width: 1.9rem;
   height: 1.9rem;
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-md);
   color: var(--tonkago-color-text-muted);
   cursor: pointer;
+  line-height: 1;
 
   input {
     position: absolute;
     opacity: 0;
     width: 0;
     height: 0;
+  }
+
+  .material-symbol {
+    display: block;
+    line-height: 1;
+    // Material glyphs sit ~1px low in their line box; nudge up so the
+    // arrow reads optically centered in the square toggle.
+    transform: translateY(-1px);
   }
 
   &.is-on,
