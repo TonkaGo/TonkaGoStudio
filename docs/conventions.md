@@ -63,6 +63,13 @@ wird diese Datei bei neuen Konventionen mitgepflegt.
   ersten Edit, Release beim Unmount (keepalive), fremder Holder →
   `EditLockBanner` mit Takeover.
 - Direkte DOM-Manipulation nur im Iframe-Editor; sonst React-State.
+- Referenzen immer über die globale `ReferenceInput`
+  (`ui/ReferenceInput.tsx`) — ein ReferenceCMS-artiges Drop-Feld (Baum-
+  Drag-&-Drop mit `text/tonkago-{document,asset,object}`, Picker,
+  Pfad-Chips, ID-Speicherung) für Objektfelder, Properties,
+  Link-Ziele und Brick-Settings. Keine zweite Referenz-Komponente
+  daneben bauen; Einschränkungen über `field`/`allowedKinds`/
+  `fixedKind`/`multiple` steuern.
 - Eigenschaften immer über die gemeinsame `PropertiesTable`
   (`features/elements/`) rendern — Element-Tab und Verwaltung teilen
   Grid, Inline-Editoren (`PropertyValueEditor`) und SCSS

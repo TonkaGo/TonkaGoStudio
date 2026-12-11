@@ -4,7 +4,7 @@
 // true/false, int numeric, relations an element id, select a single
 // value; empty clears the value.
 import { useT } from "../../i18n";
-import { ReferencePropertyEditor } from "./ReferencePropertyEditor";
+import { ReferenceInput } from "../../ui/ReferenceInput";
 
 interface Props {
   type: string;
@@ -49,9 +49,9 @@ export function PropertyValueEditor({ type, value, disabled, placeholder, ariaLa
     case "document":
     case "asset":
     case "object":
-      // ID-only storage with resolved paths in the UI (drag &
-      // drop from the trees or the element picker).
-      return <ReferencePropertyEditor type={type} value={value} disabled={disabled} ariaLabel={ariaLabel} onChange={onChange} />;
+      // The global ReferenceInput: IDs stored, paths shown, tree
+      // drag & drop and picker in one ReferenceCMS-style field.
+      return <ReferenceInput fixedKind={type} multiple={false} value={value} disabled={disabled} ariaLabel={ariaLabel} onChange={onChange} />;
     default:
       return (
         <input
