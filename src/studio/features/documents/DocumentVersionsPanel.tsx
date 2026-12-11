@@ -34,7 +34,10 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
-  const [expanded, setExpanded] = useState<Set<number>>(new Set());
+  // Accordion: at most one version card is expanded. Switching the
+  // selection collapses the previously open card; clicking the open
+  // card again collapses it (the preview stage keeps its content).
+  const [expandedNumber, setExpandedNumber] = useState<number | null>(null);
   const [previewURL, setPreviewURL] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
   const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
@@ -45,6 +48,7 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
       setVersions(history);
       setError(null);
       setSelected((current) => current ?? history[0]?.number ?? null);
+      setExpandedNumber((current) => current ?? history[0]?.number ?? null);
     } catch (err) {
       setError(messageOf(err));
     }
@@ -131,16 +135,16 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
   const kindLabel = (kind: string) =>
     kind === "publish" ? t("documents.version_kind_publish") : kind === "unpublish" ? t("documents.version_kind_unpublish") : t("documents.version_kind_save");
 
-  const toggleExpanded = (number: number) => {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (next.has(number)) {
-        next.delete(number);
-      } else {
-        next.add(number);
-      }
-      return next;
-    });
+  // Header click: a different version becomes selected, expanded and
+  // previewed; clicking the already-expanded version only collapses
+  // its card (selection and preview stage stay untouched).
+  const handleVersionHeaderClick = (version: DocumentVersion) => {
+    if (expandedNumber === version.number) {
+      setExpandedNumber(null);
+      return;
+    }
+    setExpandedNumber(version.number);
+    void selectVersion(version.number);
   };
 
   return (
@@ -155,7 +159,7 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
             {versions.map((version) => {
               const isLive = version.number === liveNumber;
               const isSelected = version.number === selected;
-              const isOpen = expanded.has(version.number) || isSelected;
+              const isOpen = expandedNumber === version.number;
               return (
                 <div
                   key={version.number}
@@ -166,10 +170,7 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
                     type="button"
                     className="document-version-head"
                     aria-expanded={isOpen}
-                    onClick={() => {
-                      void selectVersion(version.number);
-                      toggleExpanded(version.number);
-                    }}
+                    onClick={() => handleVersionHeaderClick(version)}
                   >
                     <span className="document-version-dot" aria-hidden />
                     <span className="document-version-title">
