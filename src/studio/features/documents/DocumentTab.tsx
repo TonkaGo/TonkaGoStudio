@@ -23,6 +23,7 @@ import {
 import { IframeLayoutEditor, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
+import { useOpenTab } from "../../workspace/tabRoutes";
 import { messageOf } from "../../shared/messages";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { ElementSelector } from "../../ui/ElementSelector";
@@ -128,6 +129,7 @@ export function DocumentTab({ documentId }: Props) {
   const studioLanguage = useAuthStore((state) => state.user?.language);
   const tabKey = `document:${documentId}`;
   const setDirty = useTabsStore((state) => state.setDirty);
+  const openTab = useOpenTab();
   const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === tabKey && tab.dirty));
   const { foreignHolder, takeover } = useEditLock("document", documentId);
 
@@ -151,6 +153,24 @@ export function DocumentTab({ documentId }: Props) {
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   // Eye toggle (ReferenceCMS-style): outline every editable on the page.
   const [editablesVisible, setEditablesVisible] = useState(false);
+  // ID jumper (ReferenceCMS-style): the header ID field — editing it
+  // opens that document; the locate button asks the tree to expand
+  // the ancestors and highlight this node.
+  const [jumpID, setJumpID] = useState("");
+  useEffect(() => setJumpID(String(documentId)), [documentId]);
+  const jumpToID = () => {
+    const target = Number(jumpID);
+    if (!Number.isInteger(target) || target <= 0 || target === documentId) {
+      setJumpID(String(documentId));
+      return;
+    }
+    openTab({ kind: "document", title: `ID ${target}`, ref: target });
+  };
+  const locateInTree = () => {
+    window.dispatchEvent(
+      new CustomEvent("tonkago:tree-locate-document", { detail: { id: documentId } }),
+    );
+  };
   const [settings, setSettings] = useState<DocumentSettings>(emptySettings());
   // Flat editables placed by the page template ({{ .Doc.Editable.Input ... }}):
   // name → row with type and data; the iframe editor patches them.
@@ -661,13 +681,41 @@ export function DocumentTab({ documentId }: Props) {
       {editableValidationError && <p role="alert">{editableValidationError}</p>}
       {notice && <p className="ok">{notice}</p>}
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
-      <SectionSubnav
-        items={panelTabs}
-        activeKey={activePanel}
-        onSelect={setActivePanel}
-        ariaLabel={t("documents.sections_aria")}
-        controlsId="document-panel-content"
-      />
+      <div className="document-tab-head">
+        <SectionSubnav
+          items={panelTabs}
+          activeKey={activePanel}
+          onSelect={setActivePanel}
+          ariaLabel={t("documents.sections_aria")}
+          controlsId="document-panel-content"
+        />
+        <span className="document-id-jump">
+          <span className="document-id-label">ID:</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={jumpID}
+            aria-label={t("documents.jump_to_id")}
+            title={t("documents.jump_to_id")}
+            onChange={(event) => setJumpID(event.target.value.replace(/[^\d]/g, ""))}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") jumpToID();
+            }}
+            onBlur={() => {
+              if (jumpID !== String(documentId)) jumpToID();
+            }}
+          />
+          <button
+            type="button"
+            className="document-locate-button"
+            aria-label={t("documents.locate_in_tree")}
+            title={t("documents.locate_in_tree")}
+            onClick={locateInTree}
+          >
+            <Icon name="my_location" aria-hidden />
+          </button>
+        </span>
+      </div>
 
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
           <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`} style={activePanel === "edit" ? undefined : { display: "none" }}>
