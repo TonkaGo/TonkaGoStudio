@@ -217,7 +217,6 @@ export function PredefinedPropertiesTab() {
                     </button>
                   );
                 })}
-                {draftKinds.length === 0 && <span className="predefined-badge">{t("properties.for_all_elements")}</span>}
               </span>
             </td>
             <td>

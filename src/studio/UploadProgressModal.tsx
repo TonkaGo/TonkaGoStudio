@@ -8,6 +8,7 @@ import { Modal } from "./ui/Modal";
 
 interface UploadEntry {
   file: string;
+  index: number;
   status: "pending" | "done" | "error";
   message?: string;
 }
@@ -22,14 +23,16 @@ export function UploadProgressModal() {
     const onStart = (event: Event) => {
       const detail = (event as CustomEvent<{ files: string[] }>).detail;
       setFinished(false);
-      setEntries(detail.files.map((file) => ({ file, status: "pending" as const })));
+      setEntries(detail.files.map((file, index) => ({ file, index, status: "pending" as const })));
       setOpen(true);
     };
     const onProgress = (event: Event) => {
-      const detail = (event as CustomEvent<{ file: string; status: "done" | "error"; message?: string }>).detail;
+      const detail = (event as CustomEvent<{ file: string; index: number; status: "done" | "error"; message?: string }>).detail;
+      // Prefer the index (duplicate filenames stay distinct), fall back
+      // to the filename for older event senders.
       setEntries((current) =>
         current.map((entry) =>
-          entry.file === detail.file
+          entry.index === detail.index || (detail.index === undefined && entry.file === detail.file)
             ? { ...entry, status: detail.status, message: detail.message }
             : entry,
         ),
@@ -84,7 +87,7 @@ export function UploadProgressModal() {
         </p>
         <ul>
           {entries.map((entry) => (
-            <li key={entry.file}>
+            <li key={entry.index}>
               {entry.status === "done" && <span className="upload-done" role="img" aria-label={t("assets.uploaded")}><Icon name="check" aria-hidden /></span>}
               {entry.status === "error" && <span className="upload-error" role="img" aria-label={t("common.error")}><Icon name="close" aria-hidden /></span>}
               {entry.status === "pending" && <span className="upload-pending">…</span>}

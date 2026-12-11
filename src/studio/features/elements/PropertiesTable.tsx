@@ -241,9 +241,6 @@ export function PropertiesTable({
                             </button>
                           );
                         })}
-                        {draft.element_types.length === 0 && (
-                          <span className="predefined-badge">{t("properties.for_all_elements")}</span>
-                        )}
                       </span>
                     </td>
                     <td>
