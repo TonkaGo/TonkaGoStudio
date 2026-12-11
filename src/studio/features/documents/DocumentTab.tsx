@@ -179,6 +179,30 @@ export function DocumentTab({ documentId }: Props) {
   // window actions, opened upwards from the action footer.
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreSubmenu, setMoreSubmenu] = useState<"none" | "translation" | "new">("none");
+  // Hover intent: closing the translation submenu is delayed so a
+  // short diagonal glide into it does not collapse it first.
+  const moreCloseTimerRef = useRef<number | null>(null);
+  const openMoreSubmenu = useCallback(() => {
+    if (moreCloseTimerRef.current !== null) {
+      window.clearTimeout(moreCloseTimerRef.current);
+      moreCloseTimerRef.current = null;
+    }
+    setMoreSubmenu("translation");
+  }, []);
+  const scheduleMoreSubmenuClose = useCallback(() => {
+    if (moreCloseTimerRef.current !== null) {
+      window.clearTimeout(moreCloseTimerRef.current);
+    }
+    moreCloseTimerRef.current = window.setTimeout(() => {
+      moreCloseTimerRef.current = null;
+      setMoreSubmenu("none");
+    }, 300);
+  }, []);
+  useEffect(() => () => {
+    if (moreCloseTimerRef.current !== null) {
+      window.clearTimeout(moreCloseTimerRef.current);
+    }
+  }, []);
   const [translationMembers, setTranslationMembers] = useState<Document[]>([]);
   const [availableLanguages, setAvailableLanguages] = useState<Language[]>([]);
   const [translationSelectorOpen, setTranslationSelectorOpen] = useState(false);
@@ -1050,8 +1074,8 @@ export function DocumentTab({ documentId }: Props) {
               <div className="document-more-popover" role="menu">
                 <div
                   className={`document-more-item-host${moreSubmenu === "translation" ? " is-open" : ""}`}
-                  onMouseEnter={() => setMoreSubmenu("translation")}
-                  onMouseLeave={() => setMoreSubmenu("none")}
+                  onMouseEnter={openMoreSubmenu}
+                  onMouseLeave={scheduleMoreSubmenuClose}
                 >
                   <button type="button" className="document-more-item" aria-haspopup="menu">
                     <Icon name="translate" aria-hidden /> {t("documents.translation")} <Icon name="chevron_right" aria-hidden />

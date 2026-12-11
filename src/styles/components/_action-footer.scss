@@ -115,13 +115,16 @@
 
   .document-more-submenu {
     position: absolute;
-    left: calc(100% + var(--tonkago-space-1));
+    // Touching the host edge (left: 100%) so hover never crosses a
+    // gap; the extra left padding is part of the hoverable box.
+    left: 100%;
     bottom: 0;
     z-index: 31;
     min-width: 17rem;
     max-height: 22rem;
     overflow: auto;
     padding: var(--tonkago-space-1);
+    padding-left: calc(var(--tonkago-space-1) + var(--tonkago-space-2));
     border: 1px solid var(--tonkago-color-border);
     border-radius: var(--tonkago-radius-md);
     background: var(--tonkago-color-surface);
