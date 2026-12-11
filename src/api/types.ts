@@ -11,10 +11,14 @@ export interface User {
   active: boolean;
   // Default studio area ('content' | 'admin'); admins may switch.
   perspective?: string;
+  // Pinned studio rail keys in display order (per user).
+  rail_pinned?: string[];
 }
 
 export interface SessionResponse {
   user: User;
+  // Global permissions granted to the session user (catalog keys).
+  permissions?: string[];
   csrf_token: string;
 }
 

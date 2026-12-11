@@ -116,7 +116,12 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
   const onStagePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!pendingKind && mode !== "crop") return;
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Capture is a convenience for dragging outside the stage;
+      // placement still works without it.
+    }
     const point = stagePoint(event);
     setDrag({ start: point, current: point });
   };

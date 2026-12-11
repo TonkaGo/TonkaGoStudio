@@ -1,5 +1,5 @@
 import { useT } from "./i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { apiFetch } from "../api/client";
 import * as api from "../api/endpoints";
@@ -7,6 +7,7 @@ import type { PluginRegistration } from "../api/endpoints";
 import { useAuthStore } from "./auth/authStore";
 import { messageOf } from "./shared/messages";
 import { useSdkStore, type ModuleNavSpec } from "./sdk/sdkStore";
+import { useRailPins } from "./railPins";
 import { Icon } from "./ui/Icon";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
@@ -81,6 +82,13 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
 ];
 }
 
+// pluginRailKey derives the stable pin key for a plugin navigation
+// entry. It must match the key pluginRailItems builds for the rail:
+// `plugin:<pluginKey>:<itemKey>` (fallback `plugin:<pluginKey>`).
+export function pluginRailKey(pluginKey: string, itemKey?: string): string {
+  return itemKey ? `plugin:${pluginKey}:${itemKey}` : `plugin:${pluginKey}`;
+}
+
 export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: ModuleNavSpec[]) {
   const replacedPlugins = new Set(moduleNav.map((entry) => entry.replacesPlugin).filter(Boolean));
   return plugins.filter((plugin) => !replacedPlugins.has(plugin.key)).flatMap((plugin) =>
@@ -90,12 +98,14 @@ export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: 
           title: item.label,
           route: item.route,
           icon: item.icon || "extension",
+          railKey: pluginRailKey(plugin.key, item.key),
         }))
       : [{
           label: plugin.name,
           title: plugin.name,
           route: `/admin/plugins/${plugin.key}`,
           icon: "extension",
+          railKey: pluginRailKey(plugin.key),
         }],
   );
 }
@@ -109,6 +119,35 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
   const [pluginError, setPluginError] = useState<string | null>(null);
   const [cacheMessage, setCacheMessage] = useState<{ text: string; error: boolean } | null>(null);
   const moduleNav = useSdkStore((state) => state.nav);
+  // Rail pinning: right-click a function to pin/unpin it (stored per
+  // user in the profile; the rail only shows entries the user may open).
+  const pinned = useRailPins((state) => state.pinned);
+  const pin = useRailPins((state) => state.pin);
+  const unpin = useRailPins((state) => state.unpin);
+  const [pinMenu, setPinMenu] = useState<{ key: string; label: string; x: number; y: number } | null>(null);
+  const pinMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!pinMenu) return;
+    const close = (event: MouseEvent) => {
+      // Clicks inside the menu must reach their button (pin/unpin);
+      // only outside presses close it.
+      if (pinMenuRef.current?.contains(event.target as Node)) return;
+      setPinMenu(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPinMenu(null);
+    };
+    window.addEventListener("mousedown", close);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [pinMenu]);
+  const openPinMenu = (event: React.MouseEvent, key: string, label: string) => {
+    event.preventDefault();
+    setPinMenu({ key, label, x: event.clientX, y: event.clientY });
+  };
 
   useEffect(() => {
     if (!open) {
@@ -180,6 +219,7 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
                     className="admin-navigation-link"
                     key={`${link.kind}:${link.title}`}
                     onClick={() => navigate(link)}
+                    onContextMenu={(event) => openPinMenu(event, `admin:${link.kind}`, link.label)}
                   >
                     {link.label}
                   </button>
@@ -210,6 +250,7 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
                     title: plugin.title,
                     ref: plugin.route,
                   })}
+                  onContextMenu={(event) => openPinMenu(event, plugin.railKey, plugin.label)}
                 >
                   <Icon name={plugin.icon} /> {plugin.label}
                 </button>
@@ -225,6 +266,7 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
                     title: entry.label,
                     ref: entry.module,
                   })}
+                  onContextMenu={(event) => openPinMenu(event, `module:${entry.module}`, entry.label)}
                 >
                   <Icon name={entry.icon || "extension"} /> {entry.label}
                 </button>
@@ -236,6 +278,27 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
           <p className={cacheMessage.error ? "hint" : "ok"} role={cacheMessage.error ? "alert" : "status"}>
             {cacheMessage.text}
           </p>
+        )}
+        {pinMenu && (
+          <div ref={pinMenuRef} className="admin-pin-menu" role="menu" style={{ left: pinMenu.x, top: pinMenu.y }}>
+            {pinned.includes(pinMenu.key) ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { unpin(pinMenu.key); setPinMenu(null); }}
+              >
+                <Icon name="push_pin_off" aria-hidden /> {t("rail.unpin")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => { pin(pinMenu.key); setPinMenu(null); }}
+              >
+                <Icon name="push_pin" aria-hidden /> {t("rail.pin")}
+              </button>
+            )}
+          </div>
         )}
       </nav>
     </div>

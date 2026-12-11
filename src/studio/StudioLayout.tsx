@@ -15,7 +15,8 @@ import { useStudioEvents } from "./useStudioEvents";
 import { bindSdkNavigator, loadStudioModules } from "./sdk/studioSdk";
 import { useSdkStore } from "./sdk/sdkStore";
 import { listPlugins, type PluginRegistration } from "../api/endpoints";
-import { PluginRail, pluginRailItems } from "./PluginRail";
+import { PluginRail, adminRailItems, pluginRailItems } from "./PluginRail";
+import { useRailPins } from "./railPins";
 import { NotificationBell } from "./ui/NotificationBell";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { Icon } from "./ui/Icon";
@@ -108,6 +109,26 @@ export function StudioLayout() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // "Show in tree" from the document editor (image menu): switch the
+  // sidebar to the matching content section so the tree panel is
+  // visible, then let the tree locate the element itself.
+  useEffect(() => {
+    const onLocate = (event: Event) => {
+      const section = (event as CustomEvent<{ section?: unknown }>).detail?.section;
+      if (section !== "documents" && section !== "assets" && section !== "objects") return;
+      setContentSection(section);
+      setArea("content");
+    };
+    window.addEventListener("tonkago:show-section", onLocate);
+    return () => window.removeEventListener("tonkago:show-section", onLocate);
+  }, []);
+  // Per-user rail pinning: load the stored pin list for this user.
+  const syncRailPins = useRailPins((state) => state.syncFromUser);
+  useEffect(() => {
+    syncRailPins(user?.id ?? null, user?.rail_pinned);
+  }, [user?.id, user?.rail_pinned, syncRailPins]);
+
   useEffect(() => {
     const target = tabFromPath(location.pathname);
     if (target && adminKinds.includes(target.kind)) {
@@ -181,10 +202,18 @@ export function StudioLayout() {
             </button>
           </div>
           <PluginRail
-            items={pluginRailItems(plugins, moduleNav)}
-            activeTab={area === "plugins" ? activeTab : undefined}
+            items={[
+              ...adminRailItems((key) => t(key), (permission) => useAuthStore.getState().hasPermission(permission)),
+              ...pluginRailItems(plugins, moduleNav),
+            ]}
+            activeTab={activeTab}
             onOpen={(item) => {
               setAdminMenuOpen(false);
+              if (item.kind === "admin") {
+                setArea("admin");
+                openTab({ kind: item.adminKind as TabKind, ref: item.ref === "fieldcollections" ? "" : 0, title: item.label });
+                return;
+              }
               setArea("plugins");
               openTab({ kind: item.kind, ref: item.ref, title: item.label });
             }}
