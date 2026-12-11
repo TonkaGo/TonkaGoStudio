@@ -220,6 +220,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"documents.pick_page": "Select page",
 	"documents.preview_size": "Preview size",
 	"documents.preview_title": "Preview: {path}",
+	"documents.jump_to_id": "Go to ID",
+	"documents.locate_in_tree": "Locate in tree",
 	"documents.reload_preview": "Reload preview",
 	"documents.show_editables": "Show editables",
 	"documents.publish": "Publish",
