@@ -103,6 +103,7 @@ export interface IframeLayoutEditorHandle {
   addBrick: (area: string, type: string) => boolean;
   validateEditables: (publish: boolean) => string | null;
   numericDefaults: () => { name: string; type: NumericDateKind; data: { value: number | string | null } }[];
+  setEditablesVisible: (visible: boolean) => void;
 }
 
 interface Props {
@@ -115,6 +116,7 @@ interface Props {
   previewURL: string;
   reloadKey: number;
   brickTypes: BrickTypeView[];
+  editablesVisible?: boolean;
 }
 
 // isImageDrag reports whether the drag carries an image asset (folders
@@ -157,7 +159,7 @@ interface ImageEditState {
 }
 
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
-  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, previewURL, reloadKey, brickTypes }, ref,
+  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, previewURL, reloadKey, brickTypes, editablesVisible }, ref,
 ) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -196,6 +198,15 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
 
   areaDataRef.current = areaData;
   brickTypesRef.current = brickTypes;
+
+  // The eye toggle (ReferenceCMS-style) outlines every editable marker in
+  // the iframe editor; re-applied after each load via inject().
+  const editablesVisibleRef = useRef(editablesVisible ?? false);
+  editablesVisibleRef.current = editablesVisible ?? false;
+  useEffect(() => {
+    const doc = frameRef.current?.contentDocument;
+    doc?.documentElement?.classList.toggle("tonkago-editables-visible", editablesVisible ?? false);
+  }, [editablesVisible, reloadKey, previewURL]);
 
   useEffect(() => {
     if (!brickTypes.some((brick) => brick.settings?.some((setting) => setting.type === "thumbnail"))) return;
@@ -467,6 +478,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       data: { value: field.read().value },
       hasDefault: field.hasDefault,
     })).filter((field) => field.hasDefault),
+    setEditablesVisible: (visible) => {
+      const doc = frameRef.current?.contentDocument;
+      if (doc?.documentElement) {
+        doc.documentElement.classList.toggle("tonkago-editables-visible", visible);
+      }
+    },
   }));
 
   const pasteBrick = (area: string) => {
@@ -1367,6 +1384,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     if (!doc) {
       return;
     }
+    doc.documentElement.classList.toggle("tonkago-editables-visible", editablesVisibleRef.current);
     if (!doc.getElementById("tonkago-brick-editor-style")) {
       const style = doc.createElement("style");
       style.id = "tonkago-brick-editor-style";
@@ -1431,6 +1449,18 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         .tonkago-inline-text:focus { outline: 2px solid #4a7c8f; }
         textarea.tonkago-inline-text { display: block; width: 100%; min-height: 1lh; resize: none; overflow: hidden; }
         .tonkago-inline-measure { position: absolute; visibility: hidden; white-space: pre; font: inherit; letter-spacing: inherit; }
+        html.tonkago-editables-visible [data-tonkago-editable] {
+          outline: 2px dashed #c2185b !important; outline-offset: 2px;
+        }
+        html.tonkago-editables-visible .tonkago-brick {
+          outline: 1px solid #c2185b !important; outline-offset: 1px;
+        }
+        html.tonkago-editables-visible [data-tonkago-editable]::after {
+          content: attr(data-tonkago-editable);
+          display: inline-block; margin: 2px 0 2px 4px; padding: 1px 5px;
+          background: #c2185b; color: #fff; border-radius: 3px;
+          font: 10px/1.4 system-ui, sans-serif; vertical-align: top;
+        }
       `;
       doc.head.appendChild(style);
     }
