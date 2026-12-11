@@ -21,13 +21,12 @@ import { uiConfirm } from "../../ui/dialogs";
 interface Props {
   documentId: number;
   title: string;
-  published: boolean;
   onRestore: (version: number) => Promise<void>;
   onPublished: () => void;
   documentBusy: boolean;
 }
 
-export function DocumentVersionsPanel({ documentId, title, published, onRestore, onPublished, documentBusy }: Props) {
+export function DocumentVersionsPanel({ documentId, title, onRestore, onPublished, documentBusy }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [versions, setVersions] = useState<DocumentVersion[]>([]);

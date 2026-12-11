@@ -18,7 +18,6 @@ import {
   unlinkDocumentTranslation,
   updateDocumentSettings,
   type Document,
-  type DocumentVersion,
 } from "../../../api/documents";
 import { listLanguages, type Language } from "../../../api/languages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
@@ -1040,7 +1039,6 @@ export function DocumentTab({ documentId }: Props) {
           <DocumentVersionsPanel
             documentId={documentId}
             title={t("documents.preview_title", { path: document.path })}
-            published={document.published}
             onRestore={restoreVersion}
             onPublished={() => void refreshDocument()}
             documentBusy={busy}
