@@ -25,8 +25,8 @@ export function PasswordStrengthMeter({
   email?: string;
 }) {
   const t = useT();
-  if (!password) return null;
   const assessment = assessPassword(password, policy, username, email);
+  const empty = password.length === 0;
   const minLength = policy?.min_length ?? 12;
   const checks: Array<{ ok: boolean; label: string }> = [
     { ok: assessment.length >= minLength, label: t("profile.password_check_length", { min: String(minLength) }) },
@@ -46,7 +46,7 @@ export function PasswordStrengthMeter({
           <span key={index} className={index < assessment.score ? "is-filled" : ""} />
         ))}
       </div>
-      <span className="password-strength-label">{label}</span>
+      {!empty && <span className="password-strength-label">{label}</span>}
       <ul className="password-strength-checks">
         {checks.map((check) => (
           <li key={check.label} className={check.ok ? "is-ok" : "is-missing"}>
