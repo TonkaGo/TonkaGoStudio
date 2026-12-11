@@ -165,9 +165,24 @@ export function DocumentTab({ documentId }: Props) {
   // an inline banner, so saving never shifts the editor layout down.
   const pushToast = useToastStore((state) => state.push);
   const notifySuccess = useCallback((message: string) => pushToast(message, "success"), [pushToast]);
-
   const [document, setDocument] = useState<Document | null>(null);
   const [activePanel, setActivePanel] = useState<DocumentPanel>("edit");
+  // Toast anchor: while this document editor is visible, the global
+  // ToastStack portals into the edit area (lower corner above the
+  // footer, beside the collapsible settings sidebar) instead of
+  // covering the action buttons at the window edge.
+  const toastHostRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const host =
+      activePanel === "edit"
+        ? toastHostRef.current
+        : globalThis.document.querySelector<HTMLElement>("[data-studio-toast-host]");
+    if (!host) return;
+    host.dataset.studioToastActive = "true";
+    return () => {
+      delete host.dataset.studioToastActive;
+    };
+  }, [activePanel, document]);
   // Deep-link from the tree ("Verknüpfungen anzeigen"): open the tab
   // directly on the requested panel, then clear it so a later manual
   // switch does not fight the stored value.
@@ -869,6 +884,7 @@ export function DocumentTab({ documentId }: Props) {
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
           <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`} style={activePanel === "edit" ? undefined : { display: "none" }}>
             <div className="document-edit-main">
+              <div ref={toastHostRef} className="studio-toast-host" data-studio-toast-host aria-hidden />
               {isPage && (
                 <IframeLayoutEditor
                   ref={editorRef}
