@@ -268,8 +268,12 @@
       border-right: 2px solid var(--tonkago-color-primary);
     }
 
-    &:last-child {
+    &.document-settings-eye {
       margin-top: auto;
+    }
+
+    &:last-child {
+      margin-top: 0;
     }
 
     &.document-settings-eye[aria-pressed="true"] {
