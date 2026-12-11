@@ -4,7 +4,7 @@
 // true/false, int numeric, relations an element id, select a single
 // value; empty clears the value.
 import { useT } from "../../i18n";
-import { Icon } from "../../ui/Icon";
+import { ReferencePropertyEditor } from "./ReferencePropertyEditor";
 
 interface Props {
   type: string;
@@ -49,22 +49,9 @@ export function PropertyValueEditor({ type, value, disabled, placeholder, ariaLa
     case "document":
     case "asset":
     case "object":
-      return (
-        <span className="extras-property-value extras-property-reference">
-          <Icon name="link" aria-hidden />
-          <input
-            type="number"
-            min={1}
-            value={value}
-            placeholder={placeholder ?? t("extras.property_reference_id", {
-              kind: type === "document" ? t("properties.type_document") : type === "asset" ? t("properties.type_asset") : t("properties.type_object"),
-            })}
-            disabled={disabled}
-            aria-label={ariaLabel}
-            onChange={(event) => onChange(event.target.value)}
-          />
-        </span>
-      );
+      // ID-only storage with resolved paths in the UI (drag &
+      // drop from the trees or the element picker).
+      return <ReferencePropertyEditor type={type} value={value} disabled={disabled} ariaLabel={ariaLabel} onChange={onChange} />;
     default:
       return (
         <input
