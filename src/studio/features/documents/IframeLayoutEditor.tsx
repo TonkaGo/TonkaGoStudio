@@ -27,6 +27,7 @@ import { ImageEditableModal } from "./ImageEditableModal";
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { getTonkaIcon } from "../../ui/tonka-icons";
+import { Icon } from "../../ui/Icon";
 
 const iconFontURL = new URL("../../ui/material-symbols-subset.woff2", import.meta.url).href;
 
@@ -117,6 +118,8 @@ interface Props {
   reloadKey: number;
   brickTypes: BrickTypeView[];
   editablesVisible?: boolean;
+  onEditablesVisibleChange?: (visible: boolean) => void;
+  onReloadPreview?: () => void;
 }
 
 // isImageDrag reports whether the drag carries an image asset (folders
@@ -159,7 +162,7 @@ interface ImageEditState {
 }
 
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
-  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, previewURL, reloadKey, brickTypes, editablesVisible }, ref,
+  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, previewURL, reloadKey, brickTypes, editablesVisible, onEditablesVisibleChange, onReloadPreview }, ref,
 ) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -1597,6 +1600,26 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           {t("bricks.clipboard_hint", { type: clipboard.type })}
         </div>
       )}
+      <div className="document-editor-toolbar" role="toolbar" aria-label={t("documents.preview_size")}>
+        <button
+          type="button"
+          aria-label={t("documents.reload_preview")}
+          title={t("documents.reload_preview")}
+          onClick={() => onReloadPreview?.()}
+        >
+          <Icon name="refresh" /> {t("documents.reload_preview")}
+        </button>
+        <button
+          type="button"
+          aria-pressed={editablesVisible === true}
+          aria-label={t("documents.show_editables")}
+          title={t("documents.show_editables")}
+          className={editablesVisible ? "document-editor-toolbar-active" : ""}
+          onClick={() => onEditablesVisibleChange?.(!(editablesVisible ?? false))}
+        >
+          <Icon name={editablesVisible ? "visibility" : "visibility_off"} /> {t("documents.show_editables")}
+        </button>
+      </div>
       <iframe
         ref={frameRef}
         src={`${previewURL}${previewURL.includes("?") ? "&" : "?"}r=${reloadKey}`}
