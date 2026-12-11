@@ -131,8 +131,11 @@
     // the next cascade level and the hover chain collapses as soon
     // as the pointer enters the clipped-away part. Long lists scroll
     // via .document-more-submenu-scroll instead.
+    // Vertical: bottom-aligned with the host (bottom: 0) so a tall
+    // panel grows upward into the free space above the footer
+    // instead of running past the window bottom edge.
     left: 100%;
-    top: 0;
+    bottom: 0;
     z-index: 31;
     min-width: 17rem;
     padding: var(--tonkago-space-1);
@@ -146,12 +149,19 @@
     // every depth so each glide keeps its hover intent.
     &.document-more-submenu-deep {
       left: 100%;
-      top: 0;
+      bottom: 0;
       z-index: 32;
     }
 
     &.document-more-submenu-deepest {
       z-index: 33;
+    }
+
+    // Host row sits high in the viewport: open downward from its
+    // top edge instead (measured in JS) so the panel stays inside.
+    &.document-more-submenu-drop-down {
+      bottom: auto;
+      top: 0;
     }
 
     // No room on the right (deep levels near the window edge):

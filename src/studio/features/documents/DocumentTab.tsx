@@ -259,14 +259,17 @@ export function DocumentTab({ documentId }: Props) {
     onMouseEnter: cancelMoreSubmenuClose,
     onMouseLeave: scheduleMoreSubmenuClose,
   };
-  // Flip deep cascade levels to the left when their host sits in the
-  // right viewport half — otherwise the opened panel runs off the
-  // window edge and gets cut off (Pimcore flips the same way).
-  // Measured once per open from the hovered host rect.
+  // Flip deep cascade levels: horizontally to the left when their
+  // host sits in the right viewport half, vertically downward when
+  // the host is high in the viewport (otherwise bottom-aligned is
+  // correct — the panel grows upward). Measured once per open from
+  // the hovered host rect; Pimcore flips the same way.
   const [moreFlipLeft, setMoreFlipLeft] = useState(false);
+  const [moreDropDown, setMoreDropDown] = useState(false);
   const maybeFlipMoreMenu = useCallback((event: { currentTarget: HTMLElement }) => {
     const rect = event.currentTarget.getBoundingClientRect();
     setMoreFlipLeft(rect.left + rect.width / 2 > window.innerWidth / 2);
+    setMoreDropDown(rect.top < window.innerHeight / 3);
   }, []);
   useEffect(() => () => {
     if (moreCloseTimerRef.current !== null) {
@@ -1134,7 +1137,7 @@ export function DocumentTab({ documentId }: Props) {
               {t("documents.more")} <Icon name={moreOpen ? "expand_less" : "expand_more"} aria-hidden />
             </button>
             {moreOpen && (
-              <div className="document-more-popover" role="menu">
+              <div className="document-more-popover" role="menu" onMouseMove={cancelMoreSubmenuClose}>
                 <div
                   className={`document-more-item-host${moreSubmenu === "translation" ? " is-open" : ""}`}
                   onMouseEnter={() => openMoreSubmenu("translation")}
@@ -1167,7 +1170,7 @@ export function DocumentTab({ documentId }: Props) {
                           <Icon name="folder_open" aria-hidden /> {t("documents.translation_open")} <Icon name="chevron_right" aria-hidden />
                         </button>
                         {moreSubmenuLevel === "open" && (
-                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}`} role="menu" {...hoverSubmenuPanel}>
+                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}${moreDropDown ? " document-more-submenu-drop-down" : ""}`} role="menu" {...hoverSubmenuPanel}>
                             {linkedMembers.map((member) => (
                               <button
                                 key={member.id}
@@ -1200,7 +1203,7 @@ export function DocumentTab({ documentId }: Props) {
                           <Icon name="link_off" aria-hidden /> {t("documents.translation_unlink")} <Icon name="chevron_right" aria-hidden />
                         </button>
                         {moreSubmenuLevel === "unlink" && (
-                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}`} role="menu" {...hoverSubmenuPanel}>
+                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}${moreDropDown ? " document-more-submenu-drop-down" : ""}`} role="menu" {...hoverSubmenuPanel}>
                             {linkedMembers.map((member) => (
                               <button
                                 key={member.id}
@@ -1227,7 +1230,7 @@ export function DocumentTab({ documentId }: Props) {
                           <Icon name="description" aria-hidden /> {t("documents.translation_new")} <Icon name="chevron_right" aria-hidden />
                         </button>
                         {(moreSubmenuLevel === "new" || moreSubmenuLevel === "inherit") && (
-                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}`} role="menu" {...hoverSubmenuPanel}>
+                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}${moreDropDown ? " document-more-submenu-drop-down" : ""}`} role="menu" {...hoverSubmenuPanel}>
                             <div
                               className={`document-more-item-host${moreSubmenuLevel === "inherit" ? " is-open" : ""}`}
                               onMouseEnter={(event) => { maybeFlipMoreMenu(event); openMoreSubmenu("inherit"); }}
@@ -1237,7 +1240,7 @@ export function DocumentTab({ documentId }: Props) {
                                 <Icon name="subdirectory_arrow_left" aria-hidden /> {t("documents.translation_new_inherit")} <Icon name="chevron_right" aria-hidden />
                               </button>
                               {moreSubmenuLevel === "inherit" && (
-                                <div className={`document-more-submenu document-more-submenu-deep document-more-submenu-deepest${moreFlipLeft ? " document-more-submenu-flipped" : ""}`} role="menu" {...hoverSubmenuPanel}>
+                                <div className={`document-more-submenu document-more-submenu-deep document-more-submenu-deepest${moreFlipLeft ? " document-more-submenu-flipped" : ""}${moreDropDown ? " document-more-submenu-drop-down" : ""}`} role="menu" {...hoverSubmenuPanel}>
                                   {availableLanguages.map((language) => (
                                     <button
                                       key={language.code}
@@ -1279,10 +1282,10 @@ export function DocumentTab({ documentId }: Props) {
                     </div>
                   )}
                 </div>
-                <button type="button" className="document-more-item" onClick={openLivePage}>
+                <button type="button" className="document-more-item" onClick={() => { setMoreSubmenuState("none"); openLivePage(); }}>
                   <Icon name="open_in_new" aria-hidden /> {t("documents.open_new_window")}
                 </button>
-                <button type="button" className="document-more-item" onClick={openPreviewWindow}>
+                <button type="button" className="document-more-item" onClick={() => { setMoreSubmenuState("none"); openPreviewWindow(); }}>
                   <Icon name="visibility" aria-hidden /> {t("documents.preview_new_window")}
                 </button>
               </div>
