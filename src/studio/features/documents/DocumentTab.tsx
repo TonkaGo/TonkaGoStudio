@@ -222,16 +222,19 @@ export function DocumentTab({ documentId }: Props) {
   // Footer "Mehr" menu (Pimcore-style): translation linking plus
   // window actions, opened upwards from the action footer.
   const [moreOpen, setMoreOpen] = useState(false);
-  const [moreSubmenu, setMoreSubmenu] = useState<"none" | "translation" | "new">("none");
+  const [moreSubmenu, setMoreSubmenuState] = useState<"none" | "translation" | "open" | "unlink" | "new" | "inherit">("none");
+  // Widened view for the nested cascade checks (each level narrows
+  // the literal comparison below, which TS would otherwise reject).
+  const moreSubmenuLevel: string = moreSubmenu;
   // Hover intent: closing the translation submenu is delayed so a
   // short diagonal glide into it does not collapse it first.
   const moreCloseTimerRef = useRef<number | null>(null);
-  const openMoreSubmenu = useCallback(() => {
+  const openMoreSubmenu = useCallback((level: "translation" | "open" | "unlink" | "new" | "inherit") => {
     if (moreCloseTimerRef.current !== null) {
       window.clearTimeout(moreCloseTimerRef.current);
       moreCloseTimerRef.current = null;
     }
-    setMoreSubmenu("translation");
+    setMoreSubmenuState(level);
   }, []);
   const scheduleMoreSubmenuClose = useCallback(() => {
     if (moreCloseTimerRef.current !== null) {
@@ -239,7 +242,7 @@ export function DocumentTab({ documentId }: Props) {
     }
     moreCloseTimerRef.current = window.setTimeout(() => {
       moreCloseTimerRef.current = null;
-      setMoreSubmenu("none");
+      setMoreSubmenuState("none");
     }, 300);
   }, []);
   useEffect(() => () => {
@@ -256,13 +259,13 @@ export function DocumentTab({ documentId }: Props) {
     const onPointerDown = (event: MouseEvent) => {
       if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
         setMoreOpen(false);
-        setMoreSubmenu("none");
+        setMoreSubmenuState("none");
       }
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMoreOpen(false);
-        setMoreSubmenu("none");
+        setMoreSubmenuState("none");
       }
     };
     window.addEventListener("mousedown", onPointerDown);
@@ -283,9 +286,10 @@ export function DocumentTab({ documentId }: Props) {
   useEffect(() => {
     if (moreOpen) loadMoreData();
   }, [moreOpen, loadMoreData]);
+  const linkedMembers = translationMembers.filter((member) => member.id !== documentId);
   const closeMore = () => {
     setMoreOpen(false);
-    setMoreSubmenu("none");
+    setMoreSubmenuState("none");
   };
   const openLivePage = () => {
     window.open(document?.path || "/", "_blank", "noopener");
@@ -1101,7 +1105,7 @@ export function DocumentTab({ documentId }: Props) {
               aria-expanded={moreOpen}
               onClick={() => {
                 setMoreOpen((open) => !open);
-                setMoreSubmenu("none");
+                setMoreSubmenuState("none");
               }}
             >
               {t("documents.more")} <Icon name={moreOpen ? "expand_less" : "expand_more"} aria-hidden />
@@ -1110,7 +1114,7 @@ export function DocumentTab({ documentId }: Props) {
               <div className="document-more-popover" role="menu">
                 <div
                   className={`document-more-item-host${moreSubmenu === "translation" ? " is-open" : ""}`}
-                  onMouseEnter={openMoreSubmenu}
+                  onMouseEnter={() => openMoreSubmenu("translation")}
                   onMouseLeave={scheduleMoreSubmenuClose}
                 >
                   <button type="button" className="document-more-item" aria-haspopup="menu">
@@ -1125,32 +1129,118 @@ export function DocumentTab({ documentId }: Props) {
                       >
                         <Icon name="link" aria-hidden /> {t("documents.translation_link_existing")}
                       </button>
-                      <div className="document-more-item-host">
-                        <span className="document-more-heading">
-                          <Icon name="description" aria-hidden /> {t("documents.translation_new")}
-                        </span>
-                        {availableLanguages.map((language) => (
-                          <span key={language.code} className="document-more-language-row">
-                            <span className="document-more-language">{language.code} · {language.name}</span>
-                            <button type="button" onClick={() => void createTranslation(language.code, false)}>
-                              {t("documents.translation_new_empty")}
-                            </button>
-                            <button type="button" onClick={() => void createTranslation(language.code, true)}>
-                              {t("documents.translation_new_inherit")}
-                            </button>
-                          </span>
-                        ))}
+                      <div
+                        className={`document-more-item-host${moreSubmenuLevel === "open" ? " is-open" : ""}`}
+                        onMouseEnter={() => openMoreSubmenu("open")}
+                        onMouseLeave={scheduleMoreSubmenuClose}
+                      >
+                        <button type="button" className="document-more-item" aria-haspopup="menu" disabled={linkedMembers.length === 0}>
+                          <Icon name="folder_open" aria-hidden /> {t("documents.translation_open")} <Icon name="chevron_right" aria-hidden />
+                        </button>
+                        {moreSubmenuLevel === "open" && (
+                          <div className="document-more-submenu document-more-submenu-deep" role="menu">
+                            {linkedMembers.map((member) => (
+                              <button
+                                key={member.id}
+                                type="button"
+                                className="document-more-item"
+                                onClick={() => openTranslationMember(member)}
+                              >
+                                <span className="document-more-member-label">{member.path || member.key}</span>
+                                <span className="document-more-member-code">[{member.language || "—"}]</span>
+                              </button>
+                            ))}
+                            {linkedMembers.length === 0 && (
+                              <span className="document-more-heading">{t("documents.translation_none_linked")}</span>
+                            )}
+                          </div>
+                        )}
                       </div>
-                      {translationMembers.filter((member) => member.id !== documentId).map((member) => (
-                        <span key={member.id} className="document-more-language-row">
-                          <button type="button" onClick={() => openTranslationMember(member)}>
-                            {t("documents.translation_open")} · {member.language || "—"}
-                          </button>
-                          <button type="button" onClick={() => void unlinkTranslationMember(member)}>
-                            {t("documents.translation_unlink")} · {member.language || "—"}
-                          </button>
-                        </span>
-                      ))}
+                      <div
+                        className={`document-more-item-host${moreSubmenuLevel === "unlink" ? " is-open" : ""}`}
+                        onMouseEnter={() => openMoreSubmenu("unlink")}
+                        onMouseLeave={scheduleMoreSubmenuClose}
+                      >
+                        <button type="button" className="document-more-item" aria-haspopup="menu" disabled={linkedMembers.length === 0}>
+                          <Icon name="link_off" aria-hidden /> {t("documents.translation_unlink")} <Icon name="chevron_right" aria-hidden />
+                        </button>
+                        {moreSubmenuLevel === "unlink" && (
+                          <div className="document-more-submenu document-more-submenu-deep" role="menu">
+                            {linkedMembers.map((member) => (
+                              <button
+                                key={member.id}
+                                type="button"
+                                className="document-more-item"
+                                onClick={() => void unlinkTranslationMember(member)}
+                              >
+                                <span className="document-more-member-label">{member.path || member.key}</span>
+                                <span className="document-more-member-code">[{member.language || "—"}]</span>
+                              </button>
+                            ))}
+                            {linkedMembers.length === 0 && (
+                              <span className="document-more-heading">{t("documents.translation_none_linked")}</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <div
+                        className={`document-more-item-host${moreSubmenuLevel === "new" || moreSubmenuLevel === "inherit" ? " is-open" : ""}`}
+                        onMouseEnter={() => openMoreSubmenu(moreSubmenuLevel === "inherit" ? "inherit" : "new")}
+                        onMouseLeave={scheduleMoreSubmenuClose}
+                      >
+                        <button type="button" className="document-more-item" aria-haspopup="menu">
+                          <Icon name="description" aria-hidden /> {t("documents.translation_new")} <Icon name="chevron_right" aria-hidden />
+                        </button>
+                        {(moreSubmenuLevel === "new" || moreSubmenuLevel === "inherit") && (
+                          <div className="document-more-submenu document-more-submenu-deep" role="menu">
+                            <div
+                              className={`document-more-item-host${moreSubmenuLevel === "inherit" ? " is-open" : ""}`}
+                              onMouseEnter={() => openMoreSubmenu("inherit")}
+                              onMouseLeave={scheduleMoreSubmenuClose}
+                            >
+                              <button type="button" className="document-more-item" aria-haspopup="menu">
+                                <Icon name="subdirectory_arrow_left" aria-hidden /> {t("documents.translation_new_inherit")} <Icon name="chevron_right" aria-hidden />
+                              </button>
+                              {moreSubmenuLevel === "inherit" && (
+                                <div className="document-more-submenu document-more-submenu-deep document-more-submenu-deepest" role="menu">
+                                  {availableLanguages.map((language) => (
+                                    <button
+                                      key={language.code}
+                                      type="button"
+                                      className="document-more-item"
+                                      onClick={() => void createTranslation(language.code, true)}
+                                    >
+                                      <span className="document-more-member-label">{language.name}</span>
+                                      <span className="document-more-member-code">[{language.code}]</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              className="document-more-item"
+                              onClick={() => {
+                                const first = availableLanguages[0];
+                                if (first) void createTranslation(first.code, false);
+                              }}
+                            >
+                              <Icon name="description" aria-hidden /> {t("documents.translation_new_empty")}
+                            </button>
+                            {availableLanguages.length > 1 && availableLanguages.slice(1).map((language) => (
+                              <button
+                                key={language.code}
+                                type="button"
+                                className="document-more-item"
+                                onClick={() => void createTranslation(language.code, false)}
+                              >
+                                <span className="document-more-member-label">{language.name}</span>
+                                <span className="document-more-member-code">[{language.code}]</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

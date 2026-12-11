@@ -129,6 +129,33 @@
     border-radius: var(--tonkago-radius-md);
     background: var(--tonkago-color-surface);
     box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+
+    // Cascade levels (Pimcore-style): same touching-edge rule at
+    // every depth so each glide keeps its hover intent.
+    &.document-more-submenu-deep {
+      left: 100%;
+      bottom: auto;
+      top: 0;
+      z-index: 32;
+    }
+
+    &.document-more-submenu-deepest {
+      z-index: 33;
+    }
+  }
+
+  .document-more-member-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .document-more-member-code {
+    flex: 0 0 auto;
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.8rem;
   }
 
   .document-more-heading {
