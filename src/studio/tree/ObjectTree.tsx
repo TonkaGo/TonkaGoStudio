@@ -9,6 +9,8 @@ import * as api from "../../api/endpoints";
 import type { Class, ObjectNode } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboardActions";
+import { useClipboardEntry } from "./clipboardStore";
 import { CreateObjectModal } from "./CreateObjectModal";
 import { useSidebarSearch } from "./sidebarSearch";
 import { TreeChildSearch, TreePager, usePagedList, useTreePageSize } from "./treePager";
@@ -30,7 +32,7 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
   const [children, setChildren] = useState<ObjectNode[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [createAt, setCreateAt] = useState<{ parentID: number | null; classID: number; parentClassId?: number } | null>(null);
+  const [createAt, setCreateAt] = useState<{ parentID: number | null; classID: number; parentClassId?: number; folder?: boolean } | null>(null);
   const [createInherited, setCreateInherited] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const pageSize = useTreePageSize();
@@ -39,6 +41,7 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
   const openTab = useOpenTab();
   const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const clipboard = useClipboardEntry("object");
 
   const toggle = () => {
     if (!expanded && children === null) {
@@ -143,6 +146,16 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
       groups.get(group)!.push(classRow);
     }
     const rows: MenuItem[] = [];
+    rows.push({
+      label: t("objects.type_folder"),
+      icon: "folder",
+      action: () => setCreateAt({
+        parentID: node.type === "folder" ? node.id : node.parent_id,
+        classID: 0,
+        folder: true,
+      }),
+    });
+    rows.push({ label: "", separator: true });
     for (const [group, classRows] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
       rows.push({ label: group, heading: true });
       for (const classRow of classRows.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -163,24 +176,45 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
   };
 
   const items: MenuItem[] = [];
-  items.push({ label: t("tree.create_object"), children: classMenuItems() });
+  items.push({ label: t("tree.create_object"), icon: "add", children: classMenuItems() });
+  const canPasteHere = clipboard != null && node.type === "folder";
+  items.push(
+    { label: t("tree.copy"), icon: "content_copy", action: () => copyToClipboard("object", node.id, node.key || node.path) },
+    { label: t("tree.cut"), icon: "content_cut", action: () => cutToClipboard("object", node.id, node.key || node.path) },
+    {
+      label: t("tree.paste"),
+      icon: "content_paste",
+      disabled: !canPasteHere,
+      action: () => void pasteFromClipboard(csrfToken ?? "", "object", node.id),
+    },
+    { label: "", separator: true },
+  );
+  const advanced: MenuItem[] = [];
   const inheritable = node.type === "object" && classes.some((row) => row.id === node.class_id && row.definition.allow_inheritance);
   if (inheritable) {
-    items.push({ label: t("tree.create_inherited"), action: () => setCreateInherited(true) });
-  }
-  if (node.inherit_parent) {
-    items.push(
-      { label: t("tree.reorder_up"), action: () => void reorderInherited(-1) },
-      { label: t("tree.reorder_down"), action: () => void reorderInherited(1) },
-    );
+    advanced.push({ label: t("tree.create_inherited"), icon: "subdirectory_arrow_left", action: () => setCreateInherited(true) });
   }
   if (node.type === "folder") {
-    items.push({ label: t("tree.open_object_grid"), action: () => openTab({ kind: "object-grid", title: node.key, ref: node.id }) });
+    advanced.push({ label: t("tree.open_object_grid"), icon: "grid_view", action: () => openTab({ kind: "object-grid", title: node.key, ref: node.id }) });
+  }
+  if (node.inherit_parent) {
+    advanced.push(
+      { label: t("tree.reorder_up"), icon: "arrow_upward", action: () => void reorderInherited(-1) },
+      { label: t("tree.reorder_down"), icon: "arrow_downward", action: () => void reorderInherited(1) },
+    );
+  }
+  if (advanced.length > 0) {
+    items.push({ label: t("tree.advanced"), icon: "settings", children: advanced }, { label: "", separator: true });
   }
   items.push(
-    { label: t("common.rename"), action: () => void rename() },
-    { label: node.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
-    { label: t("common.delete"), action: () => void remove(), danger: true },
+    { label: t("common.rename"), icon: "edit", action: () => void rename() },
+    {
+      label: node.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)",
+      icon: node.locked ? "lock_open" : "lock",
+      action: () => void toggleLock(),
+    },
+    { label: "", separator: true },
+    { label: t("common.delete"), icon: "delete", action: () => void remove(), danger: true },
   );
   // Native studio module menu items (bundle registrations via the SDK).
   for (const spec of moduleMenus) {
@@ -270,7 +304,7 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
       )}
       {menu && <TreeContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
       {createAt !== null && (
-        <CreateObjectModal parentID={createAt.parentID} initialClassId={createAt.classID} parentClassId={createAt.parentClassId} onClose={() => setCreateAt(null)} />
+        <CreateObjectModal parentID={createAt.parentID} parentPath={node.type === "folder" ? node.path : parentNode?.path} initialClassId={createAt.classID} parentClassId={createAt.parentClassId} folder={createAt.folder} onClose={() => setCreateAt(null)} />
       )}
       {createInherited && (
         <CreateObjectModal parentID={node.id} inheritParent onClose={() => setCreateInherited(false)} />
@@ -365,9 +399,11 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
   const t = useT();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [createClassId, setCreateClassId] = useState<number | null>(null);
+  const [createFolder, setCreateFolder] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
+  const clipboard = useClipboardEntry("object");
 
   // classMenuItems mirrors the grouped submenu of the tree nodes.
   const classMenuItems = (): MenuItem[] => {
@@ -380,6 +416,12 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
       groups.get(group)!.push(classRow);
     }
     const rows: MenuItem[] = [];
+    rows.push({
+      label: t("objects.type_folder"),
+      icon: "folder",
+      action: () => setCreateFolder(true),
+    });
+    rows.push({ label: "", separator: true });
     for (const [group, classRows] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
       rows.push({ label: group, heading: true });
       for (const classRow of classRows.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -440,14 +482,25 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
           x={menu.x}
           y={menu.y}
           items={[
-            { label: t("tree.create_object"), children: classMenuItems() },
-            { label: t("tree.open_object_grid"), action: () => openTab({ kind: "object-grid", title: t("tree.objects_title"), ref: 0 }) },
+            { label: t("tree.create_object"), icon: "add", children: classMenuItems() },
+            { label: "", separator: true },
+            {
+              label: t("tree.paste"),
+              icon: "content_paste",
+              disabled: clipboard == null,
+              action: () => void pasteFromClipboard(csrfToken ?? "", "object", null),
+            },
+            { label: "", separator: true },
+            { label: t("tree.open_object_grid"), icon: "grid_view", action: () => openTab({ kind: "object-grid", title: t("tree.objects_title"), ref: 0 }) },
           ]}
           onClose={() => setMenu(null)}
         />
       )}
       {createClassId !== null && (
-        <CreateObjectModal parentID={null} initialClassId={createClassId} onClose={() => setCreateClassId(null)} />
+        <CreateObjectModal parentID={null} parentPath="/" initialClassId={createClassId} onClose={() => setCreateClassId(null)} />
+      )}
+      {createFolder && (
+        <CreateObjectModal parentID={null} parentPath="/" folder onClose={() => setCreateFolder(false)} />
       )}
     </li>
   );

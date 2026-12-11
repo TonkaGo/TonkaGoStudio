@@ -183,18 +183,48 @@
   flex-direction: column;
 
   button {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
     border: none;
     background: none;
     text-align: left;
     padding: 0.35rem 0.8rem;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--tonkago-color-surface-muted);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
     }
 
     &.context-danger {
       color: var(--tonkago-color-danger);
     }
+  }
+
+  .menu-item-icon {
+    display: inline-flex;
+    flex: 0 0 1.1rem;
+    justify-content: center;
+    color: var(--tonkago-color-muted);
+
+    .material-symbol {
+      font-size: 1rem;
+    }
+  }
+
+  .menu-item-label {
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .menu-separator {
+    height: 1px;
+    margin: var(--tonkago-space-1) 0.6rem;
+    background: var(--tonkago-color-border);
   }
 
   .menu-heading {
