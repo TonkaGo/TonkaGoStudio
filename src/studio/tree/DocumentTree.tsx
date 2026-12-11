@@ -18,12 +18,16 @@ import {
   reorderDocuments,
   renameDocument,
   saveDocumentSite,
+  removeDocumentHome,
+  updateDocumentSettings,
   type Document,
   type DocumentSite,
 } from "../../api/documents";
 import { ApiError } from "../../api/client";
 import { listLanguages } from "../../api/languages";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboardActions";
+import { useClipboardEntry } from "./clipboardStore";
 import { useSidebarSearch } from "./sidebarSearch";
 import { TreeChildSearch, TreePager, usePagedList, useTreePageSize } from "./treePager";
 import { quickSearch, type QuickSearchHit } from "../../api/search";
@@ -31,6 +35,7 @@ import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
+import { useToastStore } from "../ui/toastStore";
 import { Icon } from "../ui/Icon";
 import { ElementSelector } from "../ui/ElementSelector";
 import { Modal } from "../ui/Modal";
@@ -38,6 +43,8 @@ import { Modal } from "../ui/Modal";
 interface DocNodeProps {
   document: Document;
   homeIDs: Set<number>;
+  // Sites that own a home document, keyed by root document id.
+  homeSites: Map<number, { id: number; isDefault: boolean; isEffectiveDefault: boolean }>;
   onReload: () => void;
   locateID?: number | null;
   locateAncestors?: Document[] | null;
@@ -69,8 +76,12 @@ function docIcon(type: string, home: boolean): string {
   }
 }
 
-function DocNode({ document, homeIDs, onReload, locateID, locateAncestors, onLocateHandled }: DocNodeProps) {
+function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAncestors, onLocateHandled }: DocNodeProps) {
   const t = useT();
+  // Site that owns this document as its home (root), if any; the
+  // topmost home (path "/" of the effective default site) cannot
+  // lose its home status.
+  const homeSite = homeSites.get(document.id) ?? null;
   const [children, setChildren] = useState<Document[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -83,6 +94,7 @@ function DocNode({ document, homeIDs, onReload, locateID, locateAncestors, onLoc
   const openTab = useOpenTab();
   const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const clipboard = useClipboardEntry("document");
 
   const toggle = () => {
     if (!expanded && children === null) {
@@ -155,6 +167,29 @@ function DocNode({ document, homeIDs, onReload, locateID, locateAncestors, onLoc
       void listDocumentChildren(document.id).then(setChildren);
     }
   });
+
+  // removeHome turns a home page back into a normal page by
+  // clearing the site's root document. The topmost home (path "/"
+  // of the effective default site) is protected.
+  const removeHome = async () => {
+    if (!homeSite) {
+      return;
+    }
+    if (document.path === "/" && homeSite.isEffectiveDefault) {
+      void uiAlert(t("tree.top_home_protected"), { title: t("tree.remove_home") });
+      return;
+    }
+    if (!(await uiConfirm(t("tree.remove_home_confirm", { path: document.path }), { title: t("tree.remove_home"), danger: true }))) {
+      return;
+    }
+    try {
+      await removeDocumentHome(csrfToken ?? "", homeSite.id);
+      useToastStore.getState().push(t("tree.home_removed", { path: document.path }), "success");
+      notifyTreeChanged();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.remove_home_failed") });
+    }
+  };
 
   const rename = async () => {
     const newKey = await uiPrompt(t("tree.rename_prompt"), document.key, { title: t("common.rename") });
@@ -243,6 +278,7 @@ function DocNode({ document, homeIDs, onReload, locateID, locateAncestors, onLoc
   if (document.type !== "link") {
     items.push({
       label: t("common.create"),
+      icon: "add",
       children: (["page", "snippet", "link", "folder", "email"] as const).map((kind) => ({
         label:
           kind === "page"
@@ -254,20 +290,54 @@ function DocNode({ document, homeIDs, onReload, locateID, locateAncestors, onLoc
                 : kind === "email"
                   ? t("tree.kind_email")
                   : t("tree.kind_folder"),
+        icon: docIcon(kind, false),
         action: () => setCreateKind(kind),
       })),
     });
   }
+  const canPasteHere = clipboard != null && document.type !== "link";
   items.push(
-    { label: t("tree.convert_home"), action: () => setSiteModal(true) },
+    { label: t("tree.copy"), icon: "content_copy", action: () => copyToClipboard("document", document.id, document.key || document.path) },
+    { label: t("tree.cut"), icon: "content_cut", action: () => cutToClipboard("document", document.id, document.key || document.path) },
     {
-      label: t("tree.show_links"),
-      action: () =>
-        openTab({ kind: "document", title: document.path, ref: document.id, panel: "abhaengigkeiten" }),
+      label: t("tree.paste"),
+      icon: "content_paste",
+      disabled: !canPasteHere,
+      action: () => void pasteFromClipboard(csrfToken ?? "", "document", document.id),
     },
-    { label: t("common.rename"), action: () => void rename() },
-    { label: document.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
-    { label: t("common.delete"), action: () => void remove(), danger: true },
+    { label: "", separator: true },
+    {
+      label: t("tree.advanced"),
+      icon: "settings",
+      children: [
+        ...(homeSite
+          ? [
+              { label: t("tree.edit_home"), icon: "home_work", action: () => setSiteModal(true) },
+              {
+                label: t("tree.remove_home"),
+                icon: "home",
+                action: () => void removeHome(),
+                disabled: document.path === "/" && homeSite.isEffectiveDefault,
+              },
+            ]
+          : [{ label: t("tree.convert_home"), icon: "home", action: () => setSiteModal(true) }]),
+        {
+          label: t("tree.show_links"),
+          icon: "link",
+          action: () =>
+            openTab({ kind: "document", title: document.path, ref: document.id, panel: "abhaengigkeiten" }),
+        },
+      ],
+    },
+    { label: "", separator: true },
+    { label: t("common.rename"), icon: "edit", action: () => void rename() },
+    {
+      label: document.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)",
+      icon: document.locked ? "lock_open" : "lock",
+      action: () => void toggleLock(),
+    },
+    { label: "", separator: true },
+    { label: t("common.delete"), icon: "delete", action: () => void remove(), danger: true },
   );
   // Native studio module menu items (bundle registrations via the SDK).
   for (const spec of moduleMenus) {
@@ -368,6 +438,7 @@ function DocNode({ document, homeIDs, onReload, locateID, locateAncestors, onLoc
                 key={child.id}
                 document={child}
                 homeIDs={homeIDs}
+                homeSites={homeSites}
                 onReload={onReload}
                 locateID={locateID}
                 locateAncestors={locatePath}
@@ -383,6 +454,7 @@ function DocNode({ document, homeIDs, onReload, locateID, locateAncestors, onLoc
       {createKind && (
         <CreateDocumentModal
           parentID={document.id}
+          parentPath={document.path}
           siteID={document.site_id}
           initialKind={createKind}
           onClose={() => setCreateKind(null)}
@@ -625,16 +697,21 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
   );
 }
 
-// CreateDocumentModal is the "Anlegen" flow of the document tree: type
-// (Seite/Snippet/Link/Ordner), name and — for root nodes — the site.
-function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { parentID: number | null; siteID: number; initialKind: string | null; onClose: () => void }) {
+// CreateDocumentModal is the "Anlegen" flow of the document tree: the
+// type comes from the context-menu entry (ReferenceCMS-style). The dialog
+// asks for the key (required), the title and the navigation name; it
+// can also seed the SEO title (feeds the template .Doc.Title and the
+// settings sidebar). For root nodes it also asks for the site.
+function CreateDocumentModal({ parentID, parentPath, siteID, initialKind, onClose }: { parentID: number | null; parentPath?: string; siteID: number; initialKind: string | null; onClose: () => void }) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const [sites, setSites] = useState<{ id: number; name: string; key: string }[]>([]);
   const [selectedSite, setSelectedSite] = useState(siteID || 1);
-  const [kind, setKind] = useState(initialKind ?? "page");
+  const kind = initialKind ?? "page";
   const [key, setKey] = useState("");
+  const [title, setTitle] = useState("");
+  const [navName, setNavName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -676,6 +753,28 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
         type: kind,
         language: "de",
       });
+      // Seed title/navigation from the dialog (best effort: the page
+      // exists either way; the settings sidebar stays authoritative).
+      if (title.trim() || navName.trim()) {
+        try {
+          await updateDocumentSettings(csrfToken ?? "", created.id, {
+            template: created.template ?? "",
+            language: created.language ?? "de",
+            seo_title: title.trim() || created.seo_title || "",
+            seo_description: created.seo_description ?? "",
+            seo_canonical: created.seo_canonical ?? "",
+            seo_robots: created.seo_robots ?? "",
+            nav_name: navName.trim() || title.trim() || created.nav_name || "",
+            nav_title: created.nav_title ?? "",
+            nav_hidden: !!created.nav_hidden,
+            link_target: created.link_target ?? "",
+            link_document_id: created.link_document_id ?? null,
+            link_asset_id: created.link_asset_id ?? null,
+          });
+        } catch {
+          // Ignore: opening the editor still works.
+        }
+      }
       notifyTreeChanged();
       openTab({ kind: "document", title: created.path || created.key, ref: created.id });
       onClose();
@@ -695,21 +794,6 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
         </button>
       </>
     }>
-        <label className="field">
-          <span>{t("common.type")}</span>
-          <div className="class-groups">
-            {(["page", "snippet", "link", "folder"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                className={`class-option ${kind === option ? "class-option-selected" : ""}`}
-                onClick={() => setKind(option)}
-              >
-                <Icon name={docIcon(option, false)} /> {labels[option]}
-              </button>
-            ))}
-          </div>
-        </label>
         {parentID === null && sites.length > 0 && (
           <label className="field">
             <span>Site</span>
@@ -723,10 +807,11 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
           </label>
         )}
         <label className="field">
-          <span>{t("tree.name_key")}</span>
+          <span>{t("tree.name_key")} *</span>
           <input
             autoFocus
             data-modal-autofocus
+            required
             value={key}
             onChange={(event) => setKey(event.target.value)}
             onKeyDown={(event) => {
@@ -737,6 +822,33 @@ function CreateDocumentModal({ parentID, siteID, initialKind, onClose }: { paren
             placeholder={t("tree.key_example")}
           />
         </label>
+        <label className="field">
+          <span>{t("documents.seo_title")}</span>
+          <input
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                void create();
+              }
+            }}
+          />
+        </label>
+        <label className="field">
+          <span>{t("documents.nav_name")}</span>
+          <input
+            value={navName}
+            onChange={(event) => setNavName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                void create();
+              }
+            }}
+          />
+        </label>
+        {parentPath && key.trim() && (
+          <p className="hint">{parentPath.endsWith("/") ? `${parentPath}${key.trim()}` : `${parentPath}/${key.trim()}`}</p>
+        )}
         {error && <p role="alert">{error}</p>}
     </Modal>
   );
@@ -753,6 +865,7 @@ function MainNode({ onReload }: { onReload: () => void }) {
   const [dragOver, setDragOver] = useState(false);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
+  const clipboard = useClipboardEntry("document");
   const [sites, setSites] = useState<DocumentSite[]>([]);
 
   const loadSites = useCallback(() => {
@@ -832,12 +945,19 @@ function MainNode({ onReload }: { onReload: () => void }) {
                 action: () => setCreateRoot(kind),
               })),
             },
+            { label: "", separator: true },
+            {
+              label: t("tree.paste"),
+              icon: "content_paste",
+              disabled: clipboard == null,
+              action: () => void pasteFromClipboard(csrfToken ?? "", "document", null),
+            },
           ]}
           onClose={() => setMenu(null)}
         />
       )}
       {createRoot && (
-        <CreateDocumentModal parentID={null} siteID={1} initialKind={createRoot} onClose={() => setCreateRoot(null)} />
+        <CreateDocumentModal parentID={null} parentPath="/" siteID={1} initialKind={createRoot} onClose={() => setCreateRoot(null)} />
       )}
     </li>
   );
@@ -850,6 +970,7 @@ export function DocumentTree() {
   const pageSize = useTreePageSize();
   const [roots, setRoots] = useState<Document[]>([]);
   const [homeIDs, setHomeIDs] = useState<Set<number>>(new Set());
+  const [homeSites, setHomeSites] = useState<Map<number, { id: number; isDefault: boolean; isEffectiveDefault: boolean }>>(new Map());
   const [results, setResults] = useState<QuickSearchHit[] | null>(null);
   const pagedHits = usePagedList(results ?? [], "", pageSize);
   // Locate request from the document header (ReferenceCMS-style): the
@@ -888,8 +1009,18 @@ export function DocumentTree() {
   const load = useCallback(() => {
     void listRootDocuments().then(setRoots);
     void listSites()
-      .then((sites) => setHomeIDs(new Set(sites.flatMap((site) => site.root_document_id === null ? [] : [site.root_document_id]))))
-      .catch(() => setHomeIDs(new Set()));
+      .then((sites) => {
+        setHomeIDs(new Set(sites.flatMap((site) => site.root_document_id === null ? [] : [site.root_document_id])));
+        setHomeSites(new Map(
+          sites
+            .filter((site) => site.root_document_id !== null)
+            .map((site) => [site.root_document_id as number, { id: site.id, isDefault: site.is_default, isEffectiveDefault: site.is_effective_default }]),
+        ));
+      })
+      .catch(() => {
+        setHomeIDs(new Set());
+        setHomeSites(new Map());
+      });
   }, []);
 
   useEffect(load, [load]);
@@ -942,6 +1073,7 @@ export function DocumentTree() {
                 key={document.id}
                 document={document}
                 homeIDs={homeIDs}
+                homeSites={homeSites}
                 onReload={load}
                 locateID={locateID}
                 locateAncestors={locateAncestors}

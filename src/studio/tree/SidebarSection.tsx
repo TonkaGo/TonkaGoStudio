@@ -37,6 +37,14 @@ export interface MenuItem {
   label: string;
   action?: () => void;
   danger?: boolean;
+  // icon renders a leading Material Symbol (ReferenceCMS-style rows).
+  icon?: string;
+  // disabled greys the row out; the click is ignored like a real
+  // disabled button, but the row stays in the menu so the user sees
+  // why (e.g. Paste without a clipboard entry).
+  disabled?: boolean;
+  // separator renders a hairline between menu groups.
+  separator?: boolean;
   // children render a hover submenu (e.g. class list for "Objekt
   // anlegen"); the parent item itself is inert.
   children?: MenuItem[];
@@ -97,10 +105,14 @@ export function TreeContextMenu({
   }, [onClose]);
 
   return (
-    <div ref={ref} className="tree-context-menu" style={{ top: position.top, left: position.left }}>
-      {items.map((item) => (
-        <MenuRow key={item.label} item={item} onClose={onClose} />
-      ))}
+    <div ref={ref} className="tree-context-menu" role="menu" style={{ top: position.top, left: position.left }}>
+      {items.map((item, index) =>
+        item.separator ? (
+          <div key={`sep-${index}`} className="menu-separator" aria-hidden="true" />
+        ) : (
+          <MenuRow key={`${item.label}-${index}`} item={item} onClose={onClose} />
+        ),
+      )}
     </div>
   );
 }
@@ -145,13 +157,25 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
         onMouseEnter={() => setSubmenuOpen(true)}
         onMouseLeave={() => setSubmenuOpen(false)}
       >
-        <button type="button" className="menu-submenu-trigger" aria-haspopup="true" aria-expanded={submenuOpen}>
-          {item.label} <Icon name="chevron_right" aria-hidden />
+        <button
+          type="button"
+          className="menu-submenu-trigger"
+          aria-haspopup="true"
+          aria-expanded={submenuOpen}
+          disabled={item.disabled}
+        >
+          <span className="menu-item-icon">{item.icon ? <Icon name={item.icon} aria-hidden /> : null}</span>
+          <span className="menu-item-label">{item.label}</span>
+          <Icon name="chevron_right" aria-hidden />
         </button>
         <div className={`menu-submenu${containsNestedMenu ? " menu-submenu-parent" : ""}`}>
-          {item.children.map((child) => (
-            <MenuRow key={child.label} item={child} onClose={onClose} />
-          ))}
+          {item.children.map((child, index) =>
+            child.separator ? (
+              <div key={`sep-${index}`} className="menu-separator" aria-hidden="true" />
+            ) : (
+              <MenuRow key={`${child.label}-${index}`} item={child} onClose={onClose} />
+            ),
+          )}
         </div>
       </div>
     );
@@ -159,7 +183,9 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
   return (
     <button
       type="button"
+      role="menuitem"
       className={item.danger ? "context-danger" : ""}
+      disabled={item.disabled}
       onClick={() => {
         if (item.action) {
           item.action();
@@ -167,7 +193,8 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
         onClose();
       }}
     >
-      {item.label}
+      <span className="menu-item-icon">{item.icon ? <Icon name={item.icon} aria-hidden /> : null}</span>
+      <span className="menu-item-label">{item.label}</span>
     </button>
   );
 }

@@ -166,6 +166,20 @@ export async function moveAsset(csrfToken: string, id: number, parentId: number 
   }, csrfToken);
 }
 
+// copyAsset deep-copies the asset (with its subtree) under the given
+// parent and returns the new node's id and path.
+export async function copyAsset(
+  csrfToken: string,
+  id: number,
+  parentId: number | null,
+): Promise<{ id: number; path: string }> {
+  return apiJson<{ id: number; path: string }>(
+    `/assets/${id}/copy`,
+    { method: "POST", body: JSON.stringify({ parent_id: parentId }) },
+    csrfToken,
+  );
+}
+
 export async function renameAsset(csrfToken: string, id: number, filename: string): Promise<void> {
   await apiFetch(`/assets/${id}/rename`, {
     method: "POST",

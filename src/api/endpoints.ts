@@ -305,3 +305,17 @@ export async function moveObject(csrfToken: string, id: number, parentId: number
     body: JSON.stringify({ parent_id: parentId }),
   }, csrfToken);
 }
+
+// copyObject deep-copies the object (with its subtree) under the
+// given parent and returns the new node's id and path.
+export async function copyObject(
+  csrfToken: string,
+  id: number,
+  parentId: number | null,
+): Promise<{ id: number; path: string }> {
+  return apiJson<{ id: number; path: string }>(
+    `/objects/${id}/copy`,
+    { method: "POST", body: JSON.stringify({ parent_id: parentId }) },
+    csrfToken,
+  );
+}

@@ -18,6 +18,8 @@ import {
   type Asset,
 } from "../../api/assets";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboardActions";
+import { useClipboardEntry } from "./clipboardStore";
 import { useSidebarSearch } from "./sidebarSearch";
 import { TreeChildSearch, TreePager, usePagedList, useTreePageSize } from "./treePager";
 import { quickSearch, type QuickSearchHit } from "../../api/search";
@@ -185,6 +187,8 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
   const openTab = useOpenTab();
   const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const clipboard = useClipboardEntry("asset");
+  const canPasteHere = clipboard != null && asset.type === "folder";
 
   const toggle = () => {
     if (!expanded && children === null) {
@@ -273,15 +277,31 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
   const items: MenuItem[] = [];
   if (asset.type === "folder") {
     items.push(
-      { label: t("tree.new_folder"), action: () => void addFolder() },
-      { label: t("tree.upload_files"), action: () => void pickUploadFiles().then(uploadFiles) },
-      { label: t("tree.upload_folder"), action: () => void pickUploadFolder().then(uploadFiles) },
+      { label: t("common.create"), icon: "add", children: [
+        { label: t("tree.new_folder"), icon: "create_new_folder", action: () => void addFolder() },
+        { label: t("tree.upload_files"), icon: "upload_file", action: () => void pickUploadFiles().then(uploadFiles) },
+        { label: t("tree.upload_folder"), icon: "drive_folder_upload", action: () => void pickUploadFolder().then(uploadFiles) },
+      ] },
     );
   }
   items.push(
-    { label: t("common.rename"), action: () => void rename() },
-    { label: asset.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
-    { label: t("common.delete"), action: () => void remove(), danger: true },
+    { label: t("tree.copy"), icon: "content_copy", action: () => copyToClipboard("asset", asset.id, asset.filename || asset.path) },
+    { label: t("tree.cut"), icon: "content_cut", action: () => cutToClipboard("asset", asset.id, asset.filename || asset.path) },
+    {
+      label: t("tree.paste"),
+      icon: "content_paste",
+      disabled: !canPasteHere,
+      action: () => void pasteFromClipboard(csrfToken ?? "", "asset", asset.id),
+    },
+    { label: "", separator: true },
+    { label: t("common.rename"), icon: "edit", action: () => void rename() },
+    {
+      label: asset.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)",
+      icon: asset.locked ? "lock_open" : "lock",
+      action: () => void toggleLock(),
+    },
+    { label: "", separator: true },
+    { label: t("common.delete"), icon: "delete", action: () => void remove(), danger: true },
   );
   // Native studio module menu items (bundle registrations via the SDK).
   for (const spec of moduleMenus) {
@@ -501,6 +521,7 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
   const [dragOver, setDragOver] = useState(false);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
+  const clipboard = useClipboardEntry("asset");
 
   const addRootFolder = async () => {
     const filename = await uiPrompt(t("tree.folder_name_prompt"), "", { title: t("tree.new_folder") });
@@ -565,6 +586,14 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
             { label: t("tree.new_folder"), action: () => void addRootFolder() },
             { label: t("tree.upload_files"), action: () => void pickUploadFiles().then(onUpload) },
             { label: t("tree.upload_folder"), action: () => void pickUploadFolder().then(onUpload) },
+            { label: "", separator: true },
+            {
+              label: t("tree.paste"),
+              icon: "content_paste",
+              disabled: clipboard == null,
+              action: () => void pasteFromClipboard(csrfToken ?? "", "asset", null),
+            },
+            { label: "", separator: true },
             { label: t("tree.open_asset_grid"), action: () => openTab({ kind: "asset-grid", title: "Assets", ref: 0 }) },
           ]}
           onClose={() => setMenu(null)}
