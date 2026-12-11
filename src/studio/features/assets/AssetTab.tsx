@@ -22,6 +22,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { messageOf } from "../../shared/messages";
+import { AssetThumb } from "../../ui/AssetThumb";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
@@ -319,10 +320,17 @@ function FolderView({ asset }: { asset: Asset }) {
           </tr>
         </thead>
         <tbody>
-          {children.map((child) => (
+          {[...children]
+            .sort((a, b) => {
+              const af = a.type === "folder" ? 0 : 1;
+              const bf = b.type === "folder" ? 0 : 1;
+              if (af !== bf) return af - bf;
+              return a.filename.localeCompare(b.filename);
+            })
+            .map((child) => (
             <tr key={child.id} onClick={() => openTab({ kind: "asset", title: child.path || child.filename, ref: child.id })}>
               <td className="grid-thumb">
-                {thumbnailURL(child) ? <img src={thumbnailURL(child) ?? ""} alt="" loading="lazy" /> : <span className="grid-icon"><Icon name={child.type === "folder" ? "folder" : "image"} /></span>}
+                <AssetThumb src={thumbnailURL(child)} icon={child.type === "folder" ? "folder" : child.type === "video" ? "movie" : child.type === "document" ? "description" : "image"} label={child.filename} />
               </td>
               <td>{child.filename}</td>
               <td>{child.type}</td>

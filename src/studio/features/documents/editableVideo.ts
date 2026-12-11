@@ -35,15 +35,39 @@ export function attachVideoEditable(
   video.style.maxWidth = "100%";
   video.style.display = "block";
 
+  // Pimcore-style zone: pale dashed panel with icon + one line while
+  // empty; the ••• menu (Suche/Leeren) appears once a video is set.
+  const zone = doc.createElement("div");
+  zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
+  zone.setAttribute("role", "img");
+  zone.setAttribute("aria-label", "Video hier ablegen");
+  const zoneIcon = doc.createElement("span");
+  zoneIcon.className = "tonkago-media-icon";
+  zoneIcon.setAttribute("aria-hidden", "true");
+  zoneIcon.textContent = "movie";
+  const zoneCaption = doc.createElement("span");
+  zoneCaption.textContent = "Klicken, um ein Video hinzuzufügen";
+  zone.append(zoneIcon, zoneCaption);
+
+  const menuBtn = doc.createElement("button");
+  menuBtn.type = "button";
+  menuBtn.className = "tonkago-media-menu-btn";
+  menuBtn.textContent = "•••";
+  menuBtn.title = "Videooptionen";
+  menuBtn.setAttribute("aria-label", "Videooptionen");
+
+  const menu = doc.createElement("div");
+  menu.className = "tonkago-media-menu";
   const selectButton = doc.createElement("button");
   selectButton.type = "button";
-  selectButton.textContent = "Video auswählen";
+  selectButton.textContent = "Suche";
   selectButton.setAttribute("aria-label", "Video auswählen");
 
   const clearButton = doc.createElement("button");
   clearButton.type = "button";
   clearButton.textContent = "Leeren";
   clearButton.setAttribute("aria-label", "Video entfernen");
+  menu.append(selectButton, clearButton);
 
   const currentID = (): string => {
     const assetID = marker.getAttribute("data-tonkago-value") ?? "";
@@ -58,19 +82,42 @@ export function attachVideoEditable(
     if (!isCanonicalAssetID(assetID)) return;
     video.src = `/asset/${encodeURIComponent(assetID)}`;
   };
+  const syncZone = (assetID: string): void => {
+    const empty = assetID === "";
+    zone.hidden = !empty;
+    video.hidden = empty;
+    menuBtn.hidden = empty;
+    clearButton.disabled = empty;
+  };
   const setAssetID = (assetID: string): void => {
     if (assetID !== "" && !isCanonicalAssetID(assetID)) return;
     marker.setAttribute("data-tonkago-value", assetID);
     updatePreview(assetID);
+    syncZone(assetID);
     onChange({ asset_id: assetID });
   };
   const read = (): VideoEditableState => ({ asset_id: currentID() });
 
   updatePreview(currentID());
-  selectButton.addEventListener("click", () => {
+  syncZone(currentID());
+  const openSelector = (): void => {
     selectAsset((assetID) => setAssetID(assetID));
+  };
+  zone.addEventListener("click", openSelector);
+  selectButton.addEventListener("click", () => {
+    menu.dataset.open = "false";
+    openSelector();
   });
-  clearButton.addEventListener("click", () => setAssetID(""));
-  marker.replaceChildren(video, selectButton, clearButton);
+  clearButton.addEventListener("click", () => {
+    menu.dataset.open = "false";
+    setAssetID("");
+  });
+  menuBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    menu.dataset.open = menu.dataset.open === "true" ? "false" : "true";
+  });
+  marker.style.position = "relative";
+  marker.replaceChildren(video, zone, menuBtn, menu);
   return { video, selectButton, clearButton, read, setAssetID };
 }

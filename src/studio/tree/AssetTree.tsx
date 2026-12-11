@@ -50,6 +50,57 @@ function pickUploadFiles(): Promise<File[]> {
   });
 }
 
+// filesFromDataTransfer expands a drop payload to plain files with
+// folder-relative paths: a dropped folder arrives only as top-level
+// files in dataTransfer.files, so walk its entries recursively
+// (webkitGetAsEntry) and name each file by its entry path.
+async function filesFromDataTransfer(dataTransfer: DataTransfer): Promise<Array<File & { webkitRelativePath: string }>> {
+  const items = Array.from(dataTransfer.items ?? []);
+  const entries = items
+    .filter((item) => item.kind === "file")
+    .map((item) => item.webkitGetAsEntry?.())
+    .filter((entry): entry is FileSystemEntry => entry !== null && entry !== undefined);
+  if (entries.length === 0) {
+    return Array.from(dataTransfer.files ?? []) as Array<File & { webkitRelativePath: string }>;
+  }
+  const files: Array<File & { webkitRelativePath: string }> = [];
+  const walk = async (entry: FileSystemEntry, prefix: string): Promise<void> => {
+    if (entry.isFile) {
+      const file = await new Promise<File | null>((resolve) => {
+        (entry as FileSystemFileEntry).file((result) => resolve(result), () => resolve(null));
+      });
+      if (file) {
+        const relative = prefix ? `${prefix}/${file.name}` : file.name;
+        Object.defineProperty(file, "webkitRelativePath", { value: relative, configurable: true });
+        files.push(file as File & { webkitRelativePath: string });
+      }
+      return;
+    }
+    if (entry.isDirectory) {
+      const reader = (entry as FileSystemDirectoryEntry).createReader();
+      const children = await new Promise<FileSystemEntry[]>((resolve) => {
+        const all: FileSystemEntry[] = [];
+        const readBatch = () => reader.readEntries((batch) => {
+          if (batch.length === 0) {
+            resolve(all);
+            return;
+          }
+          all.push(...batch);
+          readBatch();
+        }, () => resolve(all));
+        readBatch();
+      });
+      for (const child of children) {
+        await walk(child, prefix ? `${prefix}/${entry.name}` : entry.name);
+      }
+    }
+  };
+  for (const entry of entries) {
+    await walk(entry, "");
+  }
+  return files;
+}
+
 // pickUploadFolder opens a native folder picker (webkitdirectory); the
 // selected folder arrives as individual files with their relative path
 // in webkitRelativePath.
@@ -102,13 +153,25 @@ async function uploadFilesTo(
     let current: number | null = parentId;
     const segments = relativeDir.split("/").filter((segment) => segment !== "");
     for (const segment of segments) {
-      const existing = await listAssetChildren(current ?? 0).catch(() => [] as Asset[]);
-      const match = existing.find((child) => child.type === "folder" && child.filename === segment);
-      if (match) {
-        current = match.id;
+      const findExisting = async (): Promise<Asset | undefined> => {
+        const existing = await listAssetChildren(current ?? 0).catch(() => [] as Asset[]);
+        return existing.find((child) => child.type === "folder" && child.filename === segment);
+      };
+      let match = await findExisting();
+      if (!match) {
+        try {
+          const created = await createAssetFolder(csrfToken, segment, current);
+          current = created.id;
+        } catch {
+          // A parallel file (or a just-finished sibling) may have
+          // created the folder first: look it up instead of failing
+          // the whole queue with a duplicate-key error.
+          match = await findExisting();
+          if (!match) throw new Error(`Ordner „${segment}“ konnte nicht angelegt werden.`);
+          current = match.id;
+        }
       } else {
-        const created = await createAssetFolder(csrfToken, segment, current);
-        current = created.id;
+        current = match.id;
       }
     }
     folderCache.set(relativeDir, current);
@@ -143,7 +206,13 @@ async function uploadFilesTo(
         ? file.webkitRelativePath.slice(0, file.webkitRelativePath.lastIndexOf("/"))
         : "";
       const target = relativeDir ? await ensureSubFolder(relativeDir) : parentId;
-      await uploadAsset(csrfToken, target, file);
+      await uploadAsset(csrfToken, target, file, (fraction) => {
+        window.dispatchEvent(
+          new CustomEvent("tonkago:upload-progress", {
+            detail: { file: label, index, total: list.length, status: "uploading", progress: fraction },
+          }),
+        );
+      });
       window.dispatchEvent(
         new CustomEvent("tonkago:upload-progress", {
           detail: { file: label, index, total: list.length, status: "done" },
@@ -167,14 +236,37 @@ async function uploadFilesTo(
   done();
 }
 
+// Default display order: folders first, then the stored free
+// drag & drop position (sort_index), then name. Once the user
+// drags, sort_index carries the full intended order within each
+// group (folders/files stay grouped by default but can be placed
+// freely via the stored indices the reorder writes).
+function foldersFirst(list: Asset[]): Asset[] {
+  return [...list].sort((a, b) => {
+    const af = a.type === "folder" ? 0 : 1;
+    const bf = b.type === "folder" ? 0 : 1;
+    if (af !== bf) return af - bf;
+    const ai = a.sort_index ?? 0;
+    const bi = b.sort_index ?? 0;
+    if (ai !== bi) return ai - bi;
+    return a.filename.localeCompare(b.filename);
+  });
+}
+
 interface AssetNodeProps {
   asset: Asset;
   onReload: () => void;
   expandedPath?: number[];
   focusAssetId?: number | null;
+  // Parent folder id (null = root) for sibling drag sorting.
+  parentId?: number | null;
+  // All siblings in display order (folders first) for reorder drops;
+  // the parent node passes its sorted children down.
+  siblings?: Asset[];
+  onReorder?: (parentId: number | null, ids: number[]) => void;
 }
 
-function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodeProps) {
+function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = null, siblings, onReorder }: AssetNodeProps) {
   const t = useT();
   const [children, setChildren] = useState<Asset[] | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -182,7 +274,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const pageSize = useTreePageSize();
   const [childQuery, setChildQuery] = useState("");
-  const pagedChildren = usePagedList(children ?? [], childQuery, pageSize, (item) => item.filename);
+  const pagedChildren = usePagedList(children ? foldersFirst(children) : [], childQuery, pageSize, (item) => item.filename);
   const nodeRef = useRef<HTMLLIElement>(null);
   const openTab = useOpenTab();
   const moduleMenus = useSdkStore((state) => state.menus);
@@ -318,13 +410,33 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
     if (sourceId === asset.id) {
       return;
     }
-    try {
-      const { moveAsset } = await import("../../api/assets");
-      await moveAsset(csrfToken ?? "", sourceId, asset.type === "folder" ? asset.id : null);
-      notifyTreeChanged();
-    } catch (err) {
-      void uiAlert(err instanceof Error ? err.message : t("tree.move_failed"), { title: t("tree.move_failed") });
+    // Dropping onto a folder moves into it; dropping onto a file
+    // sorts within the shared parent (gallery order).
+    if (asset.type === "folder") {
+      try {
+        const { moveAsset } = await import("../../api/assets");
+        await moveAsset(csrfToken ?? "", sourceId, asset.id);
+        notifyTreeChanged();
+      } catch (err) {
+        void uiAlert(err instanceof Error ? err.message : t("tree.move_failed"), { title: t("tree.move_failed") });
+      }
+      return;
     }
+    const source = siblings?.find((item) => item.id === sourceId);
+    if (!source || !siblings || !onReorder) {
+      return;
+    }
+    // Free drag & drop sorting: the dragged item takes the target's
+    // place in the full sibling list. The server stores the result
+    // as sort_index 0..n (folders still group first by default, but
+    // the dragged order is the source of truth within the list).
+    const ordered = foldersFirst(siblings);
+    const without = ordered.filter((item) => item.id !== sourceId);
+    const targetIndex = without.findIndex((item) => item.id === asset.id);
+    const insertion = [...without];
+    insertion.splice(targetIndex >= 0 ? targetIndex : without.length, 0, source);
+    const nextOrder = insertion.map((item) => item.id);
+    void onReorder(parentId, nextOrder);
   };
 
   return (
@@ -346,7 +458,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
           void dropMove(objectSource);
           return;
         }
-        void uploadFiles(event.dataTransfer.files);
+        void filesFromDataTransfer(event.dataTransfer).then((files) => uploadFiles(files.length > 0 ? files : event.dataTransfer.files));
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
@@ -388,6 +500,17 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
                 onReload={onReload}
                 expandedPath={expandedPath}
                 focusAssetId={focusAssetId}
+                parentId={asset.id}
+                siblings={children ? foldersFirst(children) : undefined}
+                onReorder={async (pid, ids) => {
+                  try {
+                    const { reorderAssets } = await import("../../api/assets");
+                    await reorderAssets(csrfToken ?? "", pid, ids);
+                    reload();
+                  } catch (err) {
+                    void uiAlert(err instanceof Error ? err.message : t("tree.move_failed"), { title: t("tree.move_failed") });
+                  }
+                }}
               />
             ))}
           </ul>
@@ -466,10 +589,9 @@ export function AssetTree() {
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
-        const files = event.dataTransfer.files;
-        if (files && files.length > 0) {
-          void uploadFiles(files);
-        }
+        void filesFromDataTransfer(event.dataTransfer).then((files) => {
+          if (files.length > 0) void uploadFiles(files);
+        });
       }}
     >
       {results ? (
@@ -494,13 +616,24 @@ export function AssetTree() {
         <SidebarSection title="Assets" dirty={assetsDirty}>
           <ul>
             <AssetMainNode onReload={load} onUpload={uploadFiles} />
-            {roots.map((asset) => (
+            {foldersFirst(roots).map((asset) => (
               <AssetNode
                 key={asset.id}
                 asset={asset}
                 onReload={load}
                 expandedPath={locatePath}
                 focusAssetId={focusAssetId}
+                parentId={null}
+                siblings={foldersFirst(roots)}
+                onReorder={async (pid, ids) => {
+                  try {
+                    const { reorderAssets } = await import("../../api/assets");
+                    await reorderAssets(useAuthStore.getState().csrfToken ?? "", pid, ids);
+                    load();
+                  } catch (err) {
+                    void uiAlert(err instanceof Error ? err.message : t("tree.move_failed"), { title: t("tree.move_failed") });
+                  }
+                }}
               />
             ))}
             {roots.length === 0 && <li className="tree-empty">{t("tree.no_assets")}</li>}
@@ -561,7 +694,7 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
           void moveToRoot(sourceID);
           return;
         }
-        void onUpload(event.dataTransfer.files);
+        void filesFromDataTransfer(event.dataTransfer).then((files) => onUpload(files.length > 0 ? files : event.dataTransfer.files));
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>

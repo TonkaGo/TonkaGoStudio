@@ -19,7 +19,6 @@ import {
   renameDocument,
   saveDocumentSite,
   removeDocumentHome,
-  updateDocumentSettings,
   type Document,
   type DocumentSite,
 } from "../../api/documents";
@@ -746,35 +745,17 @@ function CreateDocumentModal({ parentID, parentPath, siteID, initialKind, onClos
     setBusy(true);
     setError(null);
     try {
+      // Title/navigation ride along in the create call so the page
+      // is complete in one step (no follow-up settings write).
       const created = await createDocument(csrfToken ?? "", {
         site_id: parentID === null ? selectedSite : siteID,
         parent_id: parentID,
         key: key.trim(),
         type: kind,
         language: "de",
+        seo_title: title.trim(),
+        nav_name: navName.trim() || title.trim(),
       });
-      // Seed title/navigation from the dialog (best effort: the page
-      // exists either way; the settings sidebar stays authoritative).
-      if (title.trim() || navName.trim()) {
-        try {
-          await updateDocumentSettings(csrfToken ?? "", created.id, {
-            template: created.template ?? "",
-            language: created.language ?? "de",
-            seo_title: title.trim() || created.seo_title || "",
-            seo_description: created.seo_description ?? "",
-            seo_canonical: created.seo_canonical ?? "",
-            seo_robots: created.seo_robots ?? "",
-            nav_name: navName.trim() || title.trim() || created.nav_name || "",
-            nav_title: created.nav_title ?? "",
-            nav_hidden: !!created.nav_hidden,
-            link_target: created.link_target ?? "",
-            link_document_id: created.link_document_id ?? null,
-            link_asset_id: created.link_asset_id ?? null,
-          });
-        } catch {
-          // Ignore: opening the editor still works.
-        }
-      }
       notifyTreeChanged();
       openTab({ kind: "document", title: created.path || created.key, ref: created.id });
       onClose();

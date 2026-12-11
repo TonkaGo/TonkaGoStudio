@@ -120,14 +120,19 @@ function PreviewFrame({ src, title, editablesVisible }: { src: string; title: st
         style.id = "tonkago-preview-editables-style";
         style.textContent = `
           html.tonkago-editables-visible [data-tonkago-editable] {
-            outline: 2px dashed #c2185b !important; outline-offset: 2px;
+            outline: 1px dashed #9aa3ab !important; outline-offset: 2px;
+          }
+          html.tonkago-editables-visible [data-tonkago-editable]:hover,
+          html.tonkago-editables-visible [data-tonkago-editable]:focus-within {
+            outline-color: #7c3aed !important;
           }
           html.tonkago-editables-visible [data-tonkago-editable]::after {
             content: attr(data-tonkago-editable);
             position: absolute; left: 0; top: -1.15em;
             padding: 1px 5px; border-radius: 3px;
-            background: #c2185b; color: #fff;
+            background: #6b7280; color: #fff;
             font: 10px/1.4 system-ui, sans-serif; white-space: nowrap;
+            opacity: 1;
           }
         `;
         doc.head.appendChild(style);

@@ -116,6 +116,54 @@
   .studio-rail-button {
     flex-shrink: 0;
   }
+
+  .studio-rail-pinned {
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  .rail-dragging {
+    opacity: 0.45;
+  }
+}
+
+.studio-rail-menu,
+.admin-pin-menu {
+  position: fixed;
+  z-index: 120;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius);
+  background: var(--tonkago-color-surface);
+  box-shadow: var(--tonkago-shadow, 0 10px 28px rgb(0 0 0 / 18%));
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: var(--tonkago-radius-sm);
+    background: transparent;
+    color: var(--tonkago-color-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--tonkago-color-surface-muted);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
 }
 
 .studio-rail-button {
