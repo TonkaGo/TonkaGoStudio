@@ -14,6 +14,7 @@ import {
   elementDependencies,
   elementExtras,
   listElementSchedules,
+  listPredefinedForElement,
   listTags,
   setElementProperty,
   unassignElementTag,
@@ -22,12 +23,15 @@ import {
   type ElementNote,
   type ElementProperty,
   type ElementSchedule,
+  type PredefinedProperty,
   type Tag,
 } from "../api/elements";
 import { useAuthStore } from "./auth/authStore";
 import { messageOf } from "./shared/messages";
 import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
+import { PropertyValueEditor, propertyTypeLabelKey } from "./features/elements/PropertyValueEditor";
+import { useToastStore } from "./ui/toastStore";
 
 export type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkeiten" | "zeitplan";
 
@@ -198,7 +202,7 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
       )}
       {error && <p role="alert">{error}</p>}
       {section === "eigenschaften" && (
-        <PropertyList properties={properties} busy={busy} onSave={saveProperty} onRemove={removeProperty} />
+        <PropertyList kind={kind} id={id} properties={properties} busy={busy} onSave={saveProperty} onRemove={removeProperty} />
       )}
       {section === "tags" && (
         <TagList tags={allTags.length > 0 ? allTags : tags} assigned={tags} busy={busy} onToggle={toggleTag} />
@@ -353,24 +357,51 @@ function DependencyView({
   );
 }
 
-// PropertyList shows the resolved properties: inherited ones are
-// read-only (they carry the source path), own ones are editable.
+// PropertyList shows the resolved properties (editor-style):
+// inherited ones are read-only (they carry the source path), own ones
+// carry a type-correct editor and an inheritable toggle. Defined
+// properties offered for this element kind can be pulled onto the
+// element; a free-form custom row stays available.
 function PropertyList({
+  kind,
+  id,
   properties,
   busy,
   onSave,
   onRemove,
 }: {
+  kind: ElementKind;
+  id: number;
   properties: ElementProperty[];
   busy: boolean;
   onSave: (property: ElementProperty) => Promise<void>;
   onRemove: (key: string) => Promise<void>;
 }) {
   const t = useT();
+  const pushToast = useToastStore((state) => state.push);
   const [draftKey, setDraftKey] = useState("");
   const [draftType, setDraftType] = useState("text");
   const [draftData, setDraftData] = useState("");
   const [draftInheritable, setDraftInheritable] = useState(false);
+  const [definitions, setDefinitions] = useState<PredefinedProperty[]>([]);
+  const [selectedDefinition, setSelectedDefinition] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    listPredefinedForElement(kind, id)
+      .then((rows) => {
+        if (active) setDefinitions(rows);
+      })
+      .catch(() => {
+        if (active) setDefinitions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [kind, id]);
+
+  const ownKeys = new Set(properties.filter((property) => !property.inherited).map((property) => property.key));
+  const availableDefinitions = definitions.filter((definition) => !ownKeys.has(definition.key));
 
   const submitDraft = () => {
     if (!draftKey.trim()) {
@@ -381,6 +412,24 @@ function PropertyList({
       setDraftType("text");
       setDraftData("");
       setDraftInheritable(false);
+      pushToast(t("extras.property_added", { key: draftKey.trim() }), "success");
+    });
+  };
+
+  const addDefined = () => {
+    const definition = definitions.find((candidate) => candidate.key === selectedDefinition);
+    if (!definition) {
+      return;
+    }
+    void onSave({
+      key: definition.key,
+      type: definition.type,
+      data: definition.data,
+      inheritable: definition.inheritable,
+      inherited: false,
+    }).then(() => {
+      setSelectedDefinition("");
+      pushToast(t("extras.property_added", { key: definition.key }), "success");
     });
   };
 
@@ -390,48 +439,87 @@ function PropertyList({
         <div key={property.key} className={`extras-property ${property.inherited ? "extras-inherited" : ""}`}>
           <span className="extras-key">
             {property.key}
-            {property.inheritable && <span title={t("extras.inherit_children")} aria-label={t("extras.inherit_children")}><Icon name="arrow_downward" aria-hidden /></span>}
             {property.inherited && <span title={t("extras.inherited_from", { path: property.source_path ?? "" })} aria-label={t("extras.inherited_from", { path: property.source_path ?? "" })}><Icon name="north_west" aria-hidden /></span>}
           </span>
+          <span className="extras-type">{t(propertyTypeLabelKey(property.type))}</span>
           {property.inherited ? (
-            <span className="extras-value">{property.data}</span>
+            <span className="extras-value">
+              {property.data || "—"}
+              {property.source_path && <span className="extras-source"> · {property.source_path}</span>}
+            </span>
           ) : (
-            <input
-              defaultValue={property.data}
-              onBlur={(event) => {
-                if (event.target.value !== property.data) {
-                  void onSave({ ...property, data: event.target.value });
-                }
-              }}
-              disabled={busy}
-            />
-          )}
-          {!property.inherited && (
-            <button type="button" className="extras-remove" disabled={busy} onClick={() => void onRemove(property.key)} aria-label={t("extras.property_remove", { key: property.key })}>
-              <Icon name="delete" />
-            </button>
+            <>
+              <PropertyValueEditor
+                type={property.type}
+                value={property.data}
+                disabled={busy}
+                ariaLabel={t("extras.property_value")}
+                onChange={(value) => void onSave({ ...property, data: value })}
+              />
+              <label
+                className={`extras-inherit-toggle${property.inheritable ? " is-on" : ""}`}
+                title={t("extras.inherit_toggle")}
+                aria-label={t("extras.inherit_toggle")}
+              >
+                <input
+                  type="checkbox"
+                  checked={property.inheritable}
+                  disabled={busy}
+                  onChange={(event) => void onSave({ ...property, inheritable: event.target.checked })}
+                />
+                <Icon name="arrow_downward" aria-hidden />
+              </label>
+              <button type="button" className="extras-remove" disabled={busy} onClick={() => void onRemove(property.key)} aria-label={t("extras.property_remove", { key: property.key })}>
+                <Icon name="delete" />
+              </button>
+            </>
           )}
         </div>
       ))}
+      {availableDefinitions.length > 0 && (
+        <div className="extras-property extras-defined-add">
+          <select
+            value={selectedDefinition}
+            disabled={busy}
+            aria-label={t("extras.property_add_defined")}
+            onChange={(event) => setSelectedDefinition(event.target.value)}
+          >
+            <option value="">{t("extras.property_add_defined")}</option>
+            {availableDefinitions.map((definition) => (
+              <option key={definition.key} value={definition.key}>
+                {definition.name} ({definition.key})
+              </option>
+            ))}
+          </select>
+          <button type="button" className="extras-add-defined" disabled={busy || !selectedDefinition} onClick={addDefined}>
+            <Icon name="add" aria-hidden /> {t("extras.property_add")}
+          </button>
+        </div>
+      )}
       <div className="extras-property extras-draft">
         <input placeholder={t("extras.property_key")} value={draftKey} onChange={(event) => setDraftKey(event.target.value)} disabled={busy} />
         <select value={draftType} onChange={(event) => setDraftType(event.target.value)} disabled={busy} aria-label={t("common.type")}>
-          <option value="text">{t("extras.value_text")}</option>
-          <option value="int">{t("extras.value_number")}</option>
-          <option value="bool">{t("extras.value_yesno")}</option>
+          <option value="text">{t("properties.type_text")}</option>
+          <option value="int">{t("properties.type_number")}</option>
+          <option value="bool">{t("properties.type_yesno")}</option>
+          <option value="select">{t("properties.type_select")}</option>
+          <option value="document">{t("properties.type_document")}</option>
+          <option value="asset">{t("properties.type_asset")}</option>
+          <option value="object">{t("properties.type_object")}</option>
         </select>
-        <input
-          placeholder={t("extras.property_value")}
+        <PropertyValueEditor
+          type={draftType}
           value={draftData}
-          onChange={(event) => setDraftData(event.target.value)}
+          placeholder={t("extras.property_value")}
           disabled={busy}
-          type={draftType === "int" ? "number" : draftType === "bool" ? undefined : "text"}
+          ariaLabel={t("extras.property_value")}
+          onChange={setDraftData}
         />
-        <label className="extras-inherit-check">
+        <label className="extras-inherit-check" title={t("extras.inherit_toggle")}>
           <input type="checkbox" checked={draftInheritable} onChange={(event) => setDraftInheritable(event.target.checked)} disabled={busy} />
-          {t("extras.inherit_toggle")}
+          <Icon name="arrow_downward" aria-hidden />
         </label>
-        <button type="button" className="extras-add" disabled={busy || !draftKey.trim()} onClick={() => void submitDraft()}>
+        <button type="button" className="extras-add" disabled={busy || !draftKey.trim()} onClick={() => void submitDraft()} aria-label={t("extras.property_add")}>
           <Icon name="add" />
         </button>
       </div>

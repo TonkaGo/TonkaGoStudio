@@ -64,11 +64,59 @@
 }
 
 .predefined-table {
+  margin-top: var(--tonkago-space-3, 12px);
+
   th, td {
     padding: var(--tonkago-space-1, 4px) var(--tonkago-space-2, 8px);
     text-align: left;
     vertical-align: middle;
   }
+}
+
+.predefined-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-2, 8px);
+  max-width: 34rem;
+  margin-top: var(--tonkago-space-3, 12px);
+  padding: var(--tonkago-space-3, 12px);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+
+  h3 {
+    margin: 0;
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tonkago-space-3, 12px);
+    margin: 0;
+    padding: var(--tonkago-space-2, 8px);
+  }
+
+  .actions {
+    display: flex;
+    gap: var(--tonkago-space-2, 8px);
+  }
+}
+
+.predefined-desc {
+  display: block;
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.predefined-badge {
+  display: inline-block;
+  margin-right: 0.3rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: 999px;
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
 }
 
 .document-versions .versions-table {

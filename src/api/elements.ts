@@ -112,6 +112,12 @@ export function listPredefinedProperties(): Promise<PredefinedProperty[]> {
   return apiJson<PredefinedProperty[]>("/predefined-properties");
 }
 
+// listPredefinedForElement returns the definitions offered for one
+// element (editor-style picker; plain view right is enough).
+export function listPredefinedForElement(kind: ElementKind, id: number): Promise<PredefinedProperty[]> {
+  return apiJson<PredefinedProperty[]>(`${base}/${kind}/${id}/predefined`);
+}
+
 export function savePredefinedProperty(
   csrfToken: string,
   definition: Partial<PredefinedProperty>,
