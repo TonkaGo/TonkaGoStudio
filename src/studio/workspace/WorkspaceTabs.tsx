@@ -3,7 +3,7 @@
 // keeps the tab open; a right-click menu closes tabs in bulk (clean
 // tabs only) and offers an explicit discard.
 import { t, useT } from "../i18n";
-import { useEffect, useRef, useState, type WheelEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AssetGridTab } from "../features/assets/AssetGridTab";
 import { AssetTab } from "../features/assets/AssetTab";
@@ -66,15 +66,23 @@ export function WorkspaceTabs() {
 
   const active = tabs.find((tab) => tab.key === activeKey);
 
-  // Pimcore-style strip scrolling: the scrollbar is hidden; the vertical
-  // mouse wheel scrolls the strip sideways when it overflows.
-  const onTabStripWheel = (event: WheelEvent<HTMLDivElement>) => {
+  // Pimcore-style strip scrolling: the scrollbar is hidden; the
+  // vertical mouse wheel scrolls the strip sideways when it
+  // overflows. A native non-passive listener is required - React's
+  // delegated wheel handler is passive in Chrome, where
+  // preventDefault would silently no-op and the page scrolls instead.
+  useEffect(() => {
     const el = tabstripRef.current;
-    if (!el || el.scrollWidth <= el.clientWidth) return;
-    event.preventDefault();
-    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-    el.scrollLeft += delta;
-  };
+    if (!el) return;
+    const onWheel = (event: globalThis.WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      event.preventDefault();
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      el.scrollLeft += delta;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
   useEffect(() => {
     if (!tabs.some((tab) => tab.dirty)) return;
@@ -129,7 +137,7 @@ export function WorkspaceTabs() {
       }${active?.kind === "plugin" ? " workspace-plugin" : ""
       }`}
     >
-      <div className="tabstrip" role="tablist" ref={tabstripRef} onWheel={onTabStripWheel}>
+      <div className="tabstrip" role="tablist" ref={tabstripRef}>
         {tabs.map((tab) => (
           <div
             key={tab.key}
