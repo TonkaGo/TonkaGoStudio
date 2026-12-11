@@ -12,7 +12,6 @@ import {
   getDocumentDraft,
   listDocumentAreas,
   listDocumentTranslations,
-  listDocumentVersions,
   linkDocumentTranslation,
   publishDocument,
   restoreDocumentVersion,
@@ -24,6 +23,7 @@ import {
 import { listLanguages, type Language } from "../../../api/languages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { IframeLayoutEditor, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
+import { DocumentVersionsPanel } from "./DocumentVersionsPanel";
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
@@ -1039,7 +1039,10 @@ export function DocumentTab({ documentId }: Props) {
         {activePanel === "versionen" && isPage && (
           <DocumentVersionsPanel
             documentId={documentId}
+            title={t("documents.preview_title", { path: document.path })}
+            published={document.published}
             onRestore={restoreVersion}
+            onPublished={() => void refreshDocument()}
             documentBusy={busy}
           />
         )}
@@ -1597,91 +1600,3 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
   );
 }
 
-// DocumentVersionsPanel lists the version history (editor-style
-// versions tab): newest first, restore loads a version into the working
-// draft (the preview shows it; publishing makes it live).
-function DocumentVersionsPanel({
-  documentId,
-  onRestore,
-  documentBusy,
-}: {
-  documentId: number;
-  onRestore: (version: number) => Promise<void>;
-  documentBusy: boolean;
-}) {
-  const t = useT();
-  const [versions, setVersions] = useState<DocumentVersion[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    void listDocumentVersions(documentId)
-      .then(setVersions)
-      .catch((err) => setError(messageOf(err)));
-  }, [documentId]);
-
-  const restore = async (version: DocumentVersion) => {
-    if (!(await uiConfirm(t("documents.restore_version_confirm", { number: version.number, kind: version.kind }), { title: t("common.restore"), confirmLabel: t("common.restore") }))) {
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await onRestore(version.number);
-      const history = await listDocumentVersions(documentId);
-      setVersions(history);
-    } catch (err) {
-      setError(messageOf(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const kindLabel = (kind: string) =>
-    kind === "publish" ? "Veröffentlichung" : kind === "unpublish" ? "Depubliziert" : "Entwurf";
-
-  return (
-    <div className="document-versions">
-      <h3>{t("documents.version_history")}</h3>
-      {error && <p role="alert">{error}</p>}
-      <table className="versions-table">
-        <thead>
-          <tr>
-            <th>{t("documents.version")}</th>
-            <th>{t("common.kind")}</th>
-            <th>{t("common.created_at")}</th>
-            <th>{t("documents.version_note")}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {versions.map((version) => (
-            <tr key={version.number}>
-              <td>
-                {version.number}
-                {version.restored_from !== null && (
-                  <span className="tree-hint" title={`Wiederhergestellt aus Version ${version.restored_from}`}>
-                    <Icon name="undo" aria-hidden />{version.restored_from}
-                  </span>
-                )}
-              </td>
-              <td>{kindLabel(version.kind)}</td>
-              <td>{new Date(version.created_at).toLocaleString("de-DE")}</td>
-              <td>{version.note ?? ""}</td>
-              <td>
-                <button type="button" disabled={busy || documentBusy} onClick={() => void restore(version)}>
-                  {t("common.restore")}
-                </button>
-              </td>
-            </tr>
-          ))}
-          {versions.length === 0 && (
-            <tr>
-              <td colSpan={5}>{t("documents.no_versions")}</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
