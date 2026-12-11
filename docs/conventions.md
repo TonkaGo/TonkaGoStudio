@@ -63,6 +63,15 @@ wird diese Datei bei neuen Konventionen mitgepflegt.
   ersten Edit, Release beim Unmount (keepalive), fremder Holder →
   `EditLockBanner` mit Takeover.
 - Direkte DOM-Manipulation nur im Iframe-Editor; sonst React-State.
+- Eigenschaften immer über die gemeinsame `PropertiesTable`
+  (`features/elements/`) rendern — Element-Tab und Verwaltung teilen
+  Grid, Inline-Editoren (`PropertyValueEditor`) und SCSS
+  (`components/elements/_properties-table.scss`); keine zweite
+  Tabellen-Implementierung daneben bauen.
+- Erfolgsmeldungen über `useToastStore` (`ui/toastStore.ts`, globaler
+  `ToastStack` im Layout) statt Inline-Banner; Fehler bleiben inline
+  sichtbar. Im Dokumenteditor dockt der Stack in der unteren Ecke
+  des Iframe-Bereichs (`data-studio-toast-host`) über dem Footer.
 - Barrierefreiheit: `role`/`aria-label` bei interaktiven
   Bausteinen, Fokus-Ring über `_base.scss`.
 

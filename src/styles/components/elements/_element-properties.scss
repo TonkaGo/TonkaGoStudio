@@ -1,0 +1,152 @@
+@use "../../variables" as *;
+@use "../../mixins" as *;
+
+// Element properties panel: resolved property rows rendered above
+// the shared PropertiesTable, plus the table footer (defined picker
+// and free-form custom row).
+
+.extras-properties {
+  max-width: 60rem;
+
+  .extras-property {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    padding: var(--tonkago-space-1) 0;
+
+    .extras-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      min-width: 9rem;
+      max-width: 12rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--tonkago-color-text);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .extras-type {
+      flex: 0 0 auto;
+      padding: 0.05rem 0.45rem;
+      border: 1px solid var(--tonkago-color-border);
+      border-radius: 999px;
+      color: var(--tonkago-color-text-muted);
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+
+    .extras-property-value {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .extras-value {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .extras-property-reference {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--tonkago-color-text-muted);
+
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .extras-inherited {
+    opacity: 0.75;
+
+    .extras-value {
+      font-style: italic;
+      color: var(--tonkago-color-text-muted);
+    }
+  }
+
+  .extras-defined-add {
+    padding-top: var(--tonkago-space-2);
+
+    select {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .extras-add-defined {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+  }
+
+  .extras-draft {
+    padding-top: var(--tonkago-space-2);
+    border-top: 1px dashed var(--tonkago-color-border);
+
+    > input:first-child {
+      flex: 1;
+      min-width: 7rem;
+    }
+
+    > select {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+// Shared row controls: inheritable toggle and add/remove icon buttons
+// used by both the element panel and the definitions table.
+.extras-inherit-toggle,
+.extras-inherit-check {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  color: var(--tonkago-color-text-muted);
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  &.is-on,
+  &:has(input:checked) {
+    border-color: var(--tonkago-color-success, #1a7f37);
+    background: var(--tonkago-color-success, #1a7f37);
+    color: var(--tonkago-color-text-inverse, #fff);
+  }
+}
+
+.extras-remove {
+  flex: 0 0 auto;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--tonkago-color-danger);
+  padding: 0.1rem;
+}
+
+.extras-add {
+  flex: 0 0 auto;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--tonkago-color-success);
+  padding: 0.1rem;
+}
