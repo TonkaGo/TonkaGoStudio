@@ -226,8 +226,9 @@ export function DocumentTab({ documentId }: Props) {
   // Widened view for the nested cascade checks (each level narrows
   // the literal comparison below, which TS would otherwise reject).
   const moreSubmenuLevel: string = moreSubmenu;
-  // Hover intent: closing the translation submenu is delayed so a
-  // short diagonal glide into it does not collapse it first.
+  // Hover intent across every cascade level: one shared timer,
+  // cancelled by entering any host/submenu. 450 ms covers a slow
+  // diagonal glide between levels without feeling sticky.
   const moreCloseTimerRef = useRef<number | null>(null);
   const openMoreSubmenu = useCallback((level: "translation" | "open" | "unlink" | "new" | "inherit") => {
     if (moreCloseTimerRef.current !== null) {
@@ -236,6 +237,12 @@ export function DocumentTab({ documentId }: Props) {
     }
     setMoreSubmenuState(level);
   }, []);
+  const cancelMoreSubmenuClose = useCallback(() => {
+    if (moreCloseTimerRef.current !== null) {
+      window.clearTimeout(moreCloseTimerRef.current);
+      moreCloseTimerRef.current = null;
+    }
+  }, []);
   const scheduleMoreSubmenuClose = useCallback(() => {
     if (moreCloseTimerRef.current !== null) {
       window.clearTimeout(moreCloseTimerRef.current);
@@ -243,8 +250,15 @@ export function DocumentTab({ documentId }: Props) {
     moreCloseTimerRef.current = window.setTimeout(() => {
       moreCloseTimerRef.current = null;
       setMoreSubmenuState("none");
-    }, 300);
+    }, 450);
   }, []);
+  // Entering a submenu panel itself (not just its host row) must
+  // also cancel a pending close — the panel is a separate hover
+  // surface once the pointer has left the host row.
+  const hoverSubmenuPanel = {
+    onMouseEnter: cancelMoreSubmenuClose,
+    onMouseLeave: scheduleMoreSubmenuClose,
+  };
   useEffect(() => () => {
     if (moreCloseTimerRef.current !== null) {
       window.clearTimeout(moreCloseTimerRef.current);
@@ -1121,7 +1135,7 @@ export function DocumentTab({ documentId }: Props) {
                     <Icon name="translate" aria-hidden /> {t("documents.translation")} <Icon name="chevron_right" aria-hidden />
                   </button>
                   {moreSubmenu === "translation" && (
-                    <div className="document-more-submenu" role="menu">
+                    <div className="document-more-submenu" role="menu" {...hoverSubmenuPanel}>
                       <button
                         type="button"
                         className="document-more-item"
@@ -1138,7 +1152,7 @@ export function DocumentTab({ documentId }: Props) {
                           <Icon name="folder_open" aria-hidden /> {t("documents.translation_open")} <Icon name="chevron_right" aria-hidden />
                         </button>
                         {moreSubmenuLevel === "open" && (
-                          <div className="document-more-submenu document-more-submenu-deep" role="menu">
+                          <div className="document-more-submenu document-more-submenu-deep" role="menu" {...hoverSubmenuPanel}>
                             {linkedMembers.map((member) => (
                               <button
                                 key={member.id}
@@ -1165,7 +1179,7 @@ export function DocumentTab({ documentId }: Props) {
                           <Icon name="link_off" aria-hidden /> {t("documents.translation_unlink")} <Icon name="chevron_right" aria-hidden />
                         </button>
                         {moreSubmenuLevel === "unlink" && (
-                          <div className="document-more-submenu document-more-submenu-deep" role="menu">
+                          <div className="document-more-submenu document-more-submenu-deep" role="menu" {...hoverSubmenuPanel}>
                             {linkedMembers.map((member) => (
                               <button
                                 key={member.id}
@@ -1192,7 +1206,7 @@ export function DocumentTab({ documentId }: Props) {
                           <Icon name="description" aria-hidden /> {t("documents.translation_new")} <Icon name="chevron_right" aria-hidden />
                         </button>
                         {(moreSubmenuLevel === "new" || moreSubmenuLevel === "inherit") && (
-                          <div className="document-more-submenu document-more-submenu-deep" role="menu">
+                          <div className="document-more-submenu document-more-submenu-deep" role="menu" {...hoverSubmenuPanel}>
                             <div
                               className={`document-more-item-host${moreSubmenuLevel === "inherit" ? " is-open" : ""}`}
                               onMouseEnter={() => openMoreSubmenu("inherit")}
@@ -1202,7 +1216,7 @@ export function DocumentTab({ documentId }: Props) {
                                 <Icon name="subdirectory_arrow_left" aria-hidden /> {t("documents.translation_new_inherit")} <Icon name="chevron_right" aria-hidden />
                               </button>
                               {moreSubmenuLevel === "inherit" && (
-                                <div className="document-more-submenu document-more-submenu-deep document-more-submenu-deepest" role="menu">
+                                <div className="document-more-submenu document-more-submenu-deep document-more-submenu-deepest" role="menu" {...hoverSubmenuPanel}>
                                   {availableLanguages.map((language) => (
                                     <button
                                       key={language.code}
