@@ -1,4 +1,4 @@
-// Plugin bridge: toasts that bundles raise through the iframe bridge.
+// Global toast stack (studio core, plugin bridge and SDK toasts).
 .plugin-bridge-toasts {
   position: fixed;
   right: 1rem;
@@ -10,12 +10,18 @@
 }
 
 .plugin-bridge-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   padding: 0.55rem 0.9rem;
+  border: 0;
   border-radius: var(--tonkago-radius-md, 8px);
   background: var(--tonkago-color-surface-inverse, #33241a);
   color: var(--tonkago-color-text-inverse, #fffdf9);
   box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
   font: 13px/1.4 var(--tonkago-font-body, system-ui, sans-serif);
+  text-align: left;
+  cursor: pointer;
   max-width: 22rem;
 
   &.toast-error {
@@ -25,4 +31,10 @@
   &.toast-success {
     background: var(--tonkago-color-success, #1a7f37);
   }
+}
+
+.studio-toast-close {
+  flex: 0 0 auto;
+  font-size: 1rem;
+  opacity: 0.75;
 }

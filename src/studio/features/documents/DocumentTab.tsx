@@ -37,6 +37,7 @@ import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { uiConfirm } from "../../ui/dialogs";
 import { Modal } from "../../ui/Modal";
+import { useToastStore } from "../../ui/toastStore";
 import { createAutosaveQueue } from "./autosaveQueue";
 
 // Link target modes of a link document (editor-style): external URL,
@@ -160,6 +161,10 @@ export function DocumentTab({ documentId }: Props) {
   const openTab = useOpenTab();
   const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === tabKey && tab.dirty));
   const { foreignHolder, takeover } = useEditLock("document", documentId);
+  // Success feedback goes through the global toast stack instead of
+  // an inline banner, so saving never shifts the editor layout down.
+  const pushToast = useToastStore((state) => state.push);
+  const notifySuccess = useCallback((message: string) => pushToast(message, "success"), [pushToast]);
 
   const [document, setDocument] = useState<Document | null>(null);
   const [activePanel, setActivePanel] = useState<DocumentPanel>("edit");
@@ -286,7 +291,7 @@ export function DocumentTab({ documentId }: Props) {
       await linkDocumentTranslation(csrfToken ?? "", documentId, targetId);
       setTranslationSelectorOpen(false);
       closeMore();
-      setNotice(t("documents.link_translation"));
+      notifySuccess(t("documents.link_translation"));
     } catch (err) {
       setMoreError(messageOf(err));
     }
@@ -360,7 +365,6 @@ export function DocumentTab({ documentId }: Props) {
   const [areaData, setAreaData] = useState<Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }>>({});
   const [error, setError] = useState<string | null>(null);
   const [editableValidationError, setEditableValidationError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [emailBodyDirty, setEmailBodyDirty] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -625,7 +629,6 @@ export function DocumentTab({ documentId }: Props) {
     setDirty(tabKey, true);
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       if (isEditable) {
         const validation = editorRef.current ? editorRef.current.validateEditables(false) : "Dokumenteditor ist nicht verfügbar.";
@@ -652,10 +655,10 @@ export function DocumentTab({ documentId }: Props) {
           }, csrfToken ?? "");
           const result = await response.json() as { version: number };
           committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
-          setNotice(t("documents.saved_version", { version: result.version }));
+          notifySuccess(t("documents.saved_version", { version: result.version }));
         } else {
           const bodyPending = document.type === "email" && emailBodyDirty;
-          setNotice(bodyPending
+          notifySuccess(bodyPending
             ? t("documents.settings_saved_email_body")
             : t("settings.saved"));
           if (bodyPending) return;
@@ -694,7 +697,6 @@ export function DocumentTab({ documentId }: Props) {
   const sendEmail = async (testTo: string) => {
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       const response = await apiFetch(`/documents/${documentId}/email/send`, {
         method: "POST",
@@ -702,9 +704,9 @@ export function DocumentTab({ documentId }: Props) {
       }, csrfToken ?? "");
       const result = await response.json() as { status?: string };
       if (result.status === "sent") {
-        setNotice(t("documents.email_sent"));
+        notifySuccess(t("documents.email_sent"));
       } else {
-        setNotice(t("documents.email_send_failed"));
+        pushToast(t("documents.email_send_failed"), "error");
       }
     } catch (err) {
       setError(messageOf(err));
@@ -720,7 +722,6 @@ export function DocumentTab({ documentId }: Props) {
     setDirty(tabKey, true);
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       if (isEditable) {
         const validation = editorRef.current ? editorRef.current.validateEditables(true) : "Dokumenteditor ist nicht verfügbar.";
@@ -744,7 +745,7 @@ export function DocumentTab({ documentId }: Props) {
         }
         const result = await publishDocument(csrfToken ?? "", documentId, buildEditablesPayload());
         committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
-        setNotice(t("objects.published_version", { version: result.version }));
+        notifySuccess(t("objects.published_version", { version: result.version }));
         const isCurrent = () => editableRevision === editableRevisionRef.current && settingsRevision === settingsRevisionRef.current;
         if (isCurrent() && manualWritesRef.current === 1) {
           await refreshDocument(isCurrent);
@@ -784,13 +785,13 @@ export function DocumentTab({ documentId }: Props) {
         if (isCurrent()) {
           await refreshDocument(isCurrent);
           if (isCurrent()) {
-            setNotice(t("documents.restored_draft_updated", { version: result.version }));
+            notifySuccess(t("documents.restored_draft_updated", { version: result.version }));
             setDirty(tabKey, false);
             setReloadKey((current) => current + 1);
             return;
           }
         }
-        setNotice(t("documents.restored_keep_newer", { version: result.version }));
+        notifySuccess(t("documents.restored_keep_newer", { version: result.version }));
       });
     } finally {
       manualWritesRef.current--;
@@ -828,7 +829,6 @@ export function DocumentTab({ documentId }: Props) {
     <div className="document-tab">
       {error && <p role="alert">{error}</p>}
       {editableValidationError && <p role="alert">{editableValidationError}</p>}
-      {notice && <p className="ok">{notice}</p>}
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       <div className="document-tab-head">
         <SectionSubnav
@@ -889,7 +889,7 @@ export function DocumentTab({ documentId }: Props) {
                   document={document}
                   settings={settings}
                   onPatch={patchSettings}
-                  onSaved={() => setNotice(t("documents.link_target_saved"))}
+                  onSaved={() => notifySuccess(t("documents.link_target_saved"))}
                 />
               )}
               {document.type === "email" && (

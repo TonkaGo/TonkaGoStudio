@@ -1,7 +1,7 @@
 // Plugin bridge host: the studio side of the bundle iframe bridge
-// (ARCHITECTURE.md §Erweiterbarkeit). Renders toasts (shared with the
-// studio SDK) and the element selector for plugin requests; mounted
-// once in the layout.
+// (ARCHITECTURE.md §Erweiterbarkeit). Handles bridge actions and the
+// element selector for plugin requests; toasts live in the global
+// ToastStack. Mounted once in the layout.
 import { useT } from "./i18n";
 import { useCallback, useEffect, useState } from "react";
 
@@ -20,7 +20,6 @@ export function PluginBridgeHost() {
   const t = useT();
   const user = useAuthStore((state) => state.user);
   const openTab = useOpenTab();
-  const toasts = useToastStore((state) => state.toasts);
   const [selectRequest, setSelectRequest] = useState<SelectRequest | null>(null);
 
   useEffect(() => {
@@ -75,15 +74,6 @@ export function PluginBridgeHost() {
 
   return (
     <>
-      {toasts.length > 0 && (
-        <div className="plugin-bridge-toasts" role="status">
-          {toasts.map((toast) => (
-            <div key={toast.id} className={`plugin-bridge-toast toast-${toast.kind}`}>
-              {toast.message}
-            </div>
-          ))}
-        </div>
-      )}
       <ElementSelector
         open={selectRequest !== null}
         kinds={selectRequest?.kinds}
