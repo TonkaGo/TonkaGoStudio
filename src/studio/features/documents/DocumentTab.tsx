@@ -110,7 +110,32 @@ function PreviewFrame({ src, title, editablesVisible }: { src: string; title: st
   const frameRef = useRef<HTMLIFrameElement>(null);
   const apply = useCallback(() => {
     try {
-      frameRef.current?.contentDocument?.documentElement?.classList.toggle("tonkago-editables-visible", editablesVisible);
+      const doc = frameRef.current?.contentDocument;
+      if (!doc) return;
+      doc.documentElement.classList.toggle("tonkago-editables-visible", editablesVisible);
+      let style = doc.getElementById("tonkago-preview-editables-style") as HTMLStyleElement | null;
+      if (!style) {
+        style = doc.createElement("style");
+        style.id = "tonkago-preview-editables-style";
+        style.textContent = `
+          html.tonkago-editables-visible [data-tonkago-editable] {
+            outline: 2px dashed #c2185b !important; outline-offset: 2px;
+          }
+          html.tonkago-editables-visible [data-tonkago-editable]::after {
+            content: attr(data-tonkago-editable);
+            position: absolute; left: 0; top: -1.15em;
+            padding: 1px 5px; border-radius: 3px;
+            background: #c2185b; color: #fff;
+            font: 10px/1.4 system-ui, sans-serif; white-space: nowrap;
+          }
+        `;
+        doc.head.appendChild(style);
+      }
+      doc.querySelectorAll<HTMLElement>("[data-tonkago-editable]").forEach((marker) => {
+        if (getComputedStyle(marker).position === "static") {
+          marker.style.position = "relative";
+        }
+      });
     } catch {
       // Cross-origin or not loaded yet: the onLoad handler reapplies.
     }
