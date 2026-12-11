@@ -23,6 +23,7 @@ import { listLanguages, type Language } from "../../../api/languages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { IframeLayoutEditor, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
 import { DocumentVersionsPanel } from "./DocumentVersionsPanel";
+import { DocumentMoreMenu } from "./DocumentMoreMenu";
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
@@ -222,76 +223,26 @@ export function DocumentTab({ documentId }: Props) {
   // Footer "Mehr" menu (ReferenceCMS-style): translation linking plus
   // window actions, opened upwards from the action footer.
   const [moreOpen, setMoreOpen] = useState(false);
-  const [moreSubmenu, setMoreSubmenuState] = useState<"none" | "translation" | "open" | "unlink" | "new" | "inherit">("none");
-  // Widened view for the nested cascade checks (each level narrows
-  // the literal comparison below, which TS would otherwise reject).
-  const moreSubmenuLevel: string = moreSubmenu;
-  // Hover intent across every cascade level: one shared timer,
-  // cancelled by entering any host/submenu. 450 ms covers a slow
-  // diagonal glide between levels without feeling sticky.
-  const moreCloseTimerRef = useRef<number | null>(null);
-  const openMoreSubmenu = useCallback((level: "translation" | "open" | "unlink" | "new" | "inherit") => {
-    if (moreCloseTimerRef.current !== null) {
-      window.clearTimeout(moreCloseTimerRef.current);
-      moreCloseTimerRef.current = null;
-    }
-    setMoreSubmenuState(level);
-  }, []);
-  const cancelMoreSubmenuClose = useCallback(() => {
-    if (moreCloseTimerRef.current !== null) {
-      window.clearTimeout(moreCloseTimerRef.current);
-      moreCloseTimerRef.current = null;
-    }
-  }, []);
-  const scheduleMoreSubmenuClose = useCallback(() => {
-    if (moreCloseTimerRef.current !== null) {
-      window.clearTimeout(moreCloseTimerRef.current);
-    }
-    moreCloseTimerRef.current = window.setTimeout(() => {
-      moreCloseTimerRef.current = null;
-      setMoreSubmenuState("none");
-    }, 450);
-  }, []);
-  // Entering a submenu panel itself (not just its host row) must
-  // also cancel a pending close — the panel is a separate hover
-  // surface once the pointer has left the host row.
-  const hoverSubmenuPanel = {
-    onMouseEnter: cancelMoreSubmenuClose,
-    onMouseLeave: scheduleMoreSubmenuClose,
-  };
-  // Flip deep cascade levels: horizontally to the left when their
-  // host sits in the right viewport half, vertically downward when
-  // the host is high in the viewport (otherwise bottom-aligned is
-  // correct — the panel grows upward). Measured once per open from
-  // the hovered host rect; ReferenceCMS flips the same way.
-  const [moreFlipLeft, setMoreFlipLeft] = useState(false);
-  const [moreDropDown, setMoreDropDown] = useState(false);
-  const maybeFlipMoreMenu = useCallback((event: { currentTarget: HTMLElement }) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    setMoreFlipLeft(rect.left + rect.width / 2 > window.innerWidth / 2);
-    setMoreDropDown(rect.top < window.innerHeight / 3);
-  }, []);
-  useEffect(() => () => {
-    if (moreCloseTimerRef.current !== null) {
-      window.clearTimeout(moreCloseTimerRef.current);
-    }
-  }, []);
   const [translationMembers, setTranslationMembers] = useState<Document[]>([]);
   const [availableLanguages, setAvailableLanguages] = useState<Language[]>([]);
   const [translationSelectorOpen, setTranslationSelectorOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!moreOpen) return;
     const onPointerDown = (event: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
+      const target = event.target as Element;
+      // The cascade root lives in the footer; deeper levels are
+      // body portals (.document-more-panel, possibly stacked), so
+      // match by class instead of a ref. Checking here also keeps
+      // the Mehr toggle itself from closing-then-reopening on
+      // mousedown (the click toggle runs afterwards).
+      const inMenu = target.closest(".document-more-root, .document-more-menu, .document-more-panel");
+      if (!inMenu) {
         setMoreOpen(false);
-        setMoreSubmenuState("none");
       }
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMoreOpen(false);
-        setMoreSubmenuState("none");
       }
     };
     window.addEventListener("mousedown", onPointerDown);
@@ -315,7 +266,6 @@ export function DocumentTab({ documentId }: Props) {
   const linkedMembers = translationMembers.filter((member) => member.id !== documentId);
   const closeMore = () => {
     setMoreOpen(false);
-    setMoreSubmenuState("none");
   };
   const openLivePage = () => {
     window.open(document?.path || "/", "_blank", "noopener");
@@ -1124,173 +1074,18 @@ export function DocumentTab({ documentId }: Props) {
           >
             <Icon name="refresh" aria-hidden />
           </button>
-          <div className="document-more-menu" ref={moreRef}>
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={moreOpen}
-              onClick={() => {
-                setMoreOpen((open) => !open);
-                setMoreSubmenuState("none");
-              }}
-            >
-              {t("documents.more")} <Icon name={moreOpen ? "expand_less" : "expand_more"} aria-hidden />
-            </button>
-            {moreOpen && (
-              <div className="document-more-popover" role="menu" onMouseMove={cancelMoreSubmenuClose}>
-                <div
-                  className={`document-more-item-host${moreSubmenu === "translation" ? " is-open" : ""}`}
-                  onMouseEnter={() => openMoreSubmenu("translation")}
-                  onMouseLeave={scheduleMoreSubmenuClose}
-                >
-                  <button type="button" className="document-more-item" aria-haspopup="menu">
-                    <Icon name="translate" aria-hidden /> {t("documents.translation")} <Icon name="chevron_right" aria-hidden />
-                  </button>
-                  {moreSubmenu === "translation" && (
-                    <div className="document-more-submenu" role="menu" {...hoverSubmenuPanel}>
-                      <button
-                        type="button"
-                        className="document-more-item"
-                        onClick={() => setTranslationSelectorOpen(true)}
-                      >
-                        <Icon name="link" aria-hidden /> {t("documents.translation_link_existing")}
-                      </button>
-                      <div
-                        className={`document-more-item-host${moreSubmenuLevel === "open" ? " is-open" : ""}`}
-                        onMouseEnter={(event) => { maybeFlipMoreMenu(event); openMoreSubmenu("open"); }}
-                        onMouseLeave={scheduleMoreSubmenuClose}
-                      >
-                        <button
-                          type="button"
-                          className={`document-more-item${linkedMembers.length === 0 ? " is-disabled" : ""}`}
-                          aria-haspopup="menu"
-                          aria-disabled={linkedMembers.length === 0}
-                          onClick={() => { if (linkedMembers.length > 0) openMoreSubmenu("open"); }}
-                        >
-                          <Icon name="folder_open" aria-hidden /> {t("documents.translation_open")} <Icon name="chevron_right" aria-hidden />
-                        </button>
-                        {moreSubmenuLevel === "open" && (
-                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}${moreDropDown ? " document-more-submenu-drop-down" : ""}`} role="menu" {...hoverSubmenuPanel}>
-                            {linkedMembers.map((member) => (
-                              <button
-                                key={member.id}
-                                type="button"
-                                className="document-more-item"
-                                onClick={() => openTranslationMember(member)}
-                              >
-                                <span className="document-more-member-label">{member.path || member.key}</span>
-                                <span className="document-more-member-code">[{member.language || "—"}]</span>
-                              </button>
-                            ))}
-                            {linkedMembers.length === 0 && (
-                              <span className="document-more-heading">{t("documents.translation_none_linked")}</span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                      <div
-                        className={`document-more-item-host${moreSubmenuLevel === "unlink" ? " is-open" : ""}`}
-                        onMouseEnter={(event) => { maybeFlipMoreMenu(event); openMoreSubmenu("unlink"); }}
-                        onMouseLeave={scheduleMoreSubmenuClose}
-                      >
-                        <button
-                          type="button"
-                          className={`document-more-item${linkedMembers.length === 0 ? " is-disabled" : ""}`}
-                          aria-haspopup="menu"
-                          aria-disabled={linkedMembers.length === 0}
-                          onClick={() => { if (linkedMembers.length > 0) openMoreSubmenu("unlink"); }}
-                        >
-                          <Icon name="link_off" aria-hidden /> {t("documents.translation_unlink")} <Icon name="chevron_right" aria-hidden />
-                        </button>
-                        {moreSubmenuLevel === "unlink" && (
-                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}${moreDropDown ? " document-more-submenu-drop-down" : ""}`} role="menu" {...hoverSubmenuPanel}>
-                            {linkedMembers.map((member) => (
-                              <button
-                                key={member.id}
-                                type="button"
-                                className="document-more-item"
-                                onClick={() => void unlinkTranslationMember(member)}
-                              >
-                                <span className="document-more-member-label">{member.path || member.key}</span>
-                                <span className="document-more-member-code">[{member.language || "—"}]</span>
-                              </button>
-                            ))}
-                            {linkedMembers.length === 0 && (
-                              <span className="document-more-heading">{t("documents.translation_none_linked")}</span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                      <div
-                        className={`document-more-item-host${moreSubmenuLevel === "new" || moreSubmenuLevel === "inherit" ? " is-open" : ""}`}
-                        onMouseEnter={(event) => { maybeFlipMoreMenu(event); openMoreSubmenu(moreSubmenuLevel === "inherit" ? "inherit" : "new"); }}
-                        onMouseLeave={scheduleMoreSubmenuClose}
-                      >
-                        <button type="button" className="document-more-item" aria-haspopup="menu">
-                          <Icon name="description" aria-hidden /> {t("documents.translation_new")} <Icon name="chevron_right" aria-hidden />
-                        </button>
-                        {(moreSubmenuLevel === "new" || moreSubmenuLevel === "inherit") && (
-                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}${moreDropDown ? " document-more-submenu-drop-down" : ""}`} role="menu" {...hoverSubmenuPanel}>
-                            <div
-                              className={`document-more-item-host${moreSubmenuLevel === "inherit" ? " is-open" : ""}`}
-                              onMouseEnter={(event) => { maybeFlipMoreMenu(event); openMoreSubmenu("inherit"); }}
-                              onMouseLeave={scheduleMoreSubmenuClose}
-                            >
-                              <button type="button" className="document-more-item" aria-haspopup="menu">
-                                <Icon name="subdirectory_arrow_left" aria-hidden /> {t("documents.translation_new_inherit")} <Icon name="chevron_right" aria-hidden />
-                              </button>
-                              {moreSubmenuLevel === "inherit" && (
-                                <div className={`document-more-submenu document-more-submenu-deep document-more-submenu-deepest${moreFlipLeft ? " document-more-submenu-flipped" : ""}${moreDropDown ? " document-more-submenu-drop-down" : ""}`} role="menu" {...hoverSubmenuPanel}>
-                                  {availableLanguages.map((language) => (
-                                    <button
-                                      key={language.code}
-                                      type="button"
-                                      className="document-more-item"
-                                      onClick={() => void createTranslation(language.code, true)}
-                                    >
-                                      <span className="document-more-member-label">{language.name}</span>
-                                      <span className="document-more-member-code">[{language.code}]</span>
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                            <button
-                              type="button"
-                              className="document-more-item"
-                              onClick={() => {
-                                const first = availableLanguages[0];
-                                if (first) void createTranslation(first.code, false);
-                              }}
-                            >
-                              <Icon name="description" aria-hidden /> {t("documents.translation_new_empty")}
-                            </button>
-                            {availableLanguages.length > 1 && availableLanguages.slice(1).map((language) => (
-                              <button
-                                key={language.code}
-                                type="button"
-                                className="document-more-item"
-                                onClick={() => void createTranslation(language.code, false)}
-                              >
-                                <span className="document-more-member-label">{language.name}</span>
-                                <span className="document-more-member-code">[{language.code}]</span>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <button type="button" className="document-more-item" onClick={() => { setMoreSubmenuState("none"); openLivePage(); }}>
-                  <Icon name="open_in_new" aria-hidden /> {t("documents.open_new_window")}
-                </button>
-                <button type="button" className="document-more-item" onClick={() => { setMoreSubmenuState("none"); openPreviewWindow(); }}>
-                  <Icon name="visibility" aria-hidden /> {t("documents.preview_new_window")}
-                </button>
-              </div>
-            )}
-          </div>
+          <DocumentMoreMenu
+            open={moreOpen}
+            onToggle={() => setMoreOpen((current) => !current)}
+            linkedMembers={linkedMembers}
+            availableLanguages={availableLanguages}
+            onLinkExisting={() => setTranslationSelectorOpen(true)}
+            onOpenMember={openTranslationMember}
+            onUnlinkMember={(member) => void unlinkTranslationMember(member)}
+            onCreateTranslation={(language, inherit) => void createTranslation(language, inherit)}
+            onOpenLivePage={openLivePage}
+            onOpenPreviewWindow={openPreviewWindow}
+          />
           <strong title={document.path}>{document.path}</strong>
           <span>{document.type}</span>
           {document.published && <span className="document-published">{t("documents.published_badge")}</span>}
