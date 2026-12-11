@@ -21,9 +21,9 @@ test("shows both legacy and typed references without discarding them", () => {
     value={'[3,{"type":"asset","id":3},{"type":"document","id":4}]'}
     onChange={() => {}}
   />);
-  expect(html).toContain("object: #3");
-  expect(html).toContain("asset: #3");
-  expect(html).toContain("document: #4");
+  expect(html).toContain("Object reference #3");
+  expect(html).toContain("Asset reference #3");
+  expect(html).toContain("Document reference #4");
 });
 
 test("reports invalid stored references rather than treating them as empty", () => {
@@ -42,8 +42,8 @@ test("asset fields interpret legacy numeric IDs as assets", () => {
     value="[2,3]"
     onChange={() => {}}
   />);
-  expect(html).toContain("asset: #2");
-  expect(html).toContain("asset: #3");
+  expect(html).toContain("Asset reference #2");
+  expect(html).toContain("Asset reference #3");
 });
 
 test("localized collection references show the selected language", () => {
@@ -57,6 +57,6 @@ test("localized collection references show the selected language", () => {
     onChange={() => {}}
   />);
   expect(html).toContain("image (EN)");
-  expect(html).toContain("asset: #3");
-  expect(html).not.toContain("asset: #2");
+  expect(html).toContain("Asset reference #3");
+  expect(html).not.toContain("Asset reference #2");
 });

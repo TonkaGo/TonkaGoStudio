@@ -329,17 +329,87 @@
     white-space: nowrap;
   }
 }
+// Global ReferenceInput (ui/ReferenceInput.tsx): one
+// Pimcore-style drop field used by object fields, properties,
+// link targets and brick settings — IDs stored, paths shown.
 .reference-input {
-  display: grid;
-  gap: var(--tonkago-space-2);
-  padding: var(--tonkago-space-2);
-  border: 1px dashed var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius-md);
-}
-
-.reference-input-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--tonkago-space-2);
+  gap: var(--tonkago-space-1, 4px);
+  padding: 0.2rem 0.35rem;
+  border: 1px dashed var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  color: var(--tonkago-color-text-muted);
+  background: var(--tonkago-color-surface);
+
+  &.is-drag-over {
+    border-color: var(--tonkago-color-success, #1a7f37);
+    background: color-mix(in srgb, var(--tonkago-color-success, #1a7f37) 10%, var(--tonkago-color-surface));
+    color: var(--tonkago-color-text);
+  }
+}
+
+.reference-input-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.reference-input-chips {
+  display: inline-flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.reference-input-empty {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tonkago-color-text-muted);
+  font-style: italic;
+}
+
+.reference-input-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.1rem 0.2rem 0.1rem 0.5rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: 999px;
+  background: var(--tonkago-color-surface-muted);
+  color: var(--tonkago-color-text);
+}
+
+.reference-input-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reference-input-remove,
+.reference-input-pick {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  padding: 0.1rem;
+  color: var(--tonkago-color-text-muted);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--tonkago-color-text);
+  }
+}
+
+.reference-input-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--tonkago-color-danger, #b42318);
+  font-size: 0.85rem;
 }

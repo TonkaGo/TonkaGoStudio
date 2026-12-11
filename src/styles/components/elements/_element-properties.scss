@@ -62,60 +62,10 @@
     }
   }
 
-  // Reference editor (IDs stored, paths shown): drop highlight only
-  // for the matching tree kind, resolved path as a chip.
-  .reference-property-editor {
-    display: inline-flex;
-    flex: 1;
-    align-items: center;
-    gap: 0.35rem;
-    min-width: 0;
-    padding: 0.15rem 0.3rem;
-    border: 1px dashed var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-md);
-    color: var(--tonkago-color-text-muted);
-
-    &.is-drag-over {
-      border-color: var(--tonkago-color-success, #1a7f37);
-      background: color-mix(in srgb, var(--tonkago-color-success, #1a7f37) 10%, transparent);
-      color: var(--tonkago-color-text);
-    }
-  }
-
-  .reference-property-chip {
+  // The global ReferenceInput fills the value cell edge to edge.
+  .reference-input {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--tonkago-color-text);
-
-    &.is-empty {
-      color: var(--tonkago-color-text-muted);
-      font-style: italic;
-    }
-  }
-
-  .reference-property-pick {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    background: none;
-    padding: 0.1rem;
-    color: var(--tonkago-color-text-muted);
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      color: var(--tonkago-color-text);
-    }
-  }
-
-  .reference-property-error {
-    flex-basis: 100%;
-    color: var(--tonkago-color-danger, #b42318);
-    font-size: 0.85rem;
   }
 
   .extras-inherited {
