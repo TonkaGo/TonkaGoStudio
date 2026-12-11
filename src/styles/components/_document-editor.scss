@@ -285,6 +285,7 @@
 }
 
 .document-edit-main {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -293,6 +294,24 @@
   > .iframe-editor {
     flex: 1;
     min-height: 0;
+  }
+}
+
+// Toast dock inside the editor area: anchored to the lower corner of
+// the iframe editor (above the action footer). Because it lives in
+// the edit column, it follows the settings sidebar when it opens or
+// collapses, and never covers the footer buttons.
+.studio-toast-host {
+  position: absolute;
+  right: var(--tonkago-space-3, 12px);
+  bottom: var(--tonkago-space-3, 12px);
+  z-index: 30;
+  pointer-events: none;
+
+  .studio-toast-stack-anchored {
+    position: static;
+    align-items: flex-end;
+    pointer-events: auto;
   }
 }
 
