@@ -57,18 +57,39 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
   // The newest publish version is the live one (ReferenceCMS badge).
   const liveNumber = versions.find((version) => version.kind === "publish")?.number ?? null;
 
-  const selectVersion = (number: number) => {
-    setSelected(number);
-    setPreviewError(null);
-    setPreviewLoading(true);
-    setPreviewURL(`/admin/api/v1/documents/${documentId}/versions/${number}/preview`);
-  };
+  // Validate the preview URL before pointing the iframe at it: an
+  // HTTP error inside an iframe fires no reliable error event, so a
+  // broken snapshot would otherwise show a blank stage (or whatever
+  // error document the browser renders). Only a 2xx HTML response
+  // becomes the iframe src; everything else surfaces as previewError.
+  const selectVersion = useCallback(
+    async (number: number) => {
+      setSelected(number);
+      setPreviewError(null);
+      setPreviewLoading(true);
+      setPreviewURL("");
+      const url = `/admin/api/v1/documents/${documentId}/versions/${number}/preview`;
+      try {
+        const response = await fetch(url, { credentials: "same-origin", headers: { Accept: "text/html" } });
+        const contentType = response.headers.get("Content-Type") ?? "";
+        if (!response.ok || !contentType.includes("text/html")) {
+          throw new Error(`preview ${response.status}`);
+        }
+        setPreviewURL(url);
+      } catch {
+        setPreviewURL("");
+        setPreviewError(t("documents.version_preview_failed"));
+      } finally {
+        setPreviewLoading(false);
+      }
+    },
+    [documentId, t],
+  );
 
   useEffect(() => {
-    if (selected !== null && previewURL === "") {
-      selectVersion(selected);
+    if (selected !== null && previewURL === "" && previewError === null && !previewLoading) {
+      void selectVersion(selected);
     }
-    // Runs once per selection change; selectVersion only sets state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
@@ -146,7 +167,7 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
                     className="document-version-head"
                     aria-expanded={isOpen}
                     onClick={() => {
-                      selectVersion(version.number);
+                      void selectVersion(version.number);
                       toggleExpanded(version.number);
                     }}
                   >
@@ -198,6 +219,7 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
               <p role="alert" className="document-version-error">{previewError}</p>
             ) : previewURL ? (
               <iframe
+                key={previewURL}
                 ref={previewFrameRef}
                 className="document-version-frame"
                 src={previewURL}
