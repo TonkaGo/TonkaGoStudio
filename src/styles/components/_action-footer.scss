@@ -117,12 +117,14 @@
     position: absolute;
     // Touching the host edge (left: 100%) so hover never crosses a
     // gap; the extra left padding is part of the hoverable box.
+    // Never `overflow: auto` on the submenu itself: it would clip
+    // the next cascade level and the hover chain collapses as soon
+    // as the pointer enters the clipped-away part. Long lists scroll
+    // via .document-more-submenu-scroll instead.
     left: 100%;
-    bottom: 0;
+    top: 0;
     z-index: 31;
     min-width: 17rem;
-    max-height: 22rem;
-    overflow: auto;
     padding: var(--tonkago-space-1);
     padding-left: calc(var(--tonkago-space-1) + var(--tonkago-space-2));
     border: 1px solid var(--tonkago-color-border);
@@ -134,7 +136,6 @@
     // every depth so each glide keeps its hover intent.
     &.document-more-submenu-deep {
       left: 100%;
-      bottom: auto;
       top: 0;
       z-index: 32;
     }
@@ -142,6 +143,11 @@
     &.document-more-submenu-deepest {
       z-index: 33;
     }
+  }
+
+  .document-more-submenu-scroll {
+    max-height: 22rem;
+    overflow-y: auto;
   }
 
   .document-more-member-label {
