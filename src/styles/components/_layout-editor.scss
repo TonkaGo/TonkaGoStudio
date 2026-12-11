@@ -88,27 +88,6 @@
   width: 100%;
 }
 
-.document-editor-toolbar {
-  display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tonkago-space-2);
-  padding: var(--tonkago-space-2) 0;
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--tonkago-space-1);
-  }
-
-  .document-editor-toolbar-active {
-    border-color: var(--tonkago-color-primary);
-    color: var(--tonkago-color-primary);
-    background: var(--tonkago-color-surface-muted);
-  }
-}
-
 .wysiwyg-style-error {
   margin-bottom: var(--tonkago-space-2);
   padding: var(--tonkago-space-2) var(--tonkago-space-3);
