@@ -1,29 +1,44 @@
 // Global entry of the TonkaGo-Studio styles.
+// Components are grouped by area in subfolders; each partial owns
+// exactly one component surface (see components/<area>/).
 @use "variables" as *;
 @use "mixins" as *;
 @use "base";
+
+// --- shell ---
 @use "components/app-shell";
 @use "components/login";
 @use "components/tree";
 @use "components/tabs";
 @use "components/forms";
 @use "components/action-footer";
-@use "components/plugin";
-@use "components/plugin-bridge";
-@use "components/settings";
-@use "components/class-editor";
-@use "components/admin-area";
-@use "components/asset-editor";
-@use "components/document-editor";
-@use "components/workflow";
 @use "components/notifications";
 @use "components/modals";
 @use "components/grids";
-@use "components/layout-editor";
 @use "components/icons";
-@use "components/translations";
-@use "components/element-extras";
-@use "components/search";
-@use "components/admin-widgets";
 @use "components/edit-lock";
 @use "components/wysiwyg";
+@use "components/search";
+
+// --- plugins ---
+@use "components/plugin";
+@use "components/plugin-bridge";
+
+// --- administration ---
+@use "components/settings";
+@use "components/admin-area";
+@use "components/admin-widgets";
+@use "components/translations";
+
+// --- editors ---
+@use "components/asset-editor";
+@use "components/document-editor";
+@use "components/documents/document-versions";
+@use "components/layout-editor";
+@use "components/class-editor";
+@use "components/workflow";
+
+// --- elements (shared by documents, assets and objects) ---
+@use "components/element-extras";
+@use "components/elements/element-properties";
+@use "components/elements/properties-table";
