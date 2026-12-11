@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { ElementProperty, PredefinedProperty } from "../../../api/elements";
 import { Icon } from "../../ui/Icon";
 import { PropertyValueEditor, propertyTypeLabelKey } from "./PropertyValueEditor";
+import { sanitizePropertyKey } from "./propertyKey";
 import { useToastStore } from "../../ui/toastStore";
 
 export const PROPERTY_TYPES = ["text", "int", "bool", "select", "document", "asset", "object"] as const;
@@ -100,7 +101,8 @@ export function PropertiesTable({
 
   const commitDefinition = async (definition: PredefinedProperty, patch?: Partial<DefinitionDraft>) => {
     if (!onSaveDefinition) return;
-    const next: PredefinedProperty = { ...definition, ...draftFor(definition), ...patch };
+    const merged: DefinitionDraft = { ...draftFor(definition), ...patch };
+    const next: PredefinedProperty = { ...definition, ...merged, key: sanitizePropertyKey(merged.key) };
     if (savingID !== null) return;
     setSavingID(definition.id);
     try {
@@ -141,6 +143,7 @@ export function PropertiesTable({
           </tr>
         </thead>
         <tbody>
+          {addRow}
           {isDefinitionMode
             ? definitions.map((definition) => {
                 const draft = draftFor(definition);
@@ -163,9 +166,11 @@ export function PropertiesTable({
                         value={draft.key}
                         disabled={rowBusy}
                         aria-label={t("properties.key_label")}
-                        onChange={(event) => patchDraft(definition, { key: event.target.value })}
+                        title={t("properties.key_hint")}
+                        onChange={(event) => patchDraft(definition, { key: sanitizePropertyKey(event.target.value) })}
                         onBlur={() => {
-                          if (draft.key.trim() && draft.key !== definition.key) void commitDefinition(definition);
+                          const clean = sanitizePropertyKey(draft.key);
+                          if (clean && clean !== definition.key) void commitDefinition(definition, { key: clean });
                         }}
                       />
                     </td>
@@ -312,9 +317,7 @@ export function PropertiesTable({
                     )}
                   </td>
                 </tr>
-              ))}
-          {addRow}
-          {showEmpty && (
+              ))}          {showEmpty && (
             <tr>
               <td colSpan={isDefinitionMode ? 8 : 5}>{emptyLabel ?? t("properties.none_yet")}</td>
             </tr>
