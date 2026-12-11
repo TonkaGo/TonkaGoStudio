@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import * as endpoints from "../../api/endpoints";
 import { apiJson } from "../../api/client";
 import type { PasskeyInfo, User } from "../../api/types";
+import { PasswordStrengthMeter } from "../auth/PasswordStrengthMeter";
 import { passkeysSupported, registerPasskey } from "../auth/passkey";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "../shared/messages";
@@ -28,6 +29,7 @@ export function ProfileMenu({ user }: { user: User }) {
   const [busy, setBusy] = useState(false);
   const [passkeys, setPasskeys] = useState<PasskeyInfo[] | null>(null);
   const [twofaEmail, setTwofaEmail] = useState(user.twofa_email_enabled ?? false);
+  const [passwordPolicy, setPasswordPolicy] = useState<import("../../api/types").LoginOptions["password_policy"] | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,6 +65,9 @@ export function ProfileMenu({ user }: { user: User }) {
         setTwofaEmail(result.twofa_email);
       })
       .catch(() => setPasskeys([]));
+    void endpoints.loginOptions()
+      .then((options) => setPasswordPolicy(options.password_policy))
+      .catch(() => setPasswordPolicy(null));
   };
 
   const addPasskey = async () => {
@@ -202,6 +207,7 @@ export function ProfileMenu({ user }: { user: User }) {
             <h3>{t("profile.change_password")}</h3>
             <label className="field"><span>{t("profile.current_password")}</span><input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label>
             <label className="field"><span>{t("profile.new_password")}</span><input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
+            <PasswordStrengthMeter password={newPassword} policy={passwordPolicy} username={user.username} email={email} />
             <label className="field"><span>{t("profile.repeat_password")}</span><input type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>
             <button type="button" disabled={busy || !currentPassword || !newPassword || !confirmation} onClick={() => void changePassword()}>{t("profile.change_password")}</button>
             <p className="hint">{t("profile.password_policy_hint")}</p>
