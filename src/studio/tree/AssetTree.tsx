@@ -11,6 +11,7 @@ import {
   listAssetChildren,
   getAsset,
   uploadAsset,
+  MAX_UPLOAD_BYTES,
   deleteAsset,
   renameAsset,
   setAssetLocked,
@@ -25,6 +26,115 @@ import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
+
+// pickUploadFiles opens a native file picker (multiple files) and
+// resolves with the selected files.
+function pickUploadFiles(): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.style.display = "none";
+    const onChange = () => {
+      const files = Array.from(input.files ?? []);
+      window.setTimeout(() => {
+        input.remove();
+        resolve(files);
+      }, 0);
+    };
+    input.addEventListener("change", onChange, { once: true });
+    document.body.appendChild(input);
+    input.click();
+  });
+}
+
+// pickUploadFolder opens a native folder picker (webkitdirectory); the
+// selected folder arrives as individual files with their relative path
+// in webkitRelativePath.
+function pickUploadFolder(): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    (input as HTMLInputElement & { webkitdirectory?: boolean }).webkitdirectory = true;
+    input.multiple = true;
+    input.style.display = "none";
+    const onChange = () => {
+      const files = Array.from(input.files ?? []);
+      window.setTimeout(() => {
+        input.remove();
+        resolve(files);
+      }, 0);
+    };
+    input.addEventListener("change", onChange, { once: true });
+    document.body.appendChild(input);
+    input.click();
+  });
+}
+
+// uploadFilesTo uploads a list of files sequentially into the target
+// folder (parentId null = root), reporting progress through the shared
+// upload events. Entries are keyed by index so duplicate filenames
+// (common with folder uploads) stay distinct. Oversized files are
+// rejected client-side with a clear message.
+async function uploadFilesTo(
+  files: FileList | File[] | null,
+  parentId: number | null,
+  done: () => void,
+) {
+  if (!files) {
+    return;
+  }
+  const list = Array.from(files);
+  if (list.length === 0) {
+    return;
+  }
+  const csrfToken = useAuthStore.getState().csrfToken ?? "";
+  window.dispatchEvent(
+    new CustomEvent("tonkago:upload-start", {
+      detail: { files: list.map((file, index) => `${index + 1}. ${file.webkitRelativePath || file.name}`) },
+    }),
+  );
+  for (let index = 0; index < list.length; index++) {
+    const file = list[index];
+    const label = file.webkitRelativePath || file.name;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      window.dispatchEvent(
+        new CustomEvent("tonkago:upload-progress", {
+          detail: {
+            file: label,
+            index,
+            total: list.length,
+            status: "error",
+            message: `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB)`,
+          },
+        }),
+      );
+      continue;
+    }
+    try {
+      await uploadAsset(csrfToken, parentId, file);
+      window.dispatchEvent(
+        new CustomEvent("tonkago:upload-progress", {
+          detail: { file: label, index, total: list.length, status: "done" },
+        }),
+      );
+    } catch (err) {
+      window.dispatchEvent(
+        new CustomEvent("tonkago:upload-progress", {
+          detail: {
+            file: label,
+            index,
+            total: list.length,
+            status: "error",
+            message: err instanceof Error && err.message ? err.message : "Upload fehlgeschlagen (Netzwerkfehler?)",
+          },
+        }),
+      );
+    }
+  }
+  window.dispatchEvent(new CustomEvent("tonkago:upload-finished"));
+  done();
+}
 
 interface AssetNodeProps {
   asset: Asset;
@@ -74,32 +184,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
   }, [focusAssetId, asset.id]);
 
   const uploadFiles = async (files: FileList | File[] | null) => {
-    if (!files) {
-      return;
-    }
-    const list = Array.from(files);
-    window.dispatchEvent(
-      new CustomEvent("tonkago:upload-start", { detail: { files: list.map((file) => file.name) } }),
-    );
-    for (let index = 0; index < list.length; index++) {
-      const file = list[index];
-      try {
-        await uploadAsset(csrfToken ?? "", asset.id, file);
-        window.dispatchEvent(
-          new CustomEvent("tonkago:upload-progress", {
-            detail: { file: file.name, index, total: list.length, status: "done" },
-          }),
-        );
-      } catch (err) {
-        window.dispatchEvent(
-          new CustomEvent("tonkago:upload-progress", {
-            detail: { file: file.name, index, total: list.length, status: "error", message: String(err) },
-          }),
-        );
-      }
-    }
-    window.dispatchEvent(new CustomEvent("tonkago:upload-finished"));
-    reload();
+    await uploadFilesTo(files, asset.id, reload);
   };
 
   const rename = async () => {
@@ -146,7 +231,8 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
   if (asset.type === "folder") {
     items.push(
       { label: t("tree.new_folder"), action: () => void addFolder() },
-      { label: t("tree.upload_files"), action: () => window.dispatchEvent(new CustomEvent("tonkago:upload-start", { detail: { files: [] } })) },
+      { label: t("tree.upload_files"), action: () => void pickUploadFiles().then(uploadFiles) },
+      { label: t("tree.upload_folder"), action: () => void pickUploadFolder().then(uploadFiles) },
     );
   }
   items.push(
@@ -260,7 +346,6 @@ export function AssetTree() {
   const [focusAssetId, setFocusAssetId] = useState<number | null>(null);
   const [results, setResults] = useState<QuickSearchHit[] | null>(null);
   const pagedHits = usePagedList(results ?? [], "", pageSize);
-  const csrfToken = useAuthStore((state) => state.csrfToken);
   const assetsDirty = useSectionDirty(["asset"]);
 
   const load = useCallback(() => {
@@ -309,35 +394,7 @@ export function AssetTree() {
   }, []);
 
   const uploadFiles = async (files: FileList | File[] | null) => {
-    if (!files) {
-      return;
-    }
-    const list = Array.from(files);
-    if (list.length === 0) {
-      return;
-    }
-    window.dispatchEvent(
-      new CustomEvent("tonkago:upload-start", { detail: { files: list.map((file) => file.name) } }),
-    );
-    for (let index = 0; index < list.length; index++) {
-      const file = list[index];
-      try {
-        await uploadAsset(csrfToken ?? "", null, file);
-        window.dispatchEvent(
-          new CustomEvent("tonkago:upload-progress", {
-            detail: { file: file.name, index, total: list.length, status: "done" },
-          }),
-        );
-      } catch (err) {
-        window.dispatchEvent(
-          new CustomEvent("tonkago:upload-progress", {
-            detail: { file: file.name, index, total: list.length, status: "error", message: String(err) },
-          }),
-        );
-      }
-    }
-    window.dispatchEvent(new CustomEvent("tonkago:upload-finished"));
-    load();
+    await uploadFilesTo(files, null, load);
   };
 
   return (
@@ -463,7 +520,8 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
           y={menu.y}
           items={[
             { label: t("tree.new_folder"), action: () => void addRootFolder() },
-            { label: t("tree.upload_files"), action: () => window.dispatchEvent(new CustomEvent("tonkago:upload-start", { detail: { files: [] } })) },
+            { label: t("tree.upload_files"), action: () => void pickUploadFiles().then(onUpload) },
+            { label: t("tree.upload_folder"), action: () => void pickUploadFolder().then(onUpload) },
             { label: t("tree.open_asset_grid"), action: () => openTab({ kind: "asset-grid", title: "Assets", ref: 0 }) },
           ]}
           onClose={() => setMenu(null)}

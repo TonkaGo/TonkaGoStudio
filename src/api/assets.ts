@@ -105,8 +105,18 @@ export async function getAsset(id: number): Promise<Asset> {
   return apiJson<Asset>(`/assets/${id}`);
 }
 
+// Client-side cap mirroring the backend MaxBytesReader limit in
+// internal/admin/assets_api.go (64 MiB); oversized files are rejected
+// before the request so it cannot time out or be cut off.
+export const MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
+
 // uploadAsset posts a multipart upload and returns the created asset.
 export async function uploadAsset(csrfToken: string, parentId: number | null, file: File): Promise<Asset> {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error(
+      `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB)`,
+    );
+  }
   const form = new FormData();
   if (parentId !== null) {
     form.append("parent_id", String(parentId));
