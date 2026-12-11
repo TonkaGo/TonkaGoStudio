@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiJson } from "../../../api/client";
 import { getAsset, type Asset } from "../../../api/assets";
 import {
-  createDocument,
+  createDocumentTranslation,
   discardDocumentDraft,
   getDocument,
   getDocumentDraft,
@@ -37,7 +37,7 @@ import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { uiConfirm } from "../../ui/dialogs";
 import { Modal } from "../../ui/Modal";
-import { useToastStore } from "../../ui/toastStore";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { createAutosaveQueue } from "./autosaveQueue";
 
 // Link target modes of a link document (editor-style): external URL,
@@ -250,7 +250,6 @@ export function DocumentTab({ documentId }: Props) {
   const [translationMembers, setTranslationMembers] = useState<Document[]>([]);
   const [availableLanguages, setAvailableLanguages] = useState<Language[]>([]);
   const [translationSelectorOpen, setTranslationSelectorOpen] = useState(false);
-  const [moreError, setMoreError] = useState<string | null>(null);
   const moreRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!moreOpen) return;
@@ -276,11 +275,11 @@ export function DocumentTab({ documentId }: Props) {
   const loadMoreData = useCallback(() => {
     void listDocumentTranslations(documentId)
       .then(setTranslationMembers)
-      .catch((err) => setMoreError(messageOf(err)));
+      .catch((err) => pushErrorToast(t("documents.translation_action_failed"), messageOf(err)));
     void listLanguages()
       .then((rows) => setAvailableLanguages(rows.filter((row) => row.active)))
-      .catch((err) => setMoreError(messageOf(err)));
-  }, [documentId]);
+      .catch((err) => pushErrorToast(t("documents.translation_action_failed"), messageOf(err)));
+  }, [documentId, t]);
   useEffect(() => {
     if (moreOpen) loadMoreData();
   }, [moreOpen, loadMoreData]);
@@ -301,43 +300,38 @@ export function DocumentTab({ documentId }: Props) {
     closeMore();
   };
   const linkExistingTranslation = async (targetId: number) => {
-    setMoreError(null);
     try {
       await linkDocumentTranslation(csrfToken ?? "", documentId, targetId);
       setTranslationSelectorOpen(false);
       closeMore();
       notifySuccess(t("documents.link_translation"));
     } catch (err) {
-      setMoreError(messageOf(err));
+      pushErrorToast(t("documents.translation_action_failed"), messageOf(err));
     }
   };
   const unlinkTranslationMember = async (member: Document) => {
-    setMoreError(null);
     try {
       await unlinkDocumentTranslation(csrfToken ?? "", documentId, member.id);
       loadMoreData();
+      notifySuccess(t("documents.unlink"));
     } catch (err) {
-      setMoreError(messageOf(err));
+      pushErrorToast(t("documents.translation_action_failed"), messageOf(err));
     }
   };
   const createTranslation = async (language: string, inherit: boolean) => {
     if (!document) return;
-    setMoreError(null);
     try {
-      const parentID = inherit ? document.parent_id : document.parent_id;
-      const created = await createDocument(csrfToken ?? "", {
-        site_id: document.site_id,
-        parent_id: parentID ?? null,
-        key: document.key,
-        type: document.type,
-        language,
-      });
-      await linkDocumentTranslation(csrfToken ?? "", documentId, created.id);
+      // Server-side editor-style creation: mirrors the path into
+      // the target-language folder (/home/en/Test → /home/de/Test),
+      // copies content on inherit and links the group. Failures
+      // (conflicts, rights) come back as clean domain errors.
+      const created = await createDocumentTranslation(csrfToken ?? "", documentId, { language, inherit });
       notifyTreeChanged();
       closeMore();
+      notifySuccess(t("documents.translation_created", { path: created.path }));
       openTab({ kind: "document", title: created.path || created.key, ref: created.id });
     } catch (err) {
-      setMoreError(messageOf(err));
+      pushErrorToast(t("documents.translation_create_failed"), messageOf(err));
     }
   };
   const [settings, setSettings] = useState<DocumentSettings>(emptySettings());
@@ -1166,7 +1160,6 @@ export function DocumentTab({ documentId }: Props) {
                 <button type="button" className="document-more-item" onClick={openPreviewWindow}>
                   <Icon name="visibility" aria-hidden /> {t("documents.preview_new_window")}
                 </button>
-                {moreError && <p role="alert" className="document-more-error">{moreError}</p>}
               </div>
             )}
           </div>
