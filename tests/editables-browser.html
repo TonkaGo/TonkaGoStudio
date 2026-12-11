@@ -207,6 +207,19 @@
           "Platzhalter wurde nach dem Drop nicht ersetzt");
         assert([...marker.querySelectorAll("button")].some((button) => button.textContent.includes("Zuschneiden")),
           "Bildaktionen fehlen nach dem Drop");
+        // Zuschneiden/Marker must open the editor dialogs (host modal).
+        const openDialog = async (label, needle) => {
+          [...marker.querySelectorAll("button")].find((button) => button.textContent.includes(label))?.click();
+          for (let i = 0; i < 100; i++) {
+            if (document.body.textContent.includes(needle)) return;
+            await new Promise((resolve) => setTimeout(resolve, 10));
+          }
+          throw new Error(`Dialog '${label}' wurde nicht geöffnet`);
+        };
+        await openDialog("Zuschneiden", "Zuschnitt");
+        document.querySelector('[aria-label="Schließen"]')?.click();
+        await openDialog("Marker und Hotspots", "Hotspots");
+        document.querySelector('[aria-label="Schließen"]')?.click();
         await drop(3);
         let located;
         window.addEventListener("tonkago:locate-asset", (event) => { located = event.detail.id; }, { once: true });

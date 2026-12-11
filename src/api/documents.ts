@@ -63,6 +63,30 @@ export function listRootDocuments(): Promise<Document[]> {
   return apiJson<Document[]>("/documents");
 }
 
+export interface DocumentGridResult {
+  items: Document[];
+  page: number;
+  per_page: number;
+  total: number;
+  pages: number;
+}
+
+// documentGrid lists all documents (recursively) with search, type
+// filter and pagination for the global element selector search.
+export async function documentGrid(params: {
+  q?: string;
+  type?: string;
+  page?: number;
+  per_page?: number;
+}): Promise<DocumentGridResult> {
+  const search = new URLSearchParams();
+  if (params.q) search.set("q", params.q);
+  if (params.type) search.set("type", params.type);
+  if (params.page) search.set("page", String(params.page));
+  if (params.per_page) search.set("per_page", String(params.per_page));
+  return apiJson<DocumentGridResult>(`/documents/grid?${search.toString()}`);
+}
+
 export function listWysiwygStyles(): Promise<WysiwygStyle[]> {
   return apiJson<WysiwygStyle[]>("/wysiwyg/styles");
 }
@@ -77,7 +101,7 @@ export function listSites(): Promise<DocumentSite[]> {
 
 export async function createDocument(
   csrfToken: string,
-  input: { site_id: number; parent_id?: number | null; key: string; type: string; language?: string },
+  input: { site_id: number; parent_id?: number | null; key: string; type: string; language?: string; seo_title?: string; nav_name?: string },
 ): Promise<Document> {
   return apiJson<Document>("/documents", { method: "POST", body: JSON.stringify(input) }, csrfToken);
 }

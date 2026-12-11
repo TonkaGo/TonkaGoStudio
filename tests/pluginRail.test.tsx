@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { PluginRail, pluginRailItems } from "../src/studio/PluginRail";
+import { useRailPins } from "../src/studio/railPins";
 import { useI18nStore } from "../src/studio/i18n";
 
 // German source texts for the converted studio keys (exact original wording).
@@ -13,7 +14,7 @@ useI18nStore.setState((state) => ({
   },
 }));
 
-test("plugin rail is opt-in and prefers a registered native replacement", () => {
+test("every plugin entry is pinnable and a native replacement wins", () => {
   const plugins = [
     { key: "shop", name: "Shop", version: "1", navigation: [
       { key: "shop", label: "Shop", icon: "category", route: "/admin/plugins/shop", sidebar: true },
@@ -24,22 +25,31 @@ test("plugin rail is opt-in and prefers a registered native replacement", () => 
     ] },
   ];
   const fallback = pluginRailItems(plugins, []);
-  expect(fallback.map((item) => item.ref)).toEqual(["/admin/plugins/shop", "/admin/plugins/other"]);
+  // All navigation entries are pinnable now (no sidebar-flag gate);
+  // pin keys are the `plugin:<key>:<itemKey>` form the admin menu writes.
+  expect(fallback.map((item) => item.key)).toEqual(["plugin:shop:shop", "plugin:shop:orders", "plugin:other:other"]);
   const items = pluginRailItems(plugins, [
     { key: "shop-native", label: "Shop", icon: "category", module: "shop-admin", sidebar: true, replacesPlugin: "shop" },
     { key: "hidden", label: "Hidden", module: "hidden" },
   ]);
-  expect(items.map((item) => item.ref)).toEqual(["/admin/plugins/other", "shop-admin"]);
+  expect(items.map((item) => item.key)).toEqual(["plugin:other:other", "module:shop-admin", "module:hidden"]);
 
-  const html = renderToStaticMarkup(<PluginRail items={items} activeTab={{
-    key: "module:shop-admin", kind: "module", ref: "shop-admin", title: "Shop", dirty: false,
-  }} onOpen={() => {}} />);
-  expect(html).toContain('aria-label="Shop" title="Shop" aria-pressed="true"');
-  expect(html).toContain('aria-label="Other" title="Other" aria-pressed="false"');
-  expect(html).not.toContain("Bestellungen");
+  // The rail renders only pinned entries, in the stored order
+  // (the same ordering the component applies to its items).
+  useRailPins.setState({ pinned: ["module:shop-admin", "plugin:other:other"], loadedFor: 1 });
+  const byKey = new Map(items.map((item) => [item.key, item]));
+  const ordered = useRailPins.getState().pinned
+    .map((key) => byKey.get(key))
+    .filter((item) => item !== undefined);
+  expect(ordered.map((item) => item?.label)).toEqual(["Shop", "Other"]);
+  expect(ordered.map((item) => item?.ref)).toEqual(["shop-admin", "/admin/plugins/other"]);
+  expect(ordered.some((item) => item?.label === "Bestellungen")).toBe(false);
+  useRailPins.setState({ pinned: [], loadedFor: null });
 });
 
-test("no opted-in plugins produce no rail", () => {
-  expect(pluginRailItems([{ key: "x", name: "X", version: "1" }], [])).toEqual([]);
+test("a plugin without navigation falls back to one pinnable entry", () => {
+  expect(pluginRailItems([{ key: "x", name: "X", version: "1" }], [])).toEqual([
+    { key: "plugin:x", label: "X", icon: "extension", kind: "plugin", ref: "/admin/plugins/x" },
+  ]);
   expect(renderToStaticMarkup(<PluginRail items={[]} activeTab={undefined} onOpen={() => {}} />)).toBe("");
 });

@@ -10,20 +10,24 @@ import type { User } from "../../api/types";
 interface AuthState {
   user: User | null;
   csrfToken: string | null;
+  // Global permissions of the session user (drives rail/area visibility).
+  permissions: string[];
   ready: boolean; // false until the first auth/me resolved
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+  hasPermission: (permission: string) => boolean;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   csrfToken: null,
+  permissions: [],
   ready: false,
 
   login: async (username, password) => {
     const session = await api.login(username, password);
-    set({ user: session.user, csrfToken: session.csrf_token, ready: true });
+    set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true });
   },
 
   logout: async () => {
@@ -32,16 +36,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       throw new Error(t("login.logout_csrf_missing"));
     }
     await api.logout(token);
-    set({ user: null, csrfToken: null, ready: true });
+    set({ user: null, csrfToken: null, permissions: [], ready: true });
   },
 
   refresh: async () => {
     try {
       const session = await api.me();
-      set({ user: session.user, csrfToken: session.csrf_token, ready: true });
+      set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true });
     } catch {
-      set({ user: null, csrfToken: null, ready: true });
+      set({ user: null, csrfToken: null, permissions: [], ready: true });
     }
+  },
+
+  hasPermission: (permission) => {
+    const state = get();
+    return Boolean(state.user?.is_admin) || state.permissions.includes(permission);
   },
 }));
 

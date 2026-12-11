@@ -15,6 +15,10 @@ export interface Asset {
   width: number | null;
   height: number | null;
   locked: boolean;
+  // Free drag & drop position among siblings (folders stay grouped
+  // first by default; drag writing sort_index overrides within the
+  // folder/file groups).
+  sort_index?: number;
   // child_count comes with the tree list endpoints (0 for single Get).
   child_count?: number;
   metadata: Record<string, unknown> | null;
@@ -113,7 +117,15 @@ export async function getAsset(id: number): Promise<Asset> {
 export const MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
 
 // uploadAsset posts a multipart upload and returns the created asset.
-export async function uploadAsset(csrfToken: string, parentId: number | null, file: File): Promise<Asset> {
+// With onProgress it reports the sent fraction (0..1) via XHR upload
+// events so the studio can show a real per-file progress bar; without
+// it the request goes through the shared fetch client.
+export async function uploadAsset(
+  csrfToken: string,
+  parentId: number | null,
+  file: File,
+  onProgress?: (fraction: number) => void,
+): Promise<Asset> {
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new Error(
       `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB)`,
@@ -124,11 +136,50 @@ export async function uploadAsset(csrfToken: string, parentId: number | null, fi
     form.append("parent_id", String(parentId));
   }
   form.append("file", file);
-  const response = await apiFetch("/assets/upload", {
-    method: "POST",
-    body: form,
-  }, csrfToken);
-  return (await response.json()) as Asset;
+  if (!onProgress) {
+    const response = await apiFetch("/assets/upload", {
+      method: "POST",
+      body: form,
+    }, csrfToken);
+    return (await response.json()) as Asset;
+  }
+  return new Promise<Asset>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${apiAssetBase()}/assets/upload`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+    if (csrfToken) {
+      xhr.setRequestHeader("X-CSRF-Token", csrfToken);
+    }
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(1, event.loaded / event.total));
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(JSON.parse(xhr.responseText) as Asset);
+        } catch {
+          reject(new Error("Ungültige Antwort vom Server."));
+        }
+        return;
+      }
+      if (xhr.status === 401) {
+        window.dispatchEvent(new CustomEvent("tonkago:unauthorized"));
+      }
+      let message = xhr.statusText || "Upload fehlgeschlagen";
+      try {
+        const envelope = JSON.parse(xhr.responseText) as { error?: { message?: string } };
+        if (envelope.error?.message) message = envelope.error.message;
+      } catch {
+        // Keep the status text when the body is no error envelope.
+      }
+      reject(new Error(message));
+    };
+    xhr.onerror = () => reject(new Error("Upload fehlgeschlagen (Netzwerkfehler?)"));
+    xhr.send(form);
+  });
 }
 
 export function assetContentURL(id: number): string {
@@ -157,6 +208,15 @@ export async function updateAssetMetadata(csrfToken: string, id: number, metadat
 
 export async function deleteAsset(csrfToken: string, id: number): Promise<void> {
   await apiFetch(`/assets/${id}`, { method: "DELETE" }, csrfToken);
+}
+
+// reorderAssets writes the sibling order of one folder's children
+// (drag & drop sorting; the stored order drives gallery sequences).
+export async function reorderAssets(csrfToken: string, parentId: number | null, ids: number[]): Promise<void> {
+  await apiFetch("/assets/reorder", {
+    method: "POST",
+    body: JSON.stringify({ parent_id: parentId, ids }),
+  }, csrfToken);
 }
 
 export async function moveAsset(csrfToken: string, id: number, parentId: number | null): Promise<void> {

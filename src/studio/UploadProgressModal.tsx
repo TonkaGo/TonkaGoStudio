@@ -9,8 +9,10 @@ import { Modal } from "./ui/Modal";
 interface UploadEntry {
   file: string;
   index: number;
-  status: "pending" | "done" | "error";
+  status: "pending" | "uploading" | "done" | "error";
   message?: string;
+  // Sent fraction 0..1 while uploading (XHR progress events).
+  progress?: number;
 }
 
 export function UploadProgressModal() {
@@ -27,15 +29,20 @@ export function UploadProgressModal() {
       setOpen(true);
     };
     const onProgress = (event: Event) => {
-      const detail = (event as CustomEvent<{ file: string; index?: number; status: "done" | "error"; message?: string }>).detail;
+      const detail = (event as CustomEvent<{ file: string; index?: number; status: "done" | "error" | "uploading"; message?: string; progress?: number }>).detail;
       // Prefer the index (duplicate filenames stay distinct), fall back
       // to the filename for older event senders.
       setEntries((current) =>
-        current.map((entry) =>
-          entry.index === detail.index || (detail.index === undefined && entry.file === detail.file)
-            ? { ...entry, status: detail.status, message: detail.message }
-            : entry,
-        ),
+        current.map((entry) => {
+          const match = entry.index === detail.index || (detail.index === undefined && entry.file === detail.file);
+          if (!match) return entry;
+          return {
+            ...entry,
+            status: detail.status,
+            message: detail.message ?? entry.message,
+            progress: detail.status === "done" ? 1 : (detail.progress ?? entry.progress ?? 0),
+          };
+        }),
       );
     };
     const onFinished = () => {
@@ -56,7 +63,7 @@ export function UploadProgressModal() {
     if (!finished || entries.length === 0) {
       return;
     }
-    const allDone = entries.every((entry) => entry.status !== "pending");
+    const allDone = entries.every((entry) => entry.status === "done" || entry.status === "error");
     const hasError = entries.some((entry) => entry.status === "error");
     if (!allDone || hasError) {
       return;
@@ -73,7 +80,10 @@ export function UploadProgressModal() {
     return null;
   }
 
-  const doneCount = entries.filter((entry) => entry.status !== "pending").length;
+  const doneCount = entries.filter((entry) => entry.status === "done" || entry.status === "error").length;
+  const overall = entries.length > 0
+    ? entries.reduce((sum, entry) => sum + (entry.status === "done" ? 1 : (entry.progress ?? 0)), 0) / entries.length
+    : 0;
 
   return (
     <Modal title="Upload" className="upload-modal-content" closeDisabled={doneCount < entries.length} dismissOnBackdrop={false}
@@ -85,15 +95,48 @@ export function UploadProgressModal() {
         <p className="hint">
           {t("assets.upload_progress", { done: doneCount, total: entries.length })}
         </p>
-        <ul>
+        <div className="upload-overall">
+          <div
+            className="upload-bar"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(overall * 100)}
+            aria-label={t("assets.upload_progress", { done: doneCount, total: entries.length })}
+          >
+            <span className="upload-bar-fill" style={{ width: `${Math.round(overall * 100)}%` }} />
+          </div>
+          <span className="upload-percent">{Math.round(overall * 100)}%</span>
+        </div>
+        <ul className="upload-entry-list">
           {entries.map((entry) => (
-            <li key={entry.index}>
-              {entry.status === "done" && <span className="upload-done" role="img" aria-label={t("assets.uploaded")}><Icon name="check" aria-hidden /></span>}
-              {entry.status === "error" && <span className="upload-error" role="img" aria-label={t("common.error")}><Icon name="close" aria-hidden /></span>}
-              {entry.status === "pending" && <span className="upload-pending">…</span>}
-              {" "}
-              {entry.file}
-              {entry.message && <span className="upload-error"> — {entry.message}</span>}
+            <li key={entry.index} className="upload-entry">
+              <span className="upload-entry-head">
+                {entry.status === "done" && <span className="upload-done" role="img" aria-label={t("assets.uploaded")}><Icon name="check" aria-hidden /></span>}
+                {entry.status === "error" && <span className="upload-error" role="img" aria-label={t("common.error")}><Icon name="close" aria-hidden /></span>}
+                {(entry.status === "pending" || entry.status === "uploading") && <span className="upload-pending" aria-hidden>…</span>}
+                <span className="upload-entry-name">{entry.file}</span>
+                {entry.status === "uploading" && (
+                  <span className="upload-percent">{Math.round((entry.progress ?? 0) * 100)}%</span>
+                )}
+              </span>
+              {(entry.status === "uploading" || entry.status === "pending") && (
+                <span
+                  className="upload-bar upload-bar-small"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round((entry.progress ?? 0) * 100)}
+                >
+                  <span
+                    className={`upload-bar-fill${entry.status === "pending" ? " upload-bar-indeterminate" : ""}`}
+                    style={entry.status === "uploading" ? { width: `${Math.round((entry.progress ?? 0) * 100)}%` } : undefined}
+                  />
+                </span>
+              )}
+              {entry.status === "error" && entry.message && (
+                <span className="upload-entry-message upload-error">{entry.message}</span>
+              )}
             </li>
           ))}
         </ul>
