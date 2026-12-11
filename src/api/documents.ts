@@ -161,6 +161,16 @@ export async function restoreDocumentVersion(csrfToken: string, id: number, vers
   }, csrfToken);
 }
 
+// publishDocumentVersion publishes one old version directly
+// (ReferenceCMS-style "Version veröffentlichen"): the snapshot becomes
+// live in one step.
+export async function publishDocumentVersion(csrfToken: string, id: number, version: number): Promise<{ version: number }> {
+  return apiJson<{ version: number }>(`/documents/${id}/versions/${version}/publish`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  }, csrfToken);
+}
+
 // convertDocument changes the document type (page ↔ snippet ↔ link ↔
 // email; refused for folders, roots, locked and published documents).
 export async function convertDocument(csrfToken: string, id: number, type: string): Promise<Document> {
