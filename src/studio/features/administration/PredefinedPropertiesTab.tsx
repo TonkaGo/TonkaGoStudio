@@ -14,6 +14,8 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { Icon } from "../../ui/Icon";
+import { useToastStore } from "../../ui/toastStore";
+import { PropertyValueEditor, propertyTypeLabelKey } from "../elements/PropertyValueEditor";
 
 function emptyDraft(): Omit<PredefinedProperty, "id" | "created_at" | "updated_at"> {
   return { name: "", key: "", type: "text", data: "", description: "", inheritable: false, element_types: [] };
@@ -36,9 +38,9 @@ export function PredefinedPropertiesTab() {
     { value: "object", label: t("properties.for_objects") },
   ];
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const pushToast = useToastStore((state) => state.push);
   const [definitions, setDefinitions] = useState<PredefinedProperty[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null); // null = closed
   const [draft, setDraft] = useState(emptyDraft());
   const [busy, setBusy] = useState(false);
@@ -55,7 +57,6 @@ export function PredefinedPropertiesTab() {
     setEditingId(-1);
     setDraft(emptyDraft());
     setError(null);
-    setNotice(null);
   };
 
   const startEdit = (definition: PredefinedProperty) => {
@@ -70,7 +71,6 @@ export function PredefinedPropertiesTab() {
       element_types: definition.element_types,
     });
     setError(null);
-    setNotice(null);
   };
 
   const toggleElementType = (kind: string) => {
@@ -85,11 +85,10 @@ export function PredefinedPropertiesTab() {
   const save = async () => {
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       const payload = { ...draft, id: editingId !== null && editingId > 0 ? editingId : undefined };
       await savePredefinedProperty(csrfToken ?? "", payload);
-      setNotice(editingId !== null && editingId > 0 ? t("properties.saved") : t("properties.created"));
+      pushToast(editingId !== null && editingId > 0 ? t("properties.saved") : t("properties.created"), "success");
       setEditingId(null);
       load();
     } catch (err) {
@@ -104,10 +103,9 @@ export function PredefinedPropertiesTab() {
       return;
     }
     setError(null);
-    setNotice(null);
     try {
       await deletePredefinedProperty(csrfToken ?? "", definition.id);
-      setNotice(t("properties.deleted", { name: definition.name }));
+      pushToast(t("properties.deleted", { name: definition.name }), "success");
       if (editingId === definition.id) {
         setEditingId(null);
       }
@@ -117,16 +115,18 @@ export function PredefinedPropertiesTab() {
     }
   };
 
-  const kindLabels = (kinds: string[]) =>
-    elementKinds.filter((kind) => kinds.includes(kind.value))
-      .map((kind) => kind.label)
-      .join(", ");
+  const formatValue = (definition: PredefinedProperty) => {
+    if (definition.data === "") return "—";
+    if (definition.type === "bool") {
+      return definition.data === "true" ? t("extras.value_yes") : definition.data === "false" ? t("extras.value_no") : definition.data;
+    }
+    return definition.data;
+  };
 
   return (
     <div className="predefined-properties-tab">
       <h2>{t("properties.nav")}</h2>
       {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
       <button type="button" className="sidebar-action" onClick={startCreate}>
         <Icon name="add" aria-hidden /> {t("properties.new_definition")}
       </button>
@@ -153,7 +153,12 @@ export function PredefinedPropertiesTab() {
           </label>
           <label>
             {t("properties.default_value")}
-            <input value={draft.data} onChange={(event) => setDraft({ ...draft, data: event.target.value })} />
+            <PropertyValueEditor
+              type={draft.type}
+              value={draft.data}
+              placeholder={t("extras.property_value_empty")}
+              onChange={(value) => setDraft({ ...draft, data: value })}
+            />
           </label>
           <label>
             {t("properties.description")}
@@ -208,12 +213,25 @@ export function PredefinedPropertiesTab() {
         <tbody>
           {definitions.map((definition) => (
             <tr key={definition.id}>
-              <td>{definition.name}</td>
+              <td>
+                <strong>{definition.name}</strong>
+                {definition.description && <span className="predefined-desc">{definition.description}</span>}
+              </td>
               <td>{definition.key}</td>
-              <td>{definition.type}</td>
-              <td>{definition.data}</td>
-              <td>{definition.inheritable ? "✓" : ""}</td>
-              <td>{kindLabels(definition.element_types)}</td>
+              <td>{t(propertyTypeLabelKey(definition.type))}</td>
+              <td>{formatValue(definition)}</td>
+              <td>{definition.inheritable ? <Icon name="arrow_downward" aria-label={t("properties.inheritable")} /> : "—"}</td>
+              <td>
+                {definition.element_types.length === 0 ? (
+                  <span className="predefined-badge">{t("properties.for_all_elements")}</span>
+                ) : (
+                  definition.element_types.map((kind) => (
+                    <span key={kind} className="predefined-badge">
+                      {elementKinds.find((candidate) => candidate.value === kind)?.label ?? kind}
+                    </span>
+                  ))
+                )}
+              </td>
               <td>
                 <button type="button" onClick={() => startEdit(definition)}>
                   {t("common.edit")}
