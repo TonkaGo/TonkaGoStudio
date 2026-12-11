@@ -330,7 +330,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId }: AssetNodePro
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
-        {asset.type === "folder" ? (
+        {(asset.child_count ?? 0) > 0 || (expanded && children !== null && children.length > 0) ? (
           <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${asset.filename} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
           </button>
