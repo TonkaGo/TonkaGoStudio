@@ -685,6 +685,8 @@ export function DocumentTab({ documentId }: Props) {
                   reloadKey={reloadKey}
                   brickTypes={brickTypes}
                   editablesVisible={editablesVisible}
+                  onEditablesVisibleChange={setEditablesVisible}
+                  onReloadPreview={() => setReloadKey((current) => current + 1)}
                 />
               )}
               {document.type === "link" && (
@@ -709,6 +711,8 @@ export function DocumentTab({ documentId }: Props) {
                     reloadKey={reloadKey}
                     brickTypes={brickTypes}
                     editablesVisible={editablesVisible}
+                    onEditablesVisibleChange={setEditablesVisible}
+                    onReloadPreview={() => setReloadKey((current) => current + 1)}
                   />
                 ) : <label className="email-body-editor">
                   {t("documents.mail_body")}
