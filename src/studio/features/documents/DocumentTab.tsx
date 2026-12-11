@@ -259,6 +259,15 @@ export function DocumentTab({ documentId }: Props) {
     onMouseEnter: cancelMoreSubmenuClose,
     onMouseLeave: scheduleMoreSubmenuClose,
   };
+  // Flip deep cascade levels to the left when their host sits in the
+  // right viewport half — otherwise the opened panel runs off the
+  // window edge and gets cut off (Pimcore flips the same way).
+  // Measured once per open from the hovered host rect.
+  const [moreFlipLeft, setMoreFlipLeft] = useState(false);
+  const maybeFlipMoreMenu = useCallback((event: { currentTarget: HTMLElement }) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setMoreFlipLeft(rect.left + rect.width / 2 > window.innerWidth / 2);
+  }, []);
   useEffect(() => () => {
     if (moreCloseTimerRef.current !== null) {
       window.clearTimeout(moreCloseTimerRef.current);
@@ -1145,14 +1154,20 @@ export function DocumentTab({ documentId }: Props) {
                       </button>
                       <div
                         className={`document-more-item-host${moreSubmenuLevel === "open" ? " is-open" : ""}`}
-                        onMouseEnter={() => openMoreSubmenu("open")}
+                        onMouseEnter={(event) => { maybeFlipMoreMenu(event); openMoreSubmenu("open"); }}
                         onMouseLeave={scheduleMoreSubmenuClose}
                       >
-                        <button type="button" className="document-more-item" aria-haspopup="menu" disabled={linkedMembers.length === 0}>
+                        <button
+                          type="button"
+                          className={`document-more-item${linkedMembers.length === 0 ? " is-disabled" : ""}`}
+                          aria-haspopup="menu"
+                          aria-disabled={linkedMembers.length === 0}
+                          onClick={() => { if (linkedMembers.length > 0) openMoreSubmenu("open"); }}
+                        >
                           <Icon name="folder_open" aria-hidden /> {t("documents.translation_open")} <Icon name="chevron_right" aria-hidden />
                         </button>
                         {moreSubmenuLevel === "open" && (
-                          <div className="document-more-submenu document-more-submenu-deep" role="menu" {...hoverSubmenuPanel}>
+                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}`} role="menu" {...hoverSubmenuPanel}>
                             {linkedMembers.map((member) => (
                               <button
                                 key={member.id}
@@ -1172,14 +1187,20 @@ export function DocumentTab({ documentId }: Props) {
                       </div>
                       <div
                         className={`document-more-item-host${moreSubmenuLevel === "unlink" ? " is-open" : ""}`}
-                        onMouseEnter={() => openMoreSubmenu("unlink")}
+                        onMouseEnter={(event) => { maybeFlipMoreMenu(event); openMoreSubmenu("unlink"); }}
                         onMouseLeave={scheduleMoreSubmenuClose}
                       >
-                        <button type="button" className="document-more-item" aria-haspopup="menu" disabled={linkedMembers.length === 0}>
+                        <button
+                          type="button"
+                          className={`document-more-item${linkedMembers.length === 0 ? " is-disabled" : ""}`}
+                          aria-haspopup="menu"
+                          aria-disabled={linkedMembers.length === 0}
+                          onClick={() => { if (linkedMembers.length > 0) openMoreSubmenu("unlink"); }}
+                        >
                           <Icon name="link_off" aria-hidden /> {t("documents.translation_unlink")} <Icon name="chevron_right" aria-hidden />
                         </button>
                         {moreSubmenuLevel === "unlink" && (
-                          <div className="document-more-submenu document-more-submenu-deep" role="menu" {...hoverSubmenuPanel}>
+                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}`} role="menu" {...hoverSubmenuPanel}>
                             {linkedMembers.map((member) => (
                               <button
                                 key={member.id}
@@ -1199,24 +1220,24 @@ export function DocumentTab({ documentId }: Props) {
                       </div>
                       <div
                         className={`document-more-item-host${moreSubmenuLevel === "new" || moreSubmenuLevel === "inherit" ? " is-open" : ""}`}
-                        onMouseEnter={() => openMoreSubmenu(moreSubmenuLevel === "inherit" ? "inherit" : "new")}
+                        onMouseEnter={(event) => { maybeFlipMoreMenu(event); openMoreSubmenu(moreSubmenuLevel === "inherit" ? "inherit" : "new"); }}
                         onMouseLeave={scheduleMoreSubmenuClose}
                       >
                         <button type="button" className="document-more-item" aria-haspopup="menu">
                           <Icon name="description" aria-hidden /> {t("documents.translation_new")} <Icon name="chevron_right" aria-hidden />
                         </button>
                         {(moreSubmenuLevel === "new" || moreSubmenuLevel === "inherit") && (
-                          <div className="document-more-submenu document-more-submenu-deep" role="menu" {...hoverSubmenuPanel}>
+                          <div className={`document-more-submenu document-more-submenu-deep${moreFlipLeft ? " document-more-submenu-flipped" : ""}`} role="menu" {...hoverSubmenuPanel}>
                             <div
                               className={`document-more-item-host${moreSubmenuLevel === "inherit" ? " is-open" : ""}`}
-                              onMouseEnter={() => openMoreSubmenu("inherit")}
+                              onMouseEnter={(event) => { maybeFlipMoreMenu(event); openMoreSubmenu("inherit"); }}
                               onMouseLeave={scheduleMoreSubmenuClose}
                             >
                               <button type="button" className="document-more-item" aria-haspopup="menu">
                                 <Icon name="subdirectory_arrow_left" aria-hidden /> {t("documents.translation_new_inherit")} <Icon name="chevron_right" aria-hidden />
                               </button>
                               {moreSubmenuLevel === "inherit" && (
-                                <div className="document-more-submenu document-more-submenu-deep document-more-submenu-deepest" role="menu" {...hoverSubmenuPanel}>
+                                <div className={`document-more-submenu document-more-submenu-deep document-more-submenu-deepest${moreFlipLeft ? " document-more-submenu-flipped" : ""}`} role="menu" {...hoverSubmenuPanel}>
                                   {availableLanguages.map((language) => (
                                     <button
                                       key={language.code}

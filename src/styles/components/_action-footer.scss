@@ -103,6 +103,16 @@
     &:hover {
       background: var(--tonkago-color-surface-muted);
     }
+
+    // Visually disabled but hover-transparent: a real `disabled`
+    // button swallows mouse events, so the cascade host loses its
+    // hover and the menu collapses while parked on the greyed row.
+    // Pointer events fall through to the host; clicks stay inert.
+    &.is-disabled {
+      opacity: 0.45;
+      pointer-events: none;
+      cursor: default;
+    }
   }
 
   .document-more-item-host {
@@ -142,6 +152,17 @@
 
     &.document-more-submenu-deepest {
       z-index: 33;
+    }
+
+    // No room on the right (deep levels near the window edge):
+    // flip to the host's left side, still touching (right: 100%)
+    // so the hover chain never crosses a gap. Set from JS when the
+    // level host sits in the right viewport half.
+    &.document-more-submenu-flipped {
+      left: auto;
+      right: 100%;
+      padding-left: var(--tonkago-space-1);
+      padding-right: calc(var(--tonkago-space-1) + var(--tonkago-space-2));
     }
   }
 
