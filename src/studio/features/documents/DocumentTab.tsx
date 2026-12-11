@@ -99,6 +99,29 @@ const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
   email_reply_to: "",
 });
 
+// PreviewFrame toggles the ReferenceCMS-style editable outline inside the
+// same-origin preview iframe (dashed outline + name label per marker).
+function PreviewFrame({ src, title, editablesVisible }: { src: string; title: string; editablesVisible: boolean }) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const apply = useCallback(() => {
+    try {
+      frameRef.current?.contentDocument?.documentElement?.classList.toggle("tonkago-editables-visible", editablesVisible);
+    } catch {
+      // Cross-origin or not loaded yet: the onLoad handler reapplies.
+    }
+  }, [editablesVisible]);
+  useEffect(apply, [apply, src]);
+  return (
+    <iframe
+      ref={frameRef}
+      className="document-preview-frame"
+      src={src}
+      title={title}
+      onLoad={apply}
+    />
+  );
+}
+
 export function DocumentTab({ documentId }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -110,12 +133,24 @@ export function DocumentTab({ documentId }: Props) {
 
   const [document, setDocument] = useState<Document | null>(null);
   const [activePanel, setActivePanel] = useState<DocumentPanel>("edit");
+  // Deep-link from the tree ("Verknüpfungen anzeigen"): open the tab
+  // directly on the requested panel, then clear it so a later manual
+  // switch does not fight the stored value.
+  const requestedPanel = useTabsStore((state) => state.tabs.find((tab) => tab.key === tabKey)?.panel);
+  const setPanel = useTabsStore((state) => state.setPanel);
+  useEffect(() => {
+    if (!requestedPanel) return;
+    setActivePanel(requestedPanel as DocumentPanel);
+    setPanel(tabKey, undefined);
+  }, [requestedPanel, setPanel, tabKey]);
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [settingsSection, setSettingsSection] = useState("content");
   const [brickArea, setBrickArea] = useState("");
   const [brickInsertError, setBrickInsertError] = useState<string | null>(null);
   const editorRef = useRef<IframeLayoutEditorHandle>(null);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
+  // Eye toggle (ReferenceCMS-style): outline every editable on the page.
+  const [editablesVisible, setEditablesVisible] = useState(false);
   const [settings, setSettings] = useState<DocumentSettings>(emptySettings());
   // Flat editables placed by the page template ({{ .Doc.Editable.Input ... }}):
   // name → row with type and data; the iframe editor patches them.
@@ -649,6 +684,7 @@ export function DocumentTab({ documentId }: Props) {
                   previewURL={previewURL}
                   reloadKey={reloadKey}
                   brickTypes={brickTypes}
+                  editablesVisible={editablesVisible}
                 />
               )}
               {document.type === "link" && (
@@ -672,6 +708,7 @@ export function DocumentTab({ documentId }: Props) {
                     previewURL={previewURL}
                     reloadKey={reloadKey}
                     brickTypes={brickTypes}
+                    editablesVisible={editablesVisible}
                   />
                 ) : <label className="email-body-editor">
                   {t("documents.mail_body")}
@@ -780,11 +817,11 @@ export function DocumentTab({ documentId }: Props) {
           </div>
         {activePanel === "preview" && isPage && (
           <div className="document-preview-stage" data-device={previewDevice}>
-            <iframe
-              key={reloadKey}
-              className="document-preview-frame"
+            <PreviewFrame
+              key={`${reloadKey}:${editablesVisible ? 1 : 0}`}
               src={`${previewURL}?r=${reloadKey}`}
               title={t("documents.preview_title", { path: document.path })}
+              editablesVisible={editablesVisible}
             />
           </div>
         )}
@@ -814,6 +851,24 @@ export function DocumentTab({ documentId }: Props) {
       </div>
       {activePanel === "preview" && isPage && (
         <div className="document-preview-toolbar" role="group" aria-label={t("documents.preview_size")}>
+          <button
+            type="button"
+            aria-label={t("documents.reload_preview")}
+            title={t("documents.reload_preview")}
+            onClick={() => setReloadKey((current) => current + 1)}
+          >
+            <Icon name="refresh" /> {t("documents.reload_preview")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={editablesVisible}
+            aria-label={t("documents.show_editables")}
+            title={t("documents.show_editables")}
+            className={editablesVisible ? "document-preview-size-active" : ""}
+            onClick={() => setEditablesVisible((visible) => !visible)}
+          >
+            <Icon name={editablesVisible ? "visibility" : "visibility_off"} /> {t("documents.show_editables")}
+          </button>
           {previewDevices(t).map((device) => (
             <button
               key={device.key}

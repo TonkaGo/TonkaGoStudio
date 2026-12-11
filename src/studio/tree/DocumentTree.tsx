@@ -202,6 +202,11 @@ function DocNode({ document, homeIDs, onReload }: DocNodeProps) {
   }
   items.push(
     { label: t("tree.convert_home"), action: () => setSiteModal(true) },
+    {
+      label: t("tree.show_links"),
+      action: () =>
+        openTab({ kind: "document", title: document.path, ref: document.id, panel: "abhaengigkeiten" }),
+    },
     { label: t("common.rename"), action: () => void rename() },
     { label: document.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)", action: () => void toggleLock() },
     { label: t("common.delete"), action: () => void remove(), danger: true },

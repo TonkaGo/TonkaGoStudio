@@ -220,6 +220,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"documents.pick_page": "Select page",
 	"documents.preview_size": "Preview size",
 	"documents.preview_title": "Preview: {path}",
+	"documents.reload_preview": "Reload preview",
+	"documents.show_editables": "Show editables",
 	"documents.publish": "Publish",
 	"documents.published_badge": "Published",
 	"documents.queue_unavailable": "The document save queue is not available.",
@@ -885,6 +887,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"assets.path_not_folder": "“{segment}” is not an asset folder.",
 	"assets.folder_unresolved": "The asset folder could not be determined.",
 	"tree.search_in": "Search in {name}",
+	"tree.show_links": "Show links",
 	"objects.grid_in_folder": "Folder: {path}",
 	"objects.grid_folder_clear": "Show all objects",
 };

@@ -33,12 +33,16 @@ export interface StudioTab {
   title: string;
   ref: number | string; // object or class id; 0 for dashboard; language code
   dirty: boolean;
+  // Optional panel the tab should show (e.g. a document tab opening
+  // directly on its dependencies) — consumed on mount, then cleared.
+  panel?: string;
 }
 
 interface TabsState {
   tabs: StudioTab[];
   activeKey: string | null;
   openTab: (tab: Omit<StudioTab, "dirty" | "key">) => void;
+  setPanel: (key: string, panel: string | undefined) => void;
   setActive: (key: string) => void;
   setDirty: (key: string, dirty: boolean) => void;
   closeTab: (key: string) => boolean; // false when blocked by unsaved changes
@@ -59,7 +63,7 @@ export const useTabsStore = create<TabsState>((set, get) => ({
       set((state) => ({
         activeKey: key,
         tabs: state.tabs.map((candidate) =>
-          candidate.key === key ? { ...candidate, title: tab.title } : candidate,
+          candidate.key === key ? { ...candidate, title: tab.title, panel: tab.panel ?? candidate.panel } : candidate,
         ),
       }));
       return;
@@ -71,6 +75,11 @@ export const useTabsStore = create<TabsState>((set, get) => ({
   },
 
   setActive: (key) => set({ activeKey: key }),
+
+  setPanel: (key, panel) =>
+    set((state) => ({
+      tabs: state.tabs.map((tab) => (tab.key === key ? { ...tab, panel } : tab)),
+    })),
 
   setDirty: (key, dirty) =>
     set((state) => ({
