@@ -79,11 +79,29 @@
 }
 
 // Pimcore-style versions tab: timeline left, rendered preview right.
+// The panel fills the document panel area down to the action footer:
+// title row stays at the top, the split below stretches to the full
+// remaining height (timeline scrolls, stage iframe flexes).
+.document-versions {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--tonkago-space-3);
+
+  h3 {
+    flex: 0 0 auto;
+    margin: 0 0 var(--tonkago-space-3);
+  }
+}
+
 .document-versions-split {
   display: grid;
+  flex: 1;
+  min-height: 0;
   grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
   gap: var(--tonkago-space-3);
-  align-items: start;
+  align-items: stretch;
 }
 
 .document-versions-timeline {
@@ -91,7 +109,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--tonkago-space-1);
-  max-height: 70vh;
+  min-height: 0;
   overflow-y: auto;
   padding-right: var(--tonkago-space-1);
 
@@ -202,14 +220,19 @@
 }
 
 .document-version-stage {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-surface);
+  overflow: hidden;
 }
 
 .document-version-stage-head {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: var(--tonkago-space-2);
   padding: var(--tonkago-space-2) var(--tonkago-space-3);
@@ -218,8 +241,9 @@
 
 .document-version-frame {
   display: block;
+  flex: 1;
   width: 100%;
-  height: 65vh;
+  min-height: 0;
   border: 0;
   border-radius: 0 0 var(--tonkago-radius-md) var(--tonkago-radius-md);
   background: var(--tonkago-color-surface, #fff);
@@ -234,10 +258,11 @@
 @media (max-width: 900px) {
   .document-versions-split {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(20rem, 1fr);
   }
 
-  .document-versions-timeline {
-    max-height: none;
+  .document-version-frame {
+    min-height: 20rem;
   }
 }
 
