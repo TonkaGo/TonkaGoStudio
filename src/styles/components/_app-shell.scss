@@ -232,6 +232,34 @@
   gap: var(--tonkago-space-1);
 }
 
+// Collapsible class groups in the admin sidebar: group headers
+// read like tree folder rows, children indent under them.
+.admin-module-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-1);
+}
+
+.admin-module-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  font-weight: 600;
+
+  .tree-toggle-icon {
+    font-size: 1rem;
+    color: var(--tonkago-color-text-muted);
+  }
+
+  .hint {
+    font-weight: 400;
+  }
+}
+
+.admin-module-group .admin-module-item {
+  padding-left: calc(var(--tonkago-space-2) + 1rem);
+}
+
 .admin-module-item {
   display: flex;
   align-items: center;

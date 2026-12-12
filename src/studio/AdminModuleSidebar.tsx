@@ -11,6 +11,7 @@ import { messageOf } from "./shared/messages";
 import { FlagIcon } from "./ui/FlagIcon";
 import { Icon } from "./ui/Icon";
 import { languageFlagCode } from "./ui/LanguagePicker";
+import { groupClasses, groupNameOfClass } from "./features/schema/classGroups";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
 
@@ -32,6 +33,9 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   const [collections, setCollections] = useState<FieldCollection[]>([]);
   const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
   const [thumbnails, setThumbnails] = useState<ThumbnailSummary[]>([]);
+  // Collapsed class groups in the sidebar (by group name); the
+  // group of the open class starts expanded.
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -64,6 +68,21 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (kind !== "class" && kind !== "class-list") {
+      return;
+    }
+    const activeGroup = groupNameOfClass(classes, refValue);
+    setCollapsedGroups((current) => {
+      if (!current.has(activeGroup)) {
+        return current;
+      }
+      const next = new Set(current);
+      next.delete(activeGroup);
+      return next;
+    });
+  }, [kind, classes, refValue]);
 
   useEffect(() => {
     const refresh = () => void load();
@@ -149,7 +168,49 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       </header>
       {error && <p role="alert">{error}</p>}
       <nav aria-label={title}>
-        {items.map((item) => (
+        {(kind === "class" || kind === "class-list") && groupClasses(classes).map((group) => {
+          const collapsed = collapsedGroups.has(group.name);
+          const toggleGroup = () => {
+            setCollapsedGroups((current) => {
+              const next = new Set(current);
+              if (next.has(group.name)) {
+                next.delete(group.name);
+              } else {
+                next.add(group.name);
+              }
+              return next;
+            });
+          };
+          return (
+            <div key={group.name || "__ungrouped"} className="admin-module-group">
+              {group.name && (
+                <button
+                  type="button"
+                  className="tree-label admin-module-group-toggle"
+                  aria-expanded={!collapsed}
+                  onClick={toggleGroup}
+                >
+                  <span className="material-symbol tree-toggle-icon" aria-hidden="true">{collapsed ? "chevron_right" : "expand_more"}</span>
+                  <span>{group.name}</span>
+                  <span className="hint">({group.classes.length})</span>
+                </button>
+              )}
+              {!collapsed && group.classes.map((item) => (
+                <button
+                  key={`class:${item.id}`}
+                  type="button"
+                  className={`tree-label admin-module-item${kind === "class" && String(refValue) === String(item.id) ? " admin-module-item-active" : ""}`}
+                  aria-current={kind === "class" && String(refValue) === String(item.id) ? "page" : undefined}
+                  onClick={() => open({ kind: "class", title: item.name, ref: item.id })}
+                >
+                  <span className="material-symbol" aria-hidden="true">category</span>
+                  <span>{item.name}</span>
+                </button>
+              ))}
+            </div>
+          );
+        })}
+        {!(kind === "class" || kind === "class-list") && items.map((item) => (
           <button
             key={`${item.target.kind}:${item.target.ref}`}
             type="button"
@@ -161,7 +222,8 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
             <span>{item.label}</span>
           </button>
         ))}
-        {!error && items.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
+        {!error && !(kind === "class" || kind === "class-list") && items.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
+        {!error && (kind === "class" || kind === "class-list") && classes.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
       </nav>
     </aside>
   );
