@@ -6,7 +6,8 @@
 import { useMemo, useState } from "react";
 
 import { t, useI18nStore } from "../i18n";
-import { COUNTRY_CODES, countryFlag, countryName } from "./countries";
+import { COUNTRY_CODES, countryName } from "./countries";
+import { FlagIcon } from "./FlagIcon";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 
@@ -46,7 +47,7 @@ export function CountryPicker({ value, onChange, multiple = false, id, disabled 
   const options = useMemo(() => {
     const q = query.trim().toLowerCase();
     return COUNTRY_CODES
-      .map((code) => ({ code, name: countryName(code, locale), flag: countryFlag(code) }))
+      .map((code) => ({ code, name: countryName(code, locale) }))
       .filter((option) => !q || option.name.toLowerCase().includes(q) || option.code.toLowerCase() === q)
       .sort((a, b) => a.name.localeCompare(b.name, locale));
   }, [query, locale]);
@@ -68,7 +69,7 @@ export function CountryPicker({ value, onChange, multiple = false, id, disabled 
     ? <span className="country-picker-placeholder">{t("countries.pick")}</span>
     : selected.map((code) => (
         <span key={code} className="country-chip">
-          <span aria-hidden>{countryFlag(code)}</span> {countryName(code, locale)}
+          <FlagIcon code={code} /> {countryName(code, locale)}
           <span className="country-chip-code">({code})</span>
         </span>
       ));
@@ -116,7 +117,7 @@ export function CountryPicker({ value, onChange, multiple = false, id, disabled 
                     aria-selected={isSelected}
                     onClick={() => toggle(option.code)}
                   >
-                    <span aria-hidden>{option.flag}</span>
+                    <FlagIcon code={option.code} />
                     <span className="country-picker-name">{option.name}</span>
                     <span className="muted">({option.code})</span>
                     {isSelected && <Icon name="check" aria-hidden />}

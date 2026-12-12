@@ -35,6 +35,7 @@ import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { WorkflowStatus } from "../../shared/WorkflowStatus";
 import { SectionSubnav } from "../../ui/SectionSubnav";
+import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { uiConfirm } from "../../ui/dialogs";
@@ -208,17 +209,10 @@ export function DocumentTab({ documentId }: Props) {
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   // Eye toggle (ReferenceCMS-style): outline every editable on the page.
   const [editablesVisible, setEditablesVisible] = useState(false);
-  // ID jumper (ReferenceCMS-style): the header ID field — editing it
+  // ID jumper (ReferenceCMS-style, shared ElementIdJump): editing the ID
   // opens that document; the locate button asks the tree to expand
   // the ancestors and highlight this node.
-  const [jumpID, setJumpID] = useState("");
-  useEffect(() => setJumpID(String(documentId)), [documentId]);
-  const jumpToID = () => {
-    const target = Number(jumpID);
-    if (!Number.isInteger(target) || target <= 0 || target === documentId) {
-      setJumpID(String(documentId));
-      return;
-    }
+  const jumpToID = (target: number) => {
     openTab({ kind: "document", title: `ID ${target}`, ref: target });
   };
   const locateInTree = () => {
@@ -843,32 +837,12 @@ export function DocumentTab({ documentId }: Props) {
           ariaLabel={t("documents.sections_aria")}
           controlsId="document-panel-content"
         />
-        <span className="document-id-jump">
-          <span className="document-id-label">ID:</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={jumpID}
-            aria-label={t("documents.jump_to_id")}
-            title={t("documents.jump_to_id")}
-            onChange={(event) => setJumpID(event.target.value.replace(/[^\d]/g, ""))}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") jumpToID();
-            }}
-            onBlur={() => {
-              if (jumpID !== String(documentId)) jumpToID();
-            }}
-          />
-          <button
-            type="button"
-            className="document-locate-button"
-            aria-label={t("documents.locate_in_tree")}
-            title={t("documents.locate_in_tree")}
-            onClick={locateInTree}
-          >
-            <Icon name="my_location" aria-hidden />
-          </button>
-        </span>
+        <ElementIdJump
+          elementId={documentId}
+          path={document.path}
+          onJump={jumpToID}
+          onLocate={locateInTree}
+        />
       </div>
 
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">

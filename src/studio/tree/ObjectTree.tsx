@@ -3,7 +3,7 @@
 // create child) and refresh on tree changes. Classes live in the
 // Verwaltungsbereich.
 import { useT } from "../i18n";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import * as api from "../../api/endpoints";
 import type { Class, ObjectNode } from "../../api/types";
@@ -25,9 +25,12 @@ interface TreeNodeProps {
   parentNode?: ObjectNode | null;
   classes: Class[];
   onReload: () => void;
+  locateID?: number | null;
+  locateAncestors?: ObjectNode[] | null;
+  onLocateHandled?: () => void;
 }
 
-function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
+function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncestors, onLocateHandled }: TreeNodeProps) {
   const t = useT();
   const [children, setChildren] = useState<ObjectNode[] | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -49,6 +52,54 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
     }
     setExpanded(!expanded);
   };
+
+  // Locate (ReferenceCMS-style, mirrors DocumentTree): when the object
+  // header button asks for a node, expand only the ancestors on its
+  // path (resolved by the tree root from the parent chain), clear
+  // the child filter and jump the pager to the next level's page.
+  // The target node highlights and scrolls into view.
+  const isLocateTarget = locateID != null && locateID === node.id;
+  const locateRef = useRef<HTMLLIElement | null>(null);
+  const locatePath = useMemo<ObjectNode[]>(() => {
+    if (locateID == null || locateID === node.id || !locateAncestors) {
+      return [];
+    }
+    const index = locateAncestors.findIndex((entry) => entry.id === node.id);
+    return index >= 0 ? locateAncestors.slice(index + 1) : [];
+  }, [locateID, locateAncestors, node.id]);
+  const locateChildID = locatePath[0]?.id ?? null;
+  useEffect(() => {
+    if (locateChildID == null) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      if (children === null) {
+        const loaded = await api.listChildren(node.id);
+        if (cancelled) return;
+        setChildren(loaded);
+      }
+      setExpanded(true);
+      setChildQuery("");
+      if (locateChildID != null) {
+        const page = Math.floor((children ?? []).findIndex((child) => child.id === locateChildID) / pageSize) + 1;
+        if (page > 0) {
+          pagedChildren.setPage(page);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Runs once per locate request; children/pageSize are inputs to
+    // the async load above, the path decides the expansion.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locateChildID, node.id]);
+  useEffect(() => {
+    if (!isLocateTarget) return;
+    locateRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    onLocateHandled?.();
+  }, [isLocateTarget, onLocateHandled]);
 
   const reload = useCallback(() => {
     if (expanded) {
@@ -241,6 +292,8 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
 
   return (
     <li
+      ref={locateRef}
+      className={isLocateTarget ? "tree-locate-target" : undefined}
       onDragOver={(event) => {
         if (node.type === "folder") {
           event.preventDefault();
@@ -296,7 +349,16 @@ function TreeNode({ node, parentNode, classes, onReload }: TreeNodeProps) {
           )}
           <ul>
             {pagedChildren.visible.map((child) => (
-              <TreeNode key={child.id} node={child} parentNode={node} classes={classes} onReload={onReload} />
+              <TreeNode
+                key={child.id}
+                node={child}
+                parentNode={node}
+                classes={classes}
+                onReload={onReload}
+                locateID={locateID}
+                locateAncestors={locatePath.length > 0 ? locatePath : locateAncestors}
+                onLocateHandled={onLocateHandled}
+              />
             ))}
           </ul>
           <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
@@ -324,6 +386,38 @@ export function ObjectTree() {
   const openTab = useOpenTab();
   const pageSize = useTreePageSize();
   const pagedHits = usePagedList(results?.objects ?? [], "", pageSize);
+  // Locate request from the object header (ReferenceCMS-style): the
+  // ancestor chain is resolved here once, then threaded down.
+  const [locateID, setLocateID] = useState<number | null>(null);
+  const [locateAncestors, setLocateAncestors] = useState<ObjectNode[] | null>(null);
+  useEffect(() => {
+    const onLocate = (event: Event) => {
+      const id = Number((event as CustomEvent<{ id?: number }>).detail?.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        return;
+      }
+      void (async () => {
+        const chain: ObjectNode[] = [];
+        let cursor: number | null = id;
+        const seen = new Set<number>();
+        while (cursor !== null && cursor > 0 && !seen.has(cursor)) {
+          seen.add(cursor);
+          const current: ObjectNode | null = await api.getObject(cursor).then((detail): ObjectNode | null => detail.object ?? null).catch(() => null);
+          if (!current) break;
+          chain.unshift(current);
+          cursor = current.parent_id;
+        }
+        setLocateID(id);
+        setLocateAncestors(chain);
+      })();
+    };
+    window.addEventListener("tonkago:tree-locate-object", onLocate);
+    return () => window.removeEventListener("tonkago:tree-locate-object", onLocate);
+  }, []);
+  const clearLocate = useCallback(() => {
+    setLocateID(null);
+    setLocateAncestors(null);
+  }, []);
 
   const load = useCallback(() => {
     void api.listRoots().then(setRoots);
@@ -378,7 +472,15 @@ export function ObjectTree() {
           <ul>
             <ObjectMainNode classes={classes} onReload={load} />
             {roots.map((node) => (
-              <TreeNode key={node.id} node={node} classes={classes} onReload={load} />
+              <TreeNode
+                key={node.id}
+                node={node}
+                classes={classes}
+                onReload={load}
+                locateID={locateID}
+                locateAncestors={locateAncestors}
+                onLocateHandled={clearLocate}
+              />
             ))}
             {roots.length === 0 && <li className="tree-empty">{t("tree.empty")}</li>}
           </ul>
