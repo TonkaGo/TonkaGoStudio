@@ -23,6 +23,7 @@ import { editorKindOf, builtinKindOf } from "./fieldTypes";
 import { useSdkStore } from "../../sdk/sdkStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ReferenceInput } from "../../ui/ReferenceInput";
+import { CountryPicker } from "../../ui/CountryPicker";
 import { Icon } from "../../ui/Icon";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
@@ -592,7 +593,7 @@ function flattenData(definition: ClassDefinition | null, data: unknown): Record<
     }
     if (Array.isArray(value)) {
       // Field collections keep their structured shape as JSON.
-      if (field.type === "fieldcollection" || field.type === "multiselect") {
+      if (field.type === "fieldcollection" || field.type === "multiselect" || field.type === "countries") {
         result[field.name] = JSON.stringify(value);
         continue;
       }
@@ -622,7 +623,7 @@ function flattenLocalized(definition: ClassDefinition | null, data: unknown): Lo
       result[field.name] = Object.fromEntries(
         Object.entries(languages).map(([code, content]) => [
           code,
-          content == null ? "" : ["relation", "relations", "asset", "assets", "fieldcollection", "multiselect"].includes(field.type) ? JSON.stringify(content) : String(content),
+          content == null ? "" : ["relation", "relations", "asset", "assets", "fieldcollection", "multiselect", "countries"].includes(field.type) ? JSON.stringify(content) : String(content),
         ]),
       );
     }
@@ -987,6 +988,12 @@ function FieldInput({
           <option value="unknown">{t("objects.gender_unknown")}</option>
         </select>
       );
+      break;
+    case "country":
+      input = <CountryPicker id={id} value={value} onChange={(next) => onChange(field, next)} />;
+      break;
+    case "countries":
+      input = <CountryPicker id={id} value={value} onChange={(next) => onChange(field, next)} multiple />;
       break;
     case "multiselect": {
       let selected: Set<string>;

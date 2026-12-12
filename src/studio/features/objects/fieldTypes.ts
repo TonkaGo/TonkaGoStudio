@@ -26,6 +26,10 @@ export async function editorKindOf(fieldType: string): Promise<string> {
 // a descriptor round-trip (first paint, offline registry).
 export function builtinKindOf(fieldType: string): string {
   switch (fieldType) {
+    case "country":
+      return "country";
+    case "countries":
+      return "countries";
     case "relation":
     case "relations":
     case "asset":
