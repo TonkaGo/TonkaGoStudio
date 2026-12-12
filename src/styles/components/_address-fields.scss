@@ -1,0 +1,59 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// AddressFields (ui/AddressFields.tsx): structured address form
+// (street/house, postal box, ZIP/city/country with the global
+// CountryPicker). Mirrors the CountryPicker/LanguagePicker styles.
+
+.address-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-2);
+}
+
+.address-row {
+  display: flex;
+  gap: var(--tonkago-space-2);
+  align-items: flex-end;
+}
+
+.address-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-1);
+  min-width: 0;
+
+  > span {
+    font-size: 0.8rem;
+    color: var(--tonkago-color-muted);
+  }
+
+  input {
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-sm);
+    font: inherit;
+    background: var(--tonkago-color-surface);
+  }
+}
+
+.address-field-street {
+  flex: 1;
+}
+
+.address-field-house {
+  flex: 0 0 7rem;
+}
+
+.address-field-zip {
+  flex: 0 0 7rem;
+}
+
+.address-field-city {
+  flex: 1;
+}
+
+.address-field-country {
+  flex: 1;
+}

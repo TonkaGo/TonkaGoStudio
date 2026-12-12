@@ -7,7 +7,9 @@ import { listFieldCollections, type FieldCollection } from "../api/fieldcollecti
 import { listLanguages, type Language } from "../api/languages";
 import type { Class } from "../api/types";
 import { messageOf } from "./shared/messages";
+import { FlagIcon } from "./ui/FlagIcon";
 import { Icon } from "./ui/Icon";
+import { languageFlagCode } from "./ui/LanguagePicker";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
 
@@ -69,7 +71,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   };
 
   let title = "";
-  let items: Array<{ label: string; icon: string; target: { kind: TabKind; title: string; ref: number | string }; active: boolean }> = [];
+  let items: Array<{ label: string; icon: string; flagCode?: string; target: { kind: TabKind; title: string; ref: number | string }; active: boolean }> = [];
   let createTarget: { kind: TabKind; title: string; ref: number | string } | null = null;
 
   if (kind === "class" || kind === "class-list") {
@@ -87,6 +89,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
     items = languages.map((item) => ({
       label: `${item.name} (${item.code})${item.is_default ? " · Standard" : ""}`,
       icon: "public",
+      flagCode: languageFlagCode(item.code),
       target: { kind: "language", title: item.name, ref: item.code },
       active: kind === "language" && String(refValue) === item.code,
     }));
@@ -140,7 +143,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
             aria-current={item.active ? "page" : undefined}
             onClick={() => open(item.target)}
           >
-            <span className="material-symbol" aria-hidden="true">{item.icon}</span>
+            {item.flagCode ? <FlagIcon code={item.flagCode} /> : <span className="material-symbol" aria-hidden="true">{item.icon}</span>}
             <span>{item.label}</span>
           </button>
         ))}
