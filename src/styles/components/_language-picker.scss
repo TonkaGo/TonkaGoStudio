@@ -1,0 +1,90 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// LanguagePicker (global language selector): button with flag crest
+// that opens the searchable language modal with the
+// selectable/all filter. Mirrors the CountryPicker styles.
+
+.language-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-1);
+  width: 100%;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  background: var(--tonkago-color-surface);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  cursor: pointer;
+
+  .material-symbol {
+    margin-left: auto;
+    color: var(--tonkago-color-muted);
+  }
+}
+
+.language-picker-placeholder {
+  color: var(--tonkago-color-muted);
+}
+
+.language-picker-search {
+  margin-bottom: var(--tonkago-space-2);
+
+  input {
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-sm);
+    font: inherit;
+  }
+}
+
+.language-picker-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-2);
+  margin-bottom: var(--tonkago-space-2);
+}
+
+.language-picker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.language-picker-option {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted);
+  }
+
+  .language-picker-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.language-picker-option-selected {
+  font-weight: 600;
+}
+
+.language-picker-empty {
+  padding: var(--tonkago-space-2);
+}

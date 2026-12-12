@@ -11,6 +11,7 @@ import { passkeysSupported, registerPasskey } from "../auth/passkey";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "../shared/messages";
 import { Modal } from "./Modal";
+import { LanguagePicker } from "./LanguagePicker";
 
 export function ProfileMenu({ user }: { user: User }) {
   const t = useT();
@@ -199,10 +200,21 @@ export function ProfileMenu({ user }: { user: User }) {
             <label className="field"><span>{t("profile.display_name")}</span><input value={name} onChange={(event) => setName(event.target.value)} /></label>
             <label className="field"><span>{t("profile.email")}</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
             <label className="field"><span>{t("profile.language")}</span>
-              <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-                {!STUDIO_LANGUAGES.some((item) => item.code === language) && <option value={language}>{language}</option>}
-                {STUDIO_LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
-              </select>
+              <LanguagePicker
+                value={language}
+                onChange={setLanguage}
+                languages={STUDIO_LANGUAGES.map((item) => ({
+                  code: item.code,
+                  name: item.name,
+                  is_default: false,
+                  active: true,
+                  fallbacks: [],
+                  is_mandatory: false,
+                }))}
+                presets={[]}
+                filterable={false}
+                ariaLabel={t("profile.language")}
+              />
             </label>
             <button type="button" disabled={busy} onClick={() => void saveProfile()}>{t("profile.save")}</button>
             <h3>{t("profile.change_password")}</h3>

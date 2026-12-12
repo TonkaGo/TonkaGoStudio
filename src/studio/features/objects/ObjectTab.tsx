@@ -24,6 +24,7 @@ import { useSdkStore } from "../../sdk/sdkStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 import { CountryPicker } from "../../ui/CountryPicker";
+import { LanguagePicker, languageFlag } from "../../ui/LanguagePicker";
 import { Icon } from "../../ui/Icon";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
@@ -528,18 +529,39 @@ export function ObjectTab({ objectId }: Props) {
       </div>
       <footer className="object-action-footer" aria-label={t("objects.actions")}>
         <div className="object-action-languages" aria-label={t("objects.language_selector")}>
-          {localizedFields.length > 0 &&
-            languages.map((language) => (
-              <button
-                key={language.code}
-                type="button"
-                className={`language-chip ${language.code === selectedLanguage ? "chip-active" : ""}`}
-                aria-pressed={language.code === selectedLanguage}
-                onClick={() => setSelectedLanguage(language.code)}
-              >
-                {language.code.toUpperCase()}
-              </button>
-            ))}
+          {localizedFields.length > 0 && (
+            <>
+              {languages.map((language) => (
+                <button
+                  key={language.code}
+                  type="button"
+                  className={`language-chip ${language.code === selectedLanguage ? "chip-active" : ""}`}
+                  aria-pressed={language.code === selectedLanguage}
+                  title={`${languageFlag(language.code)} ${language.name} (${language.code})`}
+                  onClick={() => setSelectedLanguage(language.code)}
+                >
+                  <span aria-hidden>{languageFlag(language.code)}</span> {language.code.toUpperCase()}
+                </button>
+              ))}
+              <span className="language-picker-footer">
+                <LanguagePicker
+                  value={selectedLanguage}
+                  onChange={setSelectedLanguage}
+                  languages={languages.map((language) => ({
+                    code: language.code,
+                    name: language.name,
+                    is_default: language.is_default,
+                    active: true,
+                    fallbacks: [],
+                    is_mandatory: false,
+                  }))}
+                  presets={[]}
+                  filterable={false}
+                  ariaLabel={t("objects.language_selector")}
+                />
+              </span>
+            </>
+          )}
         </div>
         <div className="object-action-info" title={detail?.object.path ?? state.key}>
           {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
