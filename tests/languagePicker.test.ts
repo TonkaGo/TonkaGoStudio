@@ -1,15 +1,17 @@
 import { describe, expect, it } from "bun:test";
 
-import { LANGUAGE_PRESETS, languageFlag } from "../src/studio/ui/LanguagePicker";
+import { LANGUAGE_PRESETS, languageFlagCode } from "../src/studio/ui/LanguagePicker";
+import { languageRegionCode } from "../src/studio/ui/FlagIcon";
 
-describe("languageFlag", () => {
-  it("uses the region part as the flag crest", () => {
-    expect(languageFlag("de_CH")).toBe("\u{1F1E8}\u{1F1ED}");
-    expect(languageFlag("en_GB")).toBe("\u{1F1EC}\u{1F1E7}");
-    expect(languageFlag("de")).toBe("\u{1F1E9}\u{1F1EA}");
-    expect(languageFlag("fr")).toBe("\u{1F1EB}\u{1F1F7}");
-    expect(languageFlag("x")).toBe("");
-    expect(languageFlag("")).toBe("");
+describe("languageFlagCode / languageRegionCode", () => {
+  it("uses the region part as the flag crest code", () => {
+    expect(languageFlagCode("de_CH")).toBe("CH");
+    expect(languageFlagCode("en_GB")).toBe("GB");
+    expect(languageFlagCode("de")).toBe("DE");
+    expect(languageFlagCode("fr")).toBe("FR");
+    expect(languageFlagCode("x")).toBe("X");
+    expect(languageFlagCode("")).toBe("");
+    expect(languageRegionCode("de_CH")).toBe("CH");
   });
 });
 

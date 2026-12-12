@@ -1,0 +1,29 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// FlagIcon (ui/FlagIcon.tsx): real self-hosted flag SVGs (lipis/
+// flag-icons) instead of platform-dependent emoji. Rounded crest,
+// subtle border so light flags stay visible on light surfaces.
+
+.flag-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 12%);
+  vertical-align: middle;
+}
+
+.flag-icon-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  padding: 0.05em 0.3em;
+  border-radius: 2px;
+  background: var(--tonkago-color-surface-muted);
+  color: var(--tonkago-color-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  vertical-align: middle;
+}

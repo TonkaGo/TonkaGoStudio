@@ -26,7 +26,11 @@ export const COUNTRY_CODES: readonly string[] = [
   "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW",
 ];
 
-/** Regional-indicator flag emoji for an alpha-2 code, e.g. CH → 🇨🇭. */
+/**
+ * @deprecated Emoji helper kept for plain-text contexts; UI uses
+ * FlagIcon (real SVG flags). Returns the regional-indicator emoji
+ * for an alpha-2 code, e.g. CH → 🇨🇭.
+ */
 export function countryFlag(code: string): string {
   const upper = code.toUpperCase();
   if (upper.length !== 2) return "";

@@ -14,7 +14,8 @@ import { createPortal } from "react-dom";
 import type { Document } from "../../../api/documents";
 import type { Language } from "../../../api/languages";
 import { Icon } from "../../ui/Icon";
-import { languageFlag } from "../../ui/LanguagePicker";
+import { languageFlagCode } from "../../ui/LanguagePicker";
+import { FlagIcon } from "../../ui/FlagIcon";
 
 interface Props {
   open: boolean;
@@ -171,7 +172,7 @@ export function DocumentMoreMenu({
         }}
         onClick={() => onCreateTranslation(language.code, inherit)}
       >
-        <span aria-hidden>{languageFlag(language.code)}</span>
+        <FlagIcon code={languageFlagCode(language.code)} size={16} />
         <span className="document-more-member-label">{language.name}</span>
         <span className="document-more-member-code">[{language.code}]</span>
       </button>
