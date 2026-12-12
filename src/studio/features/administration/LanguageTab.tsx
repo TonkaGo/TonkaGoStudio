@@ -9,34 +9,11 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { messageOf } from "../../shared/messages";
+import { LanguagePicker, LANGUAGE_PRESETS } from "../../ui/LanguagePicker";
 
 interface Props {
   code: string; // empty string creates a new language
 }
-
-// Predefined language presets (editor-style locale codes); the codes
-// are fixed, the display name is free.
-const LANGUAGE_PRESETS = [
-  { code: "de", label: "Deutsch (de)" },
-  { code: "de_DE", label: "Deutsch Deutschland (de_DE)" },
-  { code: "de_CH", label: "Deutsch Schweiz (de_CH)" },
-  { code: "de_AT", label: "Deutsch Österreich (de_AT)" },
-  { code: "fr", label: "Français (fr)" },
-  { code: "fr_FR", label: "Français Frankreich (fr_FR)" },
-  { code: "fr_CH", label: "Français Schweiz (fr_CH)" },
-  { code: "en", label: "English (en)" },
-  { code: "en_GB", label: "English United Kingdom (en_GB)" },
-  { code: "en_US", label: "English United States (en_US)" },
-  { code: "en_CH", label: "English Schweiz (en_CH)" },
-  { code: "it", label: "Italiano (it)" },
-  { code: "es", label: "Español (es)" },
-  { code: "nl", label: "Nederlands (nl)" },
-  { code: "pt", label: "Português (pt)" },
-  { code: "pl", label: "Polski (pl)" },
-  { code: "ru", label: "Русский (ru)" },
-  { code: "zh", label: "中文 (zh)" },
-  { code: "ja", label: "日本語 (ja)" },
-];
 
 export function LanguageTab({ code }: Props) {
   const t = useT();
@@ -138,14 +115,15 @@ export function LanguageTab({ code }: Props) {
       {isNew && (
         <label>
           {t("languages.pick_language")}
-          <select value={target} onChange={(event) => setTarget(event.target.value)}>
-            <option value="">{t("common.select_placeholder")}</option>
-            {LANGUAGE_PRESETS.map((preset) => (
-              <option key={preset.code} value={preset.code}>
-                {preset.label}
-              </option>
-            ))}
-          </select>
+          <LanguagePicker
+            value={target}
+            onChange={setTarget}
+            languages={[]}
+            presets={LANGUAGE_PRESETS}
+            filterable={false}
+            placeholder={t("common.select_placeholder")}
+            ariaLabel={t("languages.pick_language")}
+          />
         </label>
       )}
       <label>

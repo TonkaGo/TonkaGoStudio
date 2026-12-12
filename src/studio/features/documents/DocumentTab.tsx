@@ -30,6 +30,7 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { messageOf } from "../../shared/messages";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { ElementSelector } from "../../ui/ElementSelector";
+import { LanguagePicker } from "../../ui/LanguagePicker";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { WorkflowStatus } from "../../shared/WorkflowStatus";
@@ -230,6 +231,7 @@ export function DocumentTab({ documentId }: Props) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [translationMembers, setTranslationMembers] = useState<Document[]>([]);
   const [availableLanguages, setAvailableLanguages] = useState<Language[]>([]);
+  const [allLanguages, setAllLanguages] = useState<Language[]>([]);
   const [translationSelectorOpen, setTranslationSelectorOpen] = useState(false);
   useEffect(() => {
     if (!moreOpen) return;
@@ -268,6 +270,15 @@ export function DocumentTab({ documentId }: Props) {
   useEffect(() => {
     if (moreOpen) loadMoreData();
   }, [moreOpen, loadMoreData]);
+  // Settings language picker needs the full (incl. inactive) list;
+  // the "Mehr" menu keeps its active-only set via loadMoreData.
+  useEffect(() => {
+    let cancelled = false;
+    void listLanguages()
+      .then((rows) => { if (!cancelled) setAllLanguages(rows); })
+      .catch(() => { /* picker falls back to presets */ });
+    return () => { cancelled = true; };
+  }, []);
   const linkedMembers = translationMembers.filter((member) => member.id !== documentId);
   const closeMore = () => {
     setMoreOpen(false);
@@ -1009,6 +1020,7 @@ export function DocumentTab({ documentId }: Props) {
                       settings={settings}
                       pageTemplates={pageTemplates}
                       emailTemplates={emailTemplates}
+                      languages={allLanguages}
                       onPatch={patchSettings}
                       section={selectedSection}
                     />
@@ -1165,6 +1177,7 @@ function DocumentSettingsSidebar({
   settings,
   pageTemplates,
   emailTemplates,
+  languages,
   onPatch,
   section,
 }: {
@@ -1172,6 +1185,7 @@ function DocumentSettingsSidebar({
   settings: DocumentSettings;
   pageTemplates: { name: string; label: string }[];
   emailTemplates: { name: string; label: string }[];
+  languages: Language[];
   onPatch: (patch: Partial<DocumentSettings>) => void;
   section: string;
 }) {
@@ -1233,7 +1247,13 @@ function DocumentSettingsSidebar({
             <h3>{t("documents.language")}</h3>
             <label>
               {t("documents.language")}
-              <input value={settings.language} onChange={(event) => onPatch({ language: event.target.value })} />
+              <LanguagePicker
+                value={settings.language}
+                onChange={(code) => onPatch({ language: code })}
+                languages={languages}
+                filterable
+                ariaLabel={t("documents.language")}
+              />
             </label>
             {document.type === "page" || document.type === "snippet" ? (
               <DocumentTranslationsPanel documentId={document.id} />
