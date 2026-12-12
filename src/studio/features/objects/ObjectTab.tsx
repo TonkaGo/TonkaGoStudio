@@ -1284,10 +1284,6 @@ export function CollectionEditor({
             </div>
             {entryFields.map((entryField) => {
               const entryValue = entry.data[entryField.name];
-              const stringValue = entryValue === undefined || entryValue === null ? "" : String(entryValue);
-              const setEntryValue = (next: string) => {
-                patchEntry(index, { ...entry.data, [entryField.name]: next });
-              };
               if (["relation", "relations", "asset", "assets"].includes(entryField.type)) {
                 if (entryField.localized && entryValue != null &&
                     (typeof entryValue !== "object" || Array.isArray(entryValue))) {
@@ -1310,57 +1306,23 @@ export function CollectionEditor({
                   </div>
                 );
               }
-              const entryId = `entry-${index}-${entryField.name}`;
-              if (entryField.type === "checkbox") {
-                return (
-                  <label key={entryField.name} className="checkbox" htmlFor={entryId}>
-                    <input
-                      id={entryId}
-                      type="checkbox"
-                      checked={stringValue === "true" || stringValue === "1"}
-                      onChange={(event) => setEntryValue(event.target.checked ? "true" : "false")}
-                    />
-                    {entryField.name}
-                    {entryField.required && <span className="required">*</span>}
-                  </label>
-                );
-              }
-              if (entryField.type === "select") {
-                return (
-                  <label key={entryField.name} className="field" htmlFor={entryId}>
-                    {entryField.name}
-                    {entryField.required && <span className="required">*</span>}
-                    <select id={entryId} value={stringValue} onChange={(event) => setEntryValue(event.target.value)}>
-                      <option value="">–</option>
-                      {(entryField.options ?? []).map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                );
-              }
-              if (entryField.type === "textarea" || entryField.type === "wysiwyg") {
-                return (
-                  <label key={entryField.name} className="field" htmlFor={entryId}>
-                    {entryField.name}
-                    {entryField.required && <span className="required">*</span>}
-                    <textarea id={entryId} rows={3} value={stringValue} onChange={(event) => setEntryValue(event.target.value)} />
-                  </label>
-                );
-              }
+              // All other types go through the same FieldInput as
+              // object fields (password, slider, color, link,
+              // languages, daterange, quantityvalue included); the
+              // string form is the standard serialization, so
+              // structured values ride as JSON and are parsed back
+              // untouched by buildObjectData's collection handling.
               return (
-                <label key={entryField.name} className="field" htmlFor={entryId}>
-                  {entryField.name}
-                  {entryField.required && <span className="required">*</span>}
-                  <input
-                    id={entryId}
-                    type={entryField.type === "number" ? "number" : entryField.type === "date" ? "date" : "text"}
-                    value={stringValue}
-                    onChange={(event) => setEntryValue(event.target.value)}
-                  />
-                </label>
+                <FieldInput
+                  key={entryField.name}
+                  field={entryField}
+                  labelText={entryField.title || entryField.name}
+                  tooltipText=""
+                  language={language}
+                  value={collectionEntryString(entryValue, entryField.type)}
+                  collections={collections}
+                  onChange={(_field, next) => patchEntry(index, { ...entry.data, [entryField.name]: parseCollectionEntryValue(entryField.type, next) })}
+                />
               );
             })}
             {entryFields.length === 0 && (
@@ -1393,6 +1355,36 @@ export function CollectionEditor({
 // --- Pimcore-style field helpers (slider, daterange, quantityvalue,
 // color, link): parse helpers are defensive (empty/invalid stored
 // values render as empty inputs instead of throwing).
+
+export function collectionEntryString(value: unknown, fieldType: string): string {
+  if (value === undefined || value === null) return "";
+  if (
+    fieldType === "languages" ||
+    fieldType === "daterange" ||
+    fieldType === "quantityvalue" ||
+    fieldType === "multiselect" ||
+    fieldType === "countries"
+  ) {
+    return typeof value === "string" ? value : JSON.stringify(value);
+  }
+  return String(value);
+}
+
+export function parseCollectionEntryValue(fieldType: string, raw: string): unknown {
+  if (fieldType === "languages" || fieldType === "daterange" || fieldType === "quantityvalue") {
+    return raw === "" ? undefined : JSON.parse(raw);
+  }
+  if (fieldType === "multiselect" || fieldType === "countries") {
+    return raw === "" ? [] : JSON.parse(raw);
+  }
+  if (fieldType === "checkbox" || fieldType === "newsletteractive" || fieldType === "newsletterconfirmed") {
+    return raw === "true" || raw === "on" || raw === "1";
+  }
+  if (fieldType === "number" || fieldType === "slider") {
+    return raw === "" ? undefined : Number(raw);
+  }
+  return raw;
+}
 
 export function sliderBoundsOf(field: ClassField): [number, number, number] {
   const opts = field.options ?? [];

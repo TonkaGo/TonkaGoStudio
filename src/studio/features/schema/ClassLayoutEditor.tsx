@@ -958,14 +958,21 @@ function canContain(type: ClassLayoutNode["type"]): boolean {
 }
 
 function groupFieldTypes(fieldTypes: FieldType[]): { label: string; types: FieldType[] }[] {
+  // Pimcore-style grouping of the field type palette: text,
+  // numbers, dates & times, selection, relations, media,
+  // structured data, geo, languages, CRM — every built-in type
+  // lands in exactly one curated group; bundles' custom types
+  // fall through to the descriptor groups / "Other" below.
   const definitions: { label: string; names: string[] }[] = [
-    { label: t("fields.group_text"), names: ["input", "textarea", "wysiwyg"] },
-    { label: t("fields.group_numbers"), names: ["number"] },
-    { label: t("fields.group_dates"), names: ["date", "datetime", "time"] },
+    { label: t("fields.group_text"), names: ["input", "textarea", "wysiwyg", "password", "urlslug"] },
+    { label: t("fields.group_numbers"), names: ["number", "slider", "quantityvalue"] },
+    { label: t("fields.group_dates_times"), names: ["date", "datetime", "time", "daterange"] },
     { label: t("fields.group_select"), names: ["checkbox", "select", "multiselect"] },
-    { label: t("fields.group_relations"), names: ["relation", "relations"] },
+    { label: t("fields.group_relations"), names: ["relation", "relations", "link"] },
     { label: t("fields.group_media"), names: ["asset", "assets"] },
     { label: t("fields.group_structured"), names: ["fieldcollection"] },
+    { label: t("fields.group_geo"), names: ["country", "countries"] },
+    { label: t("fields.group_languages"), names: ["language", "languages"] },
     { label: "CRM", names: ["firstname", "lastname", "email", "gender", "newsletteractive", "newsletterconfirmed"] },
   ];
   const remaining = new Set(fieldTypes);
@@ -987,7 +994,15 @@ function groupFieldTypes(fieldTypes: FieldType[]): { label: string; types: Field
 }
 
 function fieldTypeLabel(name: string): string {
-  const labels: Record<string, string> = {
+  // Every built-in type has a catalog label (fields.type_<name> in
+  // all five UI languages); custom bundle types keep their
+  // descriptor label from the registry when present.
+  const key = `fields.type_${name}`;
+  const translated = t(key);
+  if (translated !== key) {
+    return translated;
+  }
+  const legacy: Record<string, string> = {
     firstname: t("fields.preset_firstname"),
     lastname: t("fields.preset_lastname"),
     email: t("fields.preset_email"),
@@ -995,7 +1010,7 @@ function fieldTypeLabel(name: string): string {
     newsletteractive: t("fields.preset_newsletter_active"),
     newsletterconfirmed: t("fields.preset_newsletter_confirmed"),
   };
-  return labels[name] ?? name;
+  return legacy[name] ?? name;
 }
 
 function readDragItem(raw: string): LayoutDragItem | null {

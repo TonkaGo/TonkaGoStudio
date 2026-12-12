@@ -54,3 +54,27 @@ describe("pimcore field type widgets", () => {
     expect(parseQuantityValue('{"value":null,"unit":"g"}')).toEqual({ value: "", unit: "g" });
   });
 });
+
+describe("collection entry serialization", () => {
+  it("round-trips the structured new types as JSON strings", () => {
+    const { collectionEntryString, parseCollectionEntryValue } = require("../src/studio/features/objects/ObjectTab");
+    expect(collectionEntryString(["de", "fr"], "languages")).toBe('["de","fr"]');
+    expect(parseCollectionEntryValue("languages", '["de","fr"]')).toEqual(["de", "fr"]);
+    expect(collectionEntryString({ from: "2026-01-01", to: "2026-01-31" }, "daterange")).toBe('{"from":"2026-01-01","to":"2026-01-31"}');
+    expect(parseCollectionEntryValue("daterange", '{"from":"2026-01-01","to":"2026-01-31"}'))
+      .toEqual({ from: "2026-01-01", to: "2026-01-31" });
+    expect(parseCollectionEntryValue("quantityvalue", '{"value":2.5,"unit":"kg"}')).toEqual({ value: 2.5, unit: "kg" });
+    expect(parseCollectionEntryValue("quantityvalue", "")).toBeUndefined();
+  });
+
+  it("keeps scalar types scalar inside collections", () => {
+    const { collectionEntryString, parseCollectionEntryValue } = require("../src/studio/features/objects/ObjectTab");
+    expect(collectionEntryString("secret", "password")).toBe("secret");
+    expect(parseCollectionEntryValue("password", "secret")).toBe("secret");
+    expect(collectionEntryString(42, "slider")).toBe("42");
+    expect(parseCollectionEntryValue("slider", "42")).toBe(42);
+    expect(parseCollectionEntryValue("checkbox", "true")).toBe(true);
+    expect(collectionEntryString(undefined, "input")).toBe("");
+    expect(collectionEntryString(null, "input")).toBe("");
+  });
+});
