@@ -7,6 +7,7 @@ import { buildWysiwygEditor } from "../../wysiwyg";
 
 import * as api from "../../../api/endpoints";
 import { listFieldCollections, type FieldCollection } from "../../../api/fieldcollections";
+import { listSelectOptions, type SelectOptionList } from "../../../api/selectoptions";
 import { listLanguages } from "../../../api/languages";
 import { listTranslations } from "../../../api/translations";
 import type { Class, ClassDefinition, ClassField, ClassLayoutNode, ObjectDetail, ObjectNode, Version } from "../../../api/types";
@@ -85,6 +86,7 @@ export function ObjectTab({ objectId }: Props) {
   const [folders, setFolders] = useState<{ id: number; path: string }[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
   const [collections, setCollections] = useState<FieldCollection[]>([]);
+  const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
   const [languages, setLanguages] = useState<{ code: string; name: string; is_default: boolean }[]>([]);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("");
   const [localizedData, setLocalizedData] = useState<LocalizedData>({});
@@ -112,6 +114,9 @@ export function ObjectTab({ objectId }: Props) {
     void listFieldCollections()
       .then(setCollections)
       .catch(() => setCollections([]));
+    void listSelectOptions()
+      .then(setOptionLists)
+      .catch(() => setOptionLists([]));
     // Folder list for the parent selector (loaded once; refresh happens
     // when the tab is reopened).
     const collectFolders = async () => {
@@ -482,7 +487,8 @@ export function ObjectTab({ objectId }: Props) {
                 nodes={layout}
                 fields={definition.fields}
                 collections={collections}
-                translations={translations}
+          optionLists={optionLists}
+                          translations={translations}
                 selectedLanguage={selectedLanguage}
                 data={state.data}
                 localizedData={localizedData}
@@ -664,6 +670,7 @@ function ObjectLayout({
   nodes,
   fields,
   collections,
+  optionLists = [],
   translations,
   selectedLanguage,
   data,
@@ -673,6 +680,7 @@ function ObjectLayout({
   nodes: ClassLayoutNode[];
   fields: ClassField[];
   collections: FieldCollection[];
+  optionLists?: SelectOptionList[];
   translations: Record<string, string>;
   selectedLanguage: string;
   data: Record<string, string>;
@@ -685,7 +693,8 @@ function ObjectLayout({
         nodes={nodes}
         fields={fields}
         collections={collections}
-        translations={translations}
+          optionLists={optionLists}
+                translations={translations}
         selectedLanguage={selectedLanguage}
         data={data}
         localizedData={localizedData}
@@ -699,6 +708,7 @@ function ObjectLayoutNodes({
   nodes,
   fields,
   collections,
+  optionLists = [],
   translations,
   selectedLanguage,
   data,
@@ -708,6 +718,7 @@ function ObjectLayoutNodes({
   nodes: ClassLayoutNode[];
   fields: ClassField[];
   collections: FieldCollection[];
+  optionLists?: SelectOptionList[];
   translations: Record<string, string>;
   selectedLanguage: string;
   data: Record<string, string>;
@@ -722,7 +733,8 @@ function ObjectLayoutNodes({
           node={node}
           fields={fields}
           collections={collections}
-          translations={translations}
+          optionLists={optionLists}
+                    translations={translations}
           selectedLanguage={selectedLanguage}
           data={data}
           localizedData={localizedData}
@@ -737,6 +749,7 @@ function ObjectLayoutNode({
   node,
   fields,
   collections,
+  optionLists = [],
   translations,
   selectedLanguage,
   data,
@@ -746,6 +759,7 @@ function ObjectLayoutNode({
   node: ClassLayoutNode;
   fields: ClassField[];
   collections: FieldCollection[];
+  optionLists?: SelectOptionList[];
   translations: Record<string, string>;
   selectedLanguage: string;
   data: Record<string, string>;
@@ -763,6 +777,7 @@ function ObjectLayoutNode({
       nodes={nodes}
       fields={fields}
       collections={collections}
+          optionLists={optionLists}
       translations={translations}
       selectedLanguage={selectedLanguage}
       data={data}
@@ -793,7 +808,8 @@ function ObjectLayoutNode({
           tooltipText={translateLayoutText(field.tooltip_key, field.tooltip, translations)}
           language={selectedLanguage}
           collections={collections}
-          inherited={!!inheritance && !own}
+          optionLists={optionLists}
+                            inherited={!!inheritance && !own}
           onRestoreInheritance={restore}
           value={field.localized ? localizedData[field.name]?.[selectedLanguage] ?? "" : data[field.name] ?? ""}
           onChange={onChange}
@@ -924,6 +940,7 @@ function FieldInput({
   language,
   value,
   collections,
+  optionLists = [],
   inherited = false,
   onRestoreInheritance,
   onChange,
@@ -934,12 +951,20 @@ function FieldInput({
   language: string;
   value: string;
   collections: FieldCollection[];
+  optionLists?: SelectOptionList[];
   inherited?: boolean;
   onRestoreInheritance?: () => void;
   onChange: (field: ClassField, value: string) => void;
 }) {
   const t = useT();
   const id = `field-${field.name}`;
+  // Provider-backed selects show the list labels; the value stays
+  // the stored key. A missing list renders the hint instead of an
+  // empty select (the server rejects every value fail-closed).
+  const providerList = field.options_provider
+    ? optionLists.find((candidate) => candidate.key === field.options_provider)
+    : undefined;
+  const providerMissing = !!field.options_provider && !optionLists.some((candidate) => candidate.key === field.options_provider);
   const kind = useEditorKind(field.type);
   // Native studio module widgets (bundle registrations via the SDK)
   // win over the generic kind widgets.
@@ -992,10 +1017,17 @@ function FieldInput({
       );
       break;
     case "select":
-      input = (
+      input = providerMissing ? (
+        <p role="alert">{t("objects.provider_missing", { key: field.options_provider ?? "" })}</p>
+      ) : (
         <select id={id} value={value} onChange={(event) => onChange(field, event.target.value)}>
           <option value="">–</option>
-          {(field.options ?? []).map((option) => (
+          {(providerList?.options ?? []).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+          {!providerList && (field.options ?? []).map((option) => (
             <option key={option} value={option}>
               {option}
             </option>
@@ -1028,24 +1060,31 @@ function FieldInput({
         input = <p role="alert">{messageOf(err)}</p>;
         break;
       }
-      input = (
+      const msOptions = providerMissing
+        ? []
+        : providerList
+          ? providerList.options.map((option) => ({ value: option.value, label: option.label }))
+          : (field.options ?? []).map((option) => ({ value: option, label: option }));
+      input = providerMissing ? (
+        <p role="alert">{t("objects.provider_missing", { key: field.options_provider ?? "" })}</p>
+      ) : (
         <div className="multiselect">
-          {(field.options ?? []).map((option) => (
-            <label key={option} className="multiselect-option">
+          {msOptions.map((option) => (
+            <label key={option.value} className="multiselect-option">
               <input
                 type="checkbox"
-                checked={selected.has(option)}
+                checked={selected.has(option.value)}
                 onChange={(event) => {
                   const next = new Set(selected);
                   if (event.target.checked) {
-                    next.add(option);
+                    next.add(option.value);
                   } else {
-                    next.delete(option);
+                    next.delete(option.value);
                   }
                   onChange(field, JSON.stringify(Array.from(next)));
                 }}
               />
-              {option}
+              {option.label}
             </label>
           ))}
         </div>
@@ -1160,7 +1199,8 @@ function FieldInput({
           entries={entries}
           allowedKeys={field.options ?? []}
           collections={collections}
-          language={language}
+          optionLists={optionLists}
+                    language={language}
           onChange={(next) => onChange(field, JSON.stringify(next))}
         />
       );
@@ -1239,12 +1279,14 @@ export function CollectionEditor({
   entries,
   allowedKeys,
   collections,
+  optionLists = [],
   language,
   onChange,
 }: {
   entries: { type: string; data: Record<string, unknown> }[];
   allowedKeys: string[];
   collections: FieldCollection[];
+  optionLists?: SelectOptionList[];
   language: string;
   onChange: (next: { type: string; data: Record<string, unknown> }[]) => void;
 }) {
@@ -1321,7 +1363,8 @@ export function CollectionEditor({
                   language={language}
                   value={collectionEntryString(entryValue, entryField.type)}
                   collections={collections}
-                  onChange={(_field, next) => patchEntry(index, { ...entry.data, [entryField.name]: parseCollectionEntryValue(entryField.type, next) })}
+          optionLists={optionLists}
+                                    onChange={(_field, next) => patchEntry(index, { ...entry.data, [entryField.name]: parseCollectionEntryValue(entryField.type, next) })}
                 />
               );
             })}

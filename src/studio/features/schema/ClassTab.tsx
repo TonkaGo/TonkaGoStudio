@@ -3,6 +3,7 @@
 import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
+import { listSelectOptions, type SelectOptionList } from "../../../api/selectoptions";
 import * as api from "../../../api/endpoints";
 import { listFieldCollections } from "../../../api/fieldcollections";
 import type { Class, ClassField, ClassLayoutNode } from "../../../api/types";
@@ -45,6 +46,7 @@ export function ClassTab({ classId }: Props) {
       required: true,
       localized: true,
       options: "",
+    options_provider: "",
       allowed_classes: "",
       allowed: "",
       allowed_asset_types: "",
@@ -62,6 +64,7 @@ export function ClassTab({ classId }: Props) {
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
   const [classes, setClasses] = useState<Class[] | null>(null);
   const [collectionKeys, setCollectionKeys] = useState<string[]>([]);
+  const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -76,6 +79,9 @@ export function ClassTab({ classId }: Props) {
     void listFieldCollections()
       .then((loaded) => setCollectionKeys(loaded.map((collection) => collection.key)))
       .catch(() => setCollectionKeys([]));
+    void listSelectOptions()
+      .then(setOptionLists)
+      .catch(() => setOptionLists([]));
   }, []);
 
   useEffect(() => {
@@ -130,6 +136,7 @@ export function ClassTab({ classId }: Props) {
         required: false,
         localized: false,
         options: "",
+    options_provider: "",
         allowed_classes: "",
         allowed: "",
         allowed_asset_types: "",
@@ -157,6 +164,7 @@ export function ClassTab({ classId }: Props) {
       if (field.localized) definition.localized = true;
       const options = splitList(field.options);
       if (options.length > 0) definition.options = options;
+      if (field.options_provider.trim() !== "") definition.options_provider = field.options_provider.trim();
       const allowedClasses = splitList(field.allowed_classes);
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
       const allowed = splitList(field.allowed);
@@ -242,6 +250,7 @@ export function ClassTab({ classId }: Props) {
           fieldTypes={fieldTypes}
           classes={classes}
           collectionKeys={collectionKeys}
+        optionLists={optionLists}
           layout={layout}
           allowInheritance={allowInheritance}
           inheritanceLocked={inheritanceLocked}
@@ -322,6 +331,7 @@ export function toEditable(field: ClassField): EditableField {
     required: field.required ?? false,
     localized: field.localized ?? false,
     options: (field.options ?? []).join(", "),
+    options_provider: field.options_provider ?? "",
     allowed_classes: (field.allowed_classes ?? []).join(", "),
     allowed: (field.allowed ?? []).join(", "),
     allowed_asset_types: (field.allowed_asset_types ?? []).join(", "),

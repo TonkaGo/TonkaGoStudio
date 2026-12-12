@@ -21,6 +21,7 @@ import { RolesTab } from "../features/administration/RolesTab";
 import { TagsTab } from "../features/administration/TagsTab";
 import { PredefinedPropertiesTab } from "../features/administration/PredefinedPropertiesTab";
 import { FieldCollectionsTab } from "../features/schema/FieldCollectionsTab";
+import { SelectOptionsTab } from "../features/schema/SelectOptionsTab";
 import { EmailLogTab } from "../features/administration/EmailLogTab";
 import { TranslationsTab } from "../features/translations/TranslationsTab";
 import { UsersTab } from "../features/administration/UsersTab";
@@ -200,6 +201,7 @@ export function WorkspaceTabs() {
         {active?.kind === "tags" && <TagsTab />}
         {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
         {active?.kind === "fieldcollections" && <FieldCollectionsTab collectionKey={String(active.ref)} />}
+        {active?.kind === "selectoptions" && <SelectOptionsTab listKey={String(active.ref)} />}
         {active?.kind === "emails" && <EmailLogTab />}
         {active?.kind === "settings" && <SettingsTab />}
         {active?.kind === "translations" && <TranslationsTab />}

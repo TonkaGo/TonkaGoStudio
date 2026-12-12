@@ -18,6 +18,7 @@ export interface EditableField {
   required: boolean;
   localized: boolean;
   options: string;
+  options_provider: string;
   allowed_classes: string;
   allowed: string;
   allowed_asset_types: string;
@@ -37,6 +38,7 @@ interface Props {
   fieldTypes: FieldType[];
   classes: Class[] | null;
   collectionKeys: string[];
+  optionLists?: { key: string; title: string }[];
   layout: ClassLayoutNode[];
   onClassChange: (patch: { name?: string; groupName?: string; key?: string }) => void;
   kindLabel?: string; // "Klasse" (default) or "Feldsammlung"
@@ -83,6 +85,7 @@ export function ClassLayoutEditor({
   fieldTypes,
   classes,
   collectionKeys,
+  optionLists = [],
   layout,
   onClassChange,
   kindLabel = "Klasse",
@@ -521,6 +524,7 @@ export function ClassLayoutEditor({
               fieldTypes={fieldTypes}
               classes={classes}
               collectionKeys={collectionKeys}
+          optionLists={optionLists}
               onPatch={(patch) => patchFieldByName(selectedField.name, patch)}
               onRemove={() => removeFieldByName(selectedField.name)}
               onPlace={selected.kind === "unplaced" ? () => placeUnplacedField(selectedField.name) : undefined}
@@ -558,6 +562,10 @@ function typeChangePatch(field: EditableField, type: string, fieldTypes: FieldTy
   const patch: Partial<EditableField> = { type };
   if (modeOf(field.type) !== modeOf(type)) {
     patch.options = "";
+    patch.options_provider = "";
+  }
+  if (type !== "select" && type !== "multiselect") {
+    patch.options_provider = "";
   }
   if (type !== "relation" && type !== "relations") {
     patch.allowed_classes = "";
@@ -577,6 +585,7 @@ export function FieldInspector({
   fieldTypes,
   classes,
   collectionKeys,
+  optionLists = [],
   onPatch,
   onRemove,
   onPlace,
@@ -585,6 +594,7 @@ export function FieldInspector({
   fieldTypes: FieldType[];
   classes: Class[] | null;
   collectionKeys: string[];
+  optionLists?: { key: string; title: string }[];
   onPatch: (patch: Partial<EditableField>) => void;
   onRemove: () => void;
   onPlace?: () => void;
@@ -625,7 +635,24 @@ export function FieldInspector({
           onChange={(allowed) => onPatch({ allowed })}
         />
       )}
-      {optionsRequired && (
+      {(field.type === "select" || field.type === "multiselect") && (
+        <label>
+          {t("schema.options_provider")}
+          <select
+            value={field.options_provider}
+            onChange={(event) => onPatch({ options_provider: event.target.value, options: "" })}
+          >
+            <option value="">– {t("schema.options_provider_static")} –</option>
+            {optionLists.map((list) => (
+              <option key={list.key} value={list.key}>
+                {list.title || list.key} ({list.key})
+              </option>
+            ))}
+          </select>
+          <span className="hint">{t("schema.options_provider_hint")}</span>
+        </label>
+      )}
+      {optionsRequired && !field.options_provider && (
         <label>
           {optionsLabel}
           <input

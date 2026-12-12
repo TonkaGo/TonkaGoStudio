@@ -44,6 +44,7 @@ const adminKinds: TabKind[] = [
   "tags",
   "predefined-properties",
   "fieldcollections",
+  "selectoptions",
   "emails",
   "recyclebin",
   "settings",
@@ -211,7 +212,7 @@ export function StudioLayout() {
               setAdminMenuOpen(false);
               if (item.kind === "admin") {
                 setArea("admin");
-                openTab({ kind: item.adminKind as TabKind, ref: item.ref === "fieldcollections" ? "" : 0, title: item.label });
+                openTab({ kind: item.adminKind as TabKind, ref: item.ref === "fieldcollections" || item.ref === "selectoptions" ? "" : 0, title: item.label });
                 return;
               }
               setArea("plugins");
