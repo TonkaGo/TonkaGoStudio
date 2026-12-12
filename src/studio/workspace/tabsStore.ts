@@ -16,6 +16,7 @@ export type TabKind =
   | "predefined-properties"
   | "fieldcollections"
   | "selectoptions"
+  | "quantityvalues"
   | "emails"
   | "settings"
   | "translations"

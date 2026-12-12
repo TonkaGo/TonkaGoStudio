@@ -45,6 +45,7 @@ const adminKinds: TabKind[] = [
   "predefined-properties",
   "fieldcollections",
   "selectoptions",
+  "quantityvalues",
   "emails",
   "recyclebin",
   "settings",
