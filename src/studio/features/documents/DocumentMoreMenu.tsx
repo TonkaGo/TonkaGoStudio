@@ -8,7 +8,7 @@
 // keeps the whole cascade alive while the pointer travels between
 // panels.
 import { useT } from "../../i18n";
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import type { Document } from "../../../api/documents";
@@ -16,6 +16,7 @@ import type { Language } from "../../../api/languages";
 import { Icon } from "../../ui/Icon";
 import { languageFlagCode } from "../../ui/LanguagePicker";
 import { FlagIcon } from "../../ui/FlagIcon";
+import { useSdkStore, type ModuleEditorActionSpec } from "../../sdk/sdkStore";
 
 interface Props {
   open: boolean;
@@ -28,6 +29,8 @@ interface Props {
   onCreateTranslation: (language: string, inherit: boolean) => void;
   onOpenLivePage: () => void;
   onOpenPreviewWindow: () => void;
+  // Current document for bundle editor actions (SDK registry).
+  currentDocument?: Document;
 }
 
 type CascadeLevel = "translation" | "open" | "unlink" | "new" | "inherit";
@@ -54,7 +57,30 @@ export function DocumentMoreMenu({
   onCreateTranslation,
   onOpenLivePage,
   onOpenPreviewWindow,
+  currentDocument,
 }: Props) {
+  // Bundle editor actions (declarative integration + native SDK):
+  // rendered as plain menu items in the same "Mehr" popover. The
+  // studio only dispatches; endpoint logic stays in the bundle.
+  // NOTE: never filter inside a zustand selector (new array per
+  // access → infinite re-render, React error #185). Select the
+  // stable array and memoize the filter.
+  const allEditorActions = useSdkStore((state) => state.editorActions);
+  const editorActions = useMemo(
+    () => allEditorActions.filter((spec) => spec.kind === "document"),
+    [allEditorActions],
+  );
+  const runEditorAction = (spec: ModuleEditorActionSpec) => {
+    closeCascade();
+    onToggle();
+    if (!currentDocument) return;
+    void spec.action({
+      id: currentDocument.id,
+      key: currentDocument.key,
+      path: currentDocument.path,
+      type: currentDocument.type,
+    });
+  };
   const t = useT();
   const [translationOpen, setTranslationOpen] = useState(false);
   const [deep, setDeep] = useState<DeepLevel | null>(null);
@@ -224,6 +250,17 @@ export function DocumentMoreMenu({
           >
             <Icon name="visibility" aria-hidden /> {t("documents.preview_new_window")}
           </button>
+          {editorActions.map((spec) => (
+            <button
+              key={spec.key}
+              type="button"
+              className="document-more-item"
+              onMouseEnter={closeCascade}
+              onClick={() => runEditorAction(spec)}
+            >
+              <Icon name={spec.icon ?? "extension"} aria-hidden /> {spec.label}
+            </button>
+          ))}
         </div>
       )}
 

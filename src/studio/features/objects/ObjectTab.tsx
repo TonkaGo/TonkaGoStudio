@@ -2,7 +2,7 @@
 // a form generated from the class definition, versioned saving, publish
 // actions and the version history with restore.
 import { useT } from "../../i18n";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildWysiwygEditor } from "../../wysiwyg";
 
 import * as api from "../../../api/endpoints";
@@ -21,7 +21,7 @@ import { EditLockBanner } from "../../EditLockBanner";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { buildInheritedOverrides, buildObjectData, parseCollectionEntries, parseMultiselectValue, removeInheritedOverride, type LocalizedData } from "./objectData";
 import { editorKindOf, builtinKindOf } from "./fieldTypes";
-import { useSdkStore } from "../../sdk/sdkStore";
+import { useSdkStore, type ModuleEditorActionSpec } from "../../sdk/sdkStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { ReferenceInput } from "../../ui/ReferenceInput";
@@ -397,6 +397,27 @@ export function ObjectTab({ objectId }: Props) {
     );
   };
 
+  // Bundle editor actions (declarative integration + native SDK):
+  // the footer renders one button per registration; endpoints and
+  // logic stay in the bundle.
+  // NOTE: never filter inside a zustand selector — filter() returns
+  // a new array on every access, which re-renders forever (React
+  // error #185). Select the stable array and memoize the filter.
+  const allEditorActions = useSdkStore((state) => state.editorActions);
+  const editorActions = useMemo(
+    () => allEditorActions.filter((spec) => spec.kind === "object"),
+    [allEditorActions],
+  );
+  const runEditorAction = async (spec: ModuleEditorActionSpec) => {
+    if (objectId === 0) return;
+    await spec.action({
+      id: objectId,
+      key: detail?.object.key ?? state.key,
+      path: detail?.object.path ?? state.key,
+      type: detail?.object.type ?? "object",
+    });
+  };
+
   const isCreate = objectId === 0;
   const versions = detail?.versions ?? [];
   const localizedFields = definition?.fields.filter((field) => field.localized) ?? [];
@@ -587,6 +608,17 @@ export function ObjectTab({ objectId }: Props) {
           </button>
           {!isCreate && (
             <>
+              {editorActions.map((spec) => (
+                <button
+                  key={spec.key}
+                  type="button"
+                  disabled={busy}
+                  title={spec.label}
+                  onClick={() => void runEditorAction(spec)}
+                >
+                  <Icon name={spec.icon ?? "extension"} aria-hidden /> {spec.label}
+                </button>
+              ))}
               <button type="button" disabled={busy} onClick={() => void publish("publish")}>
                 {t("objects.publish")}
               </button>
