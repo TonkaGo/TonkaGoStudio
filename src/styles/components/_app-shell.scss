@@ -240,6 +240,13 @@
   .material-symbol {
     font-size: 1rem;
   }
+
+  // Language entries lead with the language's flag crest (SVG,
+  // FlagIcon) instead of the generic globe.
+  .flag-icon,
+  .flag-icon-fallback {
+    flex: 0 0 auto;
+  }
 }
 
 .admin-module-item-active {
