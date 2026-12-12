@@ -183,6 +183,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me/rail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Store the current user's pinned studio rail keys in display order */
+        put: operations["setRailPinned"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me/password": {
         parameters: {
             query?: never;
@@ -194,6 +211,23 @@ export interface paths {
         put?: never;
         /** Change the current user's password and rotate the session */
         post: operations["changeOwnPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/documents/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Studio document grid with search, type filter and pagination */
+        get: operations["listDocumentGrid"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -552,6 +586,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Document: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            site_id?: number;
+            /** Format: int64 */
+            parent_id?: number | null;
+            key: string;
+            path: string;
+            type: string;
+            template?: string;
+            language?: string;
+            /** Format: int64 */
+            translation_group_id?: number | null;
+            published: boolean;
+            locked?: boolean;
+            sort_index?: number;
+            seo_title?: string;
+            seo_description?: string;
+            seo_canonical?: string;
+            seo_robots?: string;
+            /** Format: int64 */
+            og_image_asset_id?: number | null;
+            nav_name?: string;
+            nav_title?: string;
+            nav_hidden?: boolean;
+            nav_target?: string;
+            link_target?: string;
+            /** Format: int64 */
+            link_document_id?: number | null;
+            /** Format: int64 */
+            link_asset_id?: number | null;
+            email_subject?: string;
+            email_from?: string;
+            email_to?: string;
+            email_reply_to?: string;
+            child_count?: number;
+            /** Format: date-time */
+            updated_at?: string;
+        };
         Translation: {
             /** @default messages */
             domain: string;
@@ -645,6 +719,8 @@ export interface components {
             /** @description Effective localization state; descendants of a localizedfields layout node are localized. */
             localized?: boolean;
             options?: string[];
+            /** @description Named select option list (Select Options); only for select/multiselect, mutually exclusive with static options. */
+            options_provider?: string;
             allowed_classes?: string[];
             /** @description For relation fields, allowed element kinds; an empty list allows all kinds. */
             allowed?: string[];
@@ -1310,6 +1386,35 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    setRailPinned: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    pinned: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Pinned keys stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     changeOwnPassword: {
         parameters: {
             query?: never;
@@ -1350,6 +1455,40 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listDocumentGrid: {
+        parameters: {
+            query?: {
+                /** @description Search term matched against key, path and nav name. */
+                q?: string;
+                type?: "page" | "snippet" | "link" | "folder" | "email";
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of documents ordered by path */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Document"][];
+                        page: number;
+                        per_page: number;
+                        total: number;
+                        pages: number;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listDocumentSites: {

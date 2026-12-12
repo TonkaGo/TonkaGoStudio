@@ -543,3 +543,15 @@
     }
   }
 }
+
+.select-option-row {
+  display: flex;
+  gap: var(--tonkago-space-2);
+  align-items: center;
+  margin-bottom: var(--tonkago-space-2);
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}

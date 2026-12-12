@@ -74,6 +74,7 @@ export interface ClassField {
   required?: boolean;
   localized?: boolean;
   options?: string[];
+  options_provider?: string;
   allowed_classes?: string[];
   allowed?: string[];
   allowed_asset_types?: string[];

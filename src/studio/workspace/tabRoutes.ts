@@ -46,6 +46,10 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       if (String(tab.ref) === "new") return "/admin/fieldcollections/new";
       if (String(tab.ref)) return `/admin/fieldcollections/${encodeURIComponent(String(tab.ref))}`;
       return "/admin/fieldcollections";
+    case "selectoptions":
+      if (String(tab.ref) === "new") return "/admin/select-options/new";
+      if (String(tab.ref)) return `/admin/select-options/${encodeURIComponent(String(tab.ref))}`;
+      return "/admin/select-options";
     case "settings":
       return "/admin/settings";
     case "translations":
@@ -114,6 +118,10 @@ export function tabFromPath(pathname: string): TabTarget | null {
       if (second === "new") return { kind: "fieldcollections", ref: "new", title: t("collections.new") };
       if (second) return { kind: "fieldcollections", ref: decodeURIComponent(second), title: t("collections.tab_title", { second: decodeURIComponent(second) }) };
       return { kind: "fieldcollections", ref: "", title: t("collections.title") };
+    case "select-options":
+      if (second === "new") return { kind: "selectoptions", ref: "new", title: t("selectoptions.new") };
+      if (second) return { kind: "selectoptions", ref: decodeURIComponent(second), title: t("selectoptions.tab_title", { second: decodeURIComponent(second) }) };
+      return { kind: "selectoptions", ref: "", title: t("selectoptions.title") };
     case "settings":
       return { kind: "settings", ref: 0, title: "Systemeinstellungen" };
     case "translations":

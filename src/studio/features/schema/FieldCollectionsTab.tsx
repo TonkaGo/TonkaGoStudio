@@ -9,6 +9,7 @@ import {
   listFieldCollections,
   updateFieldCollection,
 } from "../../../api/fieldcollections";
+import { listSelectOptions, type SelectOptionList } from "../../../api/selectoptions";
 import { listClasses, listFieldTypes, type FieldType } from "../../../api/endpoints";
 import type { Class, ClassField, ClassLayoutNode } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
@@ -39,6 +40,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   const [layout, setLayout] = useState<ClassLayoutNode[]>([]);
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
   const [classes, setClasses] = useState<Class[] | null>(null);
+  const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,6 +54,9 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
     void listClasses()
       .then(setClasses)
       .catch((err) => setError(messageOf(err)));
+    void listSelectOptions()
+      .then(setOptionLists)
+      .catch(() => setOptionLists([]));
   }, []);
 
   useEffect(() => {
@@ -116,6 +121,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
       const definition: ClassField = { name: field.name.trim(), type: field.type };
       if (field.required) definition.required = true;
       const options = splitList(field.options);
+      if (field.options_provider?.trim()) definition.options_provider = field.options_provider.trim();
       if (options.length > 0) definition.options = options;
       const allowedClasses = splitList(field.allowed_classes);
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
@@ -223,6 +229,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
           fieldTypes={fieldTypes.filter((type) => type.name !== "fieldcollection")}
           classes={classes}
           collectionKeys={[]}
+        optionLists={optionLists}
           layout={layout}
           onClassChange={(patch) => {
             if (patch.name !== undefined) setTitle(patch.name);
