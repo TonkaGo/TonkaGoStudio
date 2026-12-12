@@ -555,3 +555,37 @@
     min-width: 0;
   }
 }
+
+.select-options-tab {
+  h3 {
+    margin: var(--tonkago-space-4) 0 var(--tonkago-space-2);
+    font-size: 0.95rem;
+  }
+}
+
+.select-options-table,
+.select-options-usage {
+  margin-bottom: var(--tonkago-space-2);
+}
+
+.select-option-cell {
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 0.15rem 0.3rem;
+  font: inherit;
+  color: inherit;
+  cursor: text;
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted);
+  }
+}
+
+.select-options-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-3);
+  margin-bottom: var(--tonkago-space-3);
+}
