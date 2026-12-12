@@ -1,18 +1,19 @@
 // LanguagePicker: the one global language selector of the studio
 // (editor-style, like the CountryPicker). A button with the flag
-// crest (regional-indicator emoji from the language's region part)
-// and the localized name opens a modal with search; the filter
-// toggle switches between the selectable (active, configured)
-// languages and all languages including presets that can still be
-// created. Used for the profile language, document settings,
-// translation entry form and language creation — never build a
-// second language select.
+// crest (real flag SVG from the language's region part, see
+// FlagIcon) and the localized name opens a modal with search; the
+// filter toggle switches between the selectable (active,
+// configured) languages and all languages including presets that
+// can still be created. Used for the profile language, document
+// settings, translation entry form and language creation — never
+// build a second language select.
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { t, useI18nStore } from "../i18n";
 import type { Language } from "../../api/languages";
 import { countryName } from "./countries";
+import { FlagIcon, languageRegionCode } from "./FlagIcon";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 
@@ -45,20 +46,12 @@ export const LANGUAGE_PRESETS: LanguagePreset[] = [
 ];
 
 /**
- * Flag crest for a language code: the region part after "_" (de_CH →
- * 🇨🇭), else the language part as a country for the common cases
- * (de → 🇩🇪, fr → 🇫🇷), else empty.
+ * Flag crest code for a language: the region part after "_"
+ * (de_CH → CH), else the language part as a country for the common
+ * cases (de → DE, fr → FR). Rendering uses FlagIcon (real SVG).
  */
-export function languageFlag(code: string): string {
-  const parts = code.split(/[_-]/);
-  const region = (parts[1] ?? parts[0] ?? "").toUpperCase();
-  if (region.length !== 2) return "";
-  const base = 0x1f1e6;
-  try {
-    return String.fromCodePoint(base + region.charCodeAt(0) - 65, base + region.charCodeAt(1) - 65);
-  } catch {
-    return "";
-  }
+export function languageFlagCode(code: string): string {
+  return languageRegionCode(code);
 }
 
 export interface LanguageChoice {
@@ -163,7 +156,7 @@ export function LanguagePicker({
   } else {
     display = (
       <>
-        <span aria-hidden>{languageFlag(value)}</span>
+        <FlagIcon code={languageFlagCode(value)} />
         <span>{selectedName}</span>
         <span className="muted">({value})</span>
       </>
@@ -221,7 +214,7 @@ export function LanguagePicker({
                     aria-selected={isSelected}
                     onClick={() => pick(option.code)}
                   >
-                    <span aria-hidden>{languageFlag(option.code)}</span>
+                    <FlagIcon code={languageFlagCode(option.code)} />
                     <span className="language-picker-name">{option.name}</span>
                     <span className="muted">({option.code})</span>
                     {!option.configured && <span className="hint">{t("languages.preset_badge")}</span>}

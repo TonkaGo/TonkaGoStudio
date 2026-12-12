@@ -22,9 +22,11 @@ import { buildInheritedOverrides, buildObjectData, parseCollectionEntries, parse
 import { editorKindOf, builtinKindOf } from "./fieldTypes";
 import { useSdkStore } from "../../sdk/sdkStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
+import { ElementIdJump } from "../../ui/ElementIdJump";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 import { CountryPicker } from "../../ui/CountryPicker";
-import { LanguagePicker, languageFlag } from "../../ui/LanguagePicker";
+import { LanguagePicker, languageFlagCode } from "../../ui/LanguagePicker";
+import { FlagIcon } from "../../ui/FlagIcon";
 import { Icon } from "../../ui/Icon";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
@@ -379,6 +381,18 @@ export function ObjectTab({ objectId }: Props) {
     openTab({ kind: "object", title: path, ref: id });
   };
 
+  // ID jumper + locate (ReferenceCMS-style, same widget as the document
+  // editor): editing the ID opens that object; the locate button
+  // asks the object tree to expand and highlight this node.
+  const jumpToID = (target: number) => {
+    openObjectTab(target, `ID ${target}`);
+  };
+  const locateInTree = () => {
+    window.dispatchEvent(
+      new CustomEvent("tonkago:tree-locate-object", { detail: { id: objectId } }),
+    );
+  };
+
   const isCreate = objectId === 0;
   const versions = detail?.versions ?? [];
   const localizedFields = definition?.fields.filter((field) => field.localized) ?? [];
@@ -386,13 +400,21 @@ export function ObjectTab({ objectId }: Props) {
   return (
     <div className="object-tab">
       {!isCreate && (
-        <SectionSubnav
-          items={objectPanels(t)}
-          activeKey={activePanel}
-          onSelect={setActivePanel}
-          ariaLabel={t("objects.sections")}
-          controlsId="object-panel-content"
-        />
+        <div className="document-tab-head">
+          <SectionSubnav
+            items={objectPanels(t)}
+            activeKey={activePanel}
+            onSelect={setActivePanel}
+            ariaLabel={t("objects.sections")}
+            controlsId="object-panel-content"
+          />
+          <ElementIdJump
+            elementId={objectId}
+            path={detail?.object.path}
+            onJump={jumpToID}
+            onLocate={locateInTree}
+          />
+        </div>
       )}
       <div className="object-panel-content">
         {error && <p role="alert">{error}</p>}
@@ -537,10 +559,10 @@ export function ObjectTab({ objectId }: Props) {
                   type="button"
                   className={`language-chip ${language.code === selectedLanguage ? "chip-active" : ""}`}
                   aria-pressed={language.code === selectedLanguage}
-                  title={`${languageFlag(language.code)} ${language.name} (${language.code})`}
+                  title={`${language.name} (${language.code})`}
                   onClick={() => setSelectedLanguage(language.code)}
                 >
-                  <span aria-hidden>{languageFlag(language.code)}</span> {language.code.toUpperCase()}
+                  <FlagIcon code={languageFlagCode(language.code)} size={16} /> {language.code.toUpperCase()}
                 </button>
               ))}
               <span className="language-picker-footer">
