@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiJson } from "../api/client";
 import * as api from "../api/endpoints";
 import { listFieldCollections, type FieldCollection } from "../api/fieldcollections";
+import { listSelectOptions, type SelectOptionList } from "../api/selectoptions";
 import { listLanguages, type Language } from "../api/languages";
 import type { Class } from "../api/types";
 import { messageOf } from "./shared/messages";
@@ -29,6 +30,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   const [classes, setClasses] = useState<Class[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [collections, setCollections] = useState<FieldCollection[]>([]);
+  const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
   const [thumbnails, setThumbnails] = useState<ThumbnailSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +48,9 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
           break;
         case "fieldcollections":
           setCollections(await listFieldCollections());
+          break;
+        case "selectoptions":
+          setOptionLists(await listSelectOptions());
           break;
         case "thumbnails":
           setThumbnails(await apiJson<ThumbnailSummary[]>("/thumbnails"));
@@ -100,6 +105,15 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       label: item.title || item.key,
       icon: "view_list",
       target: { kind: "fieldcollections", title: item.title || item.key, ref: item.key },
+      active: String(refValue) === item.key,
+    }));
+  } else if (kind === "selectoptions") {
+    title = t("selectoptions.title");
+    createTarget = { kind: "selectoptions", title: t("selectoptions.new"), ref: "new" };
+    items = optionLists.map((item) => ({
+      label: item.title || item.key,
+      icon: "list",
+      target: { kind: "selectoptions", title: item.title || item.key, ref: item.key },
       active: String(refValue) === item.key,
     }));
   } else if (kind === "thumbnails") {
