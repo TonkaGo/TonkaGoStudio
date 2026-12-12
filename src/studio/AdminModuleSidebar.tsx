@@ -33,6 +33,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   const [collections, setCollections] = useState<FieldCollection[]>([]);
   const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
   const [thumbnails, setThumbnails] = useState<ThumbnailSummary[]>([]);
+  const [videoThumbnails, setVideoThumbnails] = useState<ThumbnailSummary[]>([]);
   // Collapsed class groups in the sidebar (by group name); the
   // group of the open class starts expanded.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
@@ -58,6 +59,9 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
           break;
         case "thumbnails":
           setThumbnails(await apiJson<ThumbnailSummary[]>("/thumbnails"));
+          break;
+        case "video-thumbnails":
+          setVideoThumbnails(await apiJson<ThumbnailSummary[]>("/video-thumbnails"));
           break;
       }
     } catch (err) {
@@ -142,6 +146,15 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       label: item.name,
       icon: "image",
       target: { kind: "thumbnails", title: item.name, ref: item.id },
+      active: String(refValue) === String(item.id),
+    }));
+  } else if (kind === "video-thumbnails") {
+    title = t("video_thumbnails.title");
+    createTarget = { kind: "video-thumbnails", title: t("video_thumbnails.new"), ref: "new" };
+    items = videoThumbnails.map((item) => ({
+      label: item.name,
+      icon: "movie",
+      target: { kind: "video-thumbnails", title: item.name, ref: item.id },
       active: String(refValue) === String(item.id),
     }));
   }
