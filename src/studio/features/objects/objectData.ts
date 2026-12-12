@@ -113,6 +113,8 @@ function parseFieldValue(field: ClassField, raw: string): unknown {
       return raw === "" ? undefined : Number(raw);
     case "fieldcollection":
       return parseCollectionEntries(raw);
+    case "countries":
+      return parseMultiselectValue(raw);
     case "multiselect":
       return parseMultiselectValue(raw);
     default:

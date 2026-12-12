@@ -1002,4 +1002,13 @@ export const EN_FALLBACK: Record<string, string> = {
 	"profile.password_check_account": "Does not contain username/email",
 	"profile.password_show": "Show password",
 	"profile.password_hide": "Hide password",
+	"countries.pick": "Select country",
+	"countries.title_single": "Select country",
+	"countries.title_multi": "Select countries",
+	"countries.search": "Search countries",
+	"countries.search_placeholder": "Search by name or code (e.g. Schweiz, CH)…",
+	"countries.none": "No countries found.",
+	"common.done": "Done",
+	"fields.country": "Country",
+	"fields.countries": "Countries",
 };
