@@ -18,3 +18,35 @@
   border: 0;
   background: var(--tonkago-color-surface);
 }
+
+// Native module tabs (kind "module") mount a bundle's vdom into
+// .module-tab: a column of SectionSubnav + an iframe panel. The chain
+// must fill the workspace height exactly: tab-content is flex:1 with
+// overflow hidden (tab-content-plugin), .module-tab is the flex column
+// filling it, and the panel wrapper + iframe flex to the remainder so
+// the iframe shows the plugin page at full height instead of a fixed
+// 65vh that either leaves a gap or clips the bottom (the old bundle
+// style { minHeight: "65vh" } is overridden to height: 100%).
+.module-tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+
+  > [role="tabpanel"] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    > iframe {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border: 0;
+    }
+  }
+}
