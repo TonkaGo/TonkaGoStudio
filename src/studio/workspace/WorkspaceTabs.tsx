@@ -134,7 +134,7 @@ export function WorkspaceTabs() {
       }${active?.kind === "object" ? " workspace-object" : ""}${
         active?.kind === "class" || active?.kind === "fieldcollections" ? " workspace-class" : ""
       }${active?.kind === "asset" ? " workspace-asset" : ""
-      }${active?.kind === "plugin" ? " workspace-plugin" : ""
+      }${active?.kind === "plugin" || active?.kind === "module" ? " workspace-plugin" : ""
       }`}
     >
       <div className="tabstrip" role="tablist" ref={tabstripRef}>
@@ -176,7 +176,7 @@ export function WorkspaceTabs() {
         }${active?.kind === "object" ? " tab-content-object" : ""}${
           active?.kind === "class" || active?.kind === "fieldcollections" ? " tab-content-class" : ""
         }${active?.kind === "asset" ? " tab-content-asset" : ""
-        }${active?.kind === "plugin" ? " tab-content-plugin" : ""
+        }${active?.kind === "plugin" || active?.kind === "module" ? " tab-content-plugin" : ""
         }`}
       >
         {active?.kind === "dashboard" && <DashboardTab />}
