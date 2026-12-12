@@ -1,0 +1,97 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// CountryPicker (country/countries field types): button that opens
+// the searchable country modal; selected countries render as chips
+// with flag emoji + localized name + code.
+
+.country-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-1);
+  width: 100%;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  background: var(--tonkago-color-surface);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  cursor: pointer;
+
+  .material-symbol {
+    margin-left: auto;
+    color: var(--tonkago-color-muted);
+  }
+}
+
+.country-picker-placeholder {
+  color: var(--tonkago-color-muted);
+}
+
+.country-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  background: var(--tonkago-color-surface-muted);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.country-chip-code {
+  color: var(--tonkago-color-muted);
+  font-size: 0.75rem;
+}
+
+.country-picker-search {
+  margin-bottom: var(--tonkago-space-2);
+
+  input {
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-sm);
+    font: inherit;
+  }
+}
+
+.country-picker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.country-picker-option {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted);
+  }
+
+  .country-picker-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.country-picker-option-selected {
+  font-weight: 600;
+}
+
+.country-picker-empty {
+  padding: var(--tonkago-space-2);
+}
