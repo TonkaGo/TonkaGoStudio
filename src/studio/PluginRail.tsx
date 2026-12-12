@@ -206,7 +206,7 @@ export function PluginRail({
             role="menuitem"
             onClick={() => { unpin(menuItem.key); setMenu(null); }}
           >
-            <Icon name="push_pin_off" aria-hidden /> {t("rail.unpin")}
+            <Icon name="push_pin" aria-hidden /> {t("rail.unpin")}
           </button>
         </div>
       )}
