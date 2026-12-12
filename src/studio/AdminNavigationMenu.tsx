@@ -287,7 +287,7 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
                 role="menuitem"
                 onClick={() => { unpin(pinMenu.key); setPinMenu(null); }}
               >
-                <Icon name="push_pin_off" aria-hidden /> {t("rail.unpin")}
+                <Icon name="push_pin" aria-hidden /> {t("rail.unpin")}
               </button>
             ) : (
               <button
