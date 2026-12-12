@@ -25,6 +25,7 @@ export type TabKind =
   | "asset-grid"
   | "object-grid"
   | "thumbnails"
+  | "video-thumbnails"
   | "recyclebin"
   | "plugin"
   | "module";

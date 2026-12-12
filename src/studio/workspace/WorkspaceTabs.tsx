@@ -16,6 +16,7 @@ import { ObjectGridTab } from "../features/objects/ObjectGridTab";
 import { ObjectTab } from "../features/objects/ObjectTab";
 import { SettingsTab } from "../features/administration/SettingsTab";
 import { ThumbnailsTab } from "../features/thumbnails/ThumbnailsTab";
+import { VideoThumbnailsTab } from "../features/thumbnails/VideoThumbnailsTab";
 import { RecycleBinTab } from "../features/administration/RecycleBinTab";
 import { RolesTab } from "../features/administration/RolesTab";
 import { TagsTab } from "../features/administration/TagsTab";
@@ -208,6 +209,7 @@ export function WorkspaceTabs() {
         {active?.kind === "settings" && <SettingsTab />}
         {active?.kind === "translations" && <TranslationsTab />}
         {active?.kind === "thumbnails" && <ThumbnailsTab configRef={active.ref} />}
+        {active?.kind === "video-thumbnails" && <VideoThumbnailsTab configRef={active.ref} />}
         {active?.kind === "recyclebin" && <RecycleBinTab />}
         {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
         {active?.kind === "asset-grid" && <AssetGridTab />}
