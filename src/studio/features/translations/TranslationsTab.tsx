@@ -6,6 +6,7 @@ import { listLanguages, type Language } from "../../../api/languages";
 import { listTranslationDomains, listTranslations, type TranslationRow } from "../../../api/translations";
 import { useAuthStore } from "../../auth/authStore";
 import { Icon } from "../../ui/Icon";
+import { LanguagePicker } from "../../ui/LanguagePicker";
 import { uiConfirm } from "../../ui/dialogs";
 import { messageOf } from "../../shared/messages";
 
@@ -319,11 +320,16 @@ export function TranslationsTab() {
           }}>{t("translations.choose_domain")}</button>
         <input aria-label={t("translations.new_key_aria")} placeholder={t("translations.key")} value={draft.key} required disabled={editing !== null}
           onChange={(event) => setDraft({ ...draft, key: event.target.value })} />
-        <select aria-label={t("translations.language_aria")} value={draft.language} required disabled={editing !== null}
-          onChange={(event) => setDraft({ ...draft, language: event.target.value })}>
-          <option value="" disabled>{t("translations.pick_language")}</option>
-          {languages.map((language) => <option key={language.code} value={language.code}>{language.name} ({language.code})</option>)}
-        </select>
+        <LanguagePicker
+          ariaLabel={t("translations.language_aria")}
+          value={draft.language}
+          onChange={(code) => setDraft({ ...draft, language: code })}
+          languages={languages}
+          presets={[]}
+          filterable={false}
+          disabled={editing !== null}
+          placeholder={t("translations.pick_language")}
+        />
         <input aria-label={t("translations.new_text_aria")} placeholder={t("translations.text")} value={draft.text} required disabled={editing !== null}
           onChange={(event) => setDraft({ ...draft, text: event.target.value })} />
         <button type="submit" disabled={busy || loadedDomain !== domain || !draft.language || editing !== null}><Icon name="add" aria-hidden /> {t("translations.add_button")}</button>

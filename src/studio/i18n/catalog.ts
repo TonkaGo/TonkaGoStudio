@@ -1011,4 +1011,11 @@ export const EN_FALLBACK: Record<string, string> = {
 	"common.done": "Done",
 	"fields.country": "Country",
 	"fields.countries": "Countries",
+	"languages.search": "Search languages",
+	"languages.search_placeholder": "Search by name or code (e.g. Deutsch, de_CH)…",
+	"languages.show_all": "Show all languages (incl. presets to create)",
+	"languages.show_all_hint": "Off = only active, configured languages.",
+	"languages.preset_badge": "preset",
+	"languages.inactive_badge": "inactive",
+	"languages.none": "No languages found.",
 };
