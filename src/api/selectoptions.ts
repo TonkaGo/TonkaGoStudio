@@ -11,8 +11,19 @@ export interface SelectOptionEntry {
 export interface SelectOptionList {
   key: string;
   title: string;
+  group_name: string;
+  admin_only: boolean;
   options: SelectOptionEntry[];
   updated_at: string;
+}
+
+export interface SelectOptionUsage {
+  class_key: string;
+  class_name: string;
+  class_id: number;
+  field_name: string;
+  field_type: string;
+  collection?: string;
 }
 
 export function listSelectOptions(): Promise<SelectOptionList[]> {
@@ -21,7 +32,7 @@ export function listSelectOptions(): Promise<SelectOptionList[]> {
 
 export function createSelectOption(
   csrfToken: string,
-  input: { key: string; title: string; options: SelectOptionEntry[] },
+  input: { key: string; title: string; group_name?: string; admin_only?: boolean; options: SelectOptionEntry[] },
 ): Promise<SelectOptionList> {
   return apiJson<SelectOptionList>("/select-options", {
     method: "POST",
@@ -32,7 +43,7 @@ export function createSelectOption(
 export function updateSelectOption(
   csrfToken: string,
   key: string,
-  input: { title: string; options: SelectOptionEntry[] },
+  input: { title: string; group_name?: string; admin_only?: boolean; options: SelectOptionEntry[] },
 ): Promise<SelectOptionList> {
   return apiJson<SelectOptionList>(`/select-options/${encodeURIComponent(key)}`, {
     method: "PUT",
@@ -42,4 +53,8 @@ export function updateSelectOption(
 
 export async function deleteSelectOption(csrfToken: string, key: string): Promise<void> {
   await apiFetch(`/select-options/${encodeURIComponent(key)}`, { method: "DELETE" }, csrfToken);
+}
+
+export function listSelectOptionUsage(key: string): Promise<SelectOptionUsage[]> {
+  return apiJson<SelectOptionUsage[]>(`/select-options/${encodeURIComponent(key)}/usage`);
 }

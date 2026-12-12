@@ -32,6 +32,7 @@ export const ADMIN_RAIL_SPECS: AdminRailSpec[] = [
   { kind: "class-list", labelKey: "classes.nav", icon: "category", permission: "classes.manage" },
   { kind: "fieldcollections", labelKey: "collections.nav", icon: "library_books", permission: "classes.manage" },
   { kind: "selectoptions", labelKey: "selectoptions.nav", icon: "list", permission: "classes.manage" },
+  { kind: "quantityvalues", labelKey: "quantityvalues.nav", icon: "straighten", permission: "classes.manage" },
   { kind: "tags", labelKey: "tags.nav", icon: "sell", permission: "" },
   { kind: "predefined-properties", labelKey: "properties.nav", icon: "science", permission: "classes.manage" },
   { kind: "language-list", labelKey: "languages.title", icon: "language", permission: "languages.manage" },
