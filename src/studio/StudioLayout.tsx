@@ -51,6 +51,7 @@ const adminKinds: TabKind[] = [
   "settings",
   "translations",
   "thumbnails",
+  "video-thumbnails",
 ];
 
 export function StudioLayout() {

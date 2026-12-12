@@ -40,6 +40,7 @@ export const ADMIN_RAIL_SPECS: AdminRailSpec[] = [
   { kind: "users", labelKey: "users.nav", icon: "group", permission: "users.manage" },
   { kind: "roles", labelKey: "roles.nav", icon: "lock", permission: "users.manage" },
   { kind: "thumbnails", labelKey: "thumbnails.nav", icon: "image", permission: "" },
+  { kind: "video-thumbnails", labelKey: "video_thumbnails.nav", icon: "movie", permission: "" },
   { kind: "emails", labelKey: "emaillog.title", icon: "mail", permission: "" },
   { kind: "recyclebin", labelKey: "recyclebin.title", icon: "delete_sweep", permission: "" },
 ];
