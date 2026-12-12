@@ -25,8 +25,7 @@ import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 import { CountryPicker } from "../../ui/CountryPicker";
-import { LanguagePicker, languageFlagCode } from "../../ui/LanguagePicker";
-import { FlagIcon } from "../../ui/FlagIcon";
+import { LanguagePicker } from "../../ui/LanguagePicker";
 import { Icon } from "../../ui/Icon";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
@@ -552,37 +551,23 @@ export function ObjectTab({ objectId }: Props) {
       <footer className="object-action-footer" aria-label={t("objects.actions")}>
         <div className="object-action-languages" aria-label={t("objects.language_selector")}>
           {localizedFields.length > 0 && (
-            <>
-              {languages.map((language) => (
-                <button
-                  key={language.code}
-                  type="button"
-                  className={`language-chip ${language.code === selectedLanguage ? "chip-active" : ""}`}
-                  aria-pressed={language.code === selectedLanguage}
-                  title={`${language.name} (${language.code})`}
-                  onClick={() => setSelectedLanguage(language.code)}
-                >
-                  <FlagIcon code={languageFlagCode(language.code)} size={16} /> {language.code.toUpperCase()}
-                </button>
-              ))}
-              <span className="language-picker-footer">
-                <LanguagePicker
-                  value={selectedLanguage}
-                  onChange={setSelectedLanguage}
-                  languages={languages.map((language) => ({
-                    code: language.code,
-                    name: language.name,
-                    is_default: language.is_default,
-                    active: true,
-                    fallbacks: [],
-                    is_mandatory: false,
-                  }))}
-                  presets={[]}
-                  filterable={false}
-                  ariaLabel={t("objects.language_selector")}
-                />
-              </span>
-            </>
+            <span className="language-picker-footer">
+              <LanguagePicker
+                value={selectedLanguage}
+                onChange={setSelectedLanguage}
+                languages={languages.map((language) => ({
+                  code: language.code,
+                  name: language.name,
+                  is_default: language.is_default,
+                  active: true,
+                  fallbacks: [],
+                  is_mandatory: false,
+                }))}
+                presets={[]}
+                filterable={false}
+                ariaLabel={t("objects.language_selector")}
+              />
+            </span>
           )}
         </div>
         <div className="object-action-info" title={detail?.object.path ?? state.key}>
@@ -631,13 +616,13 @@ function flattenData(definition: ClassDefinition | null, data: unknown): Record<
       result[field.name] = "";
       continue;
     }
-    if (field.type === "relation" || field.type === "relations" || field.type === "asset" || field.type === "assets") {
+    if (field.type === "relation" || field.type === "relations" || field.type === "asset" || field.type === "assets" || field.type === "daterange" || field.type === "quantityvalue") {
       result[field.name] = JSON.stringify(value);
       continue;
     }
     if (Array.isArray(value)) {
       // Field collections keep their structured shape as JSON.
-      if (field.type === "fieldcollection" || field.type === "multiselect" || field.type === "countries") {
+      if (field.type === "fieldcollection" || field.type === "multiselect" || field.type === "countries" || field.type === "languages") {
         result[field.name] = JSON.stringify(value);
         continue;
       }
@@ -667,7 +652,7 @@ function flattenLocalized(definition: ClassDefinition | null, data: unknown): Lo
       result[field.name] = Object.fromEntries(
         Object.entries(languages).map(([code, content]) => [
           code,
-          content == null ? "" : ["relation", "relations", "asset", "assets", "fieldcollection", "multiselect", "countries"].includes(field.type) ? JSON.stringify(content) : String(content),
+          content == null ? "" : ["relation", "relations", "asset", "assets", "fieldcollection", "multiselect", "countries", "languages", "daterange", "quantityvalue"].includes(field.type) ? JSON.stringify(content) : String(content),
         ]),
       );
     }
@@ -908,14 +893,10 @@ function translateLayoutText(
 // refines it as soon as the registry index is loaded. Special widget
 // shapes that the generic kinds cannot express keep dedicated kinds.
 function useEditorKind(fieldType: string): string {
-  const [kind, setKind] = useState(() => {
-    if (fieldType === "gender" || fieldType === "multiselect" || fieldType === "email" || fieldType === "datetime" || fieldType === "time") {
-      return fieldType;
-    }
-    return builtinKindOf(fieldType);
-  });
+  const special = fieldType === "gender" || fieldType === "multiselect" || fieldType === "email" || fieldType === "datetime" || fieldType === "time";
+  const [kind, setKind] = useState(() => (special ? fieldType : builtinKindOf(fieldType)));
   useEffect(() => {
-    if (fieldType === "gender" || fieldType === "multiselect" || fieldType === "email" || fieldType === "datetime" || fieldType === "time") {
+    if (special) {
       setKind(fieldType);
       return;
     }
@@ -1083,6 +1064,89 @@ function FieldInput({
     case "number":
       input = <input type="number" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
       break;
+    case "password":
+      input = <input type="password" id={id} value={value} autoComplete="new-password" onChange={(event) => onChange(field, event.target.value)} />;
+      break;
+    case "slider": {
+      const [sMin, sMax, sStep] = sliderBoundsOf(field);
+      const num = Number(value);
+      input = (
+        <span className="slider-field">
+          <input
+            type="range"
+            id={id}
+            min={sMin}
+            max={sMax}
+            step={sStep}
+            value={Number.isFinite(num) ? num : sMin}
+            onChange={(event) => onChange(field, event.target.value)}
+          />
+          <input
+            type="number"
+            aria-label={t("objects.slider_value")}
+            min={sMin}
+            max={sMax}
+            step={sStep}
+            value={value}
+            onChange={(event) => onChange(field, event.target.value)}
+          />
+        </span>
+      );
+      break;
+    }
+    case "color":
+      input = <ColorField id={id} value={value} onChange={(next) => onChange(field, next)} />;
+      break;
+    case "link":
+      input = <LinkField id={id} value={value} onChange={(next) => onChange(field, next)} />;
+      break;
+    case "language":
+      input = <LanguagePicker id={id} value={value} onChange={(next) => onChange(field, next)} />;
+      break;
+    case "languages":
+      input = <LanguagePicker id={id} value={value} multiple onChange={(next) => onChange(field, next)} />;
+      break;
+    case "daterange": {
+      const range = parseDateRangeValue(value);
+      input = (
+        <span className="daterange-field">
+          <input
+            type="date"
+            id={id}
+            aria-label={t("objects.daterange_from")}
+            value={range.from}
+            onChange={(event) => onChange(field, JSON.stringify({ from: event.target.value, to: range.to }))}
+          />
+          <input
+            type="date"
+            aria-label={t("objects.daterange_to")}
+            value={range.to}
+            onChange={(event) => onChange(field, JSON.stringify({ from: range.from, to: event.target.value }))}
+          />
+        </span>
+      );
+      break;
+    }
+    case "quantityvalue": {
+      const qv = parseQuantityValue(value);
+      input = (
+        <span className="quantityvalue-field">
+          <input
+            type="number"
+            id={id}
+            aria-label={t("objects.quantity_value")}
+            value={qv.value}
+            onChange={(event) => onChange(field, JSON.stringify({ value: event.target.value === "" ? null : Number(event.target.value), unit: qv.unit }))}
+          />
+          <input
+            aria-label={t("objects.quantity_unit")}
+            value={qv.unit}
+            onChange={(event) => onChange(field, JSON.stringify({ value: qv.value === "" ? null : Number(qv.value), unit: event.target.value }))}
+          />
+        </span>
+      );
+      break;
+    }
     case "collection": {
       let entries: { type: string; data: Record<string, unknown> }[];
       try {
@@ -1323,5 +1387,116 @@ export function CollectionEditor({
         <p className="hint">{t("collections.none_for_field")}</p>
       )}
     </div>
+  );
+}
+
+// --- ReferenceCMS-style field helpers (slider, daterange, quantityvalue,
+// color, link): parse helpers are defensive (empty/invalid stored
+// values render as empty inputs instead of throwing).
+
+export function sliderBoundsOf(field: ClassField): [number, number, number] {
+  const opts = field.options ?? [];
+  const parse = (index: number, fallback: number) => {
+    const raw = opts[index];
+    if (raw == null || raw === "") return fallback;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : fallback;
+  };
+  const min = parse(0, 0);
+  const max = parse(1, 100);
+  const step = parse(2, 1);
+  return [min, max, step > 0 ? step : 1];
+}
+
+export function parseDateRangeValue(raw: string): { from: string; to: string } {
+  if (!raw) return { from: "", to: "" };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed === "object" && parsed !== null) {
+      const row = parsed as Record<string, unknown>;
+      return {
+        from: typeof row.from === "string" ? row.from : "",
+        to: typeof row.to === "string" ? row.to : "",
+      };
+    }
+  } catch {
+    // legacy plain text: show nothing instead of throwing
+  }
+  return { from: "", to: "" };
+}
+
+export function parseQuantityValue(raw: string): { value: string; unit: string } {
+  if (!raw) return { value: "", unit: "" };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed === "object" && parsed !== null) {
+      const row = parsed as Record<string, unknown>;
+      return {
+        value: row.value == null ? "" : String(row.value),
+        unit: typeof row.unit === "string" ? row.unit : "",
+      };
+    }
+  } catch {
+    // legacy plain text
+  }
+  return { value: "", unit: "" };
+}
+
+function rgbaToHex(rgba: string): string {
+  const match = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(0|1|0\.\d+)\s*\)$/.exec(rgba.trim());
+  if (!match) return "#000000";
+  const hex = (part: string) => Number(part).toString(16).padStart(2, "0");
+  return `#${hex(match[1])}${hex(match[2])}${hex(match[3])}`;
+}
+
+function ColorField({ id, value, onChange }: { id: string; value: string; onChange: (next: string) => void }) {
+  const rgba = value && /^rgba\(/.test(value) ? value : "rgba(0, 0, 0, 1)";
+  const alphaMatch = /,\s*(0|1|0\.\d+)\s*\)$/.exec(rgba);
+  const alpha = alphaMatch ? Number(alphaMatch[1]) : 1;
+  return (
+    <span className="color-field">
+      <input
+        type="color"
+        id={id}
+        value={rgbaToHex(rgba)}
+        onChange={(event) => {
+          const hex = event.target.value;
+          const r = parseInt(hex.slice(1, 3), 16);
+          const g = parseInt(hex.slice(3, 5), 16);
+          const b = parseInt(hex.slice(5, 7), 16);
+          onChange(`rgba(${r}, ${g}, ${b}, ${alpha})`);
+        }}
+      />
+      <input
+        aria-label="RGBA"
+        value={value}
+        placeholder="rgba(0, 0, 0, 1)"
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </span>
+  );
+}
+
+function LinkField({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const t = useT();
+  return (
+    <span className="link-field">
+      <input
+        id={id}
+        type="url"
+        value={value}
+        placeholder={t("objects.link_placeholder")}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <span className="hint">{t("objects.link_internal_hint")}</span>
+    </span>
   );
 }

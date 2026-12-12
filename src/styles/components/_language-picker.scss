@@ -143,3 +143,19 @@
 .language-picker-empty {
   padding: var(--tonkago-space-2);
 }
+
+.language-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  background: var(--tonkago-color-surface-muted);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.language-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--tonkago-space-2);
+}

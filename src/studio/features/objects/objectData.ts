@@ -81,7 +81,7 @@ export function buildObjectData(
   for (const field of definition.fields) {
     if (field.localized) {
       const localized = localizedData[field.name] ?? {};
-      if (["relation", "relations", "asset", "assets", "multiselect", "fieldcollection"].includes(field.type)) {
+      if (["relation", "relations", "asset", "assets", "multiselect", "fieldcollection", "languages", "daterange", "quantityvalue"].includes(field.type)) {
         result[field.name] = Object.fromEntries(
           Object.entries(localized)
             .filter(([, value]) => value !== "" || field.type === "multiselect" || field.type === "fieldcollection")
@@ -115,6 +115,14 @@ function parseFieldValue(field: ClassField, raw: string): unknown {
       return parseCollectionEntries(raw);
     case "countries":
       return parseMultiselectValue(raw);
+    case "languages":
+      return parseMultiselectValue(raw);
+    case "slider":
+      return raw === "" ? undefined : Number(raw);
+    case "daterange":
+      return raw === "" ? undefined : JSON.parse(raw);
+    case "quantityvalue":
+      return raw === "" ? undefined : JSON.parse(raw);
     case "multiselect":
       return parseMultiselectValue(raw);
     default:
