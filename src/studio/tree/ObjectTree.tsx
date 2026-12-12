@@ -9,6 +9,7 @@ import * as api from "../../api/endpoints";
 import type { Class, ObjectNode } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { groupClasses } from "../features/schema/classGroups";
 import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboardActions";
 import { useClipboardEntry } from "./clipboardStore";
 import { CreateObjectModal } from "./CreateObjectModal";
@@ -188,14 +189,6 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
   // group_name (titles above), sorted; picking one opens the create
   // modal at the target spot (child of a folder, sibling of an object).
   const classMenuItems = (): MenuItem[] => {
-    const groups = new Map<string, Class[]>();
-    for (const classRow of classes) {
-      const group = classRow.group_name || "Ohne Gruppe";
-      if (!groups.has(group)) {
-        groups.set(group, []);
-      }
-      groups.get(group)!.push(classRow);
-    }
     const rows: MenuItem[] = [];
     rows.push({
       label: t("objects.type_folder"),
@@ -207,20 +200,25 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
       }),
     });
     rows.push({ label: "", separator: true });
-    for (const [group, classRows] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-      rows.push({ label: group, heading: true });
-      for (const classRow of classRows.sort((a, b) => a.name.localeCompare(b.name))) {
-        rows.push({
-          label: classRow.name,
-          action: () => setCreateAt({
-            parentID: node.type === "folder" ? node.id : node.parent_id,
-            classID: classRow.id,
-            parentClassId: createParentClassId(),
-          }),
-        });
+    // Classes grouped by group_name as hover submenus (like
+    // Pimcore): named groups become submenus, ungrouped classes
+    // stay flat at the bottom.
+    for (const group of groupClasses(classes)) {
+      const entries: MenuItem[] = group.classes.map((classRow) => ({
+        label: classRow.name,
+        action: () => setCreateAt({
+          parentID: node.type === "folder" ? node.id : node.parent_id,
+          classID: classRow.id,
+          parentClassId: createParentClassId(),
+        }),
+      }));
+      if (group.name) {
+        rows.push({ label: group.name, icon: "folder_open", children: entries });
+      } else {
+        rows.push(...entries);
       }
     }
-    if (rows.length === 0) {
+    if (rows.length <= 2) {
       rows.push({ label: t("tree.no_classes"), heading: true });
     }
     return rows;
@@ -509,14 +507,6 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
 
   // classMenuItems mirrors the grouped submenu of the tree nodes.
   const classMenuItems = (): MenuItem[] => {
-    const groups = new Map<string, Class[]>();
-    for (const classRow of classes) {
-      const group = classRow.group_name || "Ohne Gruppe";
-      if (!groups.has(group)) {
-        groups.set(group, []);
-      }
-      groups.get(group)!.push(classRow);
-    }
     const rows: MenuItem[] = [];
     rows.push({
       label: t("objects.type_folder"),
@@ -524,13 +514,18 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
       action: () => setCreateFolder(true),
     });
     rows.push({ label: "", separator: true });
-    for (const [group, classRows] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-      rows.push({ label: group, heading: true });
-      for (const classRow of classRows.sort((a, b) => a.name.localeCompare(b.name))) {
-        rows.push({ label: classRow.name, action: () => setCreateClassId(classRow.id) });
+    for (const group of groupClasses(classes)) {
+      const entries: MenuItem[] = group.classes.map((classRow) => ({
+        label: classRow.name,
+        action: () => setCreateClassId(classRow.id),
+      }));
+      if (group.name) {
+        rows.push({ label: group.name, icon: "folder_open", children: entries });
+      } else {
+        rows.push(...entries);
       }
     }
-    if (rows.length === 0) {
+    if (rows.length <= 2) {
       rows.push({ label: t("tree.no_classes"), heading: true });
     }
     return rows;
