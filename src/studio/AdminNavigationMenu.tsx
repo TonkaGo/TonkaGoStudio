@@ -69,7 +69,10 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
   {
     title: t("layout.group_media"),
     icon: "image",
-    links: [{ label: t("thumbnails.nav"), title: t("thumbnails.title"), kind: "thumbnails", ref: 0 }],
+    links: [
+      { label: t("thumbnails.nav"), title: t("thumbnails.title"), kind: "thumbnails", ref: 0 },
+      { label: t("video_thumbnails.nav"), title: t("video_thumbnails.title"), kind: "video-thumbnails", ref: 0 },
+    ],
   },
   {
     title: t("layout.group_communication"),

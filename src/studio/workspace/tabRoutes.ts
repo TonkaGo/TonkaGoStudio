@@ -60,6 +60,10 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       if (String(tab.ref) === "new") return "/admin/thumbnails/new";
       if (Number(tab.ref) > 0) return `/admin/thumbnails/${tab.ref}`;
       return "/admin/thumbnails";
+    case "video-thumbnails":
+      if (String(tab.ref) === "new") return "/admin/video-thumbnails/new";
+      if (Number(tab.ref) > 0) return `/admin/video-thumbnails/${tab.ref}`;
+      return "/admin/video-thumbnails";
     case "recyclebin":
       return "/admin/recyclebin";
     case "plugin":
@@ -134,6 +138,10 @@ export function tabFromPath(pathname: string): TabTarget | null {
       if (second === "new") return { kind: "thumbnails", ref: "new", title: t("thumbnails.new") };
       if (second) return { kind: "thumbnails", ref: Number(second), title: `Thumbnail ${second}` };
       return { kind: "thumbnails", ref: 0, title: "Thumbnails" };
+    case "video-thumbnails":
+      if (second === "new") return { kind: "video-thumbnails", ref: "new", title: t("video_thumbnails.new") };
+      if (second) return { kind: "video-thumbnails", ref: Number(second), title: `Video-Thumbnail ${second}` };
+      return { kind: "video-thumbnails", ref: 0, title: t("video_thumbnails.title") };
     case "recyclebin":
       return { kind: "recyclebin", ref: 0, title: "Papierkorb" };
     case "plugins":
