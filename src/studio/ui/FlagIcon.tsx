@@ -1,39 +1,30 @@
 // FlagIcon: the one flag-crest renderer of the studio (self-hosted
-// SVG flags from lipis/flag-icons, MIT — see scripts/fetch-flags.sh).
-// Replaces the regional-indicator emoji whose rendering varies by
-// platform (missing glyphs show as letter boxes). Unknown codes
-// render the upper-case code as text so nothing silently vanishes.
-// Used by CountryPicker, LanguagePicker and everywhere a language
-// or country is shown with its crest.
+// SVG flags from lipis/flag-icons 4x3, MIT — sources in
+// public/flags/, licence alongside). Replaces the regional-indicator
+// emoji whose rendering varies by platform (missing glyphs show as
+// letter boxes). Unknown codes render the upper-case code as text
+// so nothing silently vanishes. Used by CountryPicker,
+// LanguagePicker and everywhere a language or country is shown with
+// its crest.
 //
-// Vite replaces the literal import.meta.glob call at build time
-// (all 249 flags become hashed assets, lazy URL map). Under bun
-// test (no glob) the call is guarded and degrades to the code
-// fallback instead of throwing at module load.
-let flagModules: Record<string, string> = {};
-try {
-  if (typeof (import.meta as unknown as { glob?: unknown }).glob === "function") {
-    flagModules = import.meta.glob<string>("./flags/*.svg", {
-      eager: true,
-      query: "?url",
-      import: "default",
-    });
-  }
-} catch {
-  flagModules = {};
-}
-
-function flagSrc(code: string): string | undefined {
-  const lower = code.toLowerCase();
-  return flagModules[`./flags/${lower}.svg`];
+// Flags live in public/flags/ and are referenced by URL, so only
+// the images actually displayed are downloaded (lazy <img>) instead
+// of bundling all 278 SVGs into the JS. The studio base is
+// /admin/ (vite.config.ts), hence the URL prefix.
+function flagSrc(code: string): string {
+  return `${import.meta.env.BASE_URL}flags/${code.toLowerCase()}.svg`;
 }
 
 export function FlagIcon({ code, size = 18 }: { code: string; size?: number }) {
   const upper = (code || "").toUpperCase();
-  const src = upper.length === 2 ? flagSrc(upper) : undefined;
-  if (!src) {
+  // lipis/flag-icons codes: 2-letter ISO ("CH"), organisations
+  // ("EU", "UN") and hyphenated subdivisions ("GB-ENG", "PT-20",
+  // "SH-AC") — up to 7 chars ("GB-ENG"). Anything longer or with
+  // other characters can never resolve to an asset.
+  if (upper.length < 2 || upper.length > 7 || !/^[A-Z0-9-]+$/.test(upper)) {
     return <span className="flag-icon-fallback" aria-hidden>{upper || "?"}</span>;
   }
+  const src = flagSrc(upper);
   return (
     <img
       className="flag-icon"
@@ -57,9 +48,17 @@ export function FlagIcon({ code, size = 18 }: { code: string; size?: number }) {
   );
 }
 
-/** Region part of a language code (de_CH → CH, de → DE via caller). */
+/**
+ * Region part of a language code (de_CH → CH, de → DE via caller).
+ * Bare "en" has no region and no EN flag asset; English without a
+ * region shows the United Kingdom crest (GB), e.g. en → GB while
+ * en_US keeps US.
+ */
 export function languageRegionCode(code: string): string {
   const parts = code.split(/[_-]/);
   const region = (parts[1] ?? parts[0] ?? "").toUpperCase();
+  if (region === "EN") {
+    return "GB";
+  }
   return region;
 }

@@ -1,9 +1,13 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
-// LanguagePicker (global language selector): button with flag crest
-// that opens the searchable language modal with the
-// selectable/all filter. Mirrors the CountryPicker styles.
+// LanguagePicker (global language selector): combobox field with
+// the search inside the field itself; the filtered list with flag
+// crests pops up below. Mirrors the CountryPicker styles.
+
+.language-picker-root {
+  position: relative;
+}
 
 .language-picker {
   display: flex;
@@ -13,15 +17,12 @@
   width: 100%;
   min-height: 2.2rem;
   padding: 0.35rem 0.6rem;
-  text-align: left;
   background: var(--tonkago-color-surface);
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-sm);
-  cursor: pointer;
 
-  .material-symbol {
-    margin-left: auto;
-    color: var(--tonkago-color-muted);
+  &:focus-within {
+    border-color: var(--tonkago-color-primary);
   }
 }
 
@@ -29,15 +30,65 @@
   color: var(--tonkago-color-muted);
 }
 
-.language-picker-search {
-  margin-bottom: var(--tonkago-space-2);
+.language-picker-value-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-  input {
-    width: 100%;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-sm);
-    font: inherit;
+.language-picker-search-input {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  padding: 0.15rem 0.3rem;
+  border: none;
+  background: transparent;
+  font: inherit;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.language-picker-toggle {
+  display: inline-grid;
+  place-items: center;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--tonkago-color-muted);
+  cursor: pointer;
+}
+
+.language-picker-popover {
+  position: absolute;
+  top: calc(100% + var(--tonkago-space-1));
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: calc(100vh - 2rem);
+  padding: var(--tonkago-space-2);
+  background: var(--tonkago-color-surface);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  box-shadow: var(--tonkago-shadow-menu, 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18));
+
+  // Field sits near the viewport bottom (opensUp from
+  // PickerPopover): anchor above the field, cap the height to what
+  // fits between viewport top and field so nothing is cut off.
+  // The filter row stays at the top of the panel.
+  &-up {
+    top: auto;
+    bottom: calc(100% + var(--tonkago-space-1));
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 3.5rem);
+
+    .language-picker-list {
+      max-height: none;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
   }
 }
 
@@ -79,6 +130,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+.language-picker-option-active {
+  background: var(--tonkago-color-surface-muted);
 }
 
 .language-picker-option-selected {

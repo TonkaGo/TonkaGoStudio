@@ -120,6 +120,7 @@ export function LanguageTab({ code }: Props) {
             onChange={setTarget}
             languages={[]}
             presets={LANGUAGE_PRESETS}
+            allLanguages
             filterable={false}
             placeholder={t("common.select_placeholder")}
             ariaLabel={t("languages.pick_language")}

@@ -1,9 +1,14 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
-// CountryPicker (country/countries field types): button that opens
-// the searchable country modal; selected countries render as chips
-// with flag emoji + localized name + code.
+// CountryPicker (country/countries field types): combobox field
+// with the search inside the field; the filtered list with flag
+// icons pops up below. Selected countries render as chips with
+// flag + localized name + code. Mirrors the LanguagePicker styles.
+
+.country-picker-root {
+  position: relative;
+}
 
 .country-picker {
   display: flex;
@@ -13,15 +18,12 @@
   width: 100%;
   min-height: 2.2rem;
   padding: 0.35rem 0.6rem;
-  text-align: left;
   background: var(--tonkago-color-surface);
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-sm);
-  cursor: pointer;
 
-  .material-symbol {
-    margin-left: auto;
-    color: var(--tonkago-color-muted);
+  &:focus-within {
+    border-color: var(--tonkago-color-primary);
   }
 }
 
@@ -44,15 +46,59 @@
   font-size: 0.75rem;
 }
 
-.country-picker-search {
-  margin-bottom: var(--tonkago-space-2);
+.country-picker-search-input {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  padding: 0.15rem 0.3rem;
+  border: none;
+  background: transparent;
+  font: inherit;
 
-  input {
-    width: 100%;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-sm);
-    font: inherit;
+  &:focus {
+    outline: none;
+  }
+}
+
+.country-picker-toggle {
+  display: inline-grid;
+  place-items: center;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--tonkago-color-muted);
+  cursor: pointer;
+}
+
+.country-picker-popover {
+  position: absolute;
+  top: calc(100% + var(--tonkago-space-1));
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: calc(100vh - 2rem);
+  padding: var(--tonkago-space-2);
+  background: var(--tonkago-color-surface);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  box-shadow: var(--tonkago-shadow-menu, 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18));
+
+  // Field sits near the viewport bottom (opensUp from
+  // PickerPopover): anchor above the field, cap the height to what
+  // fits between viewport top and field so nothing is cut off.
+  // The footer ("Fertig") stays at the bottom of the panel.
+  &-up {
+    top: auto;
+    bottom: calc(100% + var(--tonkago-space-1));
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 3.5rem);
+
+    .country-picker-list {
+      max-height: none;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
   }
 }
 
@@ -88,10 +134,20 @@
   }
 }
 
+.country-picker-option-active {
+  background: var(--tonkago-color-surface-muted);
+}
+
 .country-picker-option-selected {
   font-weight: 600;
 }
 
 .country-picker-empty {
   padding: var(--tonkago-space-2);
+}
+
+.country-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--tonkago-space-2);
 }

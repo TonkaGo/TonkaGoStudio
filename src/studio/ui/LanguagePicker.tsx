@@ -1,21 +1,22 @@
 // LanguagePicker: the one global language selector of the studio
-// (editor-style, like the CountryPicker). A button with the flag
-// crest (real flag SVG from the language's region part, see
-// FlagIcon) and the localized name opens a modal with search; the
-// filter toggle switches between the selectable (active,
-// configured) languages and all languages including presets that
-// can still be created. Used for the profile language, document
-// settings, translation entry form and language creation — never
-// build a second language select.
-import { useMemo, useState } from "react";
+// (editor-style, like the CountryPicker). A combobox field: the
+// search lives inside the field, typing filters, the list pops up
+// below with flag crests (FlagIcon) — arrow keys/Enter select,
+// Escape/outside click closes. The "show all" toggle switches
+// between the selectable (active, configured) languages and all
+// languages including presets that can still be created. Used for
+// the profile language, document settings, translation entry form
+// and language creation — never build a second language select.
+import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { t, useI18nStore } from "../i18n";
 import type { Language } from "../../api/languages";
 import { countryName } from "./countries";
 import { FlagIcon, languageRegionCode } from "./FlagIcon";
+import { LANGUAGE_CODES, languageName } from "./languageCodes";
 import { Icon } from "./Icon";
-import { Modal } from "./Modal";
+import { usePickerPopover } from "./PickerPopover";
 
 export interface LanguagePreset {
   code: string;
@@ -71,8 +72,17 @@ export interface LanguagePickerProps {
   languages?: Language[];
   /** Show the "only selectable / show all" filter toggle. */
   filterable?: boolean;
-  /** Presets to offer in "show all" mode (default LANGUAGE_PRESETS). */
+  /**
+   * Presets to offer in "show all" mode (default LANGUAGE_PRESETS).
+   * With `allLanguages` the full ISO 639-1 set is offered instead.
+   */
   presets?: LanguagePreset[];
+  /**
+   * Offer every ISO 639-1 language (190 codes) plus the regional
+   * variants of the presets — used by language creation, where all
+   * languages with their flag crests must be pickable.
+   */
+  allLanguages?: boolean;
   /** Custom placeholder when nothing is selected. */
   placeholder?: string;
   id?: string;
@@ -85,6 +95,8 @@ function buildChoices(
   presets: LanguagePreset[],
   showAll: boolean,
   filterable: boolean,
+  allLanguages: boolean,
+  locale: string,
 ): LanguageChoice[] {
   const byCode = new Map<string, LanguageChoice>();
   for (const language of languages) {
@@ -101,7 +113,15 @@ function buildChoices(
     choices.push(choice);
   }
   if (!filterable || showAll) {
-    for (const preset of presets) {
+    const extras = allLanguages
+      ? [
+          ...presets.map((preset) => ({ code: preset.code, label: preset.label })),
+          ...LANGUAGE_CODES
+            .filter((code) => !presets.some((preset) => preset.code === code))
+            .map((code) => ({ code, label: `${languageName(code, locale)} (${code})` })),
+        ]
+      : presets;
+    for (const preset of extras) {
       if (!byCode.has(preset.code)) {
         choices.push({ code: preset.code, name: preset.label, configured: false });
       }
@@ -116,15 +136,16 @@ export function LanguagePicker({
   languages = [],
   filterable = false,
   presets = LANGUAGE_PRESETS,
+  allLanguages = false,
   placeholder,
   id,
   disabled = false,
   ariaLabel,
 }: LanguagePickerProps) {
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const locale = useI18nStore((state) => state.language) || "en";
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const selectedName = useMemo(() => {
     const configured = languages.find((language) => language.code === value);
@@ -136,18 +157,30 @@ export function LanguagePicker({
 
   const options = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return buildChoices(languages, presets, showAll, filterable)
+    return buildChoices(languages, presets, showAll, filterable, allLanguages, locale)
       .filter((choice) => !q
         || choice.name.toLowerCase().includes(q)
         || choice.code.toLowerCase().includes(q))
       .sort((a, b) => a.name.localeCompare(b.name, locale));
-  }, [languages, presets, showAll, filterable, query, locale]);
+  }, [languages, presets, showAll, filterable, allLanguages, query, locale]);
+
+  const popover = usePickerPopover(options.length);
 
   const pick = (code: string) => {
     onChange(code);
-    setOpen(false);
+    popover.close();
     setQuery("");
     setShowAll(false);
+    inputRef.current?.focus();
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && popover.activeIndex >= 0 && options[popover.activeIndex]) {
+      event.preventDefault();
+      pick(options[popover.activeIndex].code);
+      return;
+    }
+    popover.inputProps.onKeyDown(event);
   };
 
   let display: ReactNode;
@@ -157,38 +190,48 @@ export function LanguagePicker({
     display = (
       <>
         <FlagIcon code={languageFlagCode(value)} />
-        <span>{selectedName}</span>
+        <span className="language-picker-value-name">{selectedName}</span>
         <span className="muted">({value})</span>
       </>
     );
   }
 
   return (
-    <>
-      <button
-        type="button"
-        id={id}
-        className="language-picker"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-label={ariaLabel ?? t("languages.pick_language")}
-      >
+    <div className="language-picker-root" ref={popover.rootRef}>
+      <div className="language-picker" data-open={popover.open || undefined}>
         {display}
-        <Icon name="expand_more" aria-hidden />
-      </button>
-      {open && (
-        <Modal title={t("languages.pick_language")} onClose={() => setOpen(false)}>
-          <div className="language-picker-search">
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("languages.search_placeholder")}
-              aria-label={t("languages.search")}
-              autoFocus
-            />
-          </div>
+        <input
+          ref={inputRef}
+          id={id}
+          type="search"
+          className="language-picker-search-input"
+          value={query}
+          disabled={disabled}
+          placeholder={t("languages.search_placeholder")}
+          aria-label={ariaLabel ?? t("languages.pick_language")}
+          {...popover.inputProps}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            popover.inputProps.onChange(event);
+          }}
+          onKeyDown={onKeyDown}
+        />
+        <button
+          type="button"
+          className="language-picker-toggle"
+          disabled={disabled}
+          tabIndex={-1}
+          aria-hidden
+          onClick={() => {
+            popover.setOpen(!popover.open);
+            inputRef.current?.focus();
+          }}
+        >
+          <Icon name={popover.open ? "expand_less" : "expand_more"} aria-hidden />
+        </button>
+      </div>
+      {popover.open && (
+        <div className={`language-picker-popover${popover.opensUp ? " language-picker-popover-up" : ""}`} data-opens-up={popover.opensUp || undefined}>
           {filterable && (
             <div className="language-picker-filter">
               <label className="settings-check">
@@ -202,16 +245,19 @@ export function LanguagePicker({
               <span className="hint">{t("languages.show_all_hint")}</span>
             </div>
           )}
-          <ul className="language-picker-list" role="listbox">
-            {options.map((option) => {
+          <ul className="language-picker-list" role="listbox" id={popover.listboxId}>
+            {options.map((option, index) => {
               const isSelected = value === option.code;
+              const isActive = popover.activeIndex === index;
               return (
                 <li key={option.code}>
                   <button
                     type="button"
-                    className={`language-picker-option${isSelected ? " language-picker-option-selected" : ""}`}
+                    id={popover.optionId(index)}
+                    className={`language-picker-option${isSelected ? " language-picker-option-selected" : ""}${isActive ? " language-picker-option-active" : ""}`}
                     role="option"
                     aria-selected={isSelected}
+                    onMouseEnter={() => popover.setActiveIndex(index)}
                     onClick={() => pick(option.code)}
                   >
                     <FlagIcon code={languageFlagCode(option.code)} />
@@ -226,8 +272,8 @@ export function LanguagePicker({
             })}
             {options.length === 0 && <li className="muted language-picker-empty">{t("languages.none")}</li>}
           </ul>
-        </Modal>
+        </div>
       )}
-    </>
+    </div>
   );
 }
