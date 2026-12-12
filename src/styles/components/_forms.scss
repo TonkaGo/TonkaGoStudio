@@ -84,6 +84,51 @@
     }
   }
 
+  // Pimcore-style composite field widgets (slider, color, link,
+  // daterange, quantityvalue): inline groups inside one .field.
+  .slider-field {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+
+    input[type="range"] {
+      flex: 1;
+    }
+
+    input[type="number"] {
+      flex: 0 0 6rem;
+    }
+  }
+
+  .color-field {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+
+    input[type="color"] {
+      flex: 0 0 3rem;
+      height: 2.2rem;
+      padding: 0.15rem;
+    }
+  }
+
+  .link-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tonkago-space-1);
+  }
+
+  .daterange-field,
+  .quantityvalue-field {
+    display: flex;
+    gap: var(--tonkago-space-2);
+
+    > input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
   table {
     width: 100%;
     border-collapse: collapse;

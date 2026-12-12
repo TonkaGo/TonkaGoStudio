@@ -65,9 +65,14 @@ export interface LanguageChoice {
 }
 
 export interface LanguagePickerProps {
-  /** Serialized language code ("" = none selected). */
+  /**
+   * Serialized value: one code ("" = none) or, with `multiple`,
+   * a JSON array of codes (e.g. '["de","fr"]').
+   */
   value: string;
   onChange: (code: string) => void;
+  /** Allow selecting several languages (serialized as JSON array). */
+  multiple?: boolean;
   /** Configured languages (from /languages); empty means presets only. */
   languages?: Language[];
   /** Show the "only selectable / show all" filter toggle. */
@@ -133,6 +138,7 @@ function buildChoices(
 export function LanguagePicker({
   value,
   onChange,
+  multiple = false,
   languages = [],
   filterable = false,
   presets = LANGUAGE_PRESETS,
@@ -147,13 +153,27 @@ export function LanguagePicker({
   const locale = useI18nStore((state) => state.language) || "en";
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const selectedName = useMemo(() => {
-    const configured = languages.find((language) => language.code === value);
+  const selectedCodes = useMemo(() => {
+    if (!multiple) return value ? [value] : [];
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((item): item is string => typeof item === "string");
+      }
+    } catch {
+      // fall through: empty selection
+    }
+    return [];
+  }, [value, multiple]);
+
+  const nameFor = (code: string) => {
+    const configured = languages.find((language) => language.code === code);
     if (configured) return configured.name;
-    const preset = presets.find((candidate) => candidate.code === value);
+    const preset = presets.find((candidate) => candidate.code === code);
     if (preset) return preset.label;
-    return value ? countryName(value.split(/[_-]/)[1] ?? value, locale) || value : "";
-  }, [value, languages, presets, locale]);
+    return countryName(code.split(/[_-]/)[1] ?? code, locale) || code;
+  };
+  const selectedName = selectedCodes.map(nameFor).join(", ");
 
   const options = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -167,6 +187,15 @@ export function LanguagePicker({
   const popover = usePickerPopover(options.length);
 
   const pick = (code: string) => {
+    if (multiple) {
+      const next = selectedCodes.includes(code)
+        ? selectedCodes.filter((item) => item !== code)
+        : [...selectedCodes, code];
+      onChange(JSON.stringify(next));
+      setQuery("");
+      inputRef.current?.focus();
+      return;
+    }
     onChange(code);
     popover.close();
     setQuery("");
@@ -184,14 +213,25 @@ export function LanguagePicker({
   };
 
   let display: ReactNode;
-  if (!value) {
+  if (selectedCodes.length === 0) {
     display = <span className="language-picker-placeholder">{placeholder ?? t("languages.pick_language")}</span>;
+  } else if (multiple) {
+    display = (
+      <>
+        {selectedCodes.map((code) => (
+          <span key={code} className="language-chip">
+            <FlagIcon code={languageFlagCode(code)} /> {nameFor(code)}
+            <span className="muted">({code})</span>
+          </span>
+        ))}
+      </>
+    );
   } else {
     display = (
       <>
-        <FlagIcon code={languageFlagCode(value)} />
+        <FlagIcon code={languageFlagCode(selectedCodes[0])} />
         <span className="language-picker-value-name">{selectedName}</span>
-        <span className="muted">({value})</span>
+        <span className="muted">({selectedCodes[0]})</span>
       </>
     );
   }
@@ -247,7 +287,7 @@ export function LanguagePicker({
           )}
           <ul className="language-picker-list" role="listbox" id={popover.listboxId}>
             {options.map((option, index) => {
-              const isSelected = value === option.code;
+              const isSelected = selectedCodes.includes(option.code);
               const isActive = popover.activeIndex === index;
               return (
                 <li key={option.code}>
@@ -272,6 +312,13 @@ export function LanguagePicker({
             })}
             {options.length === 0 && <li className="muted language-picker-empty">{t("languages.none")}</li>}
           </ul>
+          {multiple && (
+            <div className="language-picker-footer">
+              <button type="button" onClick={() => { popover.close(); inputRef.current?.focus(); }}>
+                {t("common.done")}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

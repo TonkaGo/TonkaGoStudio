@@ -52,6 +52,22 @@ export function builtinKindOf(fieldType: string): string {
       return "number";
     case "fieldcollection":
       return "collection";
+    case "password":
+      return "password";
+    case "slider":
+      return "slider";
+    case "color":
+      return "color";
+    case "link":
+      return "link";
+    case "language":
+      return "language";
+    case "languages":
+      return "languages";
+    case "daterange":
+      return "daterange";
+    case "quantityvalue":
+      return "quantityvalue";
     default:
       return "text";
   }
