@@ -25,6 +25,7 @@ import { editorKindOf, builtinKindOf } from "./fieldTypes";
 import { useSdkStore, type ModuleEditorActionSpec } from "../../sdk/sdkStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ElementIdJump } from "../../ui/ElementIdJump";
+import { DateTimePicker } from "../../ui/DateTimePicker";
 import { ObjectGridTab } from "./ObjectGridTab";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 import { CountryPicker } from "../../ui/CountryPicker";
@@ -1175,10 +1176,10 @@ function FieldInput({
       break;
     }
     case "date":
-      input = <input type="date" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      input = <DateTimePicker mode="date" id={id} value={value} ariaLabel={field.name} onChange={(next) => onChange(field, next)} />;
       break;
     case "datetime":
-      input = <input type="datetime-local" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      input = <DateTimePicker mode="datetime" id={id} value={value} ariaLabel={field.name} onChange={(next) => onChange(field, next)} />;
       break;
     case "time":
       input = <input type="time" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
@@ -1232,18 +1233,18 @@ function FieldInput({
       const range = parseDateRangeValue(value);
       input = (
         <span className="daterange-field">
-          <input
-            type="date"
+          <DateTimePicker
+            mode="date"
             id={id}
-            aria-label={t("objects.daterange_from")}
+            ariaLabel={t("objects.daterange_from")}
             value={range.from}
-            onChange={(event) => onChange(field, JSON.stringify({ from: event.target.value, to: range.to }))}
+            onChange={(next) => onChange(field, JSON.stringify({ from: next, to: range.to }))}
           />
-          <input
-            type="date"
-            aria-label={t("objects.daterange_to")}
+          <DateTimePicker
+            mode="date"
+            ariaLabel={t("objects.daterange_to")}
             value={range.to}
-            onChange={(event) => onChange(field, JSON.stringify({ from: range.from, to: event.target.value }))}
+            onChange={(next) => onChange(field, JSON.stringify({ from: range.from, to: next }))}
           />
         </span>
       );
