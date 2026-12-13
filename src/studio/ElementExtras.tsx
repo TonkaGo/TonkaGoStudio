@@ -19,6 +19,7 @@ import {
   listTags,
   setElementProperty,
   unassignElementTag,
+  type DependencyEdge,
   type ElementDependencies,
   type ElementKind,
   type ElementNote,
@@ -626,7 +627,11 @@ function toLocalInput(iso: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-// DependencyView lists requires / required-by with clickable targets.
+// DependencyView (Pimcore-style): two tables side by side —
+// "Benötigt" (what this element uses) left, "Benötigt von" (who
+// uses this element) right — each with Untertyp | Pfad | Öffnen.
+// The open icon jumps to the referenced element's tab; each side
+// paginates independently (default 20 per page, like Pimcore).
 function DependencyView({
   dependencies,
   onOpen,
@@ -635,41 +640,139 @@ function DependencyView({
   onOpen: (kind: ElementKind, id: number) => void;
 }) {
   const t = useT();
+  const [requiresPage, setRequiresPage] = useState(1);
+  const [requiredByPage, setRequiredByPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
   if (dependencies === null) {
     return <p className="hint">{t("dependencies.loading")}</p>;
   }
-  const label = (kind: string) => (kind === "document" ? "Dokument" : kind === "asset" ? "Asset" : "Objekt");
+
+  const total = dependencies.requires.length + dependencies.required_by.length;
+
+  const renderSide = (
+    titleKey: string,
+    rows: DependencyEdge[],
+    page: number,
+    setPage: (next: number) => void,
+    icon: string,
+  ) => {
+    const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+    const safePage = Math.min(page, pages);
+    const slice = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
+    return (
+      <div className="dependencies-side">
+        <h4 className="dependencies-side-title">
+          <Icon name={icon} aria-hidden /> {t(titleKey)}
+        </h4>
+        <table className="grid-table dependencies-table">
+          <thead>
+            <tr>
+              <th>{t("dependencies.subtype_column")}</th>
+              <th>{t("dependencies.path_column")}</th>
+              <th>{t("dependencies.open_column")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {slice.map((edge) => (
+              <tr
+                key={`${edge.kind}-${edge.target_kind}-${edge.target_id}-${edge.field_name ?? ""}`}
+                onClick={() => onOpen(edge.target_kind, edge.target_id)}
+              >
+                <td className="dependencies-subtype" title={edge.target_kind}>
+                  <Icon name={subtypeIcon(edge.target_kind)} aria-hidden />
+                </td>
+                <td>
+                  <span className="dependencies-path">{edge.target_path || `#${edge.target_id}`}</span>
+                  {edge.field_name && <span className="tree-hint"> ({edge.field_name})</span>}
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="dependencies-open"
+                    aria-label={t("dependencies.open_element", { path: edge.target_path || `#${edge.target_id}` })}
+                    title={t("dependencies.open_element", { path: edge.target_path || `#${edge.target_id}` })}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onOpen(edge.target_kind, edge.target_id);
+                    }}
+                  >
+                    <Icon name="open_in_new" aria-hidden />
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={3} className="grid-empty">
+                  {titleKey === "dependencies.required_title" ? t("dependencies.none") : t("dependencies.not_referenced")}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        {rows.length > pageSize && (
+          <div className="dependencies-pager">
+            <button type="button" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+              <Icon name="keyboard_arrow_left" aria-hidden />
+            </button>
+            <span>{safePage} / {pages}</span>
+            <button type="button" disabled={safePage >= pages} onClick={() => setPage(safePage + 1)}>
+              <Icon name="keyboard_arrow_right" aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="extras-dependencies">
-      <h4>{t("dependencies.required_title")}</h4>
-      {dependencies.requires.length === 0 && <p className="hint">{t("dependencies.none")}</p>}
-      {dependencies.requires.map((edge) => (
-        <button
-          key={`${edge.kind}-${edge.target_kind}-${edge.target_id}-${edge.field_name ?? ""}`}
-          type="button"
-          className="dependency-row"
-          onClick={() => onOpen(edge.target_kind, edge.target_id)}
-        >
-          {label(edge.target_kind)} {edge.target_id} · {edge.target_path || `#${edge.target_id}`}
-          {edge.field_name && <span className="tree-hint"> ({edge.field_name})</span>}
-        </button>
-      ))}
-      <h4>{t("dependencies.required_by_title")}</h4>
-      {dependencies.required_by.length === 0 && <p className="hint">{t("dependencies.not_referenced")}</p>}
-      {dependencies.required_by.map((edge) => (
-        <button
-          key={`${edge.kind}-${edge.target_kind}-${edge.target_id}-${edge.field_name ?? ""}`}
-          type="button"
-          className="dependency-row"
-          onClick={() => onOpen(edge.target_kind, edge.target_id)}
-        >
-          {label(edge.target_kind)} {edge.target_id} · {edge.target_path || `#${edge.target_id}`}
-          {edge.field_name && <span className="tree-hint"> ({edge.field_name})</span>}
-        </button>
-      ))}
+      <div className="dependencies-columns">
+        {renderSide("dependencies.required_title", dependencies.requires, requiresPage, setRequiresPage, "link")}
+        {renderSide("dependencies.required_by_title", dependencies.required_by, requiredByPage, setRequiredByPage, "account_tree")}
+      </div>
+      {total > 0 && (
+        <div className="dependencies-total">
+          <span>{t("dependencies.total_entries", { count: total })}</span>
+          <label className="dependencies-per-page">
+            <StudioSelect
+              value={String(pageSize)}
+              ariaLabel={t("dependencies.per_page")}
+              options={[
+                { value: "10", label: "10" },
+                { value: "20", label: "20" },
+                { value: "50", label: "50" },
+                { value: "100", label: "100" },
+              ]}
+              onChange={(next) => {
+                setPageSize(Number(next));
+                setRequiresPage(1);
+                setRequiredByPage(1);
+              }}
+            />
+            <span>{t("dependencies.per_page")}</span>
+          </label>
+        </div>
+      )}
     </div>
   );
 }
+
+// subtypeIcon maps a dependency target kind to its Pimcore-style
+// material icon in the Untertyp column.
+function subtypeIcon(kind: ElementKind): string {
+  switch (kind) {
+    case "asset":
+      return "image";
+    case "object":
+      return "category";
+    default:
+      return "description";
+  }
+}
+
+/*__DEP_IMPORTS__*/
 
 // PropertyList shows the resolved properties in the shared
 // PropertiesTable (same grid as the predefined definitions):
