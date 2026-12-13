@@ -28,7 +28,6 @@ import { AssetThumb } from "../../ui/AssetThumb";
 import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
-import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { useEditLock } from "../../useEditLock";
@@ -178,8 +177,7 @@ export function AssetTab({ assetId }: Props) {
   return (
     <div className="asset-tab">
       <div className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
-      <h2>{asset.filename}</h2>
-      
+
       {notice && <p className="ok">{notice}</p>}
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       <div className="asset-shell">
@@ -340,7 +338,6 @@ function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterCon
 
   return (
     <div className="grid-tab asset-tab">
-      <h2><Icon name="folder" /> {asset.filename}</h2>
       <p className="hint">
         {asset.path} · {children.length} {t("assets.linked_objects")}
       </p>
