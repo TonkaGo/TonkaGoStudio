@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   addElementNote,
   addElementSchedule,
+  updateElementSchedule,
   assignElementTag,
   deleteElementNote,
   deleteElementProperty,
@@ -291,7 +292,18 @@ function ScheduleView({
   const visible = rows.filter((schedule) => !schedule.executed_at && !(onlyActive && schedule.executed_at));
   const archived = rows.filter((schedule) => Boolean(schedule.executed_at));
   const showArchive = viewMode === "all";
-  const stagedCount = rows.filter((schedule) => schedule.id < 0).length + removedIDs.length;
+  const stagedCount =
+    rows.filter((schedule) => {
+      if (schedule.id < 0) return true;
+      if (schedule.executed_at) return false;
+      const original = schedules.find((candidate) => candidate.id === schedule.id);
+      return (
+        original !== undefined &&
+        (original.action !== schedule.action ||
+          original.scheduled_at !== schedule.scheduled_at ||
+          (original.version_number ?? undefined) !== (schedule.version_number ?? undefined))
+      );
+    }).length + removedIDs.length;
 
   const addRow = () => {
     const draft: ElementSchedule = {
@@ -327,12 +339,28 @@ function ScheduleView({
       for (const rowID of removedIDs) {
         await deleteElementSchedule(csrfToken ?? "", kind, id, rowID);
       }
-      for (const row of rows.filter((schedule) => schedule.id < 0)) {
-        await addElementSchedule(csrfToken ?? "", kind, id, {
-          action: row.action,
-          scheduled_at: row.scheduled_at,
-          version_number: row.version_number,
-        });
+      for (const row of rows) {
+        if (row.id < 0) {
+          await addElementSchedule(csrfToken ?? "", kind, id, {
+            action: row.action,
+            scheduled_at: row.scheduled_at,
+            version_number: row.version_number,
+          });
+        } else if (!row.executed_at) {
+          const original = schedules.find((schedule) => schedule.id === row.id);
+          if (
+            original &&
+            (original.action !== row.action ||
+              original.scheduled_at !== row.scheduled_at ||
+              (original.version_number ?? undefined) !== (row.version_number ?? undefined))
+          ) {
+            await updateElementSchedule(csrfToken ?? "", kind, id, row.id, {
+              action: row.action,
+              scheduled_at: row.scheduled_at,
+              version_number: row.version_number,
+            });
+          }
+        }
       }
       setStaged(null);
       setRemovedIDs([]);
@@ -430,38 +458,28 @@ function ScheduleView({
             return (
               <tr key={schedule.id}>
                 <td>
-                  {isNew ? (
-                    <DateTimePicker
-                      mode="datetime"
-                      value={toLocalInput(schedule.scheduled_at)}
-                      disabled={saving}
-                      onChange={(value) => patchRow(schedule.id, { scheduled_at: value ? new Date(value).toISOString() : schedule.scheduled_at })}
-                    />
-                  ) : (
-                    <span>
-                      {new Date(schedule.scheduled_at).toLocaleString("de-DE")}
-                      {executed && <small> · {t("schedule.executed_at", { time: new Date(schedule.executed_at as string).toLocaleString("de-DE") })}</small>}
-                      {!executed && <small> · {t("schedule.pending")}</small>}
-                    </span>
-                  )}
+                  <DateTimePicker
+                    mode="datetime"
+                    value={toLocalInput(schedule.scheduled_at)}
+                    disabled={saving}
+                    onChange={(value) => patchRow(schedule.id, { scheduled_at: value ? new Date(value).toISOString() : schedule.scheduled_at })}
+                  />
+                  <small> · {executed ? t("schedule.executed_at", { time: new Date(schedule.executed_at as string).toLocaleString("de-DE") }) : t("schedule.pending")}</small>
                 </td>
                 <td>
-                  {isNew ? (
-                    <select
-                      value={schedule.action}
-                      disabled={saving}
-                      aria-label={t("schedule.action_column")}
-                      onChange={(event) => patchRow(schedule.id, { action: event.target.value as "publish" | "unpublish" })}
-                    >
-                      <option value="publish">{t("schedule.publish")}</option>
-                      <option value="unpublish">{t("schedule.unpublish")}</option>
-                    </select>
-                  ) : (
-                    schedule.action === "publish" ? t("schedule.publish") : t("schedule.unpublish")
-                  )}
+                  <StudioSelect
+                    value={schedule.action}
+                    disabled={saving}
+                    ariaLabel={t("schedule.action_column")}
+                    options={[
+                      { value: "publish", label: t("schedule.publish") },
+                      { value: "unpublish", label: t("schedule.unpublish") },
+                    ]}
+                    onChange={(next) => patchRow(schedule.id, { action: next as "publish" | "unpublish" })}
+                  />
                 </td>
                 <td>
-                  {isNew ? (
+                  {!executed ? (
                     <StudioSelect
                       value={schedule.version_number ? String(schedule.version_number) : ""}
                       placeholder={t("schedule.latest_version")}
