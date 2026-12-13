@@ -137,14 +137,18 @@
   }
 }
 
-.document-id-jump {
+// Shared by the document and object editor headers
+// (ElementIdJump.tsx). Right padding keeps the locate button off
+// the window edge.
+.element-id-jump {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: var(--tonkago-space-1);
   margin-bottom: 0.35rem;
+  padding-right: var(--tonkago-space-2);
 
-  .document-id-label {
+  .element-id-label {
     color: var(--tonkago-color-text-muted);
     font-size: 0.85rem;
   }
@@ -160,7 +164,7 @@
     text-align: center;
   }
 
-  .document-locate-button {
+  .element-id-icon-button {
     display: inline-grid;
     place-items: center;
     width: 2rem;
@@ -175,6 +179,52 @@
       color: var(--tonkago-color-primary);
       border-color: var(--tonkago-color-primary);
     }
+  }
+
+  .element-id-copy {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .element-id-copy-menu {
+    position: absolute;
+    top: calc(100% + var(--tonkago-space-1));
+    right: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    min-width: 12rem;
+    padding: var(--tonkago-space-1);
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-sm);
+    background: var(--tonkago-color-surface);
+    box-shadow: var(--tonkago-shadow-menu, 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18));
+
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--tonkago-space-2);
+      padding: 0.4rem 0.6rem;
+      border: 0;
+      border-radius: var(--tonkago-radius-sm);
+      background: transparent;
+      color: var(--tonkago-color-text);
+      font: inherit;
+      font-size: 0.85rem;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--tonkago-color-surface-muted, var(--tonkago-color-border));
+      }
+    }
+  }
+
+  .element-id-copy-value {
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.8rem;
   }
 }
 
