@@ -317,6 +317,16 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
   const convertTargets = (["snippet", "email", "link", "page"] as const).filter(
     (kind) => kind !== document.type,
   );
+  // Mirror of the core Convert guards (service/documents.go):
+  // folders, site roots (no parent), locked and published
+  // documents cannot be converted — the entry is hidden entirely
+  // rather than shown disabled.
+  const canConvert =
+    document.type !== "folder" &&
+    document.parent_id !== null &&
+    !document.locked &&
+    !document.published &&
+    convertTargets.length > 0;
   items.push(
     { label: "", separator: true },
     { label: t("common.rename"), icon: "edit", action: () => void rename() },
@@ -346,16 +356,19 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
       label: t("tree.advanced"),
       icon: "settings",
       children: [
-        {
+        ...(canConvert
+          ? [
+              {
           label: t("tree.convert_to"),
           icon: "repeat",
-          disabled: convertTargets.length === 0 || document.locked || document.published,
           children: convertTargets.map((kind) => ({
             label: kind === "page" ? t("tree.kind_page") : kind === "snippet" ? "Snippet" : kind === "email" ? t("tree.kind_email") : "Link",
             icon: docIcon(kind, false),
             action: () => void convertNow(kind),
           })),
-        },
+              } as MenuItem,
+            ]
+          : []),
         {
           label: t("tree.lock"),
           icon: "lock",
