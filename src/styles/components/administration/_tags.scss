@@ -122,31 +122,42 @@
   font-weight: 600;
 }
 
-// ---- Tag assignment (global components, two-pane like ReferenceCMS) ----
-// Left: search + checkbox tree. Right: "Zugewiesene Tags"
-// title with the apply-to-children actions and the grid
-// table. Capped to the side-panel width (like notes/
-// properties) so nothing stretches across the whole panel.
+// ---- Tag assignment (global components, stacked like ReferenceCMS) ----
+// Picker on top, assigned tags below, both across the full
+// panel width — but their content (tree rows, table) keeps
+// the compact widths from the two-pane layout instead of
+// stretching with the panel.
 .tags-assignment {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 24rem);
-  align-items: start;
-  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-4);
+  width: 100%;
+  max-width: none;
 }
 
 .tags-assignment-picker {
   min-width: 0;
-  border-right: 1px solid var(--tonkago-border);
+  width: 100%;
 }
 
 .tags-assignment-detail {
   min-width: 0;
-  padding: var(--tonkago-space-3);
+  width: 100%;
+  padding: 0;
 }
 
-.tags-assignment-detail .tags-assignment-head {
-  min-height: 2rem;
-  margin-bottom: var(--tonkago-space-3);
+// Compact content widths inside the full-width columns.
+.tags-assignment-picker .tag-tree-picker-search {
+  max-width: 22rem;
+}
+
+.tags-assignment-picker .tag-tree-picker-tree {
+  max-width: 22rem;
+}
+
+.tags-assignment-detail .assigned-tags-table {
+  width: 100%;
+  max-width: 34rem;
 }
 
 .tags-assignment-head {
@@ -178,19 +189,4 @@
   border-left: none;
   padding-left: var(--tonkago-space-2);
   padding-right: var(--tonkago-space-2);
-}
-
-.assigned-tags-table {
-  width: 100%;
-}
-
-@media (max-width: 900px) {
-  .tags-assignment {
-    grid-template-columns: 1fr;
-  }
-
-  .tags-assignment-picker {
-    border-right: none;
-    border-bottom: 1px solid var(--tonkago-border);
-  }
 }
