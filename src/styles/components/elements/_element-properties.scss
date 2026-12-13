@@ -133,10 +133,14 @@
   }
 
   .material-symbol {
-    display: block;
+    // Grid-center the ligature itself: as a block box the glyph
+    // picture sits at the top of its em square (font ascent), so
+    // the arrow hugs the top edge instead of the middle.
+    display: inline-grid;
+    place-items: center;
     width: 1em;
     height: 1em;
-    line-height: 1;
+    line-height: 0;
     text-align: center;
   }
 
@@ -307,4 +311,24 @@
   td small {
     color: var(--tonkago-color-text-muted);
   }
+}
+
+// Schedule archive (executed entries, shown in "Alle geplant").
+.schedule-archive {
+  margin-top: var(--tonkago-space-3);
+}
+
+.schedule-archive-head {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  margin-bottom: var(--tonkago-space-2);
+
+  strong {
+    font-size: 0.95rem;
+  }
+}
+
+.schedule-archive-table {
+  opacity: 0.8;
 }
