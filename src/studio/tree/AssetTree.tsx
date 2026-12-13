@@ -613,7 +613,7 @@ export function AssetTree() {
           <TreePager page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
         </>
       ) : (
-        <SidebarSection dirty={assetsDirty}>
+        <SidebarSection title={t("tree.assets_section")} dirty={assetsDirty}>
           <ul>
             <AssetMainNode onReload={load} onUpload={uploadFiles} />
             {foldersFirst(roots).map((asset) => (
