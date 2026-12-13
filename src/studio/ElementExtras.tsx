@@ -382,6 +382,7 @@ function PropertyList({
   id: number;
   properties: ElementProperty[];
   busy: boolean;
+  /** Persist the full staged draft (adds, edits, removes) in one go. */
   onSave: (property: ElementProperty) => Promise<void>;
   onRemove: (key: string) => Promise<void>;
 }) {
@@ -393,6 +394,67 @@ function PropertyList({
   const [selectedDefinition, setSelectedDefinition] = useState("");
   const [viewMode, setViewMode] = useState<"editable" | "all">("all");
   const [customOpen, setCustomOpen] = useState(false);
+  // Staged draft (Pimcore-style): adds/edits/removes apply locally
+  // first and only persist on Save, so an accidental delete can be
+  // discarded by reloading the tab.
+  const [draft, setDraft] = useState<ElementProperty[] | null>(null);
+  const [removedKeys, setRemovedKeys] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const staged = draft ?? properties;
+  const dirtyKeys = new Set<string>();
+  for (const entry of staged) {
+    const original = properties.find((candidate) => candidate.key === entry.key && !candidate.inherited);
+    if (!original || original.data !== entry.data || original.inheritable !== entry.inheritable || original.type !== entry.type) {
+      dirtyKeys.add(entry.key);
+    }
+  }
+  const isDirty = dirtyKeys.size > 0 || removedKeys.length > 0;
+
+  const stageProperty = (next: ElementProperty) => {
+    setDraft((current) => {
+      const base = current ?? properties;
+      const exists = base.some((entry) => entry.key === next.key);
+      return exists
+        ? base.map((entry) => (entry.key === next.key ? { ...entry, ...next } : entry))
+        : [...base, next];
+    });
+    setRemovedKeys((current) => current.filter((key) => key !== next.key));
+  };
+
+  const stageRemove = (key: string) => {
+    setDraft((current) => (current ?? properties).filter((entry) => entry.key !== key));
+    setRemovedKeys((current) => {
+      const wasOwn = properties.some((entry) => entry.key === key && !entry.inherited);
+      return wasOwn && !current.includes(key) ? [...current, key] : current;
+    });
+  };
+
+  const saveDraft = async () => {
+    setSaving(true);
+    try {
+      for (const key of removedKeys) {
+        await onRemove(key);
+      }
+      for (const entry of staged) {
+        if (entry.inherited) continue;
+        if (dirtyKeys.has(entry.key)) {
+          await onSave({ ...entry, inherited: false });
+        }
+      }
+      setDraft(null);
+      setRemovedKeys([]);
+      pushToast(t("extras.properties_saved"), "success");
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const discardDraft = () => {
+    setDraft(null);
+    setRemovedKeys([]);
+  };
 
   useEffect(() => {
     let active = true;
@@ -408,21 +470,20 @@ function PropertyList({
     };
   }, [kind, id]);
 
-  const ownKeys = new Set(properties.filter((property) => !property.inherited).map((property) => property.key));
+  const ownKeys = new Set(staged.filter((property) => !property.inherited).map((property) => property.key));
   const availableDefinitions = definitions.filter((definition) => !ownKeys.has(definition.key));
 
   const submitDraft = () => {
     if (!draftKey.trim()) {
       return;
     }
-    void onSave({ key: draftKey.trim(), type: draftType, data: "", inheritable: false, inherited: false }).then(() => {
-      setDraftKey("");
-      setDraftType("text");
-      pushToast(t("extras.property_added", { key: draftKey.trim() }), "success");
-    });
+    stageProperty({ key: draftKey.trim(), type: draftType, data: "", inheritable: false, inherited: false });
+    setDraftKey("");
+    setDraftType("text");
+    pushToast(t("extras.property_added", { key: draftKey.trim() }), "success");
   };
 
-  const visibleProperties = viewMode === "all" ? properties : properties.filter((property) => !property.inherited);
+  const visibleProperties = viewMode === "all" ? staged : staged.filter((property) => !property.inherited);
 
   return (
     <div className="extras-properties">
@@ -459,16 +520,15 @@ function PropertyList({
               if (key) {
                 const definition = definitions.find((candidate) => candidate.key === key);
                 if (definition) {
-                  void onSave({
+                  stageProperty({
                     key: definition.key,
                     type: definition.type,
                     data: definition.data,
                     inheritable: definition.inheritable,
                     inherited: false,
-                  }).then(() => {
-                    setSelectedDefinition("");
-                    pushToast(t("extras.property_added", { key: definition.key }), "success");
                   });
+                  setSelectedDefinition("");
+                  pushToast(t("extras.property_added", { key: definition.key }), "success");
                 }
               }
             }}
@@ -534,11 +594,24 @@ function PropertyList({
         mode="element"
         properties={visibleProperties}
         definitions={definitions}
-        busy={busy}
-        onSaveProperty={onSave}
-        onRemoveProperty={onRemove}
+        busy={busy || saving}
+        onSaveProperty={async (property) => { stageProperty(property); }}
+        onRemoveProperty={async (key) => { stageRemove(key); }}
         emptyLabel={t("extras.no_properties")}
       />
+      {isDirty && (
+        <div className="extras-properties-staging-bar">
+          <span className="extras-properties-staging-hint">
+            {t("extras.properties_staged_hint", { count: dirtyKeys.size + removedKeys.length })}
+          </span>
+          <button type="button" disabled={saving} onClick={discardDraft}>
+            {t("common.discard")}
+          </button>
+          <button type="button" className="primary" disabled={saving} onClick={() => void saveDraft()}>
+            {t("common.save")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
