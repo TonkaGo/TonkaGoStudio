@@ -1,4 +1,5 @@
 import { STUDIO_LANGUAGES, loadStudioTranslations, useT } from "../../i18n";
+import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { apiFetch } from "../../../api/client";
@@ -391,8 +392,8 @@ export function TranslationsTab() {
               }}>{t("translations.choose_domain")}</button>
           </span>
           <span className="translations-search">
-            <Icon name="search" aria-hidden />
-            <input type="search" aria-label={t("translations.search_aria")} placeholder={t("translations.search_key")} value={search} disabled={editing !== null}
+            <StudioSearchInput aria-label={t("translations.search_aria")} placeholder={t("translations.search_key")} value={search} disabled={editing !== null}
+              clearLabel={t("translations.search_aria")}
               onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
           </span>
           <details className="translations-language-filter">

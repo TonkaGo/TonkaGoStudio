@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import type { Tag } from "../../api/elements";
 import { useT } from "../i18n";
 import { Icon } from "./Icon";
-import { StudioInput } from "./StudioFormElements";
+import { StudioSearchInput } from "./StudioFormElements";
 import { TagTreePicker } from "./TagTreePicker";
 
 export type TagNode = { tag: Tag; children: TagNode[] };
@@ -115,16 +115,16 @@ export function TagSearchField({
   onChange: (value: string) => void;
 }) {
   const t = useT();
+  const searchLabel = t("common.search");
   return (
-    <label className="tag-search-field">
-      <Icon name="search" aria-hidden />
-      <StudioInput
-        value={value}
-        placeholder={t("common.search")}
-        aria-label={t("common.search")}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
+    <StudioSearchInput
+      className="tag-search-field"
+      value={value}
+      placeholder={searchLabel}
+      aria-label={searchLabel}
+      clearLabel={searchLabel}
+      onChange={(event) => onChange(event.target.value)}
+    />
   );
 }
 

@@ -32,6 +32,7 @@ import { type TabKind, useTabsStore } from "./workspace/tabsStore";
 
 export type StudioArea = "content" | "admin" | "plugins";
 type ContentSection = "documents" | "assets" | "objects";
+import { StudioSearchInput } from "./ui/StudioFormElements";
 
 // Kinds that live in the Verwaltungsbereich.
 const adminKinds: TabKind[] = [
@@ -265,10 +266,11 @@ export function StudioLayout() {
         </nav>
         {area === "content" && (
           <aside className="studio-tree">
-            <input
-              type="search"
+            <StudioSearchInput
               className="tree-search"
               placeholder={t("search.placeholder")}
+              aria-label={t("search.placeholder")}
+              clearLabel={t("search.placeholder")}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
