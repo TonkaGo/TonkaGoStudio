@@ -332,3 +332,14 @@
 .schedule-archive-table {
   opacity: 0.8;
 }
+
+// Schedule table cells: "Aktiv" switch centered via flex.
+.schedule-table td {
+  vertical-align: middle;
+
+  .studio-switch {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+  }
+}

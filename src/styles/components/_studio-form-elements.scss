@@ -20,15 +20,18 @@
   .studio-switch-track {
     display: inline-flex;
     align-items: center;
+    justify-content: flex-start;
     width: 2.2rem;
     height: 1.25rem;
     padding: 2px;
     border-radius: 999px;
     background: var(--tonkago-color-text-muted);
     transition: background 120ms ease;
+    line-height: 0;
   }
 
   .studio-switch-thumb {
+    flex: 0 0 auto;
     width: 1rem;
     height: 1rem;
     border-radius: 50%;
