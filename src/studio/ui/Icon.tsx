@@ -10,6 +10,10 @@
 const ICON_ALIASES: Record<string, string> = {
   push_pin_off: "push_pin",
   spark: "auto_awesome",
+  // "more_horiz" (horizontal ellipsis) is not in the bundled subset
+  // font; the vertical variant conveys the same "more" meaning and
+  // is already proven in the studio menus.
+  more_horiz: "more_vert",
 };
 
 export function resolveIconName(name: string): string {
