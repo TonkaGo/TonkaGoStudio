@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { Icon } from "./Icon";
 
@@ -44,6 +45,35 @@ export function StudioSelect({
   className = "",
 }: StudioSelectProps) {
   const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<{ left: number; top: number; width: number } | null>(null);
+  const popoverRef = useRef<HTMLSpanElement | null>(null);
+  useLayoutEffect(() => {
+    if (!open || !rootRef.current) {
+      setAnchor(null);
+      return;
+    }
+    const place = () => {
+      const trigger = rootRef.current?.querySelector<HTMLButtonElement>(".studio-select-trigger");
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const popHeight = popoverRef.current?.offsetHeight ?? 280;
+      const up = window.innerHeight - rect.bottom < Math.min(popHeight + 8, 320);
+      setAnchor({
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - 360)),
+        top: up ? Math.max(8, rect.top - 4 - popHeight) : rect.bottom + 4,
+        width: rect.width,
+      });
+    };
+    place();
+    const id = window.requestAnimationFrame(place);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.cancelAnimationFrame(id);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open]);
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
   const rootRef = useRef<HTMLSpanElement | null>(null);
@@ -62,7 +92,13 @@ export function StudioSelect({
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      // The popover is portaled to <body>: inside means trigger
+      // root OR the popover itself.
+      const inside =
+        (rootRef.current?.contains(target) ?? false) ||
+        (popoverRef.current?.contains(target) ?? false);
+      if (!inside) {
         setOpen(false);
         setQuery("");
       }
@@ -183,8 +219,12 @@ export function StudioSelect({
       {name !== undefined && (
         <input type="hidden" name={name} value={value} required={required} />
       )}
-      {open && (
-        <span className="studio-select-popover">
+      {open && createPortal(
+        <span
+          ref={popoverRef}
+          className="studio-select-popover"
+          style={anchor ? { left: anchor.left, top: anchor.top, minWidth: Math.max(anchor.width, 180) } : { visibility: "hidden" }}
+        >
           {searchable && (
             <input
               ref={searchRef}
@@ -230,7 +270,8 @@ export function StudioSelect({
               <li className="studio-select-empty" aria-disabled="true">—</li>
             )}
           </ul>
-        </span>
+        </span>,
+        document.body,
       )}
     </span>
   );

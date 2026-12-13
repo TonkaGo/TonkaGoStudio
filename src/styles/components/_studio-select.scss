@@ -44,8 +44,10 @@
 }
 
 .studio-select-popover {
-  position: absolute;
-  top: calc(100% + 4px);
+  // Portal on <body>: fixed coordinates from the trigger rect, so
+  // no overflow container (table/panel) can clip the dropdown.
+  position: fixed;
+  top: 0;
   left: 0;
   z-index: 75;
   min-width: 100%;
