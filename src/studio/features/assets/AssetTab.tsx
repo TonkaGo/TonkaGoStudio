@@ -30,7 +30,7 @@ import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
-import { ElementExtras } from "../../ElementExtras";
+import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { WorkflowStatus } from "../../shared/WorkflowStatus";
@@ -40,7 +40,7 @@ interface Props {
   assetId: number;
 }
 
-type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | "extras" | "workflow";
+type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | ExtrasSection | "workflow";
 
 export function AssetTab({ assetId }: Props) {
   const t = useT();
@@ -185,7 +185,7 @@ export function AssetTab({ assetId }: Props) {
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       <div className="asset-shell">
         <SectionSubnav
-          items={assetSections(isImage)}
+          items={assetSections(isImage, (key) => t(key as never, undefined as never))}
           activeKey={section}
           onSelect={setSection}
           ariaLabel={t("assets.sections")}
@@ -265,7 +265,9 @@ export function AssetTab({ assetId }: Props) {
             </div>
           )}
 
-          {section === "extras" && <ElementExtras kind="asset" id={assetId} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />}
+          {(section === "eigenschaften" || section === "tags" || section === "notizen" || section === "abhaengigkeiten") && (
+            <ElementExtras kind="asset" id={assetId} section={section} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
+          )}
           {section === "workflow" && <WorkflowStatus kind="asset" id={assetId} />}
           {section === "versionen" && (
             <div className="asset-versions">
@@ -311,13 +313,16 @@ export function AssetTab({ assetId }: Props) {
   );
 }
 
-function assetSections(isImage: boolean): SectionNavItem<Section>[] {
+function assetSections(isImage: boolean, t: (key: string) => string): SectionNavItem<Section>[] {
   return [
     { key: "vorschau", label: t("common.preview"), icon: "visibility" },
     { key: "metadaten", label: t("assets.metadata_tab"), icon: "tune" },
     ...(isImage ? [{ key: "bearbeiten" as const, label: t("assets.edit_image"), icon: "image" }] : []),
     { key: "versionen", label: "Versionen", icon: "history" },
-    { key: "extras", label: "Eigenschaften · Tags · Notizen", icon: "sell" },
+    { key: "eigenschaften", label: t("extras.properties"), icon: "tune" },
+    { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
+    { key: "notizen", label: t("extras.notes"), icon: "notes" },
+    { key: "tags", label: t("extras.tags"), icon: "sell" },
     { key: "workflow", label: "Workflow", icon: "checklist" },
   ];
 }
