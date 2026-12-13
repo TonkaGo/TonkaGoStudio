@@ -369,6 +369,13 @@ export function DocumentTab({ documentId }: Props) {
   const [emailBodyDirty, setEmailBodyDirty] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [autoSaveEnabled, setAutoSaveEnabled] = useState<boolean | null>(null);
+  // Staged property changes flush inside the page save (same
+  // action + dirty/versioning flow as editables — no separate
+  // properties save button).
+  const propertiesSaveRef = useRef<(() => Promise<void>) | null>(null);
+  const onPropertiesDirtyChange = useCallback((dirty: boolean) => {
+    if (dirty) setDirty(tabKey, true);
+  }, [setDirty, tabKey]);
   const autoSaveEnabledRef = useRef<boolean | null>(null);
   const autoSaveSettingsRequestRef = useRef(0);
   const translateRef = useRef(t);
@@ -640,6 +647,12 @@ export function DocumentTab({ documentId }: Props) {
       const queue = autoSaveQueueRef.current;
       if (!queue) throw new Error(t("documents.queue_unavailable"));
       await queue.run(async () => {
+        // Staged properties persist in the same save (versioned
+        // with the page, like editables) — flush first so a
+        // property conflict fails the whole save atomically-ish.
+        if (propertiesSaveRef.current) {
+          await propertiesSaveRef.current();
+        }
         if (isEditable) {
           const validation = editorRef.current ? editorRef.current.validateEditables(false) : "Dokumenteditor ist nicht verfügbar.";
           if (validation) throw new EditableValidationError(validation);
@@ -1029,7 +1042,7 @@ export function DocumentTab({ documentId }: Props) {
           </div>
         )}
         {activePanel === "eigenschaften" && (
-          <ElementExtras kind="document" id={documentId} section="eigenschaften" />
+          <ElementExtras kind="document" id={documentId} section="eigenschaften" onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
         )}
         {activePanel === "versionen" && isPage && (
           <DocumentVersionsPanel

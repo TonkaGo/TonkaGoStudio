@@ -2,7 +2,7 @@
 // element tabs (documents, assets, objects) — one component, no
 // duplicated feature code (editor-style element side panel).
 import { useT } from "./i18n";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   addElementNote,
@@ -49,9 +49,16 @@ interface Props {
   kind: ElementKind;
   id: number;
   section?: ExtrasSection;
+  /** Reports staged (unsaved) property changes to the owning tab so
+   *  the page dirty flag (`*`, close warning) covers properties
+   *  exactly like editables — no separate save button. */
+  onPropertiesDirtyChange?: (dirty: boolean) => void;
+  /** Ref registration: the owning tab's Save flushes staged
+   *  property changes through this callback. */
+  propertiesSaveRef?: React.MutableRefObject<(() => Promise<void>) | null>;
 }
 
-export function ElementExtras({ kind, id, section: controlledSection }: Props) {
+export function ElementExtras({ kind, id, section: controlledSection, onPropertiesDirtyChange, propertiesSaveRef }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
@@ -219,7 +226,7 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
         </nav>
       )}
       {section === "eigenschaften" && (
-        <PropertyList kind={kind} id={id} properties={properties} busy={busy} onSave={saveProperty} onRemove={removeProperty} />
+        <PropertyList kind={kind} id={id} properties={properties} busy={busy} onSave={saveProperty} onRemove={removeProperty} onDirtyChange={onPropertiesDirtyChange} saveRef={propertiesSaveRef} />
       )}
       {section === "tags" && (
         <TagList tags={allTags.length > 0 ? allTags : tags} assigned={tags} busy={busy} onToggle={toggleTag} />
@@ -789,6 +796,8 @@ function PropertyList({
   busy,
   onSave,
   onRemove,
+  onDirtyChange,
+  saveRef,
 }: {
   kind: ElementKind;
   id: number;
@@ -797,6 +806,8 @@ function PropertyList({
   /** Persist the full staged draft (adds, edits, removes) in one go. */
   onSave: (property: ElementProperty) => Promise<void>;
   onRemove: (key: string) => Promise<void>;
+  onDirtyChange?: (dirty: boolean) => void;
+  saveRef?: React.MutableRefObject<(() => Promise<void>) | null>;
 }) {
   const t = useT();
   const pushToast = useToastStore((state) => state.push);
@@ -822,6 +833,23 @@ function PropertyList({
   }
   const isDirty = dirtyKeys.size > 0 || removedKeys.length > 0;
 
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  // The owning tab's Save flushes this draft (same save action,
+  // same versioning as editables).
+  useEffect(() => {
+    if (!saveRef) return;
+    saveRef.current = async () => {
+      await saveDraftRef.current();
+    };
+    return () => {
+      saveRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveRef]);
+
   const stageProperty = (next: ElementProperty) => {
     setDraft((current) => {
       const base = current ?? properties;
@@ -841,6 +869,7 @@ function PropertyList({
     });
   };
 
+  const saveDraftRef = useRef<() => Promise<void>>(async () => undefined);
   const saveDraft = async () => {
     setSaving(true);
     try {
@@ -856,6 +885,7 @@ function PropertyList({
       setDraft(null);
       setRemovedKeys([]);
       pushToast(t("extras.properties_saved"), "success");
+      onDirtyChange?.(false);
     } catch (err) {
       pushErrorToast(messageOf(err));
     } finally {
@@ -863,10 +893,7 @@ function PropertyList({
     }
   };
 
-  const discardDraft = () => {
-    setDraft(null);
-    setRemovedKeys([]);
-  };
+  saveDraftRef.current = saveDraft;
 
   useEffect(() => {
     let active = true;
@@ -1011,19 +1038,6 @@ function PropertyList({
         onRemoveProperty={async (key) => { stageRemove(key); }}
         emptyLabel={t("extras.no_properties")}
       />
-      {isDirty && (
-        <div className="extras-properties-staging-bar">
-          <span className="extras-properties-staging-hint">
-            {t("extras.properties_staged_hint", { count: dirtyKeys.size + removedKeys.length })}
-          </span>
-          <button type="button" disabled={saving} onClick={discardDraft}>
-            {t("common.discard")}
-          </button>
-          <button type="button" className="primary" disabled={saving} onClick={() => void saveDraft()}>
-            {t("common.save")}
-          </button>
-        </div>
-      )}
     </div>
   );
 }
