@@ -51,7 +51,7 @@ export function attachVideoEditable(
 
   const menuBtn = doc.createElement("button");
   menuBtn.type = "button";
-  menuBtn.className = "tonkago-media-menu-btn";
+  menuBtn.className = "tonkago-media-menu-btn tonkago-editor-icon-btn";
   menuBtn.textContent = "•••";
   menuBtn.title = "Videooptionen";
   menuBtn.setAttribute("aria-label", "Videooptionen");
@@ -86,7 +86,7 @@ export function attachVideoEditable(
     const empty = assetID === "";
     zone.hidden = !empty;
     video.hidden = empty;
-    menuBtn.hidden = empty;
+    menuBtn.hidden = false;
     clearButton.disabled = empty;
   };
   const setAssetID = (assetID: string): void => {
