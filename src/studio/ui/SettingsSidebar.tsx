@@ -81,6 +81,7 @@ export function SettingsSidebar({
             <Icon name={section.icon} />
           </button>
         ))}
+        <span className="settings-sidebar-spacer" aria-hidden="true" />
         {footerButton}
         <button
           type="button"

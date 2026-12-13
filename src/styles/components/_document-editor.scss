@@ -304,6 +304,12 @@
 .settings-sidebar-rail {
   display: flex;
   flex-direction: column;
+  // Sections on top, footer group (extra button + toggle)
+  // anchored at the bottom of the rail.
+  .settings-sidebar-spacer {
+    flex: 1;
+    min-height: var(--tonkago-space-2);
+  }
   flex: 0 0 2.5rem;
   border-right: 1px solid var(--tonkago-color-border);
   background: var(--tonkago-color-surface-muted);
