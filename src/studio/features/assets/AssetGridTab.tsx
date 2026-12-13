@@ -11,6 +11,7 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { AssetThumb } from "../../ui/AssetThumb";
+import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { Icon } from "../../ui/Icon";
 import { uiConfirm } from "../../ui/dialogs";
@@ -262,10 +263,12 @@ export function AssetGridTab() {
                 <input type="checkbox" checked={selected.has(asset.id)} onChange={() => toggleRow(asset.id)} aria-label={t("assets.select_row", { filename: asset.filename })} />
               </td>
               <td className="grid-thumb">
-                {asset.type === "video" && videoPosterConfig ? (
+                {asset.type === "folder" ? (
+                  <FolderPreview folderID={asset.id} label={asset.filename} videoPosterConfig={videoPosterConfig} />
+                ) : asset.type === "video" && videoPosterConfig ? (
                   <VideoAssetThumb assetID={asset.id} configName={videoPosterConfig} label={asset.filename} />
                 ) : (
-                  <AssetThumb src={thumbnailURL(asset)} icon={asset.type === "folder" ? "folder" : asset.type === "video" ? "movie" : asset.type === "document" ? "description" : "image"} label={asset.filename} />
+                  <AssetThumb src={thumbnailURL(asset)} icon={asset.type === "video" ? "movie" : asset.type === "document" ? "description" : "image"} label={asset.filename} />
                 )}
               </td>
               <td>{asset.filename}</td>
