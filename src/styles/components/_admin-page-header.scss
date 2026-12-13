@@ -1,0 +1,45 @@
+// Global admin page header (ui/AdminPageHeader): title +
+// primary actions left, search/filters right — always one
+// line, like ReferenceCMS and the rest of the studio. The search
+// shrinks on narrow widths instead of wrapping under.
+.admin-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tonkago-space-3);
+  margin-bottom: var(--tonkago-space-3);
+  min-width: 0;
+}
+
+.admin-page-header-start {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-3);
+  min-width: 0;
+  flex: none;
+}
+
+.admin-page-header-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.admin-page-header-start > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.admin-page-header-search {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.admin-page-header-search > * {
+  min-width: 0;
+}
