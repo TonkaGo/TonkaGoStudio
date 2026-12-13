@@ -7,9 +7,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
 import {
+  convertDocument,
   createDocument,
   deleteDocument,
   getDocument,
+  unpublishDocument,
   listDocumentChildren,
   listRootDocuments,
   listSites,
@@ -203,8 +205,8 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     }
   };
 
-  const toggleLock = async () => {
-    await lockDocument(csrfToken ?? "", document.id, !document.locked);
+  const toggleLock = async (subtree: boolean) => {
+    await lockDocument(csrfToken ?? "", document.id, !document.locked, subtree);
     notifyTreeChanged();
   };
 
@@ -224,6 +226,24 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
       notifyTreeChanged();
     } catch (err) {
       void uiAlert(err instanceof Error ? err.message : t("tree.delete_failed"), { title: t("tree.delete_failed") });
+    }
+  };
+
+  const unpublishDocumentNow = async () => {
+    try {
+      await unpublishDocument(csrfToken ?? "", document.id);
+      notifyTreeChanged();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.unpublish_failed") });
+    }
+  };
+
+  const convertNow = async (kind: string) => {
+    try {
+      await convertDocument(csrfToken ?? "", document.id, kind);
+      notifyTreeChanged();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.convert_failed") });
     }
   };
 
@@ -272,30 +292,34 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     }
   };
 
+  // ReferenceCMS-style context menu: create entries on top, clipboard
+  // and lifecycle actions, then "Erweitert" (Convert to, Lock,
+  // Use as site/home) and Aktualisieren at the bottom. Every
+  // action is the same one as before, just grouped like ReferenceCMS.
   const items: MenuItem[] = [];
-  // Links can't hold children (backend refuses moves under them).
   if (document.type !== "link") {
-    items.push({
-      label: t("common.create"),
-      icon: "add",
-      children: (["page", "snippet", "link", "folder", "email"] as const).map((kind) => ({
-        label:
-          kind === "page"
-            ? t("tree.kind_page")
-            : kind === "snippet"
-              ? "Snippet"
-              : kind === "link"
-                ? "Link"
-                : kind === "email"
-                  ? t("tree.kind_email")
-                  : t("tree.kind_folder"),
-        icon: docIcon(kind, false),
-        action: () => setCreateKind(kind),
-      })),
-    });
+    items.push(
+      { label: t("tree.new_folder"), icon: "create_new_folder", action: () => setCreateKind("folder") },
+      {
+        label: t("tree.new_page"),
+        icon: "description",
+        children: [
+          { label: t("tree.kind_page"), icon: "description", action: () => setCreateKind("page") },
+          { label: "Snippet", icon: "content_copy", action: () => setCreateKind("snippet") },
+          { label: "E-Mail", icon: "mail", action: () => setCreateKind("email") },
+        ],
+      },
+      { label: t("tree.new_link"), icon: "link", action: () => setCreateKind("link") },
+      { label: t("tree.new_hardlink"), icon: "link", action: () => setCreateKind("link") },
+    );
   }
   const canPasteHere = clipboard != null && document.type !== "link";
+  const convertTargets = (["snippet", "email", "link", "page"] as const).filter(
+    (kind) => kind !== document.type,
+  );
   items.push(
+    { label: "", separator: true },
+    { label: t("common.rename"), icon: "edit", action: () => void rename() },
     { label: t("tree.copy"), icon: "content_copy", action: () => copyToClipboard("document", document.id, document.key || document.path) },
     { label: t("tree.cut"), icon: "content_cut", action: () => cutToClipboard("document", document.id, document.key || document.path) },
     {
@@ -306,9 +330,48 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     },
     { label: "", separator: true },
     {
+      label: t("tree.unpublish"),
+      icon: "visibility_off",
+      disabled: !document.published,
+      action: () => void unpublishDocumentNow(),
+    },
+    { label: t("common.delete"), icon: "delete", action: () => void remove(), danger: true },
+    {
+      label: t("tree.open_new_window"),
+      icon: "open_in_new",
+      action: () => window.open(document.path, "_blank", "noopener"),
+    },
+    { label: "", separator: true },
+    {
       label: t("tree.advanced"),
-      icon: "settings",
+      icon: "more_horiz",
       children: [
+        {
+          label: t("tree.convert_to"),
+          icon: "repeat",
+          disabled: convertTargets.length === 0 || document.locked || document.published,
+          children: convertTargets.map((kind) => ({
+            label: kind === "page" ? t("tree.kind_page") : kind === "snippet" ? "Snippet" : kind === "email" ? t("tree.kind_email") : "Link",
+            icon: docIcon(kind, false),
+            action: () => void convertNow(kind),
+          })),
+        },
+        {
+          label: t("tree.lock"),
+          icon: "lock",
+          children: [
+            {
+              label: document.locked ? t("tree.unlock") : t("tree.lock"),
+              icon: document.locked ? "lock_open" : "lock",
+              action: () => void toggleLock(false),
+            },
+            {
+              label: document.locked ? t("tree.unlock_subtree") : t("tree.lock_subtree"),
+              icon: "lock",
+              action: () => void toggleLock(true),
+            },
+          ],
+        },
         ...(homeSite
           ? [
               { label: t("tree.edit_home"), icon: "home_work", action: () => setSiteModal(true) },
@@ -328,15 +391,11 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
         },
       ],
     },
-    { label: "", separator: true },
-    { label: t("common.rename"), icon: "edit", action: () => void rename() },
     {
-      label: document.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)",
-      icon: document.locked ? "lock_open" : "lock",
-      action: () => void toggleLock(),
+      label: t("tree.refresh"),
+      icon: "refresh",
+      action: () => onReload(),
     },
-    { label: "", separator: true },
-    { label: t("common.delete"), icon: "delete", action: () => void remove(), danger: true },
   );
   // Native studio module menu items (bundle registrations via the SDK).
   for (const spec of moduleMenus) {

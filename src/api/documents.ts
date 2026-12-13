@@ -239,10 +239,10 @@ export async function renameDocument(csrfToken: string, id: number, key: string)
   }, csrfToken);
 }
 
-export async function lockDocument(csrfToken: string, id: number, locked: boolean): Promise<void> {
+export async function lockDocument(csrfToken: string, id: number, locked: boolean, subtree = false): Promise<void> {
   await apiFetch(`/documents/${id}/lock`, {
     method: "POST",
-    body: JSON.stringify({ locked }),
+    body: JSON.stringify(subtree ? { locked, subtree: true } : { locked }),
   }, csrfToken);
 }
 
@@ -311,4 +311,8 @@ export async function reorderDocuments(csrfToken: string, parentId: number | nul
     method: "POST",
     body: JSON.stringify({ parent_id: parentId, ids }),
   }, csrfToken);
+}
+
+export async function unpublishDocument(csrfToken: string, id: number): Promise<void> {
+  await apiFetch(`/documents/${id}/unpublish`, { method: "POST", body: JSON.stringify({}) }, csrfToken).then(() => undefined);
 }
