@@ -2,7 +2,7 @@
 // element tabs (documents, assets, objects) — one component, no
 // duplicated feature code (editor-style element side panel).
 import { useT } from "./i18n";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   addElementNote,
@@ -35,6 +35,8 @@ import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
 import { propertyTypeLabelKey } from "./features/elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "./features/elements/PropertiesTable";
+import { AssignedTagsTable } from "./ui/AssignedTagsTable";
+import { TagTreePicker } from "./ui/TagTreePicker";
 import { pushErrorToast, useToastStore } from "./ui/toastStore";
 import { Modal } from "./ui/Modal";
 import { StudioField, StudioInput } from "./ui/StudioFormElements";
@@ -1058,11 +1060,12 @@ function PropertyList({
   );
 }
 
-// TagList (Pimcore-style assignment view): tag tree with
-// checkboxes on the left, "Zugewiesene Tags" table on the right
-// (Pfad + Entfernen), plus "Tags auf Kinder anwenden". Changes
-// stage locally and persist with the element save (like
-// properties); the children propagation runs immediately.
+// TagList (Pimcore-style assignment view) built from the
+// global tag components: checkbox tree left (TagTreePicker),
+// "Zugewiesene Tags" table right (AssignedTagsTable) and the
+// "Tags auf Kinder anwenden" action. Changes stage locally
+// and persist with the element save (like properties); the
+// children propagation runs immediately.
 function TagList({
   tags,
   assigned,
@@ -1077,43 +1080,14 @@ function TagList({
   onApplyToChildren: (tagIDs: number[]) => Promise<void>;
 }) {
   const t = useT();
-  const [query, setQuery] = useState("");
   const [applying, setApplying] = useState(false);
-  const byID = new Map(tags.map((tag) => [tag.id, tag]));
-  const pathOf = (tag: Tag): string => {
-    const parts: string[] = [];
-    let current: Tag | undefined = tag;
-    const seen = new Set<number>();
-    while (current && !seen.has(current.id)) {
-      seen.add(current.id);
-      parts.unshift(current.name);
-      current = current.parent_id !== null ? byID.get(current.parent_id) : undefined;
-    }
-    return "/" + parts.join("/");
-  };
-  const assignedIDs = new Set(assigned.map((tag) => tag.id));
-  const needle = query.trim().toLowerCase();
-
-  // Flattened visible rows (parents of matches stay visible).
-  const visibleRows: { tag: Tag; depth: number }[] = [];
-  const walk = (parentID: number | null, depth: number) => {
-    for (const tag of tags.filter((candidate) => candidate.parent_id === parentID)) {
-      const subtreeMatches =
-        !needle ||
-        tag.name.toLowerCase().includes(needle) ||
-        tags.some((candidate) => candidate.name.toLowerCase().includes(needle) && isDescendantOf(candidate, tag.id, byID));
-      if (subtreeMatches) {
-        visibleRows.push({ tag, depth });
-        walk(tag.id, depth + 1);
-      }
-    }
-  };
-  walk(null, 0);
+  const assignedIDs = useMemo(() => new Set(assigned.map((tag) => tag.id)), [assigned]);
 
   const applyToChildren = async () => {
     setApplying(true);
     try {
       await onApplyToChildren([...assignedIDs]);
+      useToastStore.getState().push(t("tags.applied_children", { count: assignedIDs.size }), "success");
     } finally {
       setApplying(false);
     }
@@ -1122,42 +1096,12 @@ function TagList({
   return (
     <div className="tags-assignment">
       <div className="tags-assignment-tree-panel">
-        <label className="tags-assignment-search">
-          <Icon name="search" aria-hidden />
-          <StudioInput
-            value={query}
-            placeholder={t("common.search")}
-            aria-label={t("common.search")}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <div className="tags-assignment-tree">
-          <div className="tag-config-row tag-config-root">
-            <span className="tag-config-toggle" aria-hidden>▾</span>
-            <Icon name="folder_open" aria-hidden />
-            <span className="tag-config-name">{t("tags.all_tags")}</span>
-          </div>
-          {visibleRows.map(({ tag, depth }) => {
-            const isAssigned = assignedIDs.has(tag.id);
-            return (
-              <label
-                key={tag.id}
-                className={`tag-assign-row${isAssigned ? " is-assigned" : ""}`}
-                style={{ marginLeft: `${(depth + 1) * 20}px` }}
-              >
-                <input
-                  type="checkbox"
-                  checked={isAssigned}
-                  disabled={busy}
-                  onChange={() => void onToggle(tag, isAssigned)}
-                />
-                <Icon name="label" aria-hidden />
-                <span>{tag.name}</span>
-              </label>
-            );
-          })}
-          {tags.length === 0 && <p className="hint">{t("extras.no_tags_admin")}</p>}
-        </div>
+        <TagTreePicker
+          tags={tags}
+          selectedIDs={assignedIDs}
+          disabled={busy}
+          onToggle={(tag, isAssigned) => void onToggle(tag, isAssigned)}
+        />
       </div>
       <div className="tags-assignment-detail">
         <div className="tags-assignment-head">
@@ -1171,54 +1115,17 @@ function TagList({
             onChange={() => void applyToChildren()}
           />
         </div>
-        <table className="grid-table tags-assigned-table">
-          <thead>
-            <tr>
-              <th>{t("tags.path_column")}</th>
-              <th>{t("tags.remove_column")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {assigned.map((tag) => (
-              <tr key={tag.id}>
-                <td>{pathOf(tag)}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="extras-remove"
-                    disabled={busy}
-                    aria-label={t("tags.remove_tag", { name: tag.name })}
-                    onClick={() => void onToggle(tag, true)}
-                  >
-                    <Icon name="delete" aria-hidden />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {assigned.length === 0 && (
-              <tr>
-                <td colSpan={2} className="grid-empty">
-                  {t("tags.none_assigned")}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <AssignedTagsTable
+          tags={tags}
+          assigned={assigned}
+          busy={busy}
+          onRemove={(tag) => void onToggle(tag, true)}
+        />
       </div>
     </div>
   );
 }
 
-function isDescendantOf(candidate: Tag, ancestorID: number, byID: Map<number, Tag>): boolean {
-  let current: Tag | undefined = candidate;
-  const seen = new Set<number>();
-  while (current && current.parent_id !== null && !seen.has(current.id)) {
-    seen.add(current.id);
-    if (current.parent_id === ancestorID) return true;
-    current = byID.get(current.parent_id);
-  }
-  return false;
-}
 
 // NoteList (Pimcore-style "Notizen & Ereignisse"): header with
 // "+ Neu", one collapsible card per note (Titel | Autor, Typ-

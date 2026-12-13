@@ -23,14 +23,14 @@
   gap: var(--tonkago-space-1);
 }
 
-.tag-config-create {
+.tag-config-create {/*legacy-removed*/
   display: flex;
   align-items: flex-end;
   gap: var(--tonkago-space-2);
   margin-bottom: var(--tonkago-space-3);
 }
 
-.tags-configurator-tree {
+.tags-configurator-tree-legacy {
   border: 1px solid var(--tonkago-border);
   border-radius: var(--tonkago-radius);
   padding: var(--tonkago-space-2);
@@ -42,7 +42,7 @@
   padding: 0;
 }
 
-.tag-config-row {
+.tag-config-row {/*legacy-removed*/
   display: flex;
   align-items: center;
   gap: var(--tonkago-space-2);
@@ -59,18 +59,18 @@
   background: var(--tonkago-surface-selected);
 }
 
-.tag-config-root {
+.tag-config-root {/*legacy-removed*/
   font-weight: 600;
 }
 
-.tag-config-toggle {
+.tag-config-toggle {/*legacy-removed*/
   width: 1rem;
   flex: none;
   text-align: center;
   color: var(--tonkago-text-muted);
 }
 
-.tag-config-name {
+.tag-config-name {/*legacy-removed*/
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -78,18 +78,18 @@
   white-space: nowrap;
 }
 
-.tag-config-actions {
+.tag-config-actions {/*legacy-removed*/
   display: inline-flex;
   gap: 2px;
   opacity: 0;
 }
 
 .tag-config-row:hover .tag-config-actions,
-.tag-config-row:focus-within .tag-config-actions {
+.tag-config-row:focus-within .tag-config-actions {/*legacy-removed*/
   opacity: 1;
 }
 
-.tag-config-edit {
+.tag-config-edit {/*legacy-removed*/
   display: inline-flex;
   align-items: center;
   gap: var(--tonkago-space-2);
@@ -101,19 +101,19 @@
 }
 
 // ---- Tag assignment (element panel, Pimcore) ----
-.tags-assignment {
+.tags-assignment {/*legacy-removed*/
   display: grid;
   grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.4fr);
   gap: var(--tonkago-space-4);
   align-items: start;
 }
 
-.tags-assignment-tree-panel {
+.tags-assignment-tree-panel {/*legacy-removed*/
   border: 1px solid var(--tonkago-border);
   border-radius: var(--tonkago-radius);
 }
 
-.tags-assignment-search {
+.tags-assignment-search {/*legacy-removed*/
   display: flex;
   align-items: center;
   gap: var(--tonkago-space-1);
@@ -121,13 +121,13 @@
   border-bottom: 1px solid var(--tonkago-border);
 }
 
-.tags-assignment-tree {
+.tags-assignment-tree {/*legacy-removed*/
   padding: var(--tonkago-space-2);
   max-height: 24rem;
   overflow: auto;
 }
 
-.tag-assign-row {
+.tag-assign-row {/*legacy-removed*/
   display: flex;
   align-items: center;
   gap: var(--tonkago-space-2);
@@ -139,11 +139,11 @@
   font-weight: 600;
 }
 
-.tags-assignment-detail {
+.tags-assignment-detail {/*legacy-removed*/
   min-width: 0;
 }
 
-.tags-assignment-head {
+.tags-assignment-head {/*legacy-removed*/
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -156,7 +156,123 @@
 }
 
 @media (max-width: 900px) {
+  .tags-assignment {/*legacy-removed*/
+    grid-template-columns: 1fr;
+  }
+}
+
+// ---- Shared tag trees (global ui/TagTree + TagTreePicker) ----
+.tag-tree {
+  padding: var(--tonkago-space-1) 0;
+}
+
+.tag-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tag-tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  min-height: 1.75rem;
+  padding-right: var(--tonkago-space-1);
+  border-radius: var(--tonkago-radius-sm);
+}
+
+.tag-tree-row:hover {
+  background: var(--tonkago-surface-hover);
+}
+
+.tag-tree-root {
+  font-weight: 600;
+}
+
+.tag-tree-toggle {
+  width: 1rem;
+  flex: none;
+  text-align: center;
+  color: var(--tonkago-text-muted);
+}
+
+.tag-tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-search-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+}
+
+.tag-tree-picker-search {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  padding: var(--tonkago-space-2) var(--tonkago-space-2) var(--tonkago-space-1);
+}
+
+.tag-tree-picker-tree {
+  padding: var(--tonkago-space-1) 0 var(--tonkago-space-2);
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.tag-tree-row.is-assigned {
+  font-weight: 600;
+}
+
+.tag-tree-row input[type="checkbox"] {
+  flex: none;
+}
+
+// ---- Tag assignment (global components, two-pane like Pimcore) ----
+.tags-assignment {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.4fr);
+  align-items: stretch;
+  min-height: 20rem;
+}
+
+.tags-assignment-tree-panel {
+  border-right: 1px solid var(--tonkago-border);
+  min-width: 0;
+}
+
+.tags-assignment-detail {
+  min-width: 0;
+  padding: var(--tonkago-space-3);
+}
+
+.tags-assignment-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  margin-bottom: var(--tonkago-space-3);
+  text-align: center;
+}
+
+.tags-assignment-head .studio-select {
+  min-width: 14rem;
+}
+
+.assigned-tags-table {
+  width: 100%;
+}
+
+@media (max-width: 900px) {
   .tags-assignment {
     grid-template-columns: 1fr;
+  }
+
+  .tags-assignment-tree-panel {
+    border-right: none;
+    border-bottom: 1px solid var(--tonkago-border);
   }
 }
