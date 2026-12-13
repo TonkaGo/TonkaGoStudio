@@ -1261,4 +1261,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"assets.download_quality": "Quality",
 	"assets.download_button": "Download",
 	"assets.download_hint": "Width and height define the target size; empty dimensions keep the original ratio.",
+	"tree.assets_section": "Assets",
 };
