@@ -190,6 +190,18 @@ export async function listAssetVersions(id: number): Promise<AssetVersionRow[]> 
   return apiJson<AssetVersionRow[]>(`/assets/${id}/versions`);
 }
 
+// assetVersionContentURL serves one version's binary (history
+// preview thumbnail / inline view).
+export function assetVersionContentURL(id: number, version: number): string {
+  return `${apiAssetBase()}/assets/${id}/versions/${version}/content`;
+}
+
+// restoreAssetVersion writes one old version back as a new
+// current version (needs CSRF; the restore is itself undoable).
+export async function restoreAssetVersion(csrfToken: string, id: number, version: number): Promise<void> {
+  await apiFetch(`/assets/${id}/versions/${version}/restore`, { method: "POST" }, csrfToken);
+}
+
 export interface AssetMetadata {
   alt?: Record<string, string>;
   title?: string;

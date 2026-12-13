@@ -275,6 +275,48 @@
   }
 }
 
+// Version history: small preview thumb on the left (like the
+// document versions panel), restore action on the right.
+.asset-version-thumb {
+  width: 3.25rem;
+
+  img,
+  .asset-thumb {
+    width: 2.75rem;
+    height: 2.75rem;
+    object-fit: cover;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-sm);
+  }
+}
+
+.asset-version-actions {
+  text-align: right;
+
+  button {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--tonkago-color-text-muted);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--tonkago-color-primary);
+      background: var(--tonkago-color-surface-muted);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+}
+
 // Image editor stage: the rotated image with a drag-drawn crop
 // rectangle (absolute box in stage coordinates).
 .image-edit-stage {
