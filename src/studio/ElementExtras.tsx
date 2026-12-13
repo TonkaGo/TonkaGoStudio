@@ -35,6 +35,8 @@ import { Icon } from "./ui/Icon";
 import { propertyTypeLabelKey } from "./features/elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "./features/elements/PropertiesTable";
 import { pushErrorToast, useToastStore } from "./ui/toastStore";
+import { Modal } from "./ui/Modal";
+import { StudioField, StudioInput } from "./ui/StudioFormElements";
 import { DateTimePicker } from "./ui/DateTimePicker";
 import { StudioSelect, type StudioSelectOption } from "./ui/StudioSelect";
 import { StudioSwitch } from "./ui/StudioFormElements";
@@ -126,11 +128,11 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
     }
   };
 
-  const addNote = async (title: string, description: string) => {
+  const addNote = async (title: string, description: string, type: string) => {
     setBusy(true);
    ;
     try {
-      await addElementNote(csrfToken ?? "", kind, id, { title, description });
+      await addElementNote(csrfToken ?? "", kind, id, { title, description, type });
       load();
     } catch (err) {
       pushErrorToast(messageOf(err));
@@ -1053,7 +1055,13 @@ function TagList({
   );
 }
 
-// NoteList shows the notes with an inline composer.
+// NoteList (Pimcore-style "Notizen & Ereignisse"): header with
+// "+ Neu", one collapsible card per note (Titel | Autor, Typ-
+// Badge, Datum, Löschen, Körper). Creating opens the modal with
+// Typ (StudioSelect: content/seo/warning/notice/event), Titel*
+// and Beschreibung — like Pimcore's new-note dialog.
+const NOTE_TYPES = ["content", "seo", "warning", "notice", "event"] as const;
+
 function NoteList({
   notes,
   busy,
@@ -1062,45 +1070,130 @@ function NoteList({
 }: {
   notes: ElementNote[];
   busy: boolean;
-  onAdd: (title: string, description: string) => Promise<void>;
+  onAdd: (title: string, description: string, type: string) => Promise<void>;
   onRemove: (noteId: number) => Promise<void>;
 }) {
   const t = useT();
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [open, setOpen] = useState(false);
+  const [draftType, setDraftType] = useState<string>("");
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftDescription, setDraftDescription] = useState("");
+  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  const [saving, setSaving] = useState(false);
 
-  const submit = () => {
-    if (!title.trim() && !description.trim()) {
-      return;
+  const submit = async () => {
+    if (!draftTitle.trim()) return;
+    setSaving(true);
+    try {
+      await onAdd(draftTitle.trim(), draftDescription.trim(), draftType || "notice");
+      setDraftType("");
+      setDraftTitle("");
+      setDraftDescription("");
+      setOpen(false);
+    } finally {
+      setSaving(false);
     }
-    void onAdd(title.trim() || description.trim().slice(0, 40), description).then(() => {
-      setTitle("");
-      setDescription("");
-    });
   };
 
   return (
-    <div className="extras-notes">
-      <div className="extras-note-composer">
-        <input placeholder={t("extras.note_title")} value={title} onChange={(event) => setTitle(event.target.value)} disabled={busy} />
-        <textarea placeholder={t("extras.note_text")} value={description} onChange={(event) => setDescription(event.target.value)} disabled={busy} />
-        <button type="button" disabled={busy || (!title.trim() && !description.trim())} onClick={submit}>
-          {t("extras.note_add")}
+    <div className="extras-notes-pimcore">
+      <div className="notes-toolbar">
+        <strong>{t("notes.title")}</strong>
+        <button type="button" disabled={busy} onClick={() => setOpen(true)}>
+          <Icon name="add" aria-hidden /> {t("common.new")}
         </button>
       </div>
-      {notes.map((note) => (
-        <div key={note.id} className="extras-note">
-          <div className="extras-note-head">
-            <strong>{note.title || note.type}</strong>
-            <small>{new Date(note.created_at).toLocaleString("de-DE")} · {note.username || "system"}</small>
-            <button type="button" className="extras-remove" disabled={busy} onClick={() => void onRemove(note.id)} aria-label={t("extras.note_delete")}>
-              <Icon name="delete" />
-            </button>
+      {notes.map((note) => {
+        const isOpen = expanded[note.id] ?? true;
+        return (
+          <section key={note.id} className="note-card">
+            <div className="note-card-head">
+              <button
+                type="button"
+                className="note-card-title"
+                aria-expanded={isOpen}
+                onClick={() => setExpanded((current) => ({ ...current, [note.id]: !isOpen }))}
+              >
+                <strong>{note.title}</strong>
+                {note.username && (
+                  <>
+                    <span className="note-card-separator" aria-hidden>|</span>
+                    <span className="note-card-author">{note.username}</span>
+                  </>
+                )}
+                <Icon name={isOpen ? "expand_less" : "expand_more"} aria-hidden />
+              </button>
+              <span className="note-card-meta">
+                <span className="note-type-badge">{note.type}</span>
+                <span className="note-card-date">
+                  {new Date(note.created_at).toLocaleString("de-DE")}
+                </span>
+                <button
+                  type="button"
+                  className="extras-remove"
+                  disabled={busy}
+                  aria-label={t("notes.delete")}
+                  onClick={() => void onRemove(note.id)}
+                >
+                  <Icon name="delete" aria-hidden />
+                </button>
+              </span>
+            </div>
+            {isOpen && (
+              <div className="note-card-body">
+                {note.description || <span className="note-card-empty">—</span>}
+              </div>
+            )}
+          </section>
+        );
+      })}
+      {notes.length === 0 && <p className="hint">{t("notes.none")}</p>}
+      {open && (
+        <Modal
+          title={t("notes.new_note")}
+          onClose={() => setOpen(false)}
+          footer={(
+            <>
+              <button type="button" disabled={saving} onClick={() => setOpen(false)}>
+                {t("common.cancel")}
+              </button>
+              <button type="button" className="primary" disabled={saving || !draftTitle.trim()} onClick={() => void submit()}>
+                {t("common.save")}
+              </button>
+            </>
+          )}
+        >
+          <div className="modal-form">
+            <StudioField label={t("notes.type")}>
+              <StudioSelect
+                value={draftType}
+                placeholder={t("notes.type_select")}
+                ariaLabel={t("notes.type")}
+                options={NOTE_TYPES.map((type) => ({ value: type, label: type }))}
+                onChange={setDraftType}
+              />
+            </StudioField>
+            <StudioField label={`${t("notes.note_title")} *`}>
+              <StudioInput
+                autoFocus
+                value={draftTitle}
+                onChange={(event) => setDraftTitle(event.target.value)}
+                disabled={saving}
+                aria-label={t("notes.note_title")}
+              />
+            </StudioField>
+            <StudioField label={t("notes.description")}>
+              <textarea
+                rows={4}
+                value={draftDescription}
+                onChange={(event) => setDraftDescription(event.target.value)}
+                disabled={saving}
+                aria-label={t("notes.description")}
+              />
+            </StudioField>
           </div>
-          {note.description && <p>{note.description}</p>}
-        </div>
-      ))}
-      {notes.length === 0 && <p className="hint">{t("extras.no_notes")}</p>}
+        </Modal>
+      )}
     </div>
   );
 }
