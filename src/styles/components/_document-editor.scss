@@ -291,6 +291,73 @@
   grid-template-columns: minmax(0, 1fr) 2.5rem;
 }
 
+// Shared collapsible settings sidebar (SettingsSidebar.tsx): the
+// document editor and the asset download panel render through it.
+.settings-sidebar-container {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface);
+}
+
+.settings-sidebar-rail {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 2.5rem;
+  border-right: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface-muted);
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--tonkago-color-text-muted);
+
+    &:hover,
+    &[aria-pressed="true"] {
+      color: var(--tonkago-color-primary);
+      background: var(--tonkago-color-surface);
+    }
+
+    &[aria-pressed="true"] {
+      border-right: 2px solid var(--tonkago-color-primary);
+    }
+  }
+}
+
+.settings-sidebar-panel {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  background: var(--tonkago-color-surface);
+
+  &[hidden] {
+    display: none;
+  }
+
+  .settings-sidebar-section {
+    padding: var(--tonkago-space-3);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  h3 {
+    margin: 0 0 var(--tonkago-space-3);
+    padding-bottom: var(--tonkago-space-2);
+    border-bottom: 1px solid var(--tonkago-color-border);
+    color: var(--tonkago-color-primary);
+    font-size: 0.9rem;
+  }
+}
+
 .document-settings-container {
   display: flex;
   min-width: 0;
