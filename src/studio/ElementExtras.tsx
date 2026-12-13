@@ -1095,7 +1095,7 @@ function TagList({
 
   return (
     <div className="tags-assignment">
-      <div className="tags-assignment-tree-panel">
+      <div className="tags-assignment-picker">
         <TagTreePicker
           tags={tags}
           selectedIDs={assignedIDs}
