@@ -1,4 +1,5 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { ChangeEvent, InputHTMLAttributes, ReactNode } from "react";
+import { Icon } from "./Icon";
 
 // StudioInput / StudioCheckbox / StudioSwitch: the global form
 // primitives of the studio. They are intentionally thin — every
@@ -10,6 +11,45 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 
 export function StudioInput(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} />;
+}
+
+export interface StudioSearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
+  /** Show a clear button that empties the field. Default true. */
+  clearable?: boolean;
+  /** Accessible label for the clear button. */
+  clearLabel?: string;
+}
+
+/**
+ * Global search field: search icon inside the field (left) and
+ * an optional clear button (right). Every native input
+ * attribute (name, required, disabled, placeholder, autoFocus,
+ * onKeyDown, …) passes through unchanged — same contract as
+ * StudioInput, so it can replace any search/filter input
+ * without losing function.
+ */
+export function StudioSearchInput({ clearable = true, clearLabel, className = "", value, onChange, ...props }: StudioSearchInputProps) {
+  const hasValue = value != null && String(value).length > 0;
+  return (
+    <span className={`studio-search-input${className ? ` ${className}` : ""}`}>
+      <Icon name="search" aria-hidden />
+      <input type="search" value={value} onChange={onChange} {...props} />
+      {clearable && hasValue && (
+        <button
+          type="button"
+          className="studio-search-clear"
+          aria-label={clearLabel}
+          title={clearLabel}
+          onClick={() => {
+            const event = { target: { value: "" }, currentTarget: null } as unknown as ChangeEvent<HTMLInputElement>;
+            onChange?.(event);
+          }}
+        >
+          <Icon name="close" aria-hidden />
+        </button>
+      )}
+    </span>
+  );
 }
 
 export interface StudioCheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {

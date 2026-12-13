@@ -15,6 +15,7 @@ import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBa
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { Icon } from "../../ui/Icon";
+import { StudioSearchInput } from "../../ui/StudioFormElements";
 
 // gridColumns picks the dynamic columns of a class definition: text,
 // date, select and relation-ish fields render well in a table; blocks
@@ -311,9 +312,10 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
             </option>
           ))}
         </select>
-        <input
-          type="search"
+        <StudioSearchInput
           placeholder={t("objects.search_placeholder")}
+          aria-label={t("objects.search_placeholder")}
+          clearLabel={t("objects.search_placeholder")}
           value={query}
           onChange={(event) => {
             setPage(1);

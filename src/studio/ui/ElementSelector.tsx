@@ -27,6 +27,7 @@ import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 
 export type ElementSelectorKind = "document" | "asset" | "object";
+import { StudioSearchInput } from "./StudioFormElements";
 
 export interface ElementSelectorFilters {
   types?: Partial<Record<ElementSelectorKind, string[]>>;
@@ -503,10 +504,11 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
             ))}
         </div>
         <div className="selector-search-row">
-          <input
-            type="search"
+          <StudioSearchInput
             className="search-modal-input"
             placeholder={t(kind === "asset" ? "selector.search_assets_placeholder" : "selector.search_placeholder")}
+            aria-label={t(kind === "asset" ? "selector.search_assets_placeholder" : "selector.search_placeholder")}
+            clearLabel={t(kind === "asset" ? "selector.search_assets_placeholder" : "selector.search_placeholder")}
             value={term}
             onChange={(event) => { setTerm(event.target.value); setTablePage(1); }}
           />

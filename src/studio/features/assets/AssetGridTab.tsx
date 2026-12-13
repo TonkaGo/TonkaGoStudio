@@ -15,6 +15,7 @@ import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { Icon } from "../../ui/Icon";
 import { uiConfirm } from "../../ui/dialogs";
+import { StudioSearchInput } from "../../ui/StudioFormElements";
 
 // thumbnailURL serves the small thumbnail of an image asset via the
 // admin API (requires authentication, no public reference check).
@@ -196,9 +197,10 @@ export function AssetGridTab() {
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       <div className="grid-toolbar">
-        <input
-          type="search"
+        <StudioSearchInput
           placeholder={t("assets.search_placeholder")}
+          aria-label={t("assets.search_placeholder")}
+          clearLabel={t("assets.search_placeholder")}
           value={query}
           onChange={(event) => {
             setPage(1);

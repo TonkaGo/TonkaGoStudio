@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { Tag } from "../../api/elements";
 import { useT } from "../i18n";
 import { Icon } from "./Icon";
-import { StudioInput } from "./StudioFormElements";
+import { StudioSearchInput } from "./StudioFormElements";
 
 /**
  * Shared tag tree with checkboxes, search and the virtual
@@ -59,15 +59,15 @@ export function TagTreePicker({
   return (
     <div className="tag-tree-picker">
       {searchable && (
-        <label className="tag-tree-picker-search">
-          <Icon name="search" aria-hidden />
-          <StudioInput
+        <div className="tag-tree-picker-search">
+          <StudioSearchInput
             value={query}
             placeholder={t("common.search")}
             aria-label={t("common.search")}
+            clearLabel={t("common.search")}
             onChange={(event) => setQuery(event.target.value)}
           />
-        </label>
+        </div>
       )}
       <div className="tag-tree-picker-tree">
         <div className="tag-tree-root">
