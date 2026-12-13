@@ -76,6 +76,9 @@ export function AssetTab({ assetId }: Props) {
   const [asset, setAsset] = useState<Asset | null>(null);
   const [versions, setVersions] = useState<AssetVersionRow[]>([]);
   const [section, setSection] = useState<Section>("vorschau");
+  // Download sidebar: controlled like the document settings
+  // sidebar so collapsing hands its width to the content.
+  const [downloadOpen, setDownloadOpen] = useState(true);
   // First video thumbnail config for video poster previews in the
   // children list; null when none exists.
   const [videoPosterConfig, setVideoPosterConfig] = useState<string | null>(null);
@@ -274,7 +277,7 @@ export function AssetTab({ assetId }: Props) {
           />
         </div>
         <div id="asset-panel-content" className="asset-panel-content" role="tabpanel">
-          <div className="asset-edit-layout">
+          <div className={`asset-edit-layout${downloadOpen ? "" : " asset-edit-layout-collapsed"}`}>
             <div className="asset-edit-main">
         <div className="asset-content">
           {section === "vorschau" && (
@@ -491,6 +494,8 @@ export function AssetTab({ assetId }: Props) {
             </div>
           <SettingsSidebar
           label={t("assets.download")}
+          open={downloadOpen}
+          onOpenChange={setDownloadOpen}
           expandLabel={t("assets.download")}
           collapseLabel={t("assets.download")}
           sections={[{
