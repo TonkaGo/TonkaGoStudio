@@ -1,5 +1,4 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 
 import { Icon } from "./Icon";
 
@@ -219,7 +218,7 @@ export function StudioSelect({
       {name !== undefined && (
         <input type="hidden" name={name} value={value} required={required} />
       )}
-      {open && createPortal(
+      {open && (
         <span
           ref={popoverRef}
           className="studio-select-popover"
@@ -270,8 +269,7 @@ export function StudioSelect({
               <li className="studio-select-empty" aria-disabled="true">—</li>
             )}
           </ul>
-        </span>,
-        document.body,
+        </span>
       )}
     </span>
   );
