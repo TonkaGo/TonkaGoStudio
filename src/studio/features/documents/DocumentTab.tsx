@@ -1068,6 +1068,7 @@ export function DocumentTab({ documentId }: Props) {
           <DocumentMoreMenu
             open={moreOpen}
             onToggle={() => setMoreOpen((current) => !current)}
+            currentDocument={document}
             linkedMembers={linkedMembers}
             availableLanguages={availableLanguages}
             onLinkExisting={() => setTranslationSelectorOpen(true)}

@@ -12,7 +12,7 @@ import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { useToastStore } from "../ui/toastStore";
 import { SectionSubnav, type SectionSubnavProps } from "../ui/SectionSubnav";
-import { useSdkStore, type ModuleFieldWidget, type ModuleMenuSpec, type ModuleNavSpec, type ModuleTabSpec } from "./sdkStore";
+import { useSdkStore, type ModuleEditorActionSpec, type ModuleFieldWidget, type ModuleMenuSpec, type ModuleNavSpec, type ModuleTabSpec, type ModuleWysiwygActionSpec } from "./sdkStore";
 
 export interface StudioSession {
   user_id: number;
@@ -36,6 +36,8 @@ export interface StudioSdk {
   registerNav: (spec: ModuleNavSpec) => void;
   registerContextMenu: (spec: ModuleMenuSpec) => void;
   registerFieldWidget: (kind: string, widget: ModuleFieldWidget) => void;
+  registerEditorAction: (spec: ModuleEditorActionSpec) => void;
+  registerWysiwygAction: (spec: ModuleWysiwygActionSpec) => void;
   // Services.
   session: () => StudioSession | null;
   openTab: (tab: { module: string; title: string }) => void;
@@ -77,6 +79,8 @@ export function getStudioSdk(): StudioSdk {
     registerNav: (spec) => useSdkStore.getState().registerNav(spec),
     registerContextMenu: (spec) => useSdkStore.getState().registerContextMenu(spec),
     registerFieldWidget: (kind, widget) => useSdkStore.getState().registerFieldWidget(kind, widget),
+    registerEditorAction: (spec) => useSdkStore.getState().registerEditorAction(spec),
+    registerWysiwygAction: (spec) => useSdkStore.getState().registerWysiwygAction(spec),
     session: () => {
       const user = useAuthStore.getState().user;
       if (!user) {
@@ -108,9 +112,27 @@ interface PluginModuleInfo {
   studio_module?: string;
 }
 
+// validPluginModulePath reports whether a studio_module declaration
+// stays inside the bundle's own plugin prefix: a plain relative
+// path without scheme, host, fragment or traversal. Anything else
+// is refused — the loader must never import code from a foreign
+// origin into the authenticated studio.
+export function validPluginModulePath(path: string): boolean {
+  if (!path || path.length > 256) return false;
+  if (!path.startsWith("/") || path.startsWith("//")) return false;
+  if (path.includes("#") || path.includes("\\") || path.includes("..") || path.includes("://")) return false;
+  for (const ch of path) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code < 0x20 || code === 0x7f) return false;
+  }
+  return true;
+}
+
 // loadStudioModules fetches the plugin registry and runs every bundle
 // studio module. Returns the keys that loaded; failures log and skip so
-// one broken bundle never blocks the studio.
+// one broken bundle never blocks the studio. Only bundles the server
+// already filtered by manifest permissions appear in the registry,
+// and every module URL is re-validated to stay same-origin.
 export async function loadStudioModules(
   fetchPlugins: () => Promise<PluginModuleInfo[]>,
   importModule: (url: string) => Promise<{ init?: (sdk: StudioSdk) => void | Promise<void> }>,
@@ -119,7 +141,10 @@ export async function loadStudioModules(
   useSdkStore.getState().reset();
   const loaded: string[] = [];
   for (const plugin of plugins) {
-    if (!plugin.studio_module) {
+    if (!plugin.studio_module || !validPluginModulePath(plugin.studio_module)) {
+      if (plugin.studio_module) {
+        console.warn(`studio module path of bundle ${plugin.key} refused (not same-origin)`, plugin.studio_module);
+      }
       continue;
     }
     const url = `/admin/plugins/${plugin.key}${plugin.studio_module}`;

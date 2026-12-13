@@ -1,5 +1,6 @@
 import { t } from "./i18n";
 import type { WysiwygStyle } from "../api/documents";
+import { useSdkStore } from "./sdk/sdkStore";
 
 const iconFontURL = new URL("./ui/material-symbols-subset.woff2", import.meta.url).href;
 const blockTags = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre"]);
@@ -436,6 +437,47 @@ export function buildWysiwygEditor(
         : "Zwischenablage gesperrt — alternativ Strg+V verwenden.";
     }
   }, "paste");
+  // Bundle WYSIWYG actions (declarative integration + native SDK):
+  // one toolbar button per registration. The bundle endpoint
+  // receives the selection and returns replacement HTML; the
+  // server-side allowlist sanitizer (htmlsan) strips scripts,
+  // handlers and unsafe URLs before anything reaches the editor —
+  // the studio never inserts bundle HTML unsanitized.
+  const bundleActions = useSdkStore.getState().wysiwygActions;
+  if (bundleActions.length > 0) {
+    separator();
+    const bundleGroup = createGroup();
+    for (const spec of bundleActions) {
+      addButton(bundleGroup, spec.icon ?? "auto_awesome", spec.label, async () => {
+        const selection = doc.getSelection();
+        const selectedHTML = selection && selection.rangeCount && savedRange && !savedRange.collapsed
+          ? savedRange.cloneContents()
+          : null;
+        const temp = doc.createElement("div");
+        if (selectedHTML) temp.appendChild(selectedHTML);
+        const input = {
+          text: editor.innerText ?? "",
+          selection: temp.innerHTML || (selection?.toString() ?? ""),
+          field: "",
+        };
+        try {
+          const replacement = await spec.run(input);
+          if (typeof replacement !== "string" || replacement.length > 200_000) {
+            status.textContent = t("wysiwyg.bundle_action_failed");
+            return;
+          }
+          restoreSelection();
+          doc.execCommand("insertHTML", false, replacement);
+          editor.focus();
+          emitChange();
+          status.textContent = "";
+        } catch {
+          status.textContent = t("wysiwyg.bundle_action_failed");
+        }
+      }, `bundle:${spec.key}`);
+    }
+  }
+
   addButton(clipboardGroup, "format_clear", "Formatierung entfernen", () => {
     restoreSelection();
     doc.execCommand("removeFormat");
