@@ -334,6 +334,13 @@ function ScheduleView({
   };
 
   const saveAll = async () => {
+    const missingVersion = rows.some(
+      (schedule) => schedule.action === "publish_version" && !schedule.version_number,
+    );
+    if (missingVersion) {
+      pushErrorToast(t("schedule.version_required"));
+      return;
+    }
     setSaving(true);
     try {
       for (const rowID of removedIDs) {
@@ -474,13 +481,16 @@ function ScheduleView({
                     options={[
                       { value: "publish", label: t("schedule.publish") },
                       { value: "unpublish", label: t("schedule.unpublish") },
+                      { value: "delete", label: t("schedule.delete_action") },
+                      { value: "publish_version", label: t("schedule.publish_version") },
                     ]}
-                    onChange={(next) => patchRow(schedule.id, { action: next as "publish" | "unpublish" })}
+                    onChange={(next) => patchRow(schedule.id, { action: next as ElementSchedule["action"] })}
                   />
                 </td>
                 <td>
                   {!executed ? (
                     <StudioSelect
+                      required={schedule.action === "publish_version"}
                       value={schedule.version_number ? String(schedule.version_number) : ""}
                       placeholder={t("schedule.latest_version")}
                       disabled={saving}

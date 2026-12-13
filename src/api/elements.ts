@@ -156,7 +156,7 @@ export interface ElementSchedule {
   version_number?: number;
   element_kind: ElementKind;
   element_id: number;
-  action: "publish" | "unpublish";
+  action: "publish" | "unpublish" | "delete" | "publish_version";
   scheduled_at: string;
   user_id?: number;
   executed_at?: string;
@@ -172,7 +172,7 @@ export function addElementSchedule(
   csrfToken: string,
   kind: ElementKind,
   id: number,
-  input: { action: "publish" | "unpublish"; scheduled_at: string; version_number?: number },
+  input: { action: "publish" | "unpublish" | "delete" | "publish_version"; scheduled_at: string; version_number?: number },
 ): Promise<ElementSchedule> {
   return apiJson<ElementSchedule>(`/elements/${kind}/${id}/schedules`, {
     method: "POST",
@@ -185,7 +185,7 @@ export function updateElementSchedule(
   kind: ElementKind,
   id: number,
   scheduleId: number,
-  input: { action: "publish" | "unpublish"; scheduled_at: string; version_number?: number },
+  input: { action: "publish" | "unpublish" | "delete" | "publish_version"; scheduled_at: string; version_number?: number },
 ): Promise<ElementSchedule> {
   return apiJson<ElementSchedule>(`/elements/${kind}/${id}/schedules/${scheduleId}`, {
     method: "PUT",
