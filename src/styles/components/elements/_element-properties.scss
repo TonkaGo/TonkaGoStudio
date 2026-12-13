@@ -6,7 +6,8 @@
 // and free-form custom row).
 
 .extras-properties {
-  max-width: 60rem;
+  max-width: none;
+  width: 100%;
 
   .extras-property {
     display: flex;
