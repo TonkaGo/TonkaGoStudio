@@ -639,3 +639,22 @@
     }
   }
 }
+
+// Rail footer focus button (asset preview): same 2.5rem
+// cell as the other rail buttons, dot centred inside.
+.rail-focus-button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    background: var(--tonkago-color-surface);
+    box-shadow: inset -2px 0 0 var(--tonkago-color-primary);
+  }
+}

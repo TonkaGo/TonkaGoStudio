@@ -313,22 +313,8 @@ export function AssetTab({ assetId }: Props) {
                 {asset.path} · {asset.size_bytes} Bytes
                 {asset.width && asset.height ? ` · ${asset.width}×${asset.height}` : ""}
               </p>
-              {isImage && (
-                <div className="asset-preview-tools">
-                  <button
-                    type="button"
-                    className="focus-dot-button"
-                    aria-pressed={focusMode}
-                    title={t("assets.focus_toggle")}
-                    aria-label={t("assets.focus_toggle")}
-                    onClick={() => setFocusMode((v) => !v)}
-                  >
-                    <span className="focus-dot" />
-                  </button>
-                  {focusMode && (
-                    <p className="hint">{t("assets.focus_hint_short")}</p>
-                  )}
-                </div>
+              {isImage && focusMode && (
+                <p className="hint">{t("assets.focus_hint_short")}</p>
               )}
             </div>
           )}
@@ -496,6 +482,18 @@ export function AssetTab({ assetId }: Props) {
           label={t("assets.download")}
           open={downloadOpen}
           onOpenChange={setDownloadOpen}
+          footerButton={isImage ? (
+            <button
+              type="button"
+              className="focus-dot-button rail-focus-button"
+              aria-pressed={focusMode}
+              title={t("assets.focus_toggle")}
+              aria-label={t("assets.focus_toggle")}
+              onClick={() => setFocusMode((v) => !v)}
+            >
+              <span className="focus-dot" />
+            </button>
+          ) : null}
           expandLabel={t("assets.download")}
           collapseLabel={t("assets.download")}
           sections={[{
