@@ -60,11 +60,15 @@
 }
 
 // ---- Tag assignment (global components, two-pane like ReferenceCMS) ----
+// Inside the element side panel the view is capped at the
+// panel width (like notes/properties) instead of stretching
+// across the whole panel: the tree stays ~16rem and the
+// assigned-tags column only grows a little.
 .tags-assignment {
   display: grid;
-  grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.4fr);
+  grid-template-columns: minmax(14rem, 16rem) minmax(0, 22rem);
   align-items: stretch;
-  min-height: 20rem;
+  max-width: 100%;
 }
 
 .tags-assignment-tree-panel {
@@ -103,7 +107,8 @@
 }
 
 .assigned-tags-table {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
 }
 
 @media (max-width: 900px) {
