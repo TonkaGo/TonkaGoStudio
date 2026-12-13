@@ -807,7 +807,7 @@ export function DocumentTab({ documentId }: Props) {
     ...(isPage ? [{ key: "preview" as const, label: t("common.preview"), icon: "visibility" }] : []),
     { key: "eigenschaften", label: t("extras.properties"), icon: "tune" },
     ...(isPage ? [{ key: "versionen" as const, label: "Versionen", icon: "history" }] : []),
-    { key: "zeitplan", label: t("extras.schedule"), icon: "schedule" },
+    ...(isFolder ? [] : [{ key: "zeitplan" as const, label: t("extras.schedule"), icon: "schedule" }]),
     { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
     { key: "notizen", label: t("extras.notes"), icon: "notes" },
     { key: "tags", label: t("extras.tags"), icon: "sell" },
