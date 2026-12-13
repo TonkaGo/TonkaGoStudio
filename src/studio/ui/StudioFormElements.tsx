@@ -32,7 +32,7 @@ export function StudioSearchInput({ clearable = true, clearLabel, className = ""
   const hasValue = value != null && String(value).length > 0;
   return (
     <span className={`studio-search-input${className ? ` ${className}` : ""}`}>
-      <Icon name="search" aria-hidden />
+      <Icon name="search" className="studio-search-icon" aria-hidden />
       <input type="search" value={value} onChange={onChange} {...props} />
       {clearable && hasValue && (
         <button
