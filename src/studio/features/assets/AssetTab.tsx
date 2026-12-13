@@ -74,6 +74,44 @@ export function AssetTab({ assetId }: Props) {
       cancelled = true;
     };
   }, []);
+  // Download panel (ReferenceCMS-style right rail): the named download
+  // choice (original or a thumbnail config) plus a one-off custom
+  // variant form rendered by /assets/{id}/download.
+  const [downloadConfigs, setDownloadConfigs] = useState<{ name: string }[]>([]);
+  const [downloadChoice, setDownloadChoice] = useState<string>("original");
+  const [customWidth, setCustomWidth] = useState("");
+  const [customHeight, setCustomHeight] = useState("");
+  const [customQuality, setCustomQuality] = useState("82");
+  const [customMode, setCustomMode] = useState("fit");
+  const [customFormat, setCustomFormat] = useState("auto");
+  useEffect(() => {
+    let cancelled = false;
+    void apiJson<{ name: string }[]>("/thumbnails")
+      .then((configs) => {
+        if (!cancelled) setDownloadConfigs(configs ?? []);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const downloadHref = (variant: "original" | "config" | "custom"): string => {
+    if (variant === "original") {
+      return `${assetContentURL(assetId)}?download=1`;
+    }
+    if (variant === "config") {
+      return `/admin/api/v1/assets/${assetId}/thumb/${encodeURIComponent(downloadChoice)}`;
+    }
+    const params = new URLSearchParams({
+      width: String(customWidth || asset?.width || ""),
+      height: String(customHeight || asset?.height || ""),
+      mode: customMode,
+      format: customFormat,
+      quality: customQuality || "82",
+    });
+    return `/admin/api/v1/assets/${assetId}/download?${params.toString()}`;
+  };
+
   const [metadata, setMetadata] = useState<AssetMetadata>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -180,7 +218,8 @@ export function AssetTab({ assetId }: Props) {
 
       {notice && <p className="ok">{notice}</p>}
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
-      <div className="asset-shell">
+      <div className="asset-shell asset-shell-with-download">
+        <div className="asset-main">
         <SectionSubnav
           items={assetSections(isImage, (key) => t(key as never, undefined as never))}
           activeKey={section}
@@ -290,6 +329,108 @@ export function AssetTab({ assetId }: Props) {
             </div>
           )}
         </div>
+        </div>
+        <aside className="asset-download-panel" aria-label={t("assets.download")}>
+          <h3>{t("assets.download_details")}</h3>
+          {asset.width && asset.height && (
+            <p className="asset-download-dims">
+              <span>{t("assets.download_width")} {asset.width} px</span>
+              <span>{t("assets.download_height")} {asset.height} px</span>
+            </p>
+          )}
+          <h3>{t("assets.download")}</h3>
+          <div className="asset-download-row">
+            <select
+              value={downloadChoice}
+              onChange={(event) => setDownloadChoice(event.target.value)}
+              aria-label={t("assets.download")}
+            >
+              <option value="original">{t("assets.download_original")}</option>
+              {downloadConfigs.map((config) => (
+                <option key={config.name} value={config.name}>{config.name}</option>
+              ))}
+            </select>
+            <a
+              className="asset-download-icon"
+              href={downloadChoice === "original" ? downloadHref("original") : downloadHref("config")}
+              download
+              title={t("assets.download_button")}
+              aria-label={t("assets.download_button")}
+            >
+              download
+            </a>
+          </div>
+
+          <h3>{t("assets.download_custom")}</h3>
+          {isImage ? (
+            <form
+              className="asset-download-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                window.open(downloadHref("custom"), "_self");
+              }}
+            >
+              <div className="asset-download-grid">
+                <label>
+                  {t("assets.download_width")}
+                  <input
+                    type="number"
+                    min={1}
+                    max={8192}
+                    placeholder={asset.width ? String(asset.width) : ""}
+                    value={customWidth}
+                    onChange={(event) => setCustomWidth(event.target.value)}
+                  />
+                </label>
+                <label>
+                  {t("assets.download_height")}
+                  <input
+                    type="number"
+                    min={1}
+                    max={8192}
+                    placeholder={asset.height ? String(asset.height) : ""}
+                    value={customHeight}
+                    onChange={(event) => setCustomHeight(event.target.value)}
+                  />
+                </label>
+                <label>
+                  {t("assets.download_quality")}
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={customQuality}
+                    onChange={(event) => setCustomQuality(event.target.value)}
+                  />
+                </label>
+              </div>
+              <label>
+                {t("assets.download_mode")}
+                <select value={customMode} onChange={(event) => setCustomMode(event.target.value)}>
+                  <option value="fit">{t("assets.download_mode_fit")}</option>
+                  <option value="focus">{t("assets.download_mode_focus")}</option>
+                  <option value="stretch">{t("assets.download_mode_stretch")}</option>
+                </select>
+              </label>
+              <label>
+                {t("assets.download_format")}
+                <select value={customFormat} onChange={(event) => setCustomFormat(event.target.value)}>
+                  <option value="auto">Auto</option>
+                  <option value="jpeg">JPEG</option>
+                  <option value="png">PNG</option>
+                  <option value="webp">WebP</option>
+                  <option value="original">{t("thumbnails.format_original")}</option>
+                </select>
+              </label>
+              <p className="hint">{t("assets.download_hint")}</p>
+              <button type="submit" className="asset-download-submit">
+                {t("assets.download_button")}
+              </button>
+            </form>
+          ) : (
+            <p className="hint">{asset.mime_type}</p>
+          )}
+        </aside>
         <ActionFooter label={t("assets.actions")} info={<>
             <strong title={asset.path}>{asset.path}</strong>
             {isDirty && <span>{t("common.unsaved")}</span>}
