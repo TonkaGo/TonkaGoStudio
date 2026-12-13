@@ -146,6 +146,7 @@ export function PropertiesTable({
     void commitDefinition(definition, { element_types: nextKinds });
   };
 
+  const definitionByKey = new Map(definitions.map((definition) => [definition.key, definition]));
   const ownProperties = properties.filter((property) => !property.inherited);
   const inheritedProperties = properties.filter((property) => property.inherited);
   const isDefinitionMode = mode === "definitions";
@@ -157,14 +158,26 @@ export function PropertiesTable({
       <table className="properties-table">
         <thead>
           <tr>
-            {isDefinitionMode && <th>{t("common.name")}</th>}
-            {isDefinitionMode && <th>{t("common.type")}</th>}
-            <th>{isDefinitionMode ? "Key" : t("extras.property_key")}</th>
-            {!isDefinitionMode && <th className="properties-type-cell">{t("common.type")}</th>}
-            <th>{t("properties.value")}</th>
-            <th>{t("properties.inheritable")}</th>
-            {isDefinitionMode && <th>{t("properties.description")}</th>}
-            {isDefinitionMode && <th>{t("properties.for_elements")}</th>}
+            {isDefinitionMode ? (
+              <>
+                <th>{t("common.name")}</th>
+                <th>{"Key"}</th>
+                <th>{t("common.type")}</th>
+                <th>{t("properties.value")}</th>
+                <th>{t("properties.inheritable")}</th>
+                <th>{t("properties.description")}</th>
+                <th>{t("properties.for_elements")}</th>
+              </>
+            ) : (
+              <>
+                <th className="properties-type-cell">{t("common.type")}</th>
+                <th>{t("extras.property_key")}</th>
+                <th>{t("common.name")}</th>
+                <th>{t("properties.description")}</th>
+                <th>{t("properties.value")}</th>
+                <th>{t("properties.inheritable")}</th>
+              </>
+            )}
             <th><span className="sr-only">{t("common.delete")}</span></th>
           </tr>
         </thead>
@@ -296,6 +309,8 @@ export function PropertiesTable({
                   <td>
                     <span className="extras-key">{property.key}</span>
                   </td>
+                  <td><span className="extras-name">{definitionByKey.get(property.key)?.name ?? property.key}</span></td>
+                  <td><span className="extras-desc">{definitionByKey.get(property.key)?.description ?? ""}</span></td>
                   <td>
                     <PropertyValueEditor
                       type={property.type}
@@ -341,6 +356,8 @@ export function PropertiesTable({
               <tr>
                 <th className="properties-type-cell">{t("common.type")}</th>
                 <th>{t("extras.property_key")}</th>
+                <th>{t("common.name")}</th>
+                <th>{t("properties.description")}</th>
                 <th>{t("properties.value")}</th>
                 <th>{t("properties.inheritable")}</th>
                 <th><span className="sr-only">{t("common.delete")}</span></th>
@@ -360,11 +377,10 @@ export function PropertiesTable({
                       </span>
                     </span>
                   </td>
+                  <td><span className="extras-name">{definitionByKey.get(property.key)?.name ?? property.key}</span></td>
+                  <td><span className="extras-desc">{definitionByKey.get(property.key)?.description ?? ""}</span></td>
                   <td>
-                    <span className="extras-value">
-                      {property.type === "bool" ? formatBool(property.data, t("extras.value_yes"), t("extras.value_no")) : property.data || "—"}
-                      {property.source_path && <span className="extras-source"> · {property.source_path}</span>}
-                    </span>
+                    <InheritedValue property={property} definitions={definitions} />
                   </td>
                   <td>
                     <span className="properties-inherited-check" title={t("extras.inherited_from", { path: property.source_path ?? "" })}>
@@ -380,6 +396,33 @@ export function PropertiesTable({
       )}
       {footer}
     </div>
+  );
+}
+
+
+// InheritedValue renders a read-only inherited value like ReferenceCMS:
+// reference types show the resolved path as a chip (id fallback),
+// bool as Ja/Nein, everything else as plain text; the source path
+// rides along as a muted suffix.
+function InheritedValue({ property, definitions }: { property: ElementProperty; definitions: PredefinedProperty[] }) {
+  const t = useT();
+  void definitions;
+  if (property.type === "bool") {
+    return <span className="extras-value">{formatBool(property.data, t("extras.value_yes"), t("extras.value_no"))}</span>;
+  }
+  if ((property.type === "asset" || property.type === "document" || property.type === "object") && property.data) {
+    return (
+      <span className="extras-value-chip" title={property.source_path ? t("extras.inherited_from", { path: property.source_path }) : undefined}>
+        {property.data}
+        {property.source_path && <span className="extras-source"> · {property.source_path}</span>}
+      </span>
+    );
+  }
+  return (
+    <span className="extras-value">
+      {property.data || "—"}
+      {property.source_path && <span className="extras-source"> · {property.source_path}</span>}
+    </span>
   );
 }
 
