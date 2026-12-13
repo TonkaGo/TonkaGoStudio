@@ -658,3 +658,29 @@
     }
   }
 }
+
+// Collapsible object layout containers (panel/group): the
+// chevron toggle sits in the legend/heading, button styled
+// as plain text like the tree toggles.
+.object-layout-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+
+  .material-symbol {
+    flex: none;
+    font-size: 1rem;
+    color: var(--tonkago-color-text-muted);
+  }
+
+  &:hover .material-symbol {
+    color: var(--tonkago-color-primary);
+  }
+}

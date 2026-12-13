@@ -865,6 +865,9 @@ function ObjectLayoutNode({
 }) {
   const t = useT();
   const [activeTab, setActiveTab] = useState(0);
+  // Panel/group containers fold like the page settings sections:
+  // open by default, the chevron in the legend toggles them.
+  const [collapsed, setCollapsed] = useState(false);
   const inheritance = useContext(InheritanceContext);
   const children = node.children ?? [];
   const title = translateLayoutText(node.title_key, node.title, translations, true);
@@ -956,25 +959,70 @@ function ObjectLayoutNode({
     case "panel":
       return (
         <fieldset className="object-layout-panel">
-          <legend>{title}</legend>
-          {tooltip && <p className="hint">{tooltip}</p>}
-          {renderChildren(children)}
+          <legend>
+            <button
+              type="button"
+              className="object-layout-collapse-toggle"
+              aria-expanded={!collapsed}
+              aria-label={title}
+              onClick={() => setCollapsed((prev) => !prev)}
+            >
+              <Icon name={collapsed ? "chevron_right" : "expand_more"} aria-hidden />
+              <span>{title}</span>
+            </button>
+          </legend>
+          {!collapsed && (
+            <>
+              {tooltip && <p className="hint">{tooltip}</p>}
+              {renderChildren(children)}
+            </>
+          )}
         </fieldset>
       );
     case "group":
       return (
         <section className="object-layout-group">
-          <h3>{title}</h3>
-          {tooltip && <p className="hint">{tooltip}</p>}
-          {renderChildren(children)}
+          <h3>
+            <button
+              type="button"
+              className="object-layout-collapse-toggle"
+              aria-expanded={!collapsed}
+              aria-label={title}
+              onClick={() => setCollapsed((prev) => !prev)}
+            >
+              <Icon name={collapsed ? "chevron_right" : "expand_more"} aria-hidden />
+              <span>{title}</span>
+            </button>
+          </h3>
+          {!collapsed && (
+            <>
+              {tooltip && <p className="hint">{tooltip}</p>}
+              {renderChildren(children)}
+            </>
+          )}
         </section>
       );
     case "localizedfields":
       return (
         <fieldset className="object-layout-panel object-layout-localized-fields">
-          <legend>{title || t("objects.localized_fields")}</legend>
-          {tooltip && <p className="hint">{tooltip}</p>}
-          {renderChildren(children)}
+          <legend>
+            <button
+              type="button"
+              className="object-layout-collapse-toggle"
+              aria-expanded={!collapsed}
+              aria-label={title || t("objects.localized_fields")}
+              onClick={() => setCollapsed((prev) => !prev)}
+            >
+              <Icon name={collapsed ? "chevron_right" : "expand_more"} aria-hidden />
+              <span>{title || t("objects.localized_fields")}</span>
+            </button>
+          </legend>
+          {!collapsed && (
+            <>
+              {tooltip && <p className="hint">{tooltip}</p>}
+              {renderChildren(children)}
+            </>
+          )}
         </fieldset>
       );
     case "heading":

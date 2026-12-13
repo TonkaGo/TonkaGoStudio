@@ -9,6 +9,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../../api/client";
 import {
   assetContentURL,
+  assetVersionContentURL,
+  restoreAssetVersion,
   deleteAsset,
   getAsset,
   listAssetChildren,
@@ -190,6 +192,21 @@ export function AssetTab({ assetId }: Props) {
       setDirty(activeKey, false);
     } catch (err) {
       pushErrorToast(messageOf(err));;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Restoring writes the picked version back as a NEW version —
+  // the history (and this restore) stays undoable, like documents.
+  const restoreVersion = async (number: number) => {
+    setBusy(true);
+    try {
+      await restoreAssetVersion(csrfToken ?? "", assetId, number);
+      setNotice(t("assets.version_restored"));
+      load();
+    } catch (err) {
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -417,24 +434,55 @@ export function AssetTab({ assetId }: Props) {
           )}
           {section === "versionen" && (
             <div className="asset-versions">
-              <table>
+              <table className="grid-table asset-versions-table">
                 <thead>
                   <tr>
+                    <th aria-hidden="true" />
                     <th>{t("common.number")}</th>
                     <th>{t("common.kind")}</th>
                     <th>{t("assets.size")}</th>
                     <th>{t("common.created_at")}</th>
+                    <th aria-hidden="true" />
                   </tr>
                 </thead>
                 <tbody>
                   {versions.map((version) => (
                     <tr key={version.version}>
+                      <td className="asset-version-thumb">
+                        {isImage ? (
+                          <AssetThumb
+                            src={assetVersionContentURL(assetId, version.version)}
+                            icon="image"
+                            label={asset.filename}
+                          />
+                        ) : (
+                          <Icon name={isMedia ? "movie" : "description"} aria-hidden />
+                        )}
+                      </td>
                       <td>{version.version}</td>
                       <td>{version.kind}</td>
-                      <td>{version.size_bytes}</td>
+                      <td>{formatSize(version.size_bytes)}</td>
                       <td>{new Date(version.created_at).toLocaleString("de-DE")}</td>
+                      <td className="asset-version-actions">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          title={t("assets.restore_version")}
+                          aria-label={t("assets.restore_version")}
+                          onClick={() => void restoreVersion(version.version)}
+                        >
+                          <Icon name="restore" aria-hidden />
+                        </button>
+                      </td>
                     </tr>
                   ))}
+                  {versions.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="grid-empty">
+                        {t("assets.no_versions")}
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
