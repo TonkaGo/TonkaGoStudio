@@ -288,11 +288,9 @@ function ScheduleView({
   const [removedIDs, setRemovedIDs] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
   const rows = staged ?? schedules;
-  const visible = rows.filter((schedule) => {
-    if (onlyActive && schedule.executed_at) return false;
-    if (viewMode === "pending" && schedule.executed_at) return false;
-    return true;
-  });
+  const visible = rows.filter((schedule) => !schedule.executed_at && !(onlyActive && schedule.executed_at));
+  const archived = rows.filter((schedule) => Boolean(schedule.executed_at));
+  const showArchive = viewMode === "all";
   const stagedCount = rows.filter((schedule) => schedule.id < 0).length + removedIDs.length;
 
   const addRow = () => {
@@ -340,6 +338,33 @@ function ScheduleView({
       setRemovedIDs([]);
       onReload();
       useToastStore.getState().push(t("schedule.saved"), "success");
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteArchived = async (scheduleID: number) => {
+    setSaving(true);
+    try {
+      await deleteElementSchedule(csrfToken ?? "", kind, id, scheduleID);
+      onReload();
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const clearArchive = async () => {
+    setSaving(true);
+    try {
+      for (const schedule of archived) {
+        await deleteElementSchedule(csrfToken ?? "", kind, id, schedule.id);
+      }
+      onReload();
+      useToastStore.getState().push(t("schedule.archive_cleared"), "success");
     } catch (err) {
       pushErrorToast(messageOf(err));
     } finally {
@@ -488,6 +513,58 @@ function ScheduleView({
           )}
         </tbody>
       </table>
+      {showArchive && (
+        <div className="schedule-archive">
+          <div className="schedule-archive-head">
+            <strong>{t("schedule.archived")}</strong>
+            <button type="button" disabled={saving || archived.length === 0} onClick={() => void clearArchive()}>
+              <Icon name="delete" aria-hidden /> {t("schedule.clear_archive")}
+            </button>
+          </div>
+          <table className="grid-table schedule-table schedule-archive-table">
+            <thead>
+              <tr>
+                <th>{t("schedule.datetime_column")}</th>
+                <th>{t("schedule.action_column")}</th>
+                <th>{t("schedule.version_column")}</th>
+                <th>{t("schedule.active_column")}</th>
+                <th>{t("schedule.delete_column")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {archived.map((schedule) => (
+                <tr key={schedule.id}>
+                  <td>
+                    {new Date(schedule.scheduled_at).toLocaleString("de-DE")}
+                    {schedule.executed_at && <small> · {t("schedule.executed_at", { time: new Date(schedule.executed_at).toLocaleString("de-DE") })}</small>}
+                  </td>
+                  <td>{schedule.action === "publish" ? t("schedule.publish") : t("schedule.unpublish")}</td>
+                  <td>{schedule.version_number ? String(schedule.version_number) : t("schedule.latest_version")}</td>
+                  <td><input type="checkbox" checked={false} disabled aria-label={t("schedule.active_column")} /></td>
+                  <td>
+                    <button
+                      type="button"
+                      className="extras-remove"
+                      disabled={saving}
+                      aria-label={t("schedule.delete")}
+                      onClick={() => void deleteArchived(schedule.id)}
+                    >
+                      <Icon name="delete" aria-hidden />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {archived.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="grid-empty">
+                    {t("schedule.archive_empty")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
       {stagedCount > 0 && (
         <div className="extras-properties-staging-bar">
           <span className="extras-properties-staging-hint">
