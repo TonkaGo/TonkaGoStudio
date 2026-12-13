@@ -9,8 +9,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../../api/client";
 import {
   assetContentURL,
-  assetVersionContentURL,
-  restoreAssetVersion,
   deleteAsset,
   getAsset,
   listAssetChildren,
@@ -35,6 +33,7 @@ import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
+import { AssetVersionsPanel } from "./AssetVersionsPanel";
 import { SettingsSidebar } from "../../ui/SettingsSidebar";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
@@ -200,19 +199,14 @@ export function AssetTab({ assetId }: Props) {
     }
   };
 
-  // Restoring writes the picked version back as a NEW version —
-  // the history (and this restore) stays undoable, like documents.
-  const restoreVersion = async (number: number) => {
-    setBusy(true);
-    try {
-      await restoreAssetVersion(csrfToken ?? "", assetId, number);
-      setNotice(t("assets.version_restored"));
-      load();
-    } catch (err) {
-      pushErrorToast(messageOf(err));
-    } finally {
-      setBusy(false);
-    }
+  // Veröffentlichen (like pages): persist the current state
+  // (metadata incl. focus point, staged properties) and make
+  // it the live version. Assets have no publish flag — a
+  // saved state is current right away; image edits go through
+  // saveEdit (new binary version) instead.
+  const publishAsset = async () => {
+    await save();
+    setVersions(await listAssetVersions(assetId).catch(() => versions));
   };
 
   const saveEdit = async () => {
@@ -424,59 +418,13 @@ export function AssetTab({ assetId }: Props) {
             <ElementExtras kind="asset" id={assetId} section={section} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
           )}
           {section === "versionen" && (
-            <div className="asset-versions">
-              <table className="grid-table asset-versions-table">
-                <thead>
-                  <tr>
-                    <th aria-hidden="true" />
-                    <th>{t("common.number")}</th>
-                    <th>{t("common.kind")}</th>
-                    <th>{t("assets.size")}</th>
-                    <th>{t("common.created_at")}</th>
-                    <th aria-hidden="true" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {versions.map((version) => (
-                    <tr key={version.version}>
-                      <td className="asset-version-thumb">
-                        {isImage ? (
-                          <AssetThumb
-                            src={assetVersionContentURL(assetId, version.version)}
-                            icon="image"
-                            label={asset.filename}
-                          />
-                        ) : (
-                          <Icon name={isMedia ? "movie" : "description"} aria-hidden />
-                        )}
-                      </td>
-                      <td>{version.version}</td>
-                      <td>{version.kind}</td>
-                      <td>{formatSize(version.size_bytes)}</td>
-                      <td>{new Date(version.created_at).toLocaleString("de-DE")}</td>
-                      <td className="asset-version-actions">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          title={t("assets.restore_version")}
-                          aria-label={t("assets.restore_version")}
-                          onClick={() => void restoreVersion(version.version)}
-                        >
-                          <Icon name="restore" aria-hidden />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {versions.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="grid-empty">
-                        {t("assets.no_versions")}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <AssetVersionsPanel
+              assetId={assetId}
+              filename={asset.filename}
+              isImage={isImage}
+              isMedia={isMedia}
+              onRestored={load}
+            />
           )}
         </div>
             </div>
@@ -613,14 +561,20 @@ export function AssetTab({ assetId }: Props) {
             <strong title={asset.path}>{asset.path}</strong>
             {isDirty && <span>{t("common.unsaved")}</span>}
           </>}>
-            {section === "metadaten" && (
-              <>
-                <button type="button" disabled={busy} onClick={() => void save()}>{t("common.save")}</button>
-                <button type="button" disabled={busy} onClick={() => void remove()}>{t("common.delete")}</button>
-              </>
+            <button type="button" disabled={busy} onClick={() => void save()}>
+              <Icon name="save" aria-hidden /> {t("common.save")}
+            </button>
+            {section === "bearbeiten" && isImage ? (
+              <button type="button" className="primary" disabled={busy} onClick={() => void saveEdit()}>
+                <Icon name="publish" aria-hidden /> {t("documents.publish")}
+              </button>
+            ) : (
+              <button type="button" className="primary" disabled={busy} onClick={() => void publishAsset()}>
+                <Icon name="publish" aria-hidden /> {t("documents.publish")}
+              </button>
             )}
-            {section === "bearbeiten" && isImage && (
-              <button type="button" disabled={busy} onClick={() => void saveEdit()}>{t("assets.save_new_version")}</button>
+            {section === "metadaten" && (
+              <button type="button" disabled={busy} onClick={() => void remove()}>{t("common.delete")}</button>
             )}
         </ActionFooter>
       </div>
