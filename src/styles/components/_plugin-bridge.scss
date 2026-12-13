@@ -9,7 +9,20 @@
   gap: 0.5rem;
 }
 
+@keyframes studio-toast-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .plugin-bridge-toast {
+  animation: studio-toast-pop 160ms ease-out;
   display: inline-flex;
   align-items: flex-start;
   gap: 0.45rem;
