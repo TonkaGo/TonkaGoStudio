@@ -23,6 +23,7 @@ import { listLanguages, type Language } from "../../../api/languages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { IframeLayoutEditor, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
 import { DocumentVersionsPanel } from "./DocumentVersionsPanel";
+import { DocumentFolderView } from "./DocumentFolderView";
 import { DocumentMoreMenu } from "./DocumentMoreMenu";
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
@@ -905,7 +906,7 @@ export function DocumentTab({ documentId }: Props) {
                 </label>
               )}
               {document.type === "folder" && (
-                <p className="hint">{t("documents.folder_hint")}</p>
+                <DocumentFolderView folderId={documentId} folderPath={document.path} />
               )}
               {document.type === "link" && (
                 <p className="hint">{t("documents.internal_link_hint")}</p>
