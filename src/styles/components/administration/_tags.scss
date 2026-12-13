@@ -28,19 +28,31 @@
 }
 
 .tag-tree-picker-search {
-  display: flex;
-  align-items: center;
   padding: var(--tonkago-space-2) var(--tonkago-space-2) var(--tonkago-space-1);
 }
 
 .tag-tree-picker-search .studio-search-input {
+  display: flex;
+  width: 100%;
+}
+
+.tag-tree-picker-search .studio-search-input input {
   flex: 1;
   min-width: 0;
 }
 
 .tag-tree-picker-tree {
   overflow: auto;
-  padding-bottom: var(--tonkago-space-2);
+  padding: 0 var(--tonkago-space-1) var(--tonkago-space-2);
+}
+
+.tag-tree-picker-tree .tree-row {
+  min-height: 1.75rem;
+}
+
+.tag-tree-picker-tree .tree-label {
+  width: auto;
+  min-height: 1.75rem;
 }
 
 .tag-tree-root-row .tree-label {
@@ -69,20 +81,20 @@
 }
 
 // ---- Tag assignment (global components, two-pane like ReferenceCMS) ----
-// Inside the element side panel the view is capped at the
-// panel width (like notes/properties) instead of stretching
-// across the whole panel: the tree stays ~16rem and the
-// assigned-tags column only grows a little.
+// Left: search + checkbox tree. Right: "Zugewiesene Tags"
+// title with the apply-to-children actions and the grid
+// table. Capped to the side-panel width (like notes/
+// properties) so nothing stretches across the whole panel.
 .tags-assignment {
   display: grid;
-  grid-template-columns: minmax(14rem, 16rem) minmax(0, 22rem);
-  align-items: stretch;
+  grid-template-columns: 15rem minmax(0, 24rem);
+  align-items: start;
   max-width: 100%;
 }
 
-.tags-assignment-tree-panel {
-  border-right: 1px solid var(--tonkago-border);
+.tags-assignment-picker {
   min-width: 0;
+  border-right: 1px solid var(--tonkago-border);
 }
 
 .tags-assignment-detail {
@@ -97,6 +109,11 @@
   margin-bottom: var(--tonkago-space-3);
 }
 
+.tags-assignment-head strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .tags-assignment-actions {
   display: inline-flex;
   align-items: stretch;
@@ -105,6 +122,7 @@
 .tags-assignment-actions > button:first-child {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
+  white-space: nowrap;
 }
 
 .tags-assignment-actions > button + button {
@@ -116,8 +134,7 @@
 }
 
 .assigned-tags-table {
-  width: auto;
-  max-width: 100%;
+  width: 100%;
 }
 
 @media (max-width: 900px) {
@@ -125,7 +142,7 @@
     grid-template-columns: 1fr;
   }
 
-  .tags-assignment-tree-panel {
+  .tags-assignment-picker {
     border-right: none;
     border-bottom: 1px solid var(--tonkago-border);
   }
