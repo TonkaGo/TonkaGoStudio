@@ -360,6 +360,30 @@
 // the iframe editor (above the action footer). Because it lives in
 // the edit column, it follows the settings sidebar when it opens or
 // collapses, and never covers the footer buttons.
+// Toast host inside the active tab content (document iframe area,
+// object tab, asset tab): bottom-right of the content, above the
+// action footer, never covering footer buttons or sidebars.
+[data-studio-toast-host] {
+  position: sticky;
+  bottom: var(--tonkago-space-2, 8px);
+  float: right;
+  clear: right;
+  margin-right: var(--tonkago-space-3, 12px);
+  z-index: 30;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  overflow: visible;
+
+  .studio-toast-stack-anchored {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    align-items: flex-end;
+    pointer-events: auto;
+  }
+}
+
 .studio-toast-host {
   position: absolute;
   right: var(--tonkago-space-3, 12px);

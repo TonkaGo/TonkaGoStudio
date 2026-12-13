@@ -447,6 +447,7 @@ export function ObjectTab({ objectId }: Props) {
           />
         </div>
         <div className="object-panel-content">
+          <div className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
           
           
           {notice && <p className="ok">{notice}</p>}
