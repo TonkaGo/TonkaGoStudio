@@ -180,6 +180,19 @@ export function addElementSchedule(
   }, csrfToken);
 }
 
+export function updateElementSchedule(
+  csrfToken: string,
+  kind: ElementKind,
+  id: number,
+  scheduleId: number,
+  input: { action: "publish" | "unpublish"; scheduled_at: string; version_number?: number },
+): Promise<ElementSchedule> {
+  return apiJson<ElementSchedule>(`/elements/${kind}/${id}/schedules/${scheduleId}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  }, csrfToken);
+}
+
 export function deleteElementSchedule(
   csrfToken: string,
   kind: ElementKind,
