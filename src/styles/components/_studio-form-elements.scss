@@ -88,14 +88,15 @@
   align-items: center;
   min-width: 0;
 
-  > .icon,
-  > svg {
+  > .material-symbol {
     position: absolute;
     left: var(--tonkago-space-2);
     display: inline-flex;
     align-items: center;
     pointer-events: none;
     color: var(--tonkago-color-text-muted);
+    font-size: 1.15rem;
+    line-height: 1;
   }
 
   input[type="search"] {
@@ -108,11 +109,8 @@
     }
   }
 
-  &:focus-within {
-    > .icon,
-    > svg {
-      color: var(--tonkago-color-primary);
-    }
+  &:focus-within > .material-symbol {
+    color: var(--tonkago-color-primary);
   }
 
   .studio-search-clear {
