@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useT } from "../i18n";
 import { Icon } from "./Icon";
@@ -59,7 +60,6 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [openUp, setOpenUp] = useState(false);
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const selected = parseValue(value, mode);
   const today = new Date();
@@ -75,12 +75,38 @@ export function DateTimePicker({
     }
   }, [value, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (open && rootRef.current) {
-      const rect = rootRef.current.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      setOpenUp(spaceBelow < 340);
+  // The popover lives in a portal on <body> (fixed positioning):
+  // no ancestor overflow-hidden/auto container (tables, panels,
+  // scroll areas) can clip it anymore. Its position is derived
+  // from the field rect on open, scroll and resize.
+  const popoverRef = useRef<HTMLSpanElement | null>(null);
+  const [anchor, setAnchor] = useState<{ left: number; top: number; up: boolean } | null>(null);
+  useLayoutEffect(() => {
+    if (!open || !rootRef.current) {
+      setAnchor(null);
+      return;
     }
+    const place = () => {
+      const field = rootRef.current?.querySelector<HTMLInputElement>("input");
+      if (!field) return;
+      const rect = field.getBoundingClientRect();
+      const popHeight = popoverRef.current?.offsetHeight ?? 340;
+      const up = window.innerHeight - rect.bottom < Math.min(popHeight + 8, 360);
+      setAnchor({
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - 360)),
+        top: up ? Math.max(8, rect.top - 4 - popHeight) : rect.bottom + 4,
+        up,
+      });
+    };
+    place();
+    const id = window.requestAnimationFrame(place);
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.cancelAnimationFrame(id);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -151,7 +177,7 @@ export function DateTimePicker({
     date.getDate() === selected.getDate();
 
   return (
-    <span className={`datetime-picker${openUp ? " opens-up" : ""}`} ref={rootRef}>
+    <span className="datetime-picker" ref={rootRef}>
       <span className="datetime-picker-field">
         <input
           id={id}
@@ -179,8 +205,14 @@ export function DateTimePicker({
           <Icon name="calendar_month" aria-hidden />
         </span>
       </span>
-      {open && (
-        <span className="datetime-picker-popover" role="dialog" aria-label={t("datetime.calendar")}>
+      {open && createPortal(
+        <span
+          ref={popoverRef}
+          className="datetime-picker-popover"
+          role="dialog"
+          aria-label={t("datetime.calendar")}
+          style={anchor ? { left: anchor.left, top: anchor.top } : { visibility: "hidden" }}
+        >
           <span className="datetime-picker-head">
             <button type="button" aria-label={t("datetime.previous_year")} onClick={() => shiftMonth(-12)}>«</button>
             <button type="button" aria-label={t("datetime.previous_month")} onClick={() => shiftMonth(-1)}>‹</button>
@@ -249,7 +281,8 @@ export function DateTimePicker({
               </button>
             )}
           </span>
-        </span>
+        </span>,
+        document.body,
       )}
     </span>
   );
