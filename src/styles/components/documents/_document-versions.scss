@@ -11,7 +11,10 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  padding: var(--tonkago-space-3);
+  // Side inset comes from .document-panel-content (uniform panels);
+  // keep only the vertical breathing room here.
+  padding-top: var(--tonkago-space-3);
+  padding-bottom: var(--tonkago-space-3);
 
   h3 {
     flex: 0 0 auto;

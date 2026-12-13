@@ -269,6 +269,14 @@
   overflow-y: auto;
 }
 
+// Settings-style panels (properties, versions, dependencies,
+// schedule, notes, tags, workflow) share one uniform side inset.
+// The edit/preview panels stay full-bleed (no padding).
+.document-panel-content > :not(.document-edit-layout):not(.document-preview-stage) {
+  padding-left: var(--tonkago-space-3);
+  padding-right: var(--tonkago-space-3);
+}
+
 .document-edit-layout {
   display: grid;
   flex: 1;
