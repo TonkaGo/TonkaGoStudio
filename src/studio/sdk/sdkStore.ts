@@ -1,9 +1,12 @@
 // Native studio module registries (ARCHITECTURE.md §Erweiterbarkeit,
 // D4): bundles deliver a JS module next to their admin pages; its init
 // function registers nav entries, workspace tabs, tree context-menu
-// items and field widgets through the studio SDK. The store keeps the
-// registrations so React components subscribe to them like any other
-// studio state.
+// items, field widgets, editor-header actions and WYSIWYG toolbar
+// actions through the studio SDK. The store keeps the registrations
+// so React components subscribe to them like any other studio state.
+// Bundles may also declare all of this declaratively in Go
+// (tonkago.Integration / StudioModuleJS); the generated module calls
+// the same registration functions.
 import { create } from "zustand";
 
 // NodeView is the structural subset of a tree node a context-menu
@@ -54,15 +57,50 @@ export interface ModuleFieldWidget {
   (field: unknown, value: string, onChange: (value: string) => void): unknown;
 }
 
+// ModuleEditorAction is one bundle action in a document/object
+// editor header (the "Mehr" area). The action receives the element
+// view and typically POSTs to the bundle endpoint; the studio only
+// renders the button and the toast — logic stays in the bundle.
+export interface ModuleEditorActionSpec {
+  kind: "document" | "object";
+  key: string;
+  label: string;
+  icon?: string;
+  action: (node: ModuleNodeView) => void | Promise<void>;
+}
+
+// WysiwygActionInput is what a WYSIWYG toolbar action receives:
+// the current selection HTML/text and the field it belongs to.
+export interface WysiwygActionInput {
+  text: string;
+  selection: string;
+  field: string;
+}
+
+// ModuleWysiwygActionSpec is one bundle action in the shared
+// rich-text toolbar. run resolves to the replacement text (HTML);
+// the studio applies it to the selection — no bundle code runs in
+// the editor beyond the fetch the bundle itself performs.
+export interface ModuleWysiwygActionSpec {
+  key: string;
+  label: string;
+  icon?: string;
+  run: (input: WysiwygActionInput) => Promise<string>;
+}
+
 interface SdkState {
   tabs: Record<string, ModuleTabSpec>;
   nav: ModuleNavSpec[];
   menus: ModuleMenuSpec[];
   widgets: Record<string, ModuleFieldWidget>;
+  editorActions: ModuleEditorActionSpec[];
+  wysiwygActions: ModuleWysiwygActionSpec[];
   registerTab: (spec: ModuleTabSpec) => void;
   registerNav: (spec: ModuleNavSpec) => void;
   registerContextMenu: (spec: ModuleMenuSpec) => void;
   registerFieldWidget: (kind: string, widget: ModuleFieldWidget) => void;
+  registerEditorAction: (spec: ModuleEditorActionSpec) => void;
+  registerWysiwygAction: (spec: ModuleWysiwygActionSpec) => void;
   // reset clears every registry before a module reload.
   reset: () => void;
 }
@@ -72,6 +110,8 @@ export const useSdkStore = create<SdkState>((set) => ({
   nav: [],
   menus: [],
   widgets: {},
+  editorActions: [],
+  wysiwygActions: [],
 
   registerTab: (spec) => {
     if (!spec.kind || !spec.title || typeof spec.render !== "function") {
@@ -106,5 +146,26 @@ export const useSdkStore = create<SdkState>((set) => ({
     set((state) => ({ widgets: { ...state.widgets, [kind]: widget } }));
   },
 
-  reset: () => set({ tabs: {}, nav: [], menus: [], widgets: {} }),
+  registerEditorAction: (spec) => {
+    if (!spec.key || !spec.label || typeof spec.action !== "function") {
+      return;
+    }
+    if (spec.kind !== "document" && spec.kind !== "object") {
+      return;
+    }
+    set((state) => ({
+      editorActions: [...state.editorActions.filter((entry) => !(entry.kind === spec.kind && entry.key === spec.key)), spec],
+    }));
+  },
+
+  registerWysiwygAction: (spec) => {
+    if (!spec.key || !spec.label || typeof spec.run !== "function") {
+      return;
+    }
+    set((state) => ({
+      wysiwygActions: [...state.wysiwygActions.filter((entry) => entry.key !== spec.key), spec],
+    }));
+  },
+
+  reset: () => set({ tabs: {}, nav: [], menus: [], widgets: {}, editorActions: [], wysiwygActions: [] }),
 }));
