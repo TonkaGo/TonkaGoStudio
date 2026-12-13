@@ -82,19 +82,19 @@ async function resolveReference(ref: ReferenceValue, field?: ClassField): Promis
   if (!assetField && field?.allowed?.length && !field.allowed.includes(ref.type)) throw new Error(t("selector.kind_not_allowed"));
   if (ref.type === "asset") {
     const asset = await getAsset(ref.id);
-    if (asset.type === "folder") throw new Error(t("selector.asset_folder_unavailable"));
+    if (asset.type === "folder") return asset.path;
     const allowedTypes = assetField ? field?.allowed : field?.allowed_asset_types;
     if (allowedTypes?.length && !allowedTypes.includes(asset.type)) throw new Error(t("selector.asset_type_not_allowed"));
     return asset.path;
   }
   if (ref.type === "document") {
     const document = await getDocument(ref.id);
-    if (document.type === "folder") throw new Error(t("selector.document_folder_unavailable"));
+    if (document.type === "folder") return document.path;
     if (field?.allowed_document_types?.length && !field.allowed_document_types.includes(document.type)) throw new Error(t("selector.document_type_not_allowed"));
     return document.path;
   }
   const detail = await getObject(ref.id);
-  if (detail.object.type !== "object") throw new Error(t("selector.object_folder_unavailable"));
+  if (detail.object.type === "folder") return detail.object.path;
   if (field?.allowed_classes?.length) {
     const classes = await listClasses();
     const objectClass = classes.find((item) => item.id === detail.object.class_id);
@@ -313,9 +313,9 @@ export function ReferenceInput({
   const assetTypes = assetField ? field?.allowed : field?.allowed_asset_types;
   const filters = {
     types: {
-      asset: assetTypes?.length ? assetTypes.filter((type) => type !== "folder") : ["image", "document", "video", "audio", "other"],
-      document: field?.allowed_document_types?.length ? field.allowed_document_types.filter((type) => type !== "folder") : ["page", "snippet", "link", "email"],
-      object: ["object"],
+      asset: assetTypes?.length ? [...new Set([...assetTypes, "folder"])] : ["image", "document", "video", "audio", "other", "folder"],
+      document: field?.allowed_document_types?.length ? [...new Set([...field.allowed_document_types, "folder"])] : ["page", "snippet", "link", "email", "folder"],
+      object: ["object", "folder"],
     },
     classes: field?.allowed_classes,
   };
