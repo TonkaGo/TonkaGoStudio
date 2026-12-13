@@ -7,7 +7,7 @@
 // Used by object fields, element properties, predefined defaults,
 // link targets and brick settings — never build a second one.
 import { t, useT } from "../i18n";
-import { useEffect, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 
 import { getAsset } from "../../api/assets";
 import { getDocument } from "../../api/documents";
@@ -209,6 +209,51 @@ export function ReferenceInput({
   const isAllowedDrag = (event: DragEvent<HTMLDivElement>) =>
     kinds.some((kind) => event.dataTransfer.types.includes(`text/tonkago-${kind}`));
 
+  // The practical drop target in grids is the whole table cell,
+  // not just the small field: delegate dragover/drop from the host
+  // cell (closest td) so dropping anywhere in the cell works.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    const cell = root?.closest("td");
+    if (!root || !cell) return;
+    const over = (event: globalThis.DragEvent) => {
+      if (disabled) return;
+      if (kinds.some((kind) => event.dataTransfer?.types.includes("text/tonkago-" + kind))) {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
+        setDragOver(true);
+      }
+    };
+    const leave = () => setDragOver(false);
+    const drop = (event: globalThis.DragEvent) => {
+      event.preventDefault();
+      setDragOver(false);
+      if (disabled) return;
+      const kind = kinds.find((candidate) => event.dataTransfer?.types.includes("text/tonkago-" + candidate));
+      if (!kind) {
+        setError(t("selector.drop_hint"));
+        return;
+      }
+      const id = Number(event.dataTransfer?.getData("text/tonkago-" + kind));
+      if (!Number.isSafeInteger(id) || id < 1) {
+        setError(t("selector.invalid_element_id"));
+        return;
+      }
+      void choose({ type: kind, id });
+    };
+    cell.addEventListener("dragover", over);
+    cell.addEventListener("dragleave", leave);
+    cell.addEventListener("drop", drop);
+    return () => {
+      cell.removeEventListener("dragover", over);
+      cell.removeEventListener("dragleave", leave);
+      cell.removeEventListener("drop", drop);
+    };
+    // kinds/choose identity changes are intentional: rebind on kind change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled, kinds.join(",")]);
+
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
     if (disabled) return;
     if (isAllowedDrag(event)) {
@@ -218,7 +263,15 @@ export function ReferenceInput({
     }
   };
 
-  const onDragLeave = () => setDragOver(false);
+  const onDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    // Keep the highlight while the drag is still over this field
+    // (relatedTarget inside); the field is the drop target.
+    const related = event.relatedTarget as Node | null;
+    if (related && event.currentTarget.contains(related)) {
+      return;
+    }
+    setDragOver(false);
+  };
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -249,6 +302,8 @@ export function ReferenceInput({
 
   return (
     <div
+      ref={rootRef}
+      data-reference-drop={fixedKind ?? kinds.join(",")}
       className={`reference-input reference-input-field${dragOver ? " is-drag-over" : ""}`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
