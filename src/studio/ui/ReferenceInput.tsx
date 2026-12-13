@@ -204,6 +204,12 @@ export function ReferenceInput({
     }
   };
 
+  // Window listeners (registered once below) must always call the
+  // freshest choose — references/emit change on every render, and a
+  // stale closure would silently drop the picked element.
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+
   const remove = (index: number) => {
     emit(references.filter((_, position) => position !== index));
   };
@@ -226,10 +232,15 @@ export function ReferenceInput({
     };
     const over = (event: globalThis.DragEvent) => {
       if (disabled || !inMyCell(event.target)) return;
-      if (kinds.some((kind) => event.dataTransfer?.types.includes("text/tonkago-" + kind))) {
-        event.preventDefault();
-        if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
-        setDragOver(true);
+      const isTonkaDrag = ["document", "asset", "object"].some((kind) =>
+        event.dataTransfer?.types.includes("text/tonkago-" + kind),
+      );
+      if (!isTonkaDrag) return;
+      event.preventDefault();
+      if (event.dataTransfer) {
+        const allowed = kinds.some((kind) => event.dataTransfer?.types.includes("text/tonkago-" + kind));
+        event.dataTransfer.dropEffect = allowed ? "link" : "none";
+        setDragOver(allowed);
       }
     };
     const leave = (event: globalThis.DragEvent) => {
@@ -249,7 +260,7 @@ export function ReferenceInput({
         pushErrorToast(t("selector.invalid_element_id"));
         return;
       }
-      void choose({ type: kind, id });
+      void chooseRef.current({ type: kind, id });
     };
     window.addEventListener("dragover", over);
     window.addEventListener("dragleave", leave);
@@ -296,7 +307,7 @@ export function ReferenceInput({
       pushErrorToast(t("selector.invalid_element_id"));
       return;
     }
-    void choose({ type: kind, id });
+    void chooseRef.current({ type: kind, id });
   };
 
   const assetTypes = assetField ? field?.allowed : field?.allowed_asset_types;
