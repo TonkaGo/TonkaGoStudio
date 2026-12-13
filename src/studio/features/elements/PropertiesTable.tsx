@@ -49,6 +49,28 @@ interface DefinitionDraft {
   element_types: string[];
 }
 
+// propertyTypeIcon maps a property type to its ReferenceCMS-style
+// material icon (shown instead of the type name in the element
+// grid; the title carries the translated label).
+export function propertyTypeIcon(type: string): string {
+  switch (type) {
+    case "int":
+      return "123";
+    case "bool":
+      return "check_box";
+    case "select":
+      return "checklist";
+    case "document":
+      return "description";
+    case "asset":
+      return "image";
+    case "object":
+      return "category";
+    default:
+      return "text_fields";
+  }
+}
+
 function kindLabelKey(kind: string): string {
   if (kind === "document") return "properties.for_documents";
   if (kind === "asset") return "properties.for_assets";
@@ -124,6 +146,8 @@ export function PropertiesTable({
     void commitDefinition(definition, { element_types: nextKinds });
   };
 
+  const ownProperties = properties.filter((property) => !property.inherited);
+  const inheritedProperties = properties.filter((property) => property.inherited);
   const isDefinitionMode = mode === "definitions";
   const showEmpty = (isDefinitionMode ? definitions.length === 0 : properties.length === 0) && !addRow;
 
@@ -133,8 +157,9 @@ export function PropertiesTable({
         <thead>
           <tr>
             {isDefinitionMode && <th>{t("common.name")}</th>}
+            {isDefinitionMode && <th>{t("common.type")}</th>}
             <th>{isDefinitionMode ? "Key" : t("extras.property_key")}</th>
-            <th>{t("common.type")}</th>
+            {!isDefinitionMode && <th><span className="sr-only">{t("common.type")}</span></th>}
             <th>{t("properties.value")}</th>
             <th>{t("properties.inheritable")}</th>
             {isDefinitionMode && <th>{t("properties.description")}</th>}
@@ -262,68 +287,96 @@ export function PropertiesTable({
                   </tr>
                 );
               })
-            : properties.map((property) => (
-                <tr key={property.key} className={property.inherited ? "is-inherited" : ""}>
-                  <td>
-                    <span className="extras-key">
-                      {property.key}
-                      {property.inherited && (
-                        <span title={t("extras.inherited_from", { path: property.source_path ?? "" })} aria-label={t("extras.inherited_from", { path: property.source_path ?? "" })}>
-                          <Icon name="north_west" aria-hidden />
-                        </span>
-                      )}
-                    </span>
+            : ownProperties.map((property) => (
+                <tr key={property.key}>
+                  <td className="properties-type-cell" title={t(propertyTypeLabelKey(property.type))}>
+                    <Icon name={propertyTypeIcon(property.type)} aria-hidden />
                   </td>
                   <td>
-                    <span className="extras-type">{t(propertyTypeLabelKey(property.type))}</span>
+                    <span className="extras-key">{property.key}</span>
                   </td>
                   <td>
-                    {property.inherited ? (
-                      <span className="extras-value">
-                        {property.type === "bool" ? formatBool(property.data, t("extras.value_yes"), t("extras.value_no")) : property.data || "—"}
-                        {property.source_path && <span className="extras-source"> · {property.source_path}</span>}
-                      </span>
-                    ) : (
-                      <PropertyValueEditor
-                        type={property.type}
-                        value={property.data}
-                        disabled={busy}
-                        ariaLabel={t("extras.property_value")}
-                        onChange={(value) => void onSaveProperty?.({ ...property, data: value })}
-                      />
-                    )}
+                    <PropertyValueEditor
+                      type={property.type}
+                      value={property.data}
+                      disabled={busy}
+                      ariaLabel={t("extras.property_value")}
+                      onChange={(value) => void onSaveProperty?.({ ...property, data: value })}
+                    />
                   </td>
                   <td>
-                    {!property.inherited && (
-                      <InheritableToggle
-                        checked={property.inheritable}
-                        disabled={busy}
-                        label={t("extras.inherit_toggle")}
-                        onChange={(checked) => void onSaveProperty?.({ ...property, inheritable: checked })}
-                      />
-                    )}
+                    <InheritableToggle
+                      checked={property.inheritable}
+                      disabled={busy}
+                      label={t("extras.inherit_toggle")}
+                      onChange={(checked) => void onSaveProperty?.({ ...property, inheritable: checked })}
+                    />
                   </td>
                   <td>
-                    {!property.inherited && (
-                      <button
-                        type="button"
-                        className="extras-remove"
-                        disabled={busy}
-                        aria-label={t("extras.property_remove", { key: property.key })}
-                        onClick={() => void onRemoveProperty?.(property.key)}
-                      >
-                        <Icon name="delete" aria-hidden />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="extras-remove"
+                      disabled={busy}
+                      aria-label={t("extras.property_remove", { key: property.key })}
+                      onClick={() => void onRemoveProperty?.(property.key)}
+                    >
+                      <Icon name="delete" aria-hidden />
+                    </button>
                   </td>
                 </tr>
-              ))}          {showEmpty && (
+              ))}
+          {showEmpty && (
             <tr>
               <td colSpan={isDefinitionMode ? 8 : 5}>{emptyLabel ?? t("properties.none_yet")}</td>
             </tr>
           )}
         </tbody>
       </table>
+      {!isDefinitionMode && inheritedProperties.length > 0 && (
+        <div className="properties-inherited-section">
+          <h4 className="properties-section-title">{t("extras.inherited_properties")}</h4>
+          <table className="properties-table properties-table-inherited">
+            <thead>
+              <tr>
+                <th><span className="sr-only">{t("common.type")}</span></th>
+                <th>{t("extras.property_key")}</th>
+                <th>{t("properties.value")}</th>
+                <th>{t("properties.inheritable")}</th>
+                <th><span className="sr-only">{t("common.delete")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {inheritedProperties.map((property) => (
+                <tr key={property.key} className="is-inherited">
+                  <td className="properties-type-cell" title={t(propertyTypeLabelKey(property.type))}>
+                    <Icon name={propertyTypeIcon(property.type)} aria-hidden />
+                  </td>
+                  <td>
+                    <span className="extras-key">
+                      {property.key}
+                      <span title={t("extras.inherited_from", { path: property.source_path ?? "" })} aria-label={t("extras.inherited_from", { path: property.source_path ?? "" })}>
+                        <Icon name="north_west" aria-hidden />
+                      </span>
+                    </span>
+                  </td>
+                  <td>
+                    <span className="extras-value">
+                      {property.type === "bool" ? formatBool(property.data, t("extras.value_yes"), t("extras.value_no")) : property.data || "—"}
+                      {property.source_path && <span className="extras-source"> · {property.source_path}</span>}
+                    </span>
+                  </td>
+                  <td>
+                    <span className="properties-inherited-check" title={t("extras.inherited_from", { path: property.source_path ?? "" })}>
+                      <Icon name={property.inheritable ? "check" : "remove"} aria-hidden />
+                    </span>
+                  </td>
+                  <td />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {footer}
     </div>
   );
