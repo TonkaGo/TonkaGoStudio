@@ -1,51 +1,18 @@
 
 
 // ---- Tag configurator (Pimcore) ----
+// Header (title + Neu + search on one line) is the global
+// AdminPageHeader; only the panel inset lives here.
 .tags-configurator {
   padding: var(--tonkago-space-3);
 }
 
-.tags-configurator-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tonkago-space-3);
-  margin-bottom: var(--tonkago-space-3);
-}
-
-.tags-configurator-headline {
-  display: flex;
-  align-items: center;
-  gap: var(--tonkago-space-3);
-  min-width: 0;
-}
-
-.tags-configurator-toolbar h2 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.tags-configurator-toolbar .tag-search-field {
-  flex: none;
+.tags-configurator .admin-page-header-search .tag-search-field {
   width: min(16rem, 40vw);
 }
 
-.tags-configurator-toolbar .tag-search-field input {
+.tags-configurator .admin-page-header-search .tag-search-field input {
   width: 100%;
-}
-
-@media (max-width: 640px) {
-  .tags-configurator-toolbar {
-    flex-wrap: wrap;
-  }
-
-  .tags-configurator-toolbar .tag-search-field {
-    width: 100%;
-    order: 3;
-  }
 }
 
 // ---- Shared tag trees (global ui/TagTree + TagTreePicker) ----
