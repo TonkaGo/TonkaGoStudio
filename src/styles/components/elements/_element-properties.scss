@@ -165,3 +165,77 @@
   color: var(--tonkago-color-success);
   padding: 0.1rem;
 }
+
+// Pimcore properties toolbar: segment + predefined dropdown +
+// new-custom button that unfolds into a form on the spot.
+.extras-properties-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  margin-bottom: var(--tonkago-space-2);
+
+  .extras-properties-segment {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+    background: var(--tonkago-color-surface-muted, transparent);
+
+    button {
+      border: 0;
+      border-radius: calc(var(--tonkago-radius-md) - 2px);
+      background: transparent;
+      padding: 0.3rem 0.7rem;
+      cursor: pointer;
+      color: var(--tonkago-color-text-muted);
+
+      &.is-active {
+        background: var(--tonkago-color-surface);
+        color: var(--tonkago-color-text);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+      }
+    }
+  }
+
+  .extras-properties-defined {
+    min-width: 12rem;
+  }
+
+  .extras-properties-new {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid var(--tonkago-color-primary);
+    border-radius: var(--tonkago-radius-md);
+    background: transparent;
+    color: var(--tonkago-color-primary);
+    padding: 0.35rem 0.7rem;
+    cursor: pointer;
+  }
+
+  .extras-properties-custom-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    flex: 1;
+    min-width: 0;
+
+    input {
+      flex: 1;
+      min-width: 8rem;
+    }
+  }
+}
+
+// Inherited reference values render as soft chips (Pimcore).
+.extras-value-chip {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--tonkago-radius-sm);
+  background: color-mix(in srgb, var(--tonkago-color-primary) 12%, transparent);
+  color: var(--tonkago-color-primary);
+  font-size: 0.85rem;
+}
