@@ -344,7 +344,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     { label: "", separator: true },
     {
       label: t("tree.advanced"),
-      icon: "more_horiz",
+      icon: "settings",
       children: [
         {
           label: t("tree.convert_to"),
