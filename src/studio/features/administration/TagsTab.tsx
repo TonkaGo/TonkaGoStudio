@@ -99,11 +99,12 @@ export function TagsTab() {
   return (
     <div className="tags-tab tags-configurator">
       <div className="tags-configurator-toolbar">
-        <h2>{t("tags.title")}</h2>
-        <button type="button" disabled={busy} onClick={() => startCreate(null)}>
-          <Icon name="add" aria-hidden /> {t("common.new")}
-        </button>
-        <span className="tags-configurator-spacer" />
+        <div className="tags-configurator-headline">
+          <h2>{t("tags.title")}</h2>
+          <button type="button" disabled={busy} onClick={() => startCreate(null)}>
+            <Icon name="add" aria-hidden /> {t("common.new")}
+          </button>
+        </div>
         <TagSearchField value={query} onChange={setQuery} />
       </div>
       <TagTree
