@@ -2,7 +2,7 @@
 // a form generated from the class definition, versioned saving, publish
 // actions and the version history with restore.
 import { useT } from "../../i18n";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildWysiwygEditor } from "../../wysiwyg";
 
 import * as api from "../../../api/endpoints";
@@ -77,6 +77,12 @@ export function ObjectTab({ objectId }: Props) {
   const setDirty = useTabsStore((state) => state.setDirty);
   const forceClose = useTabsStore((state) => state.forceClose);
   const editLock = useEditLock("object", objectId);
+  // Staged properties flush inside the object save (same dirty +
+  // versioning flow as fields — no separate save button).
+  const propertiesSaveRef = useRef<(() => Promise<void>) | null>(null);
+  const onPropertiesDirtyChange = useCallback((dirty: boolean) => {
+    if (dirty) setDirty(activeKey, true);
+  }, [setDirty, activeKey]);
 
   const [state, setState] = useState<FormState>({
     key: "",
@@ -276,6 +282,15 @@ export function ObjectTab({ objectId }: Props) {
 
   const save = async () => {
     setBusy(true);
+    try {
+      if (propertiesSaveRef.current) {
+        await propertiesSaveRef.current();
+      }
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+      setBusy(false);
+      return;
+    }
    ;
     setNotice(null);
     try {
@@ -463,7 +478,7 @@ export function ObjectTab({ objectId }: Props) {
             )}
             {(activePanel === "eigenschaften" || activePanel === "tags" || activePanel === "notizen" ||
               activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
-              <ElementExtras kind="object" id={detail.object.id} section={activePanel} />
+              <ElementExtras kind="object" id={detail.object.id} section={activePanel} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
             )}
             {activePanel === "workflow" && <WorkflowStatus kind="object" id={detail.object.id} />}
             {activePanel === "versionen" && (
@@ -588,7 +603,7 @@ export function ObjectTab({ objectId }: Props) {
           <>
             {(activePanel === "eigenschaften" || activePanel === "tags" || activePanel === "notizen" ||
               activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
-              <ElementExtras kind="object" id={detail.object.id} section={activePanel} />
+              <ElementExtras kind="object" id={detail.object.id} section={activePanel} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
             )}
             {activePanel === "workflow" && <WorkflowStatus kind="object" id={detail.object.id} />}
           </>
