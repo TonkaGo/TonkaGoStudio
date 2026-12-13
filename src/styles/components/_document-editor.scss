@@ -273,6 +273,7 @@
 // schedule, notes, tags, workflow) share one uniform side inset.
 // The edit/preview panels stay full-bleed (no padding).
 .document-panel-content > :not(.document-edit-layout):not(.document-preview-stage) {
+  padding-top: var(--tonkago-space-3);
   padding-left: var(--tonkago-space-3);
   padding-right: var(--tonkago-space-3);
 }
