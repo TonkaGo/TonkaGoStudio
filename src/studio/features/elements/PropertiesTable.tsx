@@ -153,13 +153,14 @@ export function PropertiesTable({
 
   return (
     <div className="properties-table-wrap">
+      {!isDefinitionMode && <h4 className="properties-section-title">{t("extras.properties_own")}</h4>}
       <table className="properties-table">
         <thead>
           <tr>
             {isDefinitionMode && <th>{t("common.name")}</th>}
             {isDefinitionMode && <th>{t("common.type")}</th>}
             <th>{isDefinitionMode ? "Key" : t("extras.property_key")}</th>
-            {!isDefinitionMode && <th><span className="sr-only">{t("common.type")}</span></th>}
+            {!isDefinitionMode && <th className="properties-type-cell">{t("common.type")}</th>}
             <th>{t("properties.value")}</th>
             <th>{t("properties.inheritable")}</th>
             {isDefinitionMode && <th>{t("properties.description")}</th>}
@@ -338,7 +339,7 @@ export function PropertiesTable({
           <table className="properties-table properties-table-inherited">
             <thead>
               <tr>
-                <th><span className="sr-only">{t("common.type")}</span></th>
+                <th className="properties-type-cell">{t("common.type")}</th>
                 <th>{t("extras.property_key")}</th>
                 <th>{t("properties.value")}</th>
                 <th>{t("properties.inheritable")}</th>
