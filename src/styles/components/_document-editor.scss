@@ -614,19 +614,7 @@
     grid-template-columns: minmax(0, 1fr) 2.5rem;
   }
 
-  .object-action-footer {
-    flex-wrap: wrap;
-  }
-
-  .object-action-footer .object-action-info {
-    flex: 1 1 100%;
-    order: -1;
-  }
-
-  .object-action-footer .object-toolbar-actions {
-    margin-left: auto;
-  }
-
+  // (object footer now shares .studio-action-footer responsive rules)
   .object-layout .field-half,
   .object-layout-tab-panel .field-half,
   .object-layout-panel .field-half,

@@ -347,34 +347,8 @@
   background: var(--tonkago-color-surface-muted);
 }
 
-.object-action-footer {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tonkago-space-3);
-  padding: var(--tonkago-space-2) var(--tonkago-space-4);
-  border-top: 1px solid var(--tonkago-color-border);
-  background: var(--tonkago-color-surface);
-  box-shadow: 0 -4px 12px rgb(15 23 42 / 8%);
-
-  .object-action-languages,
-  .object-toolbar-actions {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: var(--tonkago-space-2);
-  }
-
-  .object-action-info {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--tonkago-color-text-muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
+// Object footer uses the shared .studio-action-footer
+// (ui/ActionFooter.tsx) like assets and documents.
 // Global ReferenceInput (ui/ReferenceInput.tsx): one
 // ReferenceCMS-style drop field used by object fields, properties,
 // link targets and brick settings — IDs stored, paths shown.
