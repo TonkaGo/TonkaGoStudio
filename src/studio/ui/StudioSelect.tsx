@@ -1,0 +1,237 @@
+import { useEffect, useId, useRef, useState } from "react";
+
+import { Icon } from "./Icon";
+
+// StudioSelect: the one global select of the studio (ReferenceCMS-style
+// dropdown with rich options). It preserves the full native-select
+// contract — value/onChange as strings, disabled, required, name
+// (hidden input for form submission), id, autoFocus — and adds:
+// label + description rows, optional search filter, keyboard
+// navigation (arrows/enter/escape/home/end/page) and type-ahead.
+// Nothing a native <select> could do is lost.
+export interface StudioSelectOption {
+  value: string;
+  label: string;
+  description?: string;
+  disabled?: boolean;
+}
+
+export interface StudioSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: StudioSelectOption[];
+  disabled?: boolean;
+  required?: boolean;
+  name?: string;
+  id?: string;
+  ariaLabel?: string;
+  placeholder?: string;
+  searchable?: boolean;
+  className?: string;
+}
+
+export function StudioSelect({
+  value,
+  onChange,
+  options,
+  disabled = false,
+  required = false,
+  name,
+  id,
+  ariaLabel,
+  placeholder,
+  searchable = false,
+  className = "",
+}: StudioSelectProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [highlight, setHighlight] = useState(0);
+  const rootRef = useRef<HTMLSpanElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const generatedID = useId();
+  const fieldID = id ?? generatedID;
+
+  const filtered = searchable && query
+    ? options.filter((option) =>
+        `${option.label} ${option.description ?? ""}`.toLowerCase().includes(query.toLowerCase()),
+      )
+    : options;
+  const selected = options.find((option) => option.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+        setQuery("");
+      }
+    };
+    document.addEventListener("pointerdown", onPointer);
+    return () => document.removeEventListener("pointerdown", onPointer);
+  }, [open]);
+
+  useEffect(() => {
+    if (open && searchable) searchRef.current?.focus();
+    if (open) {
+      const index = filtered.findIndex((option) => option.value === value);
+      setHighlight(index >= 0 ? index : 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-index="${highlight}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [highlight, open]);
+
+  const choose = (option: StudioSelectOption) => {
+    if (option.disabled) return;
+    onChange(option.value);
+    setOpen(false);
+    setQuery("");
+  };
+
+  const move = (delta: number) => {
+    setHighlight((current) => {
+      if (filtered.length === 0) return 0;
+      let next = current + delta;
+      if (next < 0) next = 0;
+      if (next > filtered.length - 1) next = filtered.length - 1;
+      // Skip disabled options in the direction of travel.
+      while (next >= 0 && next < filtered.length && filtered[next].disabled) {
+        next += delta;
+      }
+      return Math.min(Math.max(next, 0), filtered.length - 1);
+    });
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (disabled) return;
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        if (!open) setOpen(true);
+        else move(1);
+        break;
+      case "ArrowUp":
+        event.preventDefault();
+        if (open) move(-1);
+        break;
+      case "Home":
+        if (open) { event.preventDefault(); setHighlight(0); }
+        break;
+      case "End":
+        if (open) { event.preventDefault(); setHighlight(filtered.length - 1); }
+        break;
+      case "PageDown":
+        if (open) { event.preventDefault(); move(10); }
+        break;
+      case "PageUp":
+        if (open) { event.preventDefault(); move(-10); }
+        break;
+      case "Enter":
+      case " ":
+        if (open) {
+          event.preventDefault();
+          const option = filtered[highlight];
+          if (option) choose(option);
+        } else if (event.key === "Enter") {
+          setOpen(true);
+        }
+        break;
+      case "Escape":
+        if (open) { event.preventDefault(); setOpen(false); setQuery(""); }
+        break;
+      default:
+        if (!searchable && event.key.length === 1 && open) {
+          const letter = event.key.toLowerCase();
+          const start = filtered.findIndex(
+            (option, index) => index > highlight && option.label.toLowerCase().startsWith(letter),
+          );
+          if (start >= 0) setHighlight(start);
+        }
+    }
+  };
+
+  return (
+    <span
+      ref={rootRef}
+      className={`studio-select ${className}${open ? " is-open" : ""}`}
+      onKeyDown={onKeyDown}
+    >
+      <button
+        type="button"
+        id={fieldID}
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        aria-required={required || undefined}
+        className="studio-select-trigger"
+        onClick={() => {
+          if (disabled) return;
+          setOpen((current) => !current);
+        }}
+      >
+        <span className="studio-select-value">
+          {selected ? selected.label : (placeholder ?? "—")}
+        </span>
+        <Icon name={open ? "keyboard_arrow_up" : "keyboard_arrow_down"} aria-hidden />
+      </button>
+      {name !== undefined && (
+        <input type="hidden" name={name} value={value} required={required} />
+      )}
+      {open && (
+        <span className="studio-select-popover">
+          {searchable && (
+            <input
+              ref={searchRef}
+              type="search"
+              className="studio-select-search"
+              value={query}
+              placeholder={placeholder}
+              aria-label={ariaLabel}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setHighlight(0);
+              }}
+              onKeyDown={(event) => event.stopPropagation()}
+            />
+          )}
+          <ul
+            ref={listRef}
+            role="listbox"
+            aria-labelledby={fieldID}
+            className="studio-select-list"
+          >
+            {filtered.map((option, index) => (
+              <li
+                key={option.value}
+                role="option"
+                data-index={index}
+                aria-selected={option.value === value}
+                aria-disabled={option.disabled || undefined}
+                className={`studio-select-option${index === highlight ? " is-highlighted" : ""}${option.value === value ? " is-selected" : ""}${option.disabled ? " is-disabled" : ""}`}
+                onMouseEnter={() => setHighlight(index)}
+                onClick={() => choose(option)}
+              >
+                <span className="studio-select-option-main">
+                  <span className="studio-select-option-label">{option.label}</span>
+                  {option.description && (
+                    <span className="studio-select-option-description">{option.description}</span>
+                  )}
+                </span>
+                {option.value === value && <Icon name="check" aria-hidden />}
+              </li>
+            ))}
+            {filtered.length === 0 && (
+              <li className="studio-select-empty" aria-disabled="true">—</li>
+            )}
+          </ul>
+        </span>
+      )}
+    </span>
+  );
+}

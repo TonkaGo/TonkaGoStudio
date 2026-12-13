@@ -34,6 +34,10 @@ import { propertyTypeLabelKey } from "./features/elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "./features/elements/PropertiesTable";
 import { pushErrorToast, useToastStore } from "./ui/toastStore";
 import { DateTimePicker } from "./ui/DateTimePicker";
+import { StudioSelect, type StudioSelectOption } from "./ui/StudioSelect";
+import { StudioSwitch } from "./ui/StudioFormElements";
+import { listDocumentVersions } from "../api/documents";
+import { getObject } from "../api/endpoints";
 
 export type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkeiten" | "zeitplan";
 
@@ -248,6 +252,36 @@ function ScheduleView({
 }) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const [versions, setVersions] = useState<StudioSelectOption[]>([]);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        if (kind === "document") {
+          const rows = await listDocumentVersions(id);
+          if (!active) return;
+          setVersions(rows.map((version) => ({
+            value: String(version.number),
+            label: `${version.number} | ${version.note ?? version.kind}`,
+            description: new Date(version.created_at).toLocaleString("de-DE"),
+          })));
+        } else if (kind === "object") {
+          const detail = await getObject(id);
+          if (!active) return;
+          setVersions((detail.versions ?? []).map((version) => ({
+            value: String(version.number),
+            label: `${version.number} | ${version.note ?? version.kind}`,
+            description: new Date(version.created_at).toLocaleString("de-DE"),
+          })));
+        }
+      } catch {
+        if (active) setVersions([]);
+      }
+    };
+    void load();
+    return () => { active = false; };
+  }, [kind, id]);
+
   const [viewMode, setViewMode] = useState<"pending" | "all">("pending");
   const [onlyActive, setOnlyActive] = useState(false);
   const [staged, setStaged] = useState<ElementSchedule[] | null>(null);
@@ -268,6 +302,7 @@ function ScheduleView({
       element_id: id,
       action: "publish",
       scheduled_at: new Date().toISOString(),
+      version_number: undefined,
       created_at: new Date().toISOString(),
     };
     setStaged((current) => [...(current ?? schedules), draft]);
@@ -298,6 +333,7 @@ function ScheduleView({
         await addElementSchedule(csrfToken ?? "", kind, id, {
           action: row.action,
           scheduled_at: row.scheduled_at,
+          version_number: row.version_number,
         });
       }
       setStaged(null);
@@ -326,14 +362,10 @@ function ScheduleView({
           {t("schedule.save_tasks")}
         </button>
         <span className="schedule-spacer" />
-        <label className="schedule-only-active">
+        <span className="schedule-only-active">
           {t("schedule.only_active")}
-          <input
-            type="checkbox"
-            checked={onlyActive}
-            onChange={(event) => setOnlyActive(event.target.checked)}
-          />
-        </label>
+          <StudioSwitch checked={onlyActive} onChange={setOnlyActive} ariaLabel={t("schedule.only_active")} />
+        </span>
       </div>
       <div className="schedule-segment" role="tablist" aria-label={t("schedule.title")}>
         <button
@@ -403,9 +435,33 @@ function ScheduleView({
                     schedule.action === "publish" ? t("schedule.publish") : t("schedule.unpublish")
                   )}
                 </td>
-                <td>{schedule.user_id ? `#${schedule.user_id}` : t("schedule.version_system")}</td>
                 <td>
-                  <input type="checkbox" checked={!executed} disabled aria-label={t("schedule.active_column")} />
+                  {isNew ? (
+                    <StudioSelect
+                      value={schedule.version_number ? String(schedule.version_number) : ""}
+                      placeholder={t("schedule.latest_version")}
+                      disabled={saving}
+                      ariaLabel={t("schedule.version_column")}
+                      options={[
+                        { value: "", label: t("schedule.latest_version") },
+                        ...versions,
+                      ]}
+                      onChange={(next) =>
+                        patchRow(schedule.id, { version_number: next ? Number(next) : undefined })
+                      }
+                    />
+                  ) : schedule.version_number ? (
+                    <span>{schedule.version_number}</span>
+                  ) : (
+                    <span>{schedule.user_id ? `#${schedule.user_id}` : t("schedule.version_system")}</span>
+                  )}
+                </td>
+                <td>
+                  {isNew ? (
+                    <StudioSwitch checked ariaLabel={t("schedule.active_column")} onChange={() => undefined} />
+                  ) : (
+                    <input type="checkbox" checked={!executed} disabled aria-label={t("schedule.active_column")} />
+                  )}
                 </td>
                 <td>
                   {!executed && (
