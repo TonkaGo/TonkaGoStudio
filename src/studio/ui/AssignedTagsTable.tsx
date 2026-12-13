@@ -24,7 +24,13 @@ export function AssignedTagsTable({
     <table className="grid-table assigned-tags-table">
       <thead>
         <tr>
-          <th>{t("tags.path_column")}</th>
+          <th>
+            {t("tags.path_column")}
+            <span className="grid-sort-icon" aria-hidden>
+              <Icon name="expand_less" aria-hidden />
+              <Icon name="expand_more" aria-hidden />
+            </span>
+          </th>
           <th>{t("tags.remove_column")}</th>
         </tr>
       </thead>
