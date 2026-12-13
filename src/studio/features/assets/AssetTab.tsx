@@ -33,14 +33,13 @@ import { ActionFooter } from "../../ui/ActionFooter";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
-import { WorkflowStatus } from "../../shared/WorkflowStatus";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 
 interface Props {
   assetId: number;
 }
 
-type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | ExtrasSection | "workflow";
+type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | ExtrasSection;
 
 export function AssetTab({ assetId }: Props) {
   const t = useT();
@@ -268,7 +267,6 @@ export function AssetTab({ assetId }: Props) {
           {(section === "eigenschaften" || section === "tags" || section === "notizen" || section === "abhaengigkeiten") && (
             <ElementExtras kind="asset" id={assetId} section={section} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
           )}
-          {section === "workflow" && <WorkflowStatus kind="asset" id={assetId} />}
           {section === "versionen" && (
             <div className="asset-versions">
               <table>
@@ -323,7 +321,6 @@ function assetSections(isImage: boolean, t: (key: string) => string): SectionNav
     { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
     { key: "notizen", label: t("extras.notes"), icon: "notes" },
     { key: "tags", label: t("extras.tags"), icon: "sell" },
-    { key: "workflow", label: "Workflow", icon: "checklist" },
   ];
 }
 

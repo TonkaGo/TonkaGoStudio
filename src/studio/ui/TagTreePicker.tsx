@@ -72,16 +72,17 @@ export function TagTreePicker({
           ) : (
             <span className="tree-toggle" aria-hidden="true" />
           )}
-          <label className="tag-tree-check" title={node.tag.name}>
+          <span className="tag-tree-check">
             <input
               type="checkbox"
               checked={assigned}
               disabled={disabled}
+              aria-label={node.tag.name}
               onChange={() => onToggle(node.tag, assigned)}
             />
             <Icon name="label" aria-hidden />
-            <span className="tag-tree-name">{node.tag.name}</span>
-          </label>
+            <span className="tag-tree-name" title={node.tag.name}>{node.tag.name}</span>
+          </span>
         </div>
         {hasChildren && isOpen && <ul>{node.children.map((child) => renderNode(child))}</ul>}
       </li>
