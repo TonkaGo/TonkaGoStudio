@@ -27,8 +27,8 @@ export function AssignedTagsTable({
           <th>
             {t("tags.path_column")}
             <span className="grid-sort-icon" aria-hidden>
-              <Icon name="expand_less" aria-hidden />
-              <Icon name="expand_more" aria-hidden />
+              <Icon name="keyboard_arrow_up" aria-hidden />
+              <Icon name="keyboard_arrow_down" aria-hidden />
             </span>
           </th>
           <th>{t("tags.remove_column")}</th>
