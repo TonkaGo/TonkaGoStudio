@@ -91,6 +91,18 @@ export function assignElementTag(csrfToken: string, kind: ElementKind, id: numbe
   return apiFetch(`${base}/${kind}/${id}/tags/${tagId}`, { method: "POST" }, csrfToken).then(() => undefined);
 }
 
+export function assignTagsToChildren(
+  csrfToken: string,
+  kind: ElementKind,
+  id: number,
+  tagIDs: number[],
+): Promise<{ count: number }> {
+  return apiJson<{ count: number }>(`${base}/${kind}/${id}/tags-children`, {
+    method: "POST",
+    body: JSON.stringify({ tag_ids: tagIDs }),
+  }, csrfToken);
+}
+
 export function unassignElementTag(csrfToken: string, kind: ElementKind, id: number, tagId: number): Promise<void> {
   return apiFetch(`${base}/${kind}/${id}/tags/${tagId}`, { method: "DELETE" }, csrfToken).then(() => undefined);
 }
