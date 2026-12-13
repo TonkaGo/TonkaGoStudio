@@ -24,6 +24,7 @@ import { editorKindOf, builtinKindOf } from "./fieldTypes";
 import { useSdkStore, type ModuleEditorActionSpec } from "../../sdk/sdkStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ElementIdJump } from "../../ui/ElementIdJump";
+import { ObjectGridTab } from "./ObjectGridTab";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 import { CountryPicker } from "../../ui/CountryPicker";
 import { LanguagePicker } from "../../ui/LanguagePicker";
@@ -421,6 +422,55 @@ export function ObjectTab({ objectId }: Props) {
   const isCreate = objectId === 0;
   const versions = detail?.versions ?? [];
   const localizedFields = definition?.fields.filter((field) => field.localized) ?? [];
+
+  // Folders have no form: they show their contained objects as a
+  // scoped grid (the same parent-scoped grid as the "open object
+  // grid" tree action). Extras/workflow stay available via panels.
+  if (!isCreate && detail?.object.type === "folder") {
+    return (
+      <div className="object-tab">
+        <div className="document-tab-head">
+          <SectionSubnav
+            items={objectPanels(t)}
+            activeKey={activePanel}
+            onSelect={setActivePanel}
+            ariaLabel={t("objects.sections")}
+            controlsId="object-panel-content"
+          />
+          <ElementIdJump
+            elementId={objectId}
+            path={detail.object.path}
+            onJump={jumpToID}
+            onLocate={locateInTree}
+          />
+        </div>
+        <div className="object-panel-content">
+          {error && <p role="alert">{error}</p>}
+          {translationError && <p role="alert">{t("objects.translations_load_failed")} {translationError}</p>}
+          {notice && <p className="ok">{notice}</p>}
+          {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
+          <div id="object-panel-content" role="tabpanel">
+            {activePanel === "edit" && (
+              <>
+                <p className="hint">
+                  <Icon name="folder" aria-hidden /> {detail.object.path}
+                </p>
+                <ObjectGridTab folderId={objectId} embedded />
+              </>
+            )}
+            {(activePanel === "eigenschaften" || activePanel === "tags" || activePanel === "notizen" ||
+              activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
+              <ElementExtras kind="object" id={detail.object.id} section={activePanel} />
+            )}
+            {activePanel === "workflow" && <WorkflowStatus kind="object" id={detail.object.id} />}
+            {activePanel === "versionen" && (
+              <p className="hint">{t("objects.folder_no_versions")}</p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="object-tab">
