@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { Tag } from "../../api/elements";
 import { useT } from "../i18n";
 import { Icon } from "./Icon";
@@ -24,10 +24,11 @@ export function buildTagTree(tags: Tag[]): TagNode[] {
 }
 
 /**
- * Shared tag tree (configurator). Renders the virtual "All Tags"
- * root and nested tag rows; rename/create/delete happen in the
- * caller via the callbacks (context menu / action buttons are
- * rendered by the global `TreeContextMenu`).
+ * Shared tag tree (configurator), built like the document/asset/
+ * object trees: `.tree` structure with real expand/collapse
+ * toggle buttons (chevron_right/expand_more, aria-expanded),
+ * connector branches and the same row styling — no list bullets.
+ * Rename/create/delete stay in the caller (context menu).
  */
 export function TagTree({
   tags,
@@ -39,6 +40,8 @@ export function TagTree({
   onContextMenu?: (tag: Tag | null, x: number, y: number) => void;
 }) {
   const t = useT();
+  const [collapsed, setCollapsed] = useState<ReadonlySet<number>>(new Set());
+  const [rootCollapsed, setRootCollapsed] = useState(false);
   const tree = useMemo(() => buildTagTree(tags), [tags]);
   const needle = query.trim().toLowerCase();
   const visibleTree = useMemo(() => {
@@ -50,36 +53,59 @@ export function TagTree({
         .filter((node) => keep.has(node.tag.id) || node.children.length > 0);
     return prune(tree);
   }, [tree, tags, needle]);
+  // While searching, everything stays expanded (matches visible).
+  const searching = needle.length > 0;
 
-  const renderNode = (node: TagNode, depth: number): ReactNode => (
-    <li key={node.tag.id}>
-      <div
-        className="tag-tree-row tag-tree-config-row"
-        style={{ paddingLeft: `${depth * 22}px` }}
-        onContextMenu={
-          onContextMenu
-            ? (event) => {
-                event.preventDefault();
-                onContextMenu(node.tag, event.clientX, event.clientY);
-              }
-            : undefined
-        }
-      >
-        {node.children.length > 0 ? (
-          <span className="tag-tree-toggle" aria-hidden>▾</span>
-        ) : (
-          <span className="tag-tree-toggle" aria-hidden />
-        )}
-        <Icon name="label" aria-hidden />
-        <span className="tag-tree-name">{node.tag.name}</span>
-      </div>
-      {node.children.length > 0 && <ul>{node.children.map((child) => renderNode(child, depth + 1))}</ul>}
-    </li>
-  );
+  const toggle = (id: number) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const renderNode = (node: TagNode, depth: number): ReactNode => {
+    const hasChildren = node.children.length > 0;
+    const isOpen = searching || !collapsed.has(node.tag.id);
+    return (
+      <li key={node.tag.id}>
+        <div
+          className="tree-row tag-tree-config-row"
+          onContextMenu={
+            onContextMenu
+              ? (event) => {
+                  event.preventDefault();
+                  onContextMenu(node.tag, event.clientX, event.clientY);
+                }
+              : undefined
+          }
+        >
+          {hasChildren ? (
+            <button
+              type="button"
+              className="tree-toggle"
+              onClick={() => toggle(node.tag.id)}
+              aria-expanded={isOpen}
+              aria-label={node.tag.name}
+            >
+              <Icon name={isOpen ? "expand_more" : "chevron_right"} aria-hidden />
+            </button>
+          ) : (
+            <span className="tree-toggle" aria-hidden="true" />
+          )}
+          <span className="tree-label" title={node.tag.name}>
+            <Icon name="label" aria-hidden />
+            <span className="tree-node-name">{node.tag.name}</span>
+          </span>
+        </div>
+        {hasChildren && isOpen && <ul>{node.children.map((child) => renderNode(child, depth + 1))}</ul>}
+      </li>
+    );
+  };
 
   return (
     <div
-      className="tag-tree"
+      className="tree tag-tree"
       onContextMenu={
         onContextMenu
           ? (event) => {
@@ -90,14 +116,22 @@ export function TagTree({
           : undefined
       }
     >
-      <div className="tag-tree-row tag-tree-root">
-        <span className="tag-tree-toggle" aria-hidden>▾</span>
-        <Icon name="folder_open" aria-hidden />
-        <span>{t("tags.all_tags")}</span>
+      <div className="tree-row tag-tree-root-row">
+        <button
+          type="button"
+          className="tree-toggle"
+          onClick={() => setRootCollapsed((prev) => !prev)}
+          aria-expanded={!rootCollapsed}
+          aria-label={t("tags.all_tags")}
+        >
+          <Icon name={rootCollapsed ? "chevron_right" : "expand_more"} aria-hidden />
+        </button>
+        <span className="tree-label" title={t("tags.all_tags")}>
+          <Icon name="folder_open" aria-hidden />
+          <span className="tree-node-name">{t("tags.all_tags")}</span>
+        </span>
       </div>
-      <ul>
-        {visibleTree.map((node) => renderNode(node, 1))}
-      </ul>
+      {!rootCollapsed && <ul>{visibleTree.map((node) => renderNode(node, 1))}</ul>}
       {tags.length === 0 && <p className="hint">{t("tags.none")}</p>}
     </div>
   );
@@ -106,6 +140,7 @@ export function TagTree({
 /**
  * Search field for tag trees (shared by configurator + picker);
  * the value lives in the caller so both trees filter alike.
+ * Renders the global StudioSearchInput (icon inside the field).
  */
 export function TagSearchField({
   value,
