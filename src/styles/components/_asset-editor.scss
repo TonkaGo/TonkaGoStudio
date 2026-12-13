@@ -86,6 +86,108 @@
   gap: 0;
 }
 
+// ReferenceCMS-style layout: the editor (subnav + content) on the left,
+// the download rail on the right. The footer spans the full width.
+.asset-shell-with-download {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+
+  > .asset-main {
+    display: flex;
+    flex: 1 1 24rem;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  > .action-footer {
+    flex: 1 0 100%;
+  }
+}
+
+.asset-download-panel {
+  flex: 0 0 17rem;
+  min-width: 0;
+  padding: var(--tonkago-space-3);
+  border-left: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface-muted, transparent);
+  overflow-y: auto;
+
+  h3 {
+    margin: var(--tonkago-space-3) 0 var(--tonkago-space-1);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--tonkago-color-primary);
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  .asset-download-dims {
+    display: flex;
+    gap: var(--tonkago-space-3);
+    margin: 0 0 var(--tonkago-space-2);
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.85rem;
+  }
+
+  .asset-download-row {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    margin-bottom: var(--tonkago-space-3);
+
+    select {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .asset-download-icon {
+    flex: 0 0 auto;
+    font-family: "Material Symbols Outlined";
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--tonkago-color-primary);
+    text-decoration: none;
+  }
+
+  .asset-download-form {
+    display: grid;
+    gap: var(--tonkago-space-2);
+
+    label {
+      display: grid;
+      gap: 0.25rem;
+      font-size: 0.85rem;
+      color: var(--tonkago-color-text-muted);
+    }
+
+    input,
+    select {
+      width: 100%;
+    }
+  }
+
+  .asset-download-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--tonkago-space-2);
+  }
+
+  .asset-download-submit {
+    justify-self: start;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--tonkago-color-primary);
+    border-radius: var(--tonkago-radius-md);
+    background: transparent;
+    color: var(--tonkago-color-primary);
+    cursor: pointer;
+  }
+}
+
 .asset-content {
   flex: 1;
   min-width: 0;
