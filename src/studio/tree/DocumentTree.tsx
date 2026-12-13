@@ -894,7 +894,18 @@ function MainNode({ onReload }: { onReload: () => void }) {
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
         <button
           type="button"
-          draggable={false}
+          // The virtual "Startseite" node itself must not be
+          // movable in the tree, but it IS a valid reference
+          // source: dragging it sets the home document id so it
+          // can be dropped into property/reference fields (the
+          // tree's own move handlers reject home documents).
+          draggable={Boolean(sites.find((row) => row.is_effective_default)?.root_document_id)}
+          onDragStart={(event) => {
+            const homeID = sites.find((row) => row.is_effective_default)?.root_document_id;
+            if (!homeID) return;
+            event.dataTransfer.setData("text/tonkago-document", String(homeID));
+            event.dataTransfer.effectAllowed = "copyMove";
+          }}
           className="tree-label tree-main-label"
           onClick={openHome}
           onContextMenu={(event) => {
