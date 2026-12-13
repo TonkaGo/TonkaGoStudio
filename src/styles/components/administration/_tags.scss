@@ -39,7 +39,6 @@
 }
 
 .tag-tree-picker-tree {
-  max-height: 24rem;
   overflow: auto;
   padding-bottom: var(--tonkago-space-2);
 }
@@ -80,15 +79,27 @@
 
 .tags-assignment-head {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--tonkago-space-2);
+  gap: var(--tonkago-space-3);
   margin-bottom: var(--tonkago-space-3);
-  text-align: center;
 }
 
-.tags-assignment-head .studio-select {
-  min-width: 14rem;
+.tags-assignment-actions {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.tags-assignment-actions > button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.tags-assignment-actions > button + button {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: none;
+  padding-left: var(--tonkago-space-2);
+  padding-right: var(--tonkago-space-2);
 }
 
 .assigned-tags-table {

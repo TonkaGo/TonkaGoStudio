@@ -1106,14 +1106,24 @@ function TagList({
       <div className="tags-assignment-detail">
         <div className="tags-assignment-head">
           <strong>{t("tags.assigned_title")}</strong>
-          <StudioSelect
-            value=""
-            placeholder={t("tags.apply_children")}
-            ariaLabel={t("tags.apply_children")}
-            disabled={busy || applying || assigned.length === 0}
-            options={[{ value: "apply", label: t("tags.apply_children") }]}
-            onChange={() => void applyToChildren()}
-          />
+          <span className="tags-assignment-actions">
+            <button
+              type="button"
+              disabled={busy || applying || assigned.length === 0}
+              onClick={() => void applyToChildren()}
+            >
+              {t("tags.apply_children")}
+            </button>
+            <button
+              type="button"
+              disabled={busy || applying || assigned.length === 0}
+              aria-label={t("tags.apply_children")}
+              title={t("tags.apply_children")}
+              onClick={() => void applyToChildren()}
+            >
+              …
+            </button>
+          </span>
         </div>
         <AssignedTagsTable
           tags={tags}
