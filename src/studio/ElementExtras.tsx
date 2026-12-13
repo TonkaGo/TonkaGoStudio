@@ -30,7 +30,7 @@ import { useAuthStore } from "./auth/authStore";
 import { messageOf } from "./shared/messages";
 import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
-import { PropertyValueEditor, propertyTypeLabelKey } from "./features/elements/PropertyValueEditor";
+import { propertyTypeLabelKey } from "./features/elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "./features/elements/PropertiesTable";
 import { useToastStore } from "./ui/toastStore";
 
@@ -383,8 +383,6 @@ function PropertyList({
   const pushToast = useToastStore((state) => state.push);
   const [draftKey, setDraftKey] = useState("");
   const [draftType, setDraftType] = useState("text");
-  const [draftData, setDraftData] = useState("");
-  const [draftInheritable, setDraftInheritable] = useState(false);
   const [definitions, setDefinitions] = useState<PredefinedProperty[]>([]);
   const [selectedDefinition, setSelectedDefinition] = useState("");
   const [viewMode, setViewMode] = useState<"editable" | "all">("all");
@@ -411,11 +409,9 @@ function PropertyList({
     if (!draftKey.trim()) {
       return;
     }
-    void onSave({ key: draftKey.trim(), type: draftType, data: draftData, inheritable: draftInheritable, inherited: false }).then(() => {
+    void onSave({ key: draftKey.trim(), type: draftType, data: "", inheritable: false, inherited: false }).then(() => {
       setDraftKey("");
       setDraftType("text");
-      setDraftData("");
-      setDraftInheritable(false);
       pushToast(t("extras.property_added", { key: draftKey.trim() }), "success");
     });
   };
@@ -513,18 +509,6 @@ function PropertyList({
                 </option>
               ))}
             </select>
-            <PropertyValueEditor
-              type={draftType}
-              value={draftData}
-              placeholder={t("extras.property_value")}
-              disabled={busy}
-              ariaLabel={t("extras.property_value")}
-              onChange={setDraftData}
-            />
-            <label className="extras-inherit-check" title={t("extras.inherit_toggle")}>
-              <input type="checkbox" checked={draftInheritable} onChange={(event) => setDraftInheritable(event.target.checked)} disabled={busy} />
-              <Icon name="arrow_downward" aria-hidden />
-            </label>
             <button type="submit" className="extras-add" disabled={busy || !draftKey.trim()} aria-label={t("extras.property_add")}>
               <Icon name="check" aria-hidden />
             </button>
