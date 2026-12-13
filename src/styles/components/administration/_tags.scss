@@ -29,7 +29,7 @@
 
 .tag-tree-picker-search {
   padding: var(--tonkago-space-2) var(--tonkago-space-2) var(--tonkago-space-1);
-  min-height: 3.25rem;
+  min-height: 3.5rem;
   display: flex;
   align-items: center;
 }
@@ -70,39 +70,52 @@
   width: auto;
 }
 
+.tag-tree-picker .tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  min-height: 1.75rem;
+  flex-wrap: nowrap;
+}
+
 .tag-tree-check {
-  cursor: pointer;
-  // Own picker row (checkbox + icon + name tightly grouped).
-  // The global .tree-label (display:flex, width:100%,
-  // overflow:hidden + ellipsis) swallowed the names here, so
-  // the picker renders its own label element.
   display: inline-flex;
   align-items: center;
   gap: var(--tonkago-space-1);
   min-width: 0;
-  padding: 0.2rem 0.3rem;
+  flex-wrap: nowrap;
+  padding: 0.15rem 0.3rem;
   border-radius: var(--tonkago-radius-sm);
+  cursor: pointer;
 }
 
 .tag-tree-check:hover {
   background: var(--tonkago-color-surface-muted);
 }
 
+// Studio checkbox (same accent as the rest of the UI instead of
+// the native blue browser box).
 .tag-tree-check input[type="checkbox"] {
   flex: none;
+  width: 1rem;
+  height: 1rem;
   margin: 0;
+  accent-color: var(--tonkago-color-primary);
+  cursor: pointer;
 }
 
 .tag-tree-check .material-symbol {
   flex: none;
   color: var(--tonkago-color-text-muted);
   font-size: 1rem;
+  line-height: 1;
 }
 
-.tag-tree-check .tag-tree-name {
+.tag-tree-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .tag-tree-picker .tree-row.is-assigned .tag-tree-name {
@@ -133,6 +146,7 @@
 
 .tags-assignment-detail .tags-assignment-head {
   min-height: 2rem;
+  margin-bottom: var(--tonkago-space-3);
 }
 
 .tags-assignment-head {
