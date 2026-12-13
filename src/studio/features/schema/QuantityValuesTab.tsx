@@ -5,6 +5,7 @@
 // dialog. CSV export/import lives in the footer like ReferenceCMS.
 // All markup reuses the studio grid classes + Modal + ActionFooter.
 import { useT } from "../../i18n";
+import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { apiFetch } from "../../../api/client";
@@ -187,9 +188,10 @@ export function QuantityValuesTab() {
           <Icon name="add" aria-hidden /> {t("common.new")}
         </button>
         <span className="grid-spacer" />
-        <input
-          type="search"
+        <StudioSearchInput
           placeholder={t("common.search")}
+          aria-label={t("common.search")}
+          clearLabel={t("common.search")}
           value={query}
           onChange={(event) => { setQuery(event.target.value); setPage(1); }}
         />

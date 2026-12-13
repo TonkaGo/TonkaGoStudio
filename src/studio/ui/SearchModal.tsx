@@ -1,6 +1,7 @@
 // Global search modal (editor-style quick search): debounced term
 // search across documents, assets and objects; a hit opens its tab.
 import { useT } from "../i18n";
+import { StudioSearchInput } from "./StudioFormElements";
 import { useEffect, useState } from "react";
 
 import { quickSearch, type QuickSearchHit } from "../../api/search";
@@ -71,12 +72,13 @@ export function SearchModal({ open, onClose }: Props) {
 
   return (
     <Modal title={t("search.title")} onClose={onClose}>
-        <input
+        <StudioSearchInput
           autoFocus
           data-modal-autofocus
-          type="search"
           className="search-modal-input"
           placeholder={t("search.placeholder_long")}
+          aria-label={t("search.placeholder_long")}
+          clearLabel={t("search.placeholder_long")}
           value={term}
           onChange={(event) => setTerm(event.target.value)}
         />

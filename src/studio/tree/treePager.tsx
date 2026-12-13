@@ -8,6 +8,7 @@ import { useT } from "../i18n";
 import { Icon } from "../ui/Icon";
 
 const DEFAULT_PAGE_SIZE = 10;
+import { StudioSearchInput } from "../ui/StudioFormElements";
 
 // pageSizeCache shares the settings read across all tree nodes; a
 // settings change (tonkago:settings-changed) invalidates it.
@@ -110,10 +111,11 @@ export function TreeChildSearch({ name, value, onChange }: { name: string; value
   const t = useT();
   return (
     <div className="tree-child-search">
-      <input
-        type="search"
+      <StudioSearchInput
         value={value}
         placeholder={t("tree.search_in", { name })}
+        aria-label={t("tree.search_in", { name })}
+        clearLabel={t("tree.search_in", { name })}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>
