@@ -45,14 +45,23 @@
 
 .tag-tree-root-row .tree-label {
   font-weight: 600;
+  width: auto;
 }
 
 .tag-tree-check {
   cursor: pointer;
+  // The global tree label is a full-width flex row; in the
+  // picker the checkbox, icon and name must sit tightly
+  // together like the reference (no space-between spread).
+  display: inline-flex;
+  width: auto;
+  justify-content: flex-start;
+  gap: var(--tonkago-space-1);
 }
 
 .tag-tree-check input[type="checkbox"] {
   flex: none;
+  margin: 0;
 }
 
 .tag-tree-picker .tree-row.is-assigned .tree-node-name {
