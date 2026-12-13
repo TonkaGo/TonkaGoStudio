@@ -9,6 +9,7 @@ import {
   addElementSchedule,
   updateElementSchedule,
   assignElementTag,
+  assignTagsToChildren,
   deleteElementNote,
   deleteElementProperty,
   deleteElementSchedule,
@@ -114,6 +115,15 @@ export function ElementExtras({ kind, id, section: controlledSection, onProperti
      ;
     } finally {
       setBusy(false);
+    }
+  };
+
+  const applyTagsToChildren = async (tagIDs: number[]) => {
+    try {
+      await assignTagsToChildren(csrfToken ?? "", kind, id, tagIDs);
+      useToastStore.getState().push(t("tags.applied_children", { count: tagIDs.length }), "success");
+    } catch (err) {
+      pushErrorToast(messageOf(err));
     }
   };
 
@@ -229,7 +239,13 @@ export function ElementExtras({ kind, id, section: controlledSection, onProperti
         <PropertyList kind={kind} id={id} properties={properties} busy={busy} onSave={saveProperty} onRemove={removeProperty} onDirtyChange={onPropertiesDirtyChange} saveRef={propertiesSaveRef} />
       )}
       {section === "tags" && (
-        <TagList tags={allTags.length > 0 ? allTags : tags} assigned={tags} busy={busy} onToggle={toggleTag} />
+        <TagList
+          tags={allTags.length > 0 ? allTags : tags}
+          assigned={tags}
+          busy={busy}
+          onToggle={toggleTag}
+          onApplyToChildren={applyTagsToChildren}
+        />
       )}
       {section === "notizen" && <NoteList notes={notes} busy={busy} onAdd={addNote} onRemove={removeNote} />}
       {section === "abhaengigkeiten" && <DependencyView dependencies={dependencies} onOpen={openDependency} />}
@@ -1042,31 +1058,166 @@ function PropertyList({
   );
 }
 
-// TagList shows the tag tree flattened with the assignment state.
+// TagList (Pimcore-style assignment view): tag tree with
+// checkboxes on the left, "Zugewiesene Tags" table on the right
+// (Pfad + Entfernen), plus "Tags auf Kinder anwenden". Changes
+// stage locally and persist with the element save (like
+// properties); the children propagation runs immediately.
 function TagList({
   tags,
   assigned,
   busy,
   onToggle,
+  onApplyToChildren,
 }: {
   tags: Tag[];
   assigned: Tag[];
   busy: boolean;
   onToggle: (tag: Tag, assigned: boolean) => Promise<void>;
+  onApplyToChildren: (tagIDs: number[]) => Promise<void>;
 }) {
   const t = useT();
+  const [query, setQuery] = useState("");
+  const [applying, setApplying] = useState(false);
+  const byID = new Map(tags.map((tag) => [tag.id, tag]));
+  const pathOf = (tag: Tag): string => {
+    const parts: string[] = [];
+    let current: Tag | undefined = tag;
+    const seen = new Set<number>();
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      parts.unshift(current.name);
+      current = current.parent_id !== null ? byID.get(current.parent_id) : undefined;
+    }
+    return "/" + parts.join("/");
+  };
   const assignedIDs = new Set(assigned.map((tag) => tag.id));
+  const needle = query.trim().toLowerCase();
+
+  // Flattened visible rows (parents of matches stay visible).
+  const visibleRows: { tag: Tag; depth: number }[] = [];
+  const walk = (parentID: number | null, depth: number) => {
+    for (const tag of tags.filter((candidate) => candidate.parent_id === parentID)) {
+      const subtreeMatches =
+        !needle ||
+        tag.name.toLowerCase().includes(needle) ||
+        tags.some((candidate) => candidate.name.toLowerCase().includes(needle) && isDescendantOf(candidate, tag.id, byID));
+      if (subtreeMatches) {
+        visibleRows.push({ tag, depth });
+        walk(tag.id, depth + 1);
+      }
+    }
+  };
+  walk(null, 0);
+
+  const applyToChildren = async () => {
+    setApplying(true);
+    try {
+      await onApplyToChildren([...assignedIDs]);
+    } finally {
+      setApplying(false);
+    }
+  };
+
   return (
-    <div className="extras-tags">
-      {tags.map((tag) => (
-        <label key={tag.id} className="extras-tag">
-          <input type="checkbox" checked={assignedIDs.has(tag.id)} disabled={busy} onChange={() => void onToggle(tag, assignedIDs.has(tag.id))} />
-          {tag.parent_id ? `↳ ${tag.name}` : tag.name}
+    <div className="tags-assignment">
+      <div className="tags-assignment-tree-panel">
+        <label className="tags-assignment-search">
+          <Icon name="search" aria-hidden />
+          <StudioInput
+            value={query}
+            placeholder={t("common.search")}
+            aria-label={t("common.search")}
+            onChange={(event) => setQuery(event.target.value)}
+          />
         </label>
-      ))}
-      {tags.length === 0 && <p className="hint">{t("extras.no_tags_admin")}</p>}
+        <div className="tags-assignment-tree">
+          <div className="tag-config-row tag-config-root">
+            <span className="tag-config-toggle" aria-hidden>▾</span>
+            <Icon name="folder_open" aria-hidden />
+            <span className="tag-config-name">{t("tags.all_tags")}</span>
+          </div>
+          {visibleRows.map(({ tag, depth }) => {
+            const isAssigned = assignedIDs.has(tag.id);
+            return (
+              <label
+                key={tag.id}
+                className={`tag-assign-row${isAssigned ? " is-assigned" : ""}`}
+                style={{ marginLeft: `${(depth + 1) * 20}px` }}
+              >
+                <input
+                  type="checkbox"
+                  checked={isAssigned}
+                  disabled={busy}
+                  onChange={() => void onToggle(tag, isAssigned)}
+                />
+                <Icon name="label" aria-hidden />
+                <span>{tag.name}</span>
+              </label>
+            );
+          })}
+          {tags.length === 0 && <p className="hint">{t("extras.no_tags_admin")}</p>}
+        </div>
+      </div>
+      <div className="tags-assignment-detail">
+        <div className="tags-assignment-head">
+          <strong>{t("tags.assigned_title")}</strong>
+          <StudioSelect
+            value=""
+            placeholder={t("tags.apply_children")}
+            ariaLabel={t("tags.apply_children")}
+            disabled={busy || applying || assigned.length === 0}
+            options={[{ value: "apply", label: t("tags.apply_children") }]}
+            onChange={() => void applyToChildren()}
+          />
+        </div>
+        <table className="grid-table tags-assigned-table">
+          <thead>
+            <tr>
+              <th>{t("tags.path_column")}</th>
+              <th>{t("tags.remove_column")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {assigned.map((tag) => (
+              <tr key={tag.id}>
+                <td>{pathOf(tag)}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="extras-remove"
+                    disabled={busy}
+                    aria-label={t("tags.remove_tag", { name: tag.name })}
+                    onClick={() => void onToggle(tag, true)}
+                  >
+                    <Icon name="delete" aria-hidden />
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {assigned.length === 0 && (
+              <tr>
+                <td colSpan={2} className="grid-empty">
+                  {t("tags.none_assigned")}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
+}
+
+function isDescendantOf(candidate: Tag, ancestorID: number, byID: Map<number, Tag>): boolean {
+  let current: Tag | undefined = candidate;
+  const seen = new Set<number>();
+  while (current && current.parent_id !== null && !seen.has(current.id)) {
+    seen.add(current.id);
+    if (current.parent_id === ancestorID) return true;
+    current = byID.get(current.parent_id);
+  }
+  return false;
 }
 
 // NoteList (Pimcore-style "Notizen & Ereignisse"): header with

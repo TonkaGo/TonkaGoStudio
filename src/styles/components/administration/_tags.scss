@@ -1,0 +1,162 @@
+
+
+// ---- Tag configurator (Pimcore) ----
+.tags-configurator-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-3);
+  margin-bottom: var(--tonkago-space-3);
+}
+
+.tags-configurator-toolbar h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.tags-configurator-spacer {
+  flex: 1;
+}
+
+.tags-configurator-search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+}
+
+.tag-config-create {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--tonkago-space-2);
+  margin-bottom: var(--tonkago-space-3);
+}
+
+.tags-configurator-tree {
+  border: 1px solid var(--tonkago-border);
+  border-radius: var(--tonkago-radius);
+  padding: var(--tonkago-space-2);
+}
+
+.tags-configurator-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tag-config-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  min-height: 1.75rem;
+  border-radius: var(--tonkago-radius-sm);
+  padding: 0 var(--tonkago-space-1);
+}
+
+.tag-config-row:hover {
+  background: var(--tonkago-surface-hover);
+}
+
+.tag-config-row.is-editing {
+  background: var(--tonkago-surface-selected);
+}
+
+.tag-config-root {
+  font-weight: 600;
+}
+
+.tag-config-toggle {
+  width: 1rem;
+  flex: none;
+  text-align: center;
+  color: var(--tonkago-text-muted);
+}
+
+.tag-config-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-config-actions {
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0;
+}
+
+.tag-config-row:hover .tag-config-actions,
+.tag-config-row:focus-within .tag-config-actions {
+  opacity: 1;
+}
+
+.tag-config-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  flex: 1;
+}
+
+.tag-config-edit input {
+  flex: 1;
+}
+
+// ---- Tag assignment (element panel, Pimcore) ----
+.tags-assignment {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.4fr);
+  gap: var(--tonkago-space-4);
+  align-items: start;
+}
+
+.tags-assignment-tree-panel {
+  border: 1px solid var(--tonkago-border);
+  border-radius: var(--tonkago-radius);
+}
+
+.tags-assignment-search {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  padding: var(--tonkago-space-2);
+  border-bottom: 1px solid var(--tonkago-border);
+}
+
+.tags-assignment-tree {
+  padding: var(--tonkago-space-2);
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.tag-assign-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  min-height: 1.5rem;
+  cursor: pointer;
+}
+
+.tag-assign-row.is-assigned {
+  font-weight: 600;
+}
+
+.tags-assignment-detail {
+  min-width: 0;
+}
+
+.tags-assignment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tonkago-space-3);
+  margin-bottom: var(--tonkago-space-2);
+}
+
+.tags-assignment-head .studio-select {
+  min-width: 14rem;
+}
+
+@media (max-width: 900px) {
+  .tags-assignment {
+    grid-template-columns: 1fr;
+  }
+}

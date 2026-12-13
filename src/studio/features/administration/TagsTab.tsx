@@ -2,9 +2,12 @@
 // hierarchical tag tree with create, rename, move and delete. Assignment
 // happens in the element editors (ElementExtras).
 import { useT } from "../../i18n";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { deleteTag, listTags, saveTag, type Tag } from "../../../api/elements";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { StudioField, StudioInput } from "../../ui/StudioFormElements";
+import { TreeContextMenu } from "../../tree/SidebarSection";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
@@ -41,186 +44,237 @@ function buildTree(tags: Tag[]): TagNode[] {
   return roots;
 }
 
-function flatIds(nodes: TagNode[], depth = 0, result: { node: TagNode; depth: number }[] = []) {
-  for (const node of nodes) {
-    result.push({ node, depth });
-    flatIds(node.children, depth + 1, result);
-  }
-  return result;
-}
-
-// emptyDraft is the form state for create/update.
-function emptyDraft(parentId: number | null) {
-  return { id: 0, name: "", parent_id: parentId };
-}
-
 export function TagsTab() {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [tags, setTags] = useState<Tag[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [draft, setDraft] = useState(emptyDraft(null));
+  const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [creatingParent, setCreatingParent] = useState<number | null | undefined>(undefined);
+  const [draftName, setDraftName] = useState("");
+  const [draftParent, setDraftParent] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number; tag: Tag | null } | null>(null);
 
   const load = useCallback(() => {
     void listTags()
       .then(setTags)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   }, []);
 
   useEffect(load, [load]);
 
+  const matches = useCallback((needle: string) => {
+    const q = needle.trim().toLowerCase();
+    if (!q) return () => true;
+    return (tag: Tag) => tag.name.toLowerCase().includes(q);
+  }, []);
+  const filter = matches(query);
+  const visibleTags = tags.filter(filter);
   const tree = useMemo(() => buildTree(tags), [tags]);
-  const rows = useMemo(() => flatIds(tree), [tree]);
+  const visibleTree = useMemo(() => {
+    if (!query.trim()) return tree;
+    const keep = new Set(visibleTags.map((tag) => tag.id));
+    const prune = (nodes: TagNode[]): TagNode[] =>
+      nodes
+        .map((node) => ({ tag: node.tag, children: prune(node.children) }))
+        .filter((node) => keep.has(node.tag.id) || node.children.length > 0);
+    return prune(tree);
+  }, [tree, visibleTags, query]);
 
   const startCreate = (parentId: number | null) => {
     setEditingId(null);
-    setDraft(emptyDraft(parentId));
-    setError(null);
-    setNotice(null);
+    setCreatingParent(parentId);
+    setDraftName("");
+    setDraftParent(parentId);
+    setMenu(null);
   };
 
   const startEdit = (tag: Tag) => {
     setEditingId(tag.id);
-    setDraft({ id: tag.id, name: tag.name, parent_id: tag.parent_id });
-    setError(null);
-    setNotice(null);
+    setCreatingParent(undefined);
+    setDraftName(tag.name);
+    setDraftParent(tag.parent_id);
+    setMenu(null);
   };
 
   const save = async () => {
+    if (!draftName.trim()) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
-      const payload = { name: draft.name.trim(), parent_id: draft.parent_id, id: draft.id || undefined };
-      const saved = await saveTag(csrfToken ?? "", payload);
-      setNotice(editingId === null ? t("tags.created") : t("tags.saved"));
+      const payload = {
+        name: draftName.trim(),
+        parent_id: draftParent,
+        id: editingId ?? undefined,
+      };
+      await saveTag(csrfToken ?? "", payload);
+      useToastStore.getState().push(editingId === null ? t("tags.created") : t("tags.saved"), "success");
       setEditingId(null);
-      setDraft(emptyDraft(saved.parent_id));
+      setCreatingParent(undefined);
+      setDraftName("");
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async (tag: Tag) => {
+    setMenu(null);
     if (!(await uiConfirm(t("tags.delete_confirm", { name: tag.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
-    setError(null);
-    setNotice(null);
+    setBusy(true);
     try {
       await deleteTag(csrfToken ?? "", tag.id);
-      setNotice(t("tags.deleted", { name: tag.name }));
-      if (editingId === tag.id) {
-        setEditingId(null);
-        setDraft(emptyDraft(null));
-      }
+      useToastStore.getState().push(t("tags.deleted", { name: tag.name }), "success");
+      if (editingId === tag.id) setEditingId(null);
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
+    } finally {
+      setBusy(false);
     }
   };
 
-  // parentOptions are all tags except the edited subtree itself (a tag
-  // can never become its own descendant).
-  const parentOptions = useMemo(() => {
-    const blocked = new Set<number>();
-    if (editingId !== null) {
-      const collect = (id: number) => {
-        blocked.add(id);
-        for (const tag of tags) {
-          if (tag.parent_id === id) {
-            collect(tag.id);
-          }
-        }
-      };
-      collect(editingId);
-    }
-    return rows.filter(({ node }) => !blocked.has(node.tag.id));
-  }, [rows, tags, editingId]);
-
-  const labelOf = (tag: Tag) => tag.name;
+  const renderNode = (node: TagNode, depth: number): ReactNode => {
+    const tag = node.tag;
+    const isEditing = editingId === tag.id;
+    return (
+      <li key={tag.id}>
+        <div
+          className={`tag-config-row${isEditing ? " is-editing" : ""}`}
+          style={{ marginLeft: `${depth * 20}px` }}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            setMenu({ x: event.clientX, y: event.clientY, tag });
+          }}
+        >
+          {node.children.length > 0 ? (
+            <span className="tag-config-toggle" aria-hidden>▾</span>
+          ) : (
+            <span className="tag-config-toggle" aria-hidden />
+          )}
+          <Icon name="label" aria-hidden />
+          {isEditing ? (
+            <span className="tag-config-edit">
+              <StudioInput
+                autoFocus
+                value={draftName}
+                placeholder={t("tags.name_placeholder")}
+                aria-label={t("tags.name_placeholder")}
+                onChange={(event) => setDraftName(event.target.value)}
+                disabled={busy}
+              />
+              <button type="button" className="primary" disabled={busy || !draftName.trim()} onClick={() => void save()}>
+                {t("common.save")}
+              </button>
+              <button type="button" disabled={busy} onClick={() => setEditingId(null)}>
+                {t("common.cancel")}
+              </button>
+            </span>
+          ) : (
+            <>
+              <span className="tag-config-name">{tag.name}</span>
+              <span className="tag-config-actions">
+                <button type="button" className="tree-row-action" aria-label={t("tags.create_child", { name: tag.name })} onClick={() => startCreate(tag.id)}>
+                  <Icon name="add" aria-hidden />
+                </button>
+                <button type="button" className="tree-row-action" aria-label={t("tags.edit_row", { name: tag.name })} onClick={() => startEdit(tag)}>
+                  <Icon name="edit" aria-hidden />
+                </button>
+                <button type="button" className="tree-row-action" aria-label={t("tags.delete_row", { name: tag.name })} onClick={() => void remove(tag)}>
+                  <Icon name="close" aria-hidden />
+                </button>
+              </span>
+            </>
+          )}
+        </div>
+        {node.children.length > 0 && <ul>{node.children.map((child) => renderNode(child, depth + 1))}</ul>}
+      </li>
+    );
+  };
 
   return (
-    <div className="tags-tab">
-      <h2>{t("tags.title")}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
-      <button type="button" className="sidebar-action" onClick={() => startCreate(null)}>
-        <Icon name="add" aria-hidden /> {t("tags.new")}
-      </button>
-      <div className="tags-tree">
-        {rows.map(({ node, depth }) => {
-          const tag = node.tag;
-          const isEditing = editingId === tag.id;
-          return (
-            <div key={tag.id} className="tag-row" style={{ marginLeft: `${depth * 20}px` }}>
-              {isEditing ? (
-                <div className="tag-edit">
-                  <input
-                    value={draft.name}
-                    placeholder={t("tags.name_placeholder")}
-                    onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                  />
-                  <label>
-                    Parent
-                    <select
-                      value={draft.parent_id === null ? "" : String(draft.parent_id)}
-                      onChange={(event) =>
-                        setDraft({ ...draft, parent_id: event.target.value === "" ? null : Number(event.target.value) })
-                      }
-                    >
-                      <option value="">(Root)</option>
-                      {parentOptions.map(({ node: candidate }) => (
-                        <option key={candidate.tag.id} value={candidate.tag.id}>
-                          {candidate.tag.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button type="button" disabled={busy} onClick={() => void save()}>
-                    {t("common.save")}
-                  </button>
-                  <button type="button" onClick={() => setEditingId(null)}>
-                    {t("common.cancel")}
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <span className="tag-label">
-                    {labelOf(tag)}
-                    {tag.parent_id !== null && <span className="tree-hint"> (Kind)</span>}
-                  </span>
-                  <button type="button" className="tree-row-action" aria-label={t("tags.create_child", { name: tag.name })} onClick={() => startCreate(tag.id)}>
-                    <Icon name="add" aria-hidden />
-                  </button>
-                  <button type="button" className="tree-row-action" aria-label={t("tags.edit_row", { name: tag.name })} onClick={() => startEdit(tag)}>
-                    <Icon name="edit" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className="tree-row-action"
-                    aria-label={t("tags.delete_row", { name: tag.name })}
-                    onClick={() => void remove(tag)}
-                  >
-                    <Icon name="close" aria-hidden />
-                  </button>
-                </>
-              )}
-            </div>
-          );
-        })}
-        {rows.length === 0 && <p className="hint">{t("tags.none")}</p>}
+    <div className="tags-tab tags-configurator">
+      <div className="tags-configurator-toolbar">
+        <h2>{t("tags.title")}</h2>
+        <button type="button" disabled={busy} onClick={() => startCreate(null)}>
+          <Icon name="add" aria-hidden /> {t("common.new")}
+        </button>
+        <span className="tags-configurator-spacer" />
+        <label className="tags-configurator-search">
+          <Icon name="search" aria-hidden />
+          <StudioInput
+            value={query}
+            placeholder={t("common.search")}
+            aria-label={t("common.search")}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
       </div>
-      {editingId === null && draft.parent_id !== null && (
-        <p className="hint">
-          {t("tags.new_child_label", { name: tags.find((tag) => tag.id === draft.parent_id)?.name ?? "?" })}
-        </p>
+      {creatingParent !== undefined && (
+        <form
+          className="tag-config-create"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <StudioField label={t("tags.new_child_label", { name: creatingParent === null ? t("tags.all_tags") : tags.find((tag) => tag.id === creatingParent)?.name ?? "?" })}>
+            <StudioInput
+              autoFocus
+              value={draftName}
+              placeholder={t("tags.name_placeholder")}
+              aria-label={t("tags.name_placeholder")}
+              onChange={(event) => setDraftName(event.target.value)}
+              disabled={busy}
+            />
+          </StudioField>
+          <button type="submit" className="primary" disabled={busy || !draftName.trim()}>
+            {t("common.save")}
+          </button>
+          <button type="button" disabled={busy} onClick={() => setCreatingParent(undefined)}>
+            {t("common.cancel")}
+          </button>
+        </form>
+      )}
+      <div className="tags-configurator-tree" onContextMenu={(event) => {
+        if ((event.target as HTMLElement).closest(".tag-config-row")) return;
+        event.preventDefault();
+        setMenu({ x: event.clientX, y: event.clientY, tag: null });
+      }}>
+        <div className="tag-config-row tag-config-root">
+          <span className="tag-config-toggle" aria-hidden>▾</span>
+          <Icon name="folder_open" aria-hidden />
+          <span className="tag-config-name">{t("tags.all_tags")}</span>
+        </div>
+        <ul>
+          {visibleTree.map((node) => renderNode(node, 1))}
+        </ul>
+        {visibleTags.length === 0 && <p className="hint">{t("tags.none")}</p>}
+      </div>
+      {menu && (
+        <TreeContextMenu
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          items={[
+            {
+              label: t("tags.new_child"),
+              icon: "add",
+              action: () => startCreate(menu.tag?.id ?? null),
+            },
+            { label: "", separator: true },
+            ...(menu.tag
+              ? [
+                  { label: t("tags.edit_row", { name: menu.tag.name }), icon: "edit", action: () => startEdit(menu.tag as Tag) },
+                  { label: t("common.delete"), icon: "delete", danger: true, action: () => void remove(menu.tag as Tag) },
+                ]
+              : []),
+          ]}
+        />
       )}
     </div>
   );
