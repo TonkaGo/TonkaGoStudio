@@ -174,6 +174,8 @@ export function DocumentTab({ documentId }: Props) {
   // an inline banner, so saving never shifts the editor layout down.
   const pushToast = useToastStore((state) => state.push);
   const notifySuccess = useCallback((message: string) => pushToast(message, "success"), [pushToast]);
+  const [, setError] = useState<string | null>(null);
+  const [, setEditableValidationError] = useState<string | null>(null);
   const [document, setDocument] = useState<Document | null>(null);
   const [activePanel, setActivePanel] = useState<DocumentPanel>("edit");
   // Toast anchor: while this document editor is visible, the global
@@ -350,7 +352,7 @@ export function DocumentTab({ documentId }: Props) {
     apiFetch("/email-templates")
       .then((response) => response.json())
       .then((body: { name: string; label: string }[]) => setEmailTemplates(body))
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   }, []);
   // The brick registry lives on disk server-side; the studio reads it
   // through the API (extension labels drive the toolbars).
@@ -359,12 +361,10 @@ export function DocumentTab({ documentId }: Props) {
     apiFetch("/bricks")
       .then((response) => response.json())
       .then((body: BrickTypeView[]) => { if (active) setBrickTypes(body ?? []); })
-      .catch((err) => { if (active) setError(messageOf(err)); });
+      .catch((err) => { if (active) pushErrorToast(messageOf(err));; });
     return () => { active = false; };
   }, [studioLanguage]);
   const [areaData, setAreaData] = useState<Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }>>({});
-  const [error, setError] = useState<string | null>(null);
-  const [editableValidationError, setEditableValidationError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [emailBodyDirty, setEmailBodyDirty] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -471,13 +471,16 @@ export function DocumentTab({ documentId }: Props) {
       return { ...current, [name]: { ...row, type, data: { ...row.data, ...patch } } };
     });
     setDirty(tabKey, true);
-    setEditableValidationError(editorRef.current?.validateEditables(false) ?? null);
+    const validationMessage = editorRef.current?.validateEditables(false) ?? null;
+    if (validationMessage) pushErrorToast(validationMessage);
+    setEditableValidationError(null);
   };
 
   const invalidFlatEditable = (name: string) => {
     editableRevisionRef.current++;
     setDirty(tabKey, true);
-    setEditableValidationError(t("documents.invalid_value", { name: name }));
+    pushErrorToast(t("documents.invalid_value", { name }));
+    setEditableValidationError(null);
   };
 
   // changeAreaData receives the next brick areas from the layout editor
@@ -490,7 +493,7 @@ export function DocumentTab({ documentId }: Props) {
   };
 
   const refreshDocument = useCallback(async (isCurrent?: () => boolean) => {
-    setError(null);
+   ;
     const loaded = await getDocument(documentId, { workingEditables: true });
     if (isCurrent && !isCurrent()) return;
     setDocument(loaded);
@@ -608,7 +611,7 @@ export function DocumentTab({ documentId }: Props) {
   }, [documentId, document, reloadKey]);
 
   if (!document) {
-    return <div className="document-tab">{error && <p role="alert">{error}</p>}</div>;
+    return <div className="document-tab" />;
   }
 
   const patchSettings = (patch: Partial<typeof settings>) => {
@@ -628,7 +631,7 @@ export function DocumentTab({ documentId }: Props) {
     manualWritesRef.current++;
     setDirty(tabKey, true);
     setBusy(true);
-    setError(null);
+   ;
     try {
       if (isEditable) {
         const validation = editorRef.current ? editorRef.current.validateEditables(false) : "Dokumenteditor ist nicht verfügbar.";
@@ -671,8 +674,13 @@ export function DocumentTab({ documentId }: Props) {
         }
       });
     } catch (err) {
-      if (err instanceof EditableValidationError) setEditableValidationError(err.message);
-      else setError(messageOf(err));
+      if (err instanceof EditableValidationError) {
+        pushErrorToast(err.message);
+        setEditableValidationError(null);
+      } else {
+        pushErrorToast(messageOf(err));
+       ;
+      }
     } finally {
       manualWritesRef.current--;
       setBusy(false);
@@ -688,7 +696,7 @@ export function DocumentTab({ documentId }: Props) {
       setReloadKey((current) => current + 1);
       await refreshDocument().catch(() => undefined);
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     }
   };
 
@@ -696,7 +704,7 @@ export function DocumentTab({ documentId }: Props) {
   // address instead of the envelope recipients).
   const sendEmail = async (testTo: string) => {
     setBusy(true);
-    setError(null);
+   ;
     try {
       const response = await apiFetch(`/documents/${documentId}/email/send`, {
         method: "POST",
@@ -709,7 +717,7 @@ export function DocumentTab({ documentId }: Props) {
         pushToast(t("documents.email_send_failed"), "error");
       }
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     } finally {
       setBusy(false);
     }
@@ -721,7 +729,7 @@ export function DocumentTab({ documentId }: Props) {
     manualWritesRef.current++;
     setDirty(tabKey, true);
     setBusy(true);
-    setError(null);
+   ;
     try {
       if (isEditable) {
         const validation = editorRef.current ? editorRef.current.validateEditables(true) : "Dokumenteditor ist nicht verfügbar.";
@@ -758,8 +766,13 @@ export function DocumentTab({ documentId }: Props) {
         window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
       });
     } catch (err) {
-      if (err instanceof EditableValidationError) setEditableValidationError(err.message);
-      else setError(messageOf(err));
+      if (err instanceof EditableValidationError) {
+        pushErrorToast(err.message);
+        setEditableValidationError(null);
+      } else {
+        pushErrorToast(messageOf(err));
+       ;
+      }
     } finally {
       manualWritesRef.current--;
       setBusy(false);
@@ -830,9 +843,7 @@ export function DocumentTab({ documentId }: Props) {
 
   return (
     <div className="document-tab">
-      {error && <p role="alert">{error}</p>}
-      {editableValidationError && <p role="alert">{editableValidationError}</p>}
-      {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
+                  {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       <div className="document-tab-head">
         <SectionSubnav
           items={panelTabs}
@@ -1301,7 +1312,6 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
       : "url",
   );
   const [targetPath, setTargetPath] = useState<string>("");
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [selectorOpen, setSelectorOpen] = useState(false);
 
@@ -1333,12 +1343,12 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
 
   const save = async () => {
     setBusy(true);
-    setError(null);
+   ;
     try {
       await updateDocumentSettings(csrfToken ?? "", document.id, settings);
       onSaved();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     } finally {
       setBusy(false);
     }
@@ -1422,8 +1432,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
           }
         }}
       />
-      {error && <p role="alert">{error}</p>}
-      <div className="actions">
+            <div className="actions">
         <button type="button" className="primary" disabled={busy} onClick={() => void save()}>
           {t("documents.save_link")}
         </button>
@@ -1439,14 +1448,13 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [members, setMembers] = useState<Document[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [show, setShow] = useState(false);
 
   const load = () => {
     void listDocumentTranslations(documentId)
       .then(setMembers)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(() => {
@@ -1457,23 +1465,23 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
   }, [show, documentId]);
 
   const link = async (targetId: number) => {
-    setError(null);
+   ;
     try {
       await linkDocumentTranslation(csrfToken ?? "", documentId, targetId);
       setSelectorOpen(false);
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     }
   };
 
   const unlink = async (targetId: number) => {
-    setError(null);
+   ;
     try {
       await unlinkDocumentTranslation(csrfToken ?? "", documentId, targetId);
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     }
   };
 
@@ -1488,8 +1496,7 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
   return (
     <div className="document-translations">
       <h3>{t("documents.translations_section")}</h3>
-      {error && <p role="alert">{error}</p>}
-      <table className="versions-table">
+            <table className="versions-table">
         <thead>
           <tr>
             <th>{t("documents.language")}</th>
