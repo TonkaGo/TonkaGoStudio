@@ -22,6 +22,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { messageOf } from "../../shared/messages";
+import { pushErrorToast } from "../../ui/toastStore";
 import { apiJson } from "../../../api/client";
 import { AssetThumb } from "../../ui/AssetThumb";
 import { FolderPreview } from "../../ui/FolderPreview";
@@ -70,7 +71,6 @@ export function AssetTab({ assetId }: Props) {
     };
   }, []);
   const [metadata, setMetadata] = useState<AssetMetadata>({});
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editForm, setEditForm] = useState({ crop_x: 0, crop_y: 0, crop_w: 0, crop_h: 0, width: 0, height: 0 });
@@ -81,7 +81,7 @@ export function AssetTab({ assetId }: Props) {
         setAsset(loaded);
         setMetadata((loaded.metadata as AssetMetadata) ?? {});
       })
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
     void listAssetVersions(assetId).then(setVersions);
   };
 
@@ -91,7 +91,7 @@ export function AssetTab({ assetId }: Props) {
   }, [assetId]);
 
   if (!asset) {
-    return <div className="asset-tab">{error && <p role="alert">{error}</p>}</div>;
+    return <div className="asset-tab"></div>;
   }
 
   // Folders have no preview/metadata/versions — the tab lists the folder
@@ -107,7 +107,7 @@ export function AssetTab({ assetId }: Props) {
 
   const save = async () => {
     setBusy(true);
-    setError(null);
+   ;
     setNotice(null);
     try {
       const updated = await updateAssetMetadata(csrfToken ?? "", assetId, metadata);
@@ -116,7 +116,7 @@ export function AssetTab({ assetId }: Props) {
       setNotice(t("assets.meta_saved"));
       setDirty(activeKey, false);
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     } finally {
       setBusy(false);
     }
@@ -124,7 +124,7 @@ export function AssetTab({ assetId }: Props) {
 
   const saveEdit = async () => {
     setBusy(true);
-    setError(null);
+   ;
     setNotice(null);
     try {
       await apiFetch(`/assets/${assetId}/edit`, {
@@ -137,7 +137,7 @@ export function AssetTab({ assetId }: Props) {
       load();
       setSection("vorschau");
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     } finally {
       setBusy(false);
     }
@@ -145,13 +145,13 @@ export function AssetTab({ assetId }: Props) {
 
   const remove = async () => {
     setBusy(true);
-    setError(null);
+   ;
     try {
       await deleteAsset(csrfToken ?? "", assetId);
       setDirty(activeKey, false);
       forceClose(activeKey);
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
       setBusy(false);
     }
   };
@@ -164,7 +164,7 @@ export function AssetTab({ assetId }: Props) {
   return (
     <div className="asset-tab">
       <h2>{asset.filename}</h2>
-      {error && <p role="alert">{error}</p>}
+      
       {notice && <p className="ok">{notice}</p>}
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       <div className="asset-shell">
@@ -312,13 +312,12 @@ function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterCon
   const t = useT();
   const openTab = useOpenTab();
   const [children, setChildren] = useState<Asset[]>([]);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setChildren([]);
     void listAssetChildren(asset.id)
       .then(setChildren)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   }, [asset.id]);
 
   return (
@@ -327,7 +326,7 @@ function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterCon
       <p className="hint">
         {asset.path} · {children.length} {t("assets.linked_objects")}
       </p>
-      {error && <p role="alert">{error}</p>}
+      
       <table className="grid-table">
         <thead>
           <tr>
@@ -363,7 +362,7 @@ function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterCon
               <td>{new Date(child.updated_at).toLocaleString()}</td>
             </tr>
           ))}
-          {children.length === 0 && !error && (
+          {children.length === 0 && (
             <tr>
               <td colSpan={5} className="grid-empty">
                 {t("assets.empty_folder_hint")}
