@@ -30,7 +30,7 @@ import { useAuthStore } from "./auth/authStore";
 import { messageOf } from "./shared/messages";
 import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
-import { PropertyValueEditor } from "./features/elements/PropertyValueEditor";
+import { PropertyValueEditor, propertyTypeLabelKey } from "./features/elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "./features/elements/PropertiesTable";
 import { useToastStore } from "./ui/toastStore";
 
@@ -387,6 +387,8 @@ function PropertyList({
   const [draftInheritable, setDraftInheritable] = useState(false);
   const [definitions, setDefinitions] = useState<PredefinedProperty[]>([]);
   const [selectedDefinition, setSelectedDefinition] = useState("");
+  const [viewMode, setViewMode] = useState<"editable" | "all">("all");
+  const [customOpen, setCustomOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -418,81 +420,134 @@ function PropertyList({
     });
   };
 
-  const addDefined = () => {
-    const definition = definitions.find((candidate) => candidate.key === selectedDefinition);
-    if (!definition) {
-      return;
-    }
-    void onSave({
-      key: definition.key,
-      type: definition.type,
-      data: definition.data,
-      inheritable: definition.inheritable,
-      inherited: false,
-    }).then(() => {
-      setSelectedDefinition("");
-      pushToast(t("extras.property_added", { key: definition.key }), "success");
-    });
-  };
+  const visibleProperties = viewMode === "all" ? properties : properties.filter((property) => !property.inherited);
 
   return (
     <div className="extras-properties">
+      <div className="extras-properties-toolbar" role="group" aria-label={t("extras.properties")}>
+        <div className="extras-properties-segment" role="tablist" aria-label={t("extras.properties_view")}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "editable"}
+            className={viewMode === "editable" ? "is-active" : ""}
+            onClick={() => setViewMode("editable")}
+          >
+            {t("extras.properties_editable")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "all"}
+            className={viewMode === "all" ? "is-active" : ""}
+            onClick={() => setViewMode("all")}
+          >
+            {t("extras.properties_all")}
+          </button>
+        </div>
+        {availableDefinitions.length > 0 && (
+          <select
+            className="extras-properties-defined"
+            value={selectedDefinition}
+            disabled={busy}
+            aria-label={t("extras.property_add_defined")}
+            onChange={(event) => {
+              const key = event.target.value;
+              setSelectedDefinition(key);
+              if (key) {
+                const definition = definitions.find((candidate) => candidate.key === key);
+                if (definition) {
+                  void onSave({
+                    key: definition.key,
+                    type: definition.type,
+                    data: definition.data,
+                    inheritable: definition.inheritable,
+                    inherited: false,
+                  }).then(() => {
+                    setSelectedDefinition("");
+                    pushToast(t("extras.property_added", { key: definition.key }), "success");
+                  });
+                }
+              }
+            }}
+          >
+            <option value="">{t("extras.predefined_properties")}</option>
+            {availableDefinitions.map((definition) => (
+              <option key={definition.key} value={definition.key}>
+                {definition.name} ({definition.key})
+              </option>
+            ))}
+          </select>
+        )}
+        {!customOpen ? (
+          <button
+            type="button"
+            className="extras-properties-new"
+            disabled={busy}
+            onClick={() => setCustomOpen(true)}
+          >
+            <Icon name="add_box" aria-hidden /> {t("extras.new_custom_property")}
+          </button>
+        ) : (
+          <form
+            className="extras-properties-custom-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!draftKey.trim()) return;
+              void submitDraft();
+              setCustomOpen(false);
+            }}
+          >
+            <input
+              autoFocus
+              placeholder={t("extras.property_key")}
+              value={draftKey}
+              onChange={(event) => setDraftKey(event.target.value)}
+              disabled={busy}
+              aria-label={t("extras.property_key")}
+            />
+            <select value={draftType} onChange={(event) => setDraftType(event.target.value)} disabled={busy} aria-label={t("common.type")}>
+              {PROPERTY_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {t(propertyTypeLabelKey(type))}
+                </option>
+              ))}
+            </select>
+            <PropertyValueEditor
+              type={draftType}
+              value={draftData}
+              placeholder={t("extras.property_value")}
+              disabled={busy}
+              ariaLabel={t("extras.property_value")}
+              onChange={setDraftData}
+            />
+            <label className="extras-inherit-check" title={t("extras.inherit_toggle")}>
+              <input type="checkbox" checked={draftInheritable} onChange={(event) => setDraftInheritable(event.target.checked)} disabled={busy} />
+              <Icon name="arrow_downward" aria-hidden />
+            </label>
+            <button type="submit" className="extras-add" disabled={busy || !draftKey.trim()} aria-label={t("extras.property_add")}>
+              <Icon name="check" aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="extras-remove"
+              disabled={busy}
+              aria-label={t("common.cancel")}
+              onClick={() => setCustomOpen(false)}
+            >
+              <Icon name="close" aria-hidden />
+            </button>
+          </form>
+        )}
+      </div>
       <PropertiesTable
         mode="element"
-        properties={properties}
+        properties={visibleProperties}
+        definitions={definitions}
         busy={busy}
         onSaveProperty={onSave}
         onRemoveProperty={onRemove}
         emptyLabel={t("extras.no_properties")}
-        footer={
-          <>
-            {availableDefinitions.length > 0 && (
-              <div className="extras-property extras-defined-add">
-                <select
-                  value={selectedDefinition}
-                  disabled={busy}
-                  aria-label={t("extras.property_add_defined")}
-                  onChange={(event) => setSelectedDefinition(event.target.value)}
-                >
-                  <option value="">{t("extras.property_add_defined")}</option>
-                  {availableDefinitions.map((definition) => (
-                    <option key={definition.key} value={definition.key}>
-                      {definition.name} ({definition.key})
-                    </option>
-                  ))}
-                </select>
-                <button type="button" className="extras-add-defined" disabled={busy || !selectedDefinition} onClick={addDefined}>
-                  <Icon name="add" aria-hidden /> {t("extras.property_add")}
-                </button>
-              </div>
-            )}
-            <div className="extras-property extras-draft">
-              <input placeholder={t("extras.property_key")} value={draftKey} onChange={(event) => setDraftKey(event.target.value)} disabled={busy} />
-              <select value={draftType} onChange={(event) => setDraftType(event.target.value)} disabled={busy} aria-label={t("common.type")}>
-                {PROPERTY_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(type === "int" ? "properties.type_number" : type === "bool" ? "properties.type_yesno" : type === "select" ? "properties.type_select" : type === "document" ? "properties.type_document" : type === "asset" ? "properties.type_asset" : type === "object" ? "properties.type_object" : "properties.type_text")}
-                  </option>
-                ))}
-              </select>
-              <PropertyValueEditor
-                type={draftType}
-                value={draftData}
-                placeholder={t("extras.property_value")}
-                disabled={busy}
-                ariaLabel={t("extras.property_value")}
-                onChange={setDraftData}
-              />
-              <label className="extras-inherit-check" title={t("extras.inherit_toggle")}>
-                <input type="checkbox" checked={draftInheritable} onChange={(event) => setDraftInheritable(event.target.checked)} disabled={busy} />
-                <Icon name="arrow_downward" aria-hidden />
-              </label>
-              <button type="button" className="extras-add" disabled={busy || !draftKey.trim()} onClick={() => void submitDraft()} aria-label={t("extras.property_add")}>
-                <Icon name="add" />
-              </button>
-            </div>
-          </>
-        }
       />
     </div>
   );
