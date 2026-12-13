@@ -239,3 +239,21 @@
   color: var(--tonkago-color-primary);
   font-size: 0.85rem;
 }
+
+// Staged-changes bar (ReferenceCMS-style deferred save for properties).
+.extras-properties-staging-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  margin-top: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface-muted, transparent);
+
+  .extras-properties-staging-hint {
+    flex: 1;
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.85rem;
+  }
+}
