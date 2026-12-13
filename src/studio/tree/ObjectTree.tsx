@@ -321,7 +321,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
           draggable={!node.locked && !node.inherit_parent}
           onDragStart={(event) => {
             event.dataTransfer.setData("text/tonkago-object", String(node.id));
-            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.effectAllowed = "copyMove";
           }}
           className={`tree-label ${node.locked ? "tree-locked" : ""}`}
           title={node.inherit_parent ? t("tree.inherit_hint") : node.path || node.key}

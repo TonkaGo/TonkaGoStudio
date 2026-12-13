@@ -411,7 +411,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
           draggable={!document.locked}
           onDragStart={(event) => {
             event.dataTransfer.setData("text/tonkago-document", String(document.id));
-            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.effectAllowed = "copyMove";
           }}
           className={`tree-label ${document.locked ? "tree-locked" : ""}`}
           title={document.path || document.key}
@@ -530,7 +530,7 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
           if (event.dataTransfer.types.includes("text/tonkago-document")) {
             event.preventDefault();
             event.stopPropagation();
-            event.dataTransfer.dropEffect = "move";
+            event.dataTransfer.dropEffect = "copy";
           }
         }}
         onDrop={(event) => {
