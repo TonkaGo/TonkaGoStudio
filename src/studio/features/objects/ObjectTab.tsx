@@ -29,6 +29,7 @@ import { ObjectGridTab } from "./ObjectGridTab";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 import { CountryPicker } from "../../ui/CountryPicker";
 import { LanguagePicker } from "../../ui/LanguagePicker";
+import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection;
@@ -639,8 +640,9 @@ export function ObjectTab({ objectId }: Props) {
         )}
         </div>
       </div>
-      <footer className="object-action-footer" aria-label={t("objects.actions")}>
-        <div className="object-action-languages" aria-label={t("objects.language_selector")}>
+      <ActionFooter
+        label={t("objects.actions")}
+        info={<>
           {localizedFields.length > 0 && (
             <span className="language-picker-footer">
               <LanguagePicker
@@ -660,13 +662,13 @@ export function ObjectTab({ objectId }: Props) {
               />
             </span>
           )}
-        </div>
-        <div className="object-action-info" title={detail?.object.path ?? state.key}>
-          {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
-          {published && <span className="document-published"> {t("objects.published_suffix")}</span>}
-          {isDirty && <span> {t("objects.unsaved_suffix")}</span>}
-        </div>
-        <div className="object-toolbar-actions">
+          <strong title={detail?.object.path ?? state.key}>
+            {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
+          </strong>
+          {published && <span className="document-published">{t("objects.published_suffix")}</span>}
+          {isDirty && <span>{t("objects.unsaved_suffix")}</span>}
+        </>}
+      >
           <button type="button" disabled={busy} onClick={() => void save()}>
             {isCreate ? t("common.create") : t("common.save")}
           </button>
@@ -693,8 +695,7 @@ export function ObjectTab({ objectId }: Props) {
               )}
             </>
           )}
-        </div>
-      </footer>
+      </ActionFooter>
     </div>
   );
 }
