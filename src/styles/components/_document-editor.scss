@@ -266,7 +266,11 @@
   flex-direction: column;
   min-height: 0;
   padding-top: 0;
-  overflow-y: auto;
+  // No own scrolling: the edit layout / settings panels own
+  // their scroll regions (like asset-panel-content). A second
+  // scrollbar here appeared at the bottom when the settings
+  // sidebar was collapsed.
+  overflow: hidden;
 }
 
 // Settings-style panels (properties, versions, dependencies,

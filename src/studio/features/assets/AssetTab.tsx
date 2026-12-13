@@ -294,13 +294,15 @@ export function AssetTab({ assetId }: Props) {
                   }}
                 >
                   <img src={assetContentURL(assetId)} alt={alt.de ?? asset.filename} />
-                  <span
-                    className="focus-crosshair"
-                    style={{
-                      left: `${metadata.focus_x ?? 50}%`,
-                      top: `${metadata.focus_y ?? 50}%`,
-                    }}
-                  />
+                  {(focusMode || (metadata.focus_x != null && metadata.focus_y != null)) && (
+                    <span
+                      className="focus-crosshair"
+                      style={{
+                        left: `${metadata.focus_x ?? 50}%`,
+                        top: `${metadata.focus_y ?? 50}%`,
+                      }}
+                    />
+                  )}
                 </div>
               ) : isPDF ? (
                 <iframe title={asset.filename} src={assetContentURL(assetId)} className="asset-pdf-preview" />
