@@ -799,8 +799,11 @@ export function DocumentTab({ documentId }: Props) {
     }
   };
 
+  // Folders have no edit view (their overview lives in the edit
+  // panel content area); the "edit" tab is hidden for them.
+  const isFolder = document.type === "folder";
   const panelTabs: { key: DocumentPanel; label: string; icon: string }[] = [
-    { key: "edit", label: t("common.edit"), icon: "edit" },
+    ...(isFolder ? [] : [{ key: "edit" as const, label: t("common.edit"), icon: "edit" }]),
     ...(isPage ? [{ key: "preview" as const, label: t("common.preview"), icon: "visibility" }] : []),
     { key: "eigenschaften", label: t("extras.properties"), icon: "tune" },
     ...(isPage ? [{ key: "versionen" as const, label: "Versionen", icon: "history" }] : []),
