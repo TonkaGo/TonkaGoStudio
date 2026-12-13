@@ -153,6 +153,7 @@ export function elementDependencies(kind: ElementKind, id: number): Promise<Elem
 
 export interface ElementSchedule {
   id: number;
+  version_number?: number;
   element_kind: ElementKind;
   element_id: number;
   action: "publish" | "unpublish";
@@ -171,7 +172,7 @@ export function addElementSchedule(
   csrfToken: string,
   kind: ElementKind,
   id: number,
-  input: { action: "publish" | "unpublish"; scheduled_at: string },
+  input: { action: "publish" | "unpublish"; scheduled_at: string; version_number?: number },
 ): Promise<ElementSchedule> {
   return apiJson<ElementSchedule>(`/elements/${kind}/${id}/schedules`, {
     method: "POST",
