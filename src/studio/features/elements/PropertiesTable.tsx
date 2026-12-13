@@ -14,6 +14,7 @@ import { Icon } from "../../ui/Icon";
 import { PropertyValueEditor, propertyTypeLabelKey } from "./PropertyValueEditor";
 import { sanitizePropertyKey } from "./propertyKey";
 import { useToastStore } from "../../ui/toastStore";
+import { StudioSwitch } from "../../ui/StudioFormElements";
 
 export const PROPERTY_TYPES = ["text", "int", "bool", "select", "document", "asset", "object"] as const;
 
@@ -437,10 +438,9 @@ function InheritableToggle({
   label: string;
   onChange: (checked: boolean) => void;
 }) {
+  // The global StudioSwitch (pill) keeps every boolean control in
+  // the studio visually identical and perfectly centered.
   return (
-    <label className={`extras-inherit-toggle${checked ? " is-on" : ""}`} title={label} aria-label={label}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-      <Icon name="arrow_downward" aria-hidden />
-    </label>
+    <StudioSwitch checked={checked} disabled={disabled} ariaLabel={label} onChange={onChange} />
   );
 }

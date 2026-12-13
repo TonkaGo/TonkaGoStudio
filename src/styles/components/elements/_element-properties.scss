@@ -110,48 +110,9 @@
   }
 }
 
-// Shared row controls: inheritable toggle and add/remove icon buttons
-// used by both the element panel and the definitions table.
-.extras-inherit-toggle,
-.extras-inherit-check {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border: 1px solid var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius-md);
-  color: var(--tonkago-color-text-muted);
-  cursor: pointer;
-  line-height: 1;
-
-  input {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-  }
-
-  .material-symbol {
-    // Grid-center the ligature itself: as a block box the glyph
-    // picture sits at the top of its em square (font ascent), so
-    // the arrow hugs the top edge instead of the middle.
-    display: inline-grid;
-    place-items: center;
-    width: 1em;
-    height: 1em;
-    line-height: 0;
-    text-align: center;
-  }
-
-  &.is-on,
-  &:has(input:checked) {
-    border-color: var(--tonkago-color-success, #1a7f37);
-    background: var(--tonkago-color-success, #1a7f37);
-    color: var(--tonkago-color-text-inverse, #fff);
-  }
-}
-
+// Shared row controls: add/remove icon buttons used by both the
+// element panel and the definitions table. The inheritable toggle
+// is the global StudioSwitch (see _studio-form-elements.scss).
 .extras-remove {
   flex: 0 0 auto;
   border: none;
