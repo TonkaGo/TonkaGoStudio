@@ -16,7 +16,6 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast } from "../../ui/toastStore";
-import { WorkflowStatus } from "../../shared/WorkflowStatus";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
@@ -32,7 +31,7 @@ import { CountryPicker } from "../../ui/CountryPicker";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import { Icon } from "../../ui/Icon";
 
-type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
+type ObjectPanel = "edit" | "versionen" | ExtrasSection;
 
 function objectPanels(t: (text: string) => string): SectionNavItem<ObjectPanel>[] {
   return [
@@ -43,7 +42,6 @@ function objectPanels(t: (text: string) => string): SectionNavItem<ObjectPanel>[
     { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
     { key: "notizen", label: t("extras.notes"), icon: "notes" },
     { key: "tags", label: t("extras.tags"), icon: "sell" },
-    { key: "workflow", label: t("workflow.title"), icon: "checklist" },
   ];
 }
 
@@ -442,7 +440,7 @@ export function ObjectTab({ objectId }: Props) {
 
   // Folders have no form: they show their contained objects as a
   // scoped grid (the same parent-scoped grid as the "open object
-  // grid" tree action). Extras/workflow stay available via panels.
+  // grid" tree action). Extras stay available via panels.
   if (!isCreate && detail?.object.type === "folder") {
     return (
       <div className="object-tab">
@@ -480,7 +478,6 @@ export function ObjectTab({ objectId }: Props) {
               activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
               <ElementExtras kind="object" id={detail.object.id} section={activePanel} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
             )}
-            {activePanel === "workflow" && <WorkflowStatus kind="object" id={detail.object.id} />}
             {activePanel === "versionen" && (
               <p className="hint">{t("objects.folder_no_versions")}</p>
             )}
@@ -605,7 +602,6 @@ export function ObjectTab({ objectId }: Props) {
               activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
               <ElementExtras kind="object" id={detail.object.id} section={activePanel} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
             )}
-            {activePanel === "workflow" && <WorkflowStatus kind="object" id={detail.object.id} />}
           </>
         )}
         {!isCreate && activePanel === "versionen" && (

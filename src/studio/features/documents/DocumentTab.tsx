@@ -34,7 +34,6 @@ import { ElementSelector } from "../../ui/ElementSelector";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
-import { WorkflowStatus } from "../../shared/WorkflowStatus";
 import { SectionSubnav } from "../../ui/SectionSubnav";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
@@ -53,7 +52,7 @@ interface Props {
   documentId: number;
 }
 
-type DocumentPanel = "edit" | "preview" | "eigenschaften" | "versionen" | ExtrasSection | "workflow";
+type DocumentPanel = "edit" | "preview" | "eigenschaften" | "versionen" | ExtrasSection;
 type PreviewDevice = "mobile-landscape" | "mobile-portrait" | "tablet" | "desktop";
 
 class EditableValidationError extends Error {}
@@ -837,7 +836,6 @@ export function DocumentTab({ documentId }: Props) {
     { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
     { key: "notizen", label: t("extras.notes"), icon: "notes" },
     { key: "tags", label: t("extras.tags"), icon: "sell" },
-    { key: "workflow", label: t("workflow.title"), icon: "checklist" },
   ];
 
   const settingsSections = document.type === "email"
@@ -1065,7 +1063,6 @@ export function DocumentTab({ documentId }: Props) {
         {activePanel === "tags" && (
           <ElementExtras kind="document" id={documentId} section="tags" />
         )}
-        {activePanel === "workflow" && <WorkflowStatus kind="document" id={documentId} />}
       </div>
       {activePanel === "preview" && isPage && (
         <div className="document-preview-toolbar" role="group" aria-label={t("documents.preview_size")}>
