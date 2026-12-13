@@ -24,6 +24,7 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { messageOf } from "../../shared/messages";
 import { apiJson } from "../../../api/client";
 import { AssetThumb } from "../../ui/AssetThumb";
+import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
 import { Icon } from "../../ui/Icon";
@@ -348,10 +349,12 @@ function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterCon
             .map((child) => (
             <tr key={child.id} onClick={() => openTab({ kind: "asset", title: child.path || child.filename, ref: child.id })}>
               <td className="grid-thumb">
-                {child.type === "video" && videoPosterConfig ? (
+                {child.type === "folder" ? (
+                  <FolderPreview folderID={child.id} label={child.filename} videoPosterConfig={videoPosterConfig} />
+                ) : child.type === "video" && videoPosterConfig ? (
                   <VideoAssetThumb assetID={child.id} configName={videoPosterConfig} label={child.filename} />
                 ) : (
-                  <AssetThumb src={thumbnailURL(child)} icon={child.type === "folder" ? "folder" : child.type === "video" ? "movie" : child.type === "document" ? "description" : "image"} label={child.filename} />
+                  <AssetThumb src={thumbnailURL(child)} icon={child.type === "video" ? "movie" : child.type === "document" ? "description" : "image"} label={child.filename} />
                 )}
               </td>
               <td>{child.filename}</td>
