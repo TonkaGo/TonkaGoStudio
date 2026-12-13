@@ -32,7 +32,7 @@ import { useOpenTab } from "./workspace/tabRoutes";
 import { Icon } from "./ui/Icon";
 import { propertyTypeLabelKey } from "./features/elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "./features/elements/PropertiesTable";
-import { useToastStore } from "./ui/toastStore";
+import { pushErrorToast, useToastStore } from "./ui/toastStore";
 
 export type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkeiten" | "zeitplan";
 
@@ -51,10 +51,10 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
   const [properties, setProperties] = useState<ElementProperty[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
+  const [, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState<ElementNote[]>([]);
   const [dependencies, setDependencies] = useState<ElementDependencies | null>(null);
   const [schedules, setSchedules] = useState<ElementSchedule[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -63,21 +63,25 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
         setProperties(snapshot.properties);
         setTags(snapshot.tags);
         setNotes(snapshot.notes);
-        setError(null);
+       ;
       })
-      .catch((err) => setError(messageOf(err)));
-  }, [kind, id]);
+      .catch((err) => {
+        pushErrorToast(t("extras.load_failed"), messageOf(err));
+       ;
+      });
+  }, [kind, id, t]);
 
   useEffect(load, [load]);
 
   const saveProperty = async (property: ElementProperty) => {
     setBusy(true);
-    setError(null);
+   ;
     try {
       await setElementProperty(csrfToken ?? "", kind, id, property);
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
+     ;
     } finally {
       setBusy(false);
     }
@@ -85,12 +89,13 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
 
   const removeProperty = async (key: string) => {
     setBusy(true);
-    setError(null);
+   ;
     try {
       await deleteElementProperty(csrfToken ?? "", kind, id, key);
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
+     ;
     } finally {
       setBusy(false);
     }
@@ -98,7 +103,7 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
 
   const toggleTag = async (tag: Tag, assigned: boolean) => {
     setBusy(true);
-    setError(null);
+   ;
     try {
       if (assigned) {
         await unassignElementTag(csrfToken ?? "", kind, id, tag.id);
@@ -107,7 +112,8 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
       }
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
+     ;
     } finally {
       setBusy(false);
     }
@@ -115,12 +121,13 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
 
   const addNote = async (title: string, description: string) => {
     setBusy(true);
-    setError(null);
+   ;
     try {
       await addElementNote(csrfToken ?? "", kind, id, { title, description });
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
+     ;
     } finally {
       setBusy(false);
     }
@@ -128,12 +135,13 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
 
   const removeNote = async (noteId: number) => {
     setBusy(true);
-    setError(null);
+   ;
     try {
       await deleteElementNote(csrfToken ?? "", kind, id, noteId);
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
+     ;
     } finally {
       setBusy(false);
     }
@@ -201,7 +209,6 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
           )}
         </nav>
       )}
-      {error && <p role="alert">{error}</p>}
       {section === "eigenschaften" && (
         <PropertyList kind={kind} id={id} properties={properties} busy={busy} onSave={saveProperty} onRemove={removeProperty} />
       )}
@@ -239,7 +246,6 @@ function ScheduleView({
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [action, setAction] = useState<"publish" | "unpublish">("publish");
   const [when, setWhen] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const add = async () => {
@@ -247,7 +253,7 @@ function ScheduleView({
       return;
     }
     setBusy(true);
-    setError(null);
+   ;
     try {
       await addElementSchedule(csrfToken ?? "", kind, id, {
         action,
@@ -256,7 +262,8 @@ function ScheduleView({
       setWhen("");
       onReload();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
+     ;
     } finally {
       setBusy(false);
     }
@@ -264,12 +271,13 @@ function ScheduleView({
 
   const remove = async (scheduleId: number) => {
     setBusy(true);
-    setError(null);
+   ;
     try {
       await deleteElementSchedule(csrfToken ?? "", kind, id, scheduleId);
       onReload();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
+     ;
     } finally {
       setBusy(false);
     }
@@ -287,7 +295,6 @@ function ScheduleView({
           {t("schedule.add")}
         </button>
       </div>
-      {error && <p role="alert">{error}</p>}
       {schedules.map((schedule) => (
         <div key={schedule.id} className="extras-note">
           <div className="extras-note-head">
@@ -302,7 +309,6 @@ function ScheduleView({
               </button>
             )}
           </div>
-          {schedule.error && <p role="alert">{schedule.error}</p>}
         </div>
       ))}
       {schedules.length === 0 && <p className="hint">{t("schedule.none")}</p>}

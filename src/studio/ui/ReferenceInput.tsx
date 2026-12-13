@@ -16,6 +16,7 @@ import type { ClassField } from "../../api/types";
 import { ElementSelector, type ElementSelectorKind } from "./ElementSelector";
 import { Icon } from "./Icon";
 import { messageOf } from "../shared/messages";
+import { pushErrorToast } from "./toastStore";
 
 export interface ReferenceValue {
   type: ElementSelectorKind;
@@ -131,8 +132,8 @@ export function ReferenceInput({
           : ALL_KINDS;
   const [open, setOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [, setError] = useState<string | null>(null);
   const [paths, setPaths] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
 
   let references: ReferenceValue[];
   let parseError: string | null = null;
@@ -190,7 +191,7 @@ export function ReferenceInput({
       setError(parseError);
       return;
     }
-    setError(null);
+   ;
     try {
       await resolveReference(ref, field);
       if (multiple && references.some((entry) => entry.type === ref.type && entry.id === ref.id)) {
@@ -198,7 +199,8 @@ export function ReferenceInput({
       }
       emit(multiple ? [...references, ref] : [ref]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("selector.pick_failed"));
+      pushErrorToast(err instanceof Error ? err.message : t("selector.pick_failed"));
+     ;
     }
   };
 
@@ -239,12 +241,12 @@ export function ReferenceInput({
       setDragOver(false);
       const kind = kinds.find((candidate) => event.dataTransfer?.types.includes("text/tonkago-" + candidate));
       if (!kind) {
-        setError(t("selector.drop_hint"));
+        pushErrorToast(t("selector.drop_hint"));
         return;
       }
       const id = Number(event.dataTransfer?.getData("text/tonkago-" + kind));
       if (!Number.isSafeInteger(id) || id < 1) {
-        setError(t("selector.invalid_element_id"));
+        pushErrorToast(t("selector.invalid_element_id"));
         return;
       }
       void choose({ type: kind, id });
@@ -286,12 +288,12 @@ export function ReferenceInput({
     if (disabled) return;
     const kind = kinds.find((candidate) => event.dataTransfer.types.includes(`text/tonkago-${candidate}`));
     if (!kind) {
-      setError(t("selector.drop_hint"));
+      pushErrorToast(t("selector.drop_hint"));
       return;
     }
     const id = Number(event.dataTransfer.getData(`text/tonkago-${kind}`));
     if (!Number.isSafeInteger(id) || id < 1) {
-      setError(t("selector.invalid_element_id"));
+      pushErrorToast(t("selector.invalid_element_id"));
       return;
     }
     void choose({ type: kind, id });
@@ -355,7 +357,7 @@ export function ReferenceInput({
       >
         <Icon name="add_link" aria-hidden />
       </button>
-      {(parseError || error) && <p role="alert" className="reference-input-error">{parseError || error}</p>}
+      {parseError && <p role="alert" className="reference-input-error">{parseError}</p>}
       <ElementSelector
         open={open}
         kinds={kinds}

@@ -15,6 +15,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
+import { pushErrorToast } from "../../ui/toastStore";
 import { WorkflowStatus } from "../../shared/WorkflowStatus";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
@@ -83,6 +84,8 @@ export function ObjectTab({ objectId }: Props) {
     parent: "",
     data: {},
   });
+  const [, setError] = useState<string | null>(null);
+  const [, setTranslationError] = useState<string | null>(null);
   const [detail, setDetail] = useState<ObjectDetail | null>(null);
   const [folders, setFolders] = useState<{ id: number; path: string }[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
@@ -94,10 +97,8 @@ export function ObjectTab({ objectId }: Props) {
   const [ownOverrides, setOwnOverrides] = useState<Record<string, unknown>>({});
   const [changedOverrides, setChangedOverrides] = useState<Record<string, string[]>>({});
   const [translations, setTranslations] = useState<Record<string, string>>({});
-  const [translationError, setTranslationError] = useState<string | null>(null);
   const [baseVersion, setBaseVersion] = useState(0);
   const [published, setPublished] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [activePanel, setActivePanel] = useState<ObjectPanel>("edit");
@@ -274,7 +275,7 @@ export function ObjectTab({ objectId }: Props) {
 
   const save = async () => {
     setBusy(true);
-    setError(null);
+   ;
     setNotice(null);
     try {
       if (objectId === 0) {
@@ -314,7 +315,7 @@ export function ObjectTab({ objectId }: Props) {
       setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data));
       setDirty(activeKey, false);
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     } finally {
       setBusy(false);
     }
@@ -326,7 +327,7 @@ export function ObjectTab({ objectId }: Props) {
       return;
     }
     setBusy(true);
-    setError(null);
+   ;
     setNotice(null);
     try {
       const result =
@@ -351,7 +352,7 @@ export function ObjectTab({ objectId }: Props) {
       // Publish state changes matter for the tree markers.
       window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     } finally {
       setBusy(false);
     }
@@ -359,7 +360,7 @@ export function ObjectTab({ objectId }: Props) {
 
   const restore = async (version: Version) => {
     setBusy(true);
-    setError(null);
+   ;
     setNotice(null);
     try {
       const result = await api.restoreObject(csrfToken ?? "", objectId, version.number);
@@ -376,7 +377,7 @@ export function ObjectTab({ objectId }: Props) {
       }));
       setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data));
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));;
     } finally {
       setBusy(false);
     }
@@ -445,8 +446,8 @@ export function ObjectTab({ objectId }: Props) {
           />
         </div>
         <div className="object-panel-content">
-          {error && <p role="alert">{error}</p>}
-          {translationError && <p role="alert">{t("objects.translations_load_failed")} {translationError}</p>}
+          
+          
           {notice && <p className="ok">{notice}</p>}
           {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
           <div id="object-panel-content" role="tabpanel">
@@ -492,8 +493,8 @@ export function ObjectTab({ objectId }: Props) {
         </div>
       )}
       <div className="object-panel-content">
-        {error && <p role="alert">{error}</p>}
-        {translationError && <p role="alert">{t("objects.translations_load_failed")} {translationError}</p>}
+        
+        
         {notice && <p className="ok">{notice}</p>}
         {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
         <div id="object-panel-content" role="tabpanel">
