@@ -38,6 +38,25 @@ function editorIcon(doc: Document, name: string): HTMLSpanElement {
   return icon;
 }
 
+// The single ReferenceCMS-style field menu button: every media
+// field (image/video/pdf/...) gets this same element in its
+// top-right corner — filled or empty — opening its own menu.
+// Styling lives in the injected editor stylesheet under
+// .tonkago-editor-icon-btn (studio UI purple).
+function editorMenuButton(doc: Document, opts: { title: string; icon?: string; glyph?: string }): HTMLButtonElement {
+  const btn = doc.createElement("button");
+  btn.type = "button";
+  btn.className = "tonkago-editor-icon-btn";
+  if (opts.glyph) {
+    btn.textContent = opts.glyph;
+  } else {
+    btn.appendChild(editorIcon(doc, opts.icon ?? "more_horiz"));
+  }
+  btn.title = opts.title;
+  btn.setAttribute("aria-label", opts.title);
+  return btn;
+}
+
 function assetAltText(metadata: Asset["metadata"], languages: string[]): string {
   const raw = metadata?.alt;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "";
@@ -960,12 +979,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         imageData = {};
       }
       let menuOpen = false;
-      const menuBtn = doc.createElement("button");
-      menuBtn.type = "button";
-      menuBtn.className = "tonkago-media-menu-btn";
-      menuBtn.appendChild(editorIcon(doc, "menu"));
-      menuBtn.title = "Bildoptionen";
-      menuBtn.setAttribute("aria-label", "Bildoptionen");
+      const menuBtn = editorMenuButton(doc, { title: "Bildoptionen", icon: "more_horiz" });
       marker.style.position = "relative";
       const dropdownMenu = doc.createElement("div");
       dropdownMenu.className = "tonkago-media-menu";
@@ -1232,7 +1246,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
       const menuBtn = doc.createElement("button");
       menuBtn.type = "button";
-      menuBtn.className = "tonkago-media-menu-btn";
+      menuBtn.className = "tonkago-editor-icon-btn";
       menuBtn.appendChild(editorIcon(doc, "menu"));
       menuBtn.title = "PDF-Optionen";
       menuBtn.setAttribute("aria-label", "PDF-Optionen");
@@ -1320,7 +1334,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
       const menuBtn = doc.createElement("button");
       menuBtn.type = "button";
-      menuBtn.className = "tonkago-media-menu-btn";
+      menuBtn.className = "tonkago-editor-icon-btn";
       menuBtn.appendChild(editorIcon(doc, "menu"));
       menuBtn.title = "Snippet-Optionen";
       menuBtn.setAttribute("aria-label", "Snippet-Optionen");
@@ -1744,11 +1758,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         /* Eye toggle: with the class on <html> every editable is
            outlined and labelled (ReferenceCMS eye). Without it, fields
            stay quiet and only react on hover/focus. */
-        html.tonkago-editables-visible [data-tonkago-editable] > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-media-menu) {
+        html.tonkago-editables-visible [data-tonkago-editable] > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu) {
           outline: 1px dashed #9aa3ab !important; outline-offset: 2px;
         }
-        html.tonkago-editables-visible [data-tonkago-editable]:hover > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-media-menu),
-        html.tonkago-editables-visible [data-tonkago-editable]:focus-within > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-media-menu) {
+        html.tonkago-editables-visible [data-tonkago-editable]:hover > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu),
+        html.tonkago-editables-visible [data-tonkago-editable]:focus-within > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu) {
           outline-color: #7c3aed !important;
         }
         html.tonkago-editables-visible [data-tonkago-editable].tonkago-editable-self {
@@ -1790,15 +1804,17 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           font-family: "TonkaGo Link Icons"; font-size: 26px; line-height: 1;
           font-feature-settings: "liga"; font-variation-settings: "FILL" 0, "wght" 200, "GRAD" 0, "opsz" 24;
         }
-        .tonkago-media-menu-btn {
+        .tonkago-editor-icon-btn, .tonkago-media-menu-btn {
           position: absolute; top: 6px; right: 6px; z-index: 30;
           display: inline-flex; align-items: center; justify-content: center;
           width: 32px; height: 32px; padding: 0;
-          border: 1px solid #7c3aed; border-radius: 6px;
-          background: #fff; color: #7c3aed; cursor: pointer;
+          border: 1px solid var(--tonkago-color-primary, #7c3aed); border-radius: 6px;
+          background: #fff; color: var(--tonkago-color-primary, #7c3aed); cursor: pointer;
           box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+          font-family: "TonkaGo Link Icons"; font-size: 19px; font-weight: 200; line-height: 1;
         }
-        .tonkago-media-menu-btn:hover, .tonkago-media-menu-btn:focus-visible { background: #f5f0ff; }
+        .tonkago-editor-icon-btn:hover, .tonkago-media-menu-btn:hover,
+        .tonkago-editor-icon-btn:focus-visible, .tonkago-media-menu-btn:focus-visible { background: #f5f0ff; }
         .tonkago-media-menu {
           position: absolute; top: 44px; right: 6px; z-index: 40;
           display: none; min-width: 172px; padding: 5px;
