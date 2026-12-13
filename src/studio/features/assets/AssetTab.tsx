@@ -4,7 +4,7 @@
 // creates a new version.
 
 import { t, useT } from "../../i18n";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch } from "../../../api/client";
 import {
@@ -50,6 +50,12 @@ export function AssetTab({ assetId }: Props) {
   const setDirty = useTabsStore((state) => state.setDirty);
   const forceClose = useTabsStore((state) => state.forceClose);
   const { foreignHolder, takeover } = useEditLock("asset", assetId);
+  // Staged properties flush inside the asset save (same dirty
+  // flow as metadata — no separate save button).
+  const propertiesSaveRef = useRef<(() => Promise<void>) | null>(null);
+  const onPropertiesDirtyChange = useCallback((dirty: boolean) => {
+    if (dirty) setDirty(activeKey, true);
+  }, [setDirty, activeKey]);
 
   const [asset, setAsset] = useState<Asset | null>(null);
   const [versions, setVersions] = useState<AssetVersionRow[]>([]);
@@ -107,6 +113,15 @@ export function AssetTab({ assetId }: Props) {
 
   const save = async () => {
     setBusy(true);
+    try {
+      if (propertiesSaveRef.current) {
+        await propertiesSaveRef.current();
+      }
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+      setBusy(false);
+      return;
+    }
    ;
     setNotice(null);
     try {
@@ -250,7 +265,7 @@ export function AssetTab({ assetId }: Props) {
             </div>
           )}
 
-          {section === "extras" && <ElementExtras kind="asset" id={assetId} />}
+          {section === "extras" && <ElementExtras kind="asset" id={assetId} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />}
           {section === "workflow" && <WorkflowStatus kind="asset" id={assetId} />}
           {section === "versionen" && (
             <div className="asset-versions">
