@@ -136,3 +136,24 @@
 .properties-table-inherited {
   opacity: 0.85;
 }
+
+// Pimcore grid breathing room: taller rows, clearer header line.
+.properties-table th,
+.properties-table td {
+  padding-top: var(--tonkago-space-2, 8px);
+  padding-bottom: var(--tonkago-space-2, 8px);
+}
+
+.properties-table thead th {
+  border-bottom: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface-muted, transparent);
+}
+
+.properties-table tbody tr:hover {
+  background: var(--tonkago-color-surface-muted, transparent);
+}
+
+.properties-type-cell .material-symbol {
+  font-size: 1.05rem;
+  vertical-align: middle;
+}
