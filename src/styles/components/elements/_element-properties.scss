@@ -333,13 +333,15 @@
   opacity: 0.8;
 }
 
-// Schedule table cells: "Aktiv" switch centered via flex.
+// Schedule table cells: "Aktiv" switch centered (flex middle).
 .schedule-table td {
   vertical-align: middle;
 
   .studio-switch {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     vertical-align: middle;
+    margin: 0;
   }
 }
