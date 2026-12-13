@@ -16,73 +16,48 @@
 }
 
 // ---- Shared tag trees (global ui/TagTree + TagTreePicker) ----
-.tag-tree {
-  padding: var(--tonkago-space-1) 0;
-}
-
-.tag-tree ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.tag-tree-row {
-  display: flex;
-  align-items: center;
-  gap: var(--tonkago-space-2);
-  min-height: 1.75rem;
-  padding-right: var(--tonkago-space-1);
-  border-radius: var(--tonkago-radius-sm);
-}
-
-.tag-tree-row:hover {
-  background: var(--tonkago-surface-hover);
-}
-
-.tag-tree-root {
-  font-weight: 600;
-}
-
-.tag-tree-toggle {
-  width: 1rem;
-  flex: none;
-  text-align: center;
-  color: var(--tonkago-text-muted);
-}
-
-.tag-tree-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+// Both reuse the studio tree system (.tree / .tree-row /
+// .tree-toggle from _tree.scss): expand/collapse toggles,
+// connector branches and no list bullets. Only the search
+// field and the picker checkbox label need local rules.
 .tag-search-field {
   display: inline-flex;
   align-items: center;
   gap: var(--tonkago-space-1);
+  min-width: 0;
 }
 
 .tag-tree-picker-search {
   display: flex;
   align-items: center;
-  gap: var(--tonkago-space-1);
   padding: var(--tonkago-space-2) var(--tonkago-space-2) var(--tonkago-space-1);
 }
 
-.tag-tree-picker-tree {
-  padding: var(--tonkago-space-1) 0 var(--tonkago-space-2);
-  max-height: 24rem;
-  overflow: auto;
+.tag-tree-picker-search .studio-search-input {
+  flex: 1;
+  min-width: 0;
 }
 
-.tag-tree-row.is-assigned {
+.tag-tree-picker-tree {
+  max-height: 24rem;
+  overflow: auto;
+  padding-bottom: var(--tonkago-space-2);
+}
+
+.tag-tree-root-row .tree-label {
   font-weight: 600;
 }
 
-.tag-tree-row input[type="checkbox"] {
+.tag-tree-check {
+  cursor: pointer;
+}
+
+.tag-tree-check input[type="checkbox"] {
   flex: none;
+}
+
+.tag-tree-picker .tree-row.is-assigned .tree-node-name {
+  font-weight: 600;
 }
 
 // ---- Tag assignment (global components, two-pane like ReferenceCMS) ----
