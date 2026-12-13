@@ -8,13 +8,42 @@
 .datetime-picker {
   position: relative;
   display: inline-flex;
-  align-items: center;
-  gap: var(--tonkago-space-1);
   min-width: 0;
 
-  > input {
+  // The calendar icon lives inside the field (Pimcore-style):
+  // clicking anywhere in the field opens the popover — there is
+  // no separate toggle button.
+  .datetime-picker-field {
+    position: relative;
+    display: inline-flex;
     flex: 1;
     min-width: 0;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding-right: 2rem;
+    }
+  }
+
+  .datetime-picker-icon {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-grid;
+    place-items: center;
+    color: var(--tonkago-color-text-muted);
+    pointer-events: none;
+
+    .material-symbol {
+      font-size: 1.05rem;
+    }
+  }
+
+  &.opens-up .datetime-picker-popover {
+    top: auto;
+    bottom: calc(100% + 4px);
   }
 }
 

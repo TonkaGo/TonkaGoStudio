@@ -59,6 +59,7 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const selected = parseValue(value, mode);
   const today = new Date();
@@ -73,6 +74,14 @@ export function DateTimePicker({
       setMinute(selected.getMinutes());
     }
   }, [value, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (open && rootRef.current) {
+      const rect = rootRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      setOpenUp(spaceBelow < 340);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -142,35 +151,34 @@ export function DateTimePicker({
     date.getDate() === selected.getDate();
 
   return (
-    <span className="datetime-picker" ref={rootRef}>
-      <input
-        id={id}
-        type="text"
-        inputMode="numeric"
-        value={displayValue(value, mode)}
-        placeholder={placeholder ?? (mode === "datetime" ? t("datetime.placeholder_datetime") : t("datetime.placeholder_date"))}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        onChange={(event) => {
-          const text = event.target.value.trim();
-          if (!text) {
-            onChange("");
-            return;
-          }
-          const parsed = parseValue(text, mode) ?? parseValue(text.replace(/\./g, "-"), mode);
-          if (parsed) onChange(formatValue(parsed, mode));
-        }}
-      />
-      <button
-        type="button"
-        className="datetime-picker-toggle"
-        disabled={disabled}
-        aria-label={t("datetime.open_calendar")}
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <Icon name="calendar_month" aria-hidden />
-      </button>
+    <span className={`datetime-picker${openUp ? " opens-up" : ""}`} ref={rootRef}>
+      <span className="datetime-picker-field">
+        <input
+          id={id}
+          type="text"
+          inputMode="numeric"
+          value={displayValue(value, mode)}
+          placeholder={placeholder ?? (mode === "datetime" ? t("datetime.placeholder_datetime") : t("datetime.placeholder_date"))}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          aria-haspopup={mode === "datetime" ? "dialog" : "grid"}
+          aria-expanded={open}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onChange={(event) => {
+            const text = event.target.value.trim();
+            if (!text) {
+              onChange("");
+              return;
+            }
+            const parsed = parseValue(text, mode) ?? parseValue(text.replace(/\./g, "-"), mode);
+            if (parsed) onChange(formatValue(parsed, mode));
+          }}
+        />
+        <span className="datetime-picker-icon" aria-hidden>
+          <Icon name="calendar_month" aria-hidden />
+        </span>
+      </span>
       {open && (
         <span className="datetime-picker-popover" role="dialog" aria-label={t("datetime.calendar")}>
           <span className="datetime-picker-head">
