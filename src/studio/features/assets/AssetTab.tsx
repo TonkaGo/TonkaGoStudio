@@ -163,6 +163,7 @@ export function AssetTab({ assetId }: Props) {
 
   return (
     <div className="asset-tab">
+      <div className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
       <h2>{asset.filename}</h2>
       
       {notice && <p className="ok">{notice}</p>}
