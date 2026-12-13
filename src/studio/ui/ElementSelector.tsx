@@ -91,7 +91,7 @@ const TYPE_OPTIONS: Record<ElementSelectorKind, { value: string; labelKey: strin
 const SELECTOR_PAGE_SIZE = 10;
 
 function previewURL(node: SelectorNode): string | null {
-  return node.kind === "asset" && node.type === "image" ? `/thumb/thumb/${node.id}` : null;
+  return node.kind === "asset" && node.type === "image" ? `/admin/api/v1/assets/${node.id}/thumb/thumb` : null;
 }
 
 function nodeTypeIcon(node: SelectorNode): string {

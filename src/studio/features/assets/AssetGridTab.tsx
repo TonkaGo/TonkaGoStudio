@@ -13,13 +13,13 @@ import { AssetThumb } from "../../ui/AssetThumb";
 import { Icon } from "../../ui/Icon";
 import { uiConfirm } from "../../ui/dialogs";
 
-// thumbnailURL serves the small thumbnail of an image asset (public
-// endpoint, cached).
+// thumbnailURL serves the small thumbnail of an image asset via the
+// admin API (requires authentication, no public reference check).
 export function thumbnailURL(asset: Asset): string | null {
   if (asset.type !== "image") {
     return null;
   }
-  return `/thumb/thumb/${asset.id}`;
+  return `/admin/api/v1/assets/${asset.id}/thumb/thumb`;
 }
 
 export function formatSize(bytes: number): string {
