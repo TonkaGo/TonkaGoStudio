@@ -863,7 +863,7 @@ export function DocumentTab({ documentId }: Props) {
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
           <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`} style={activePanel === "edit" ? undefined : { display: "none" }}>
             <div className="document-edit-main">
-              <div ref={toastHostRef} className="studio-toast-host" data-studio-toast-host aria-hidden />
+              <div ref={toastHostRef} className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
               {isPage && (
                 <IframeLayoutEditor
                   ref={editorRef}
