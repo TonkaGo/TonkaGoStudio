@@ -41,10 +41,6 @@
     }
   }
 
-  &.opens-up .datetime-picker-popover {
-    top: auto;
-    bottom: calc(100% + 4px);
-  }
 }
 
 .datetime-picker-toggle {
@@ -65,8 +61,10 @@
 }
 
 .datetime-picker-popover {
-  position: absolute;
-  top: calc(100% + 4px);
+  // Portal on <body>: fixed coordinates from the field rect, so
+  // no overflow container can clip the calendar anymore.
+  position: fixed;
+  top: 0;
   left: 0;
   z-index: 70;
   display: flex;
