@@ -33,6 +33,7 @@ import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
+import { SettingsSidebar } from "../../ui/SettingsSidebar";
 
 interface Props {
   assetId: number;
@@ -330,7 +331,16 @@ export function AssetTab({ assetId }: Props) {
           )}
         </div>
         </div>
-        <aside className="asset-download-panel" aria-label={t("assets.download")}>
+        <SettingsSidebar
+          label={t("assets.download")}
+          expandLabel={t("assets.download")}
+          collapseLabel={t("assets.download")}
+          sections={[{
+            key: "download",
+            label: t("assets.download"),
+            icon: "download",
+            content: (
+              <div className="asset-download-panel">
           <h3>{t("assets.download_details")}</h3>
           {asset.width && asset.height && (
             <p className="asset-download-dims">
@@ -430,7 +440,10 @@ export function AssetTab({ assetId }: Props) {
           ) : (
             <p className="hint">{asset.mime_type}</p>
           )}
-        </aside>
+              </div>
+            ),
+          }]}
+        />
         <ActionFooter label={t("assets.actions")} info={<>
             <strong title={asset.path}>{asset.path}</strong>
             {isDirty && <span>{t("common.unsaved")}</span>}

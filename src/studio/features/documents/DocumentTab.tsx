@@ -35,6 +35,7 @@ import { LanguagePicker } from "../../ui/LanguagePicker";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { SectionSubnav } from "../../ui/SectionSubnav";
+import { SettingsSidebar } from "../../ui/SettingsSidebar";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
@@ -938,24 +939,15 @@ export function DocumentTab({ documentId }: Props) {
               )}
             </div>
             {(isPage || document.type === "link" || document.type === "email") && (
-              <div className="document-settings-container">
-                <div className="document-settings-rail" aria-label={t("documents.settings_aria")}>
-                  {settingsSections.map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      aria-label={item.label}
-                      title={item.label}
-                      aria-pressed={settingsOpen && selectedSection === item.key}
-                      aria-expanded={settingsOpen && selectedSection === item.key}
-                      onClick={() => {
-                        setSettingsOpen(!settingsOpen || selectedSection !== item.key);
-                        setSettingsSection(item.key);
-                      }}
-                    >
-                      <Icon name={item.icon} />
-                    </button>
-                  ))}
+              <SettingsSidebar
+                label={t("documents.settings_aria")}
+                open={settingsOpen}
+                onOpenChange={setSettingsOpen}
+                activeSection={selectedSection}
+                onSectionChange={setSettingsSection}
+                expandLabel={t("documents.settings_expand")}
+                collapseLabel={t("documents.settings_collapse")}
+                footerButton={(
                   <button
                     type="button"
                     className="document-settings-eye"
@@ -966,19 +958,13 @@ export function DocumentTab({ documentId }: Props) {
                   >
                     <Icon name={editablesVisible ? "visibility" : "visibility_off"} aria-hidden />
                   </button>
-                  <button
-                    type="button"
-                    aria-label={settingsOpen ? t("documents.settings_collapse") : t("documents.settings_expand")}
-                    aria-expanded={settingsOpen}
-                    title={settingsOpen ? t("documents.settings_collapse") : t("documents.settings_expand")}
-                    onClick={() => setSettingsOpen((open) => !open)}
-                  >
-                    <Icon name="tune" />
-                  </button>
-                </div>
-                <aside hidden={!settingsOpen} className="document-settings-sidebar" aria-label={t("documents.settings_aria")}>
-                  {selectedSection === "blocks" ? (
-                    <section className="document-settings-panel">
+                )}
+                sections={settingsSections.map((item) => ({
+                  key: item.key,
+                  label: item.label,
+                  icon: item.icon,
+                  content: item.key === "blocks" ? (
+                    <>
                       <h3>{t("documents.add_areas")}</h3>
                       <p className="hint">{t("documents.drop_block_hint")}</p>
                       <label>
@@ -1013,7 +999,7 @@ export function DocumentTab({ documentId }: Props) {
                           </button>
                         ))}
                       </div>
-                    </section>
+                    </>
                   ) : (
                     <DocumentSettingsSidebar
                       document={document}
@@ -1022,11 +1008,11 @@ export function DocumentTab({ documentId }: Props) {
                       emailTemplates={emailTemplates}
                       languages={allLanguages}
                       onPatch={patchSettings}
-                      section={selectedSection}
+                      section={item.key}
                     />
-                  )}
-                </aside>
-              </div>
+                  ),
+                }))}
+              />
             )}
           </div>
         {activePanel === "preview" && isPage && (

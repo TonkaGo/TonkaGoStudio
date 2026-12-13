@@ -106,13 +106,10 @@
   }
 }
 
+// Content inside the shared SettingsSidebar section (the shell —
+// rail, panel, toggle — comes from SettingsSidebar.css).
 .asset-download-panel {
-  flex: 0 0 17rem;
   min-width: 0;
-  padding: var(--tonkago-space-3);
-  border-left: 1px solid var(--tonkago-color-border);
-  background: var(--tonkago-color-surface-muted, transparent);
-  overflow-y: auto;
 
   h3 {
     margin: var(--tonkago-space-3) 0 var(--tonkago-space-1);
