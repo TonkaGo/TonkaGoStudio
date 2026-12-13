@@ -16,6 +16,7 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { Icon } from "../../ui/Icon";
 import { useToastStore } from "../../ui/toastStore";
+import { StudioSwitch } from "../../ui/StudioFormElements";
 import { PropertyValueEditor, propertyTypeLabelKey } from "../elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "../elements/PropertiesTable";
 import { sanitizePropertyKey } from "../elements/propertyKey";
@@ -182,15 +183,12 @@ export function PredefinedPropertiesTab() {
               />
             </td>
             <td>
-              <label className={`extras-inherit-toggle${draftInheritable ? " is-on" : ""}`} title={t("properties.inheritable_hint")}>
-                <input
-                  type="checkbox"
-                  checked={draftInheritable}
-                  disabled={busy}
-                  onChange={(event) => setDraftInheritable(event.target.checked)}
-                />
-                <Icon name="arrow_downward" aria-hidden />
-              </label>
+              <StudioSwitch
+                checked={draftInheritable}
+                disabled={busy}
+                ariaLabel={t("properties.inheritable_hint")}
+                onChange={setDraftInheritable}
+              />
             </td>
             <td>
               <input
