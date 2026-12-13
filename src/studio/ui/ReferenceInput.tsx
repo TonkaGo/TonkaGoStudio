@@ -239,7 +239,7 @@ export function ReferenceInput({
       event.preventDefault();
       if (event.dataTransfer) {
         const allowed = kinds.some((kind) => event.dataTransfer?.types.includes("text/tonkago-" + kind));
-        event.dataTransfer.dropEffect = allowed ? "link" : "none";
+        event.dataTransfer.dropEffect = allowed ? "copy" : "none";
         setDragOver(allowed);
       }
     };
@@ -278,7 +278,7 @@ export function ReferenceInput({
     if (disabled) return;
     if (isAllowedDrag(event)) {
       event.preventDefault();
-      event.dataTransfer.dropEffect = "link";
+      event.dataTransfer.dropEffect = "copy";
       setDragOver(true);
     }
   };

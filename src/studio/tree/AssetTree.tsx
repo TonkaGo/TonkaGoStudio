@@ -473,7 +473,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
           onDragStart={(event) => {
             event.dataTransfer.setData("text/tonkago-asset", String(asset.id));
             event.dataTransfer.setData("text/tonkago-asset-mime", asset.mime_type ?? "");
-            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.effectAllowed = "copyMove";
           }}
           className={`tree-label ${asset.locked ? "tree-locked" : ""}`}
           title={asset.path || asset.filename}
