@@ -257,3 +257,54 @@
     font-size: 0.85rem;
   }
 }
+
+// Schedule (Pimcore-style): toolbar + segment + table.
+.schedule-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  margin-bottom: var(--tonkago-space-2);
+
+  .schedule-spacer {
+    flex: 1;
+  }
+
+  .schedule-only-active {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.88rem;
+  }
+}
+
+.schedule-segment {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  margin-bottom: var(--tonkago-space-2);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface-muted, transparent);
+
+  button {
+    border: 0;
+    border-radius: calc(var(--tonkago-radius-md) - 2px);
+    background: transparent;
+    padding: 0.3rem 0.7rem;
+    cursor: pointer;
+    color: var(--tonkago-color-text-muted);
+
+    &.is-active {
+      background: var(--tonkago-color-surface);
+      color: var(--tonkago-color-text);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+    }
+  }
+}
+
+.schedule-table {
+  td small {
+    color: var(--tonkago-color-text-muted);
+  }
+}

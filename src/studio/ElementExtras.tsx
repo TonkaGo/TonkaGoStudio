@@ -33,6 +33,7 @@ import { Icon } from "./ui/Icon";
 import { propertyTypeLabelKey } from "./features/elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "./features/elements/PropertiesTable";
 import { pushErrorToast, useToastStore } from "./ui/toastStore";
+import { DateTimePicker } from "./ui/DateTimePicker";
 
 export type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkeiten" | "zeitplan";
 
@@ -229,8 +230,11 @@ export function ElementExtras({ kind, id, section: controlledSection }: Props) {
   );
 }
 
-// ScheduleView plans publish/unpublish actions (editor-style
-// schedules tab): pending and executed rows with the dispatcher result.
+// ScheduleView plans publish/unpublish actions (Pimcore-style):
+// toolbar with New + "Geplante Aufgaben speichern", a segment
+// (Bevorstehend / Alle geplant) and a "Nur aktive" toggle above
+// the table Datum & Uhrzeit | Aktion | Version | Aktiv | Löschen.
+// Rows are staged like properties: nothing persists until Save.
 function ScheduleView({
   kind,
   id,
@@ -244,79 +248,221 @@ function ScheduleView({
 }) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
-  const [action, setAction] = useState<"publish" | "unpublish">("publish");
-  const [when, setWhen] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [viewMode, setViewMode] = useState<"pending" | "all">("pending");
+  const [onlyActive, setOnlyActive] = useState(false);
+  const [staged, setStaged] = useState<ElementSchedule[] | null>(null);
+  const [removedIDs, setRemovedIDs] = useState<number[]>([]);
+  const [saving, setSaving] = useState(false);
+  const rows = staged ?? schedules;
+  const visible = rows.filter((schedule) => {
+    if (onlyActive && schedule.executed_at) return false;
+    if (viewMode === "pending" && schedule.executed_at) return false;
+    return true;
+  });
+  const stagedCount = rows.filter((schedule) => schedule.id < 0).length + removedIDs.length;
 
-  const add = async () => {
-    if (!when) {
-      return;
-    }
-    setBusy(true);
-   ;
-    try {
-      await addElementSchedule(csrfToken ?? "", kind, id, {
-        action,
-        scheduled_at: new Date(when).toISOString(),
-      });
-      setWhen("");
-      onReload();
-    } catch (err) {
-      pushErrorToast(messageOf(err));
-     ;
-    } finally {
-      setBusy(false);
+  const addRow = () => {
+    const draft: ElementSchedule = {
+      id: -Date.now(),
+      element_kind: kind,
+      element_id: id,
+      action: "publish",
+      scheduled_at: new Date().toISOString(),
+      created_at: new Date().toISOString(),
+    };
+    setStaged((current) => [...(current ?? schedules), draft]);
+  };
+
+  const patchRow = (rowID: number, patch: Partial<ElementSchedule>) => {
+    setStaged((current) =>
+      (current ?? schedules).map((schedule) =>
+        schedule.id === rowID ? { ...schedule, ...patch } : schedule,
+      ),
+    );
+  };
+
+  const removeRow = (rowID: number) => {
+    setStaged((current) => (current ?? schedules).filter((schedule) => schedule.id !== rowID));
+    if (rowID > 0) {
+      setRemovedIDs((current) => (current.includes(rowID) ? current : [...current, rowID]));
     }
   };
 
-  const remove = async (scheduleId: number) => {
-    setBusy(true);
-   ;
+  const saveAll = async () => {
+    setSaving(true);
     try {
-      await deleteElementSchedule(csrfToken ?? "", kind, id, scheduleId);
+      for (const rowID of removedIDs) {
+        await deleteElementSchedule(csrfToken ?? "", kind, id, rowID);
+      }
+      for (const row of rows.filter((schedule) => schedule.id < 0)) {
+        await addElementSchedule(csrfToken ?? "", kind, id, {
+          action: row.action,
+          scheduled_at: row.scheduled_at,
+        });
+      }
+      setStaged(null);
+      setRemovedIDs([]);
       onReload();
+      useToastStore.getState().push(t("schedule.saved"), "success");
     } catch (err) {
       pushErrorToast(messageOf(err));
-     ;
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
+  };
+
+  const discard = () => {
+    setStaged(null);
+    setRemovedIDs([]);
   };
 
   return (
     <div className="extras-schedules">
-      <div className="extras-note-composer">
-        <select value={action} onChange={(event) => setAction(event.target.value as "publish" | "unpublish")}>
-          <option value="publish">{t("schedule.publish")}</option>
-          <option value="unpublish">{t("schedule.unpublish")}</option>
-        </select>
-        <input type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} disabled={busy} />
-        <button type="button" disabled={busy || !when} onClick={() => void add()}>
-          {t("schedule.add")}
+      <div className="schedule-toolbar">
+        <button type="button" disabled={saving} onClick={addRow}>
+          <Icon name="add" aria-hidden /> {t("common.new")}
+        </button>
+        <button type="button" className="primary" disabled={saving} onClick={() => void saveAll()}>
+          {t("schedule.save_tasks")}
+        </button>
+        <span className="schedule-spacer" />
+        <label className="schedule-only-active">
+          {t("schedule.only_active")}
+          <input
+            type="checkbox"
+            checked={onlyActive}
+            onChange={(event) => setOnlyActive(event.target.checked)}
+          />
+        </label>
+      </div>
+      <div className="schedule-segment" role="tablist" aria-label={t("schedule.title")}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === "pending"}
+          className={viewMode === "pending" ? "is-active" : ""}
+          onClick={() => setViewMode("pending")}
+        >
+          {t("schedule.pending")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === "all"}
+          className={viewMode === "all" ? "is-active" : ""}
+          onClick={() => setViewMode("all")}
+        >
+          {t("schedule.all_planned")}
         </button>
       </div>
-      {schedules.map((schedule) => (
-        <div key={schedule.id} className="extras-note">
-          <div className="extras-note-head">
-            <strong>{schedule.action === "publish" ? t("schedule.publish") : t("schedule.unpublish")}</strong>
-            <small>
-              {new Date(schedule.scheduled_at).toLocaleString("de-DE")}
-              {schedule.executed_at ? t("schedule.executed_at", { time: new Date(schedule.executed_at).toLocaleString("de-DE") }) : t("schedule.pending")}
-            </small>
-            {!schedule.executed_at && (
-              <button type="button" className="extras-remove" disabled={busy} onClick={() => void remove(schedule.id)} aria-label={t("schedule.delete")}>
-                <Icon name="delete" />
-              </button>
-            )}
-          </div>
+      <DateTimeHint />
+      <table className="grid-table schedule-table">
+        <thead>
+          <tr>
+            <th>{t("schedule.datetime_column")}</th>
+            <th>{t("schedule.action_column")}</th>
+            <th>{t("schedule.version_column")}</th>
+            <th>{t("schedule.active_column")}</th>
+            <th>{t("schedule.delete_column")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map((schedule) => {
+            const isNew = schedule.id < 0;
+            const executed = Boolean(schedule.executed_at);
+            return (
+              <tr key={schedule.id}>
+                <td>
+                  {isNew ? (
+                    <DateTimePicker
+                      mode="datetime"
+                      value={toLocalInput(schedule.scheduled_at)}
+                      disabled={saving}
+                      onChange={(value) => patchRow(schedule.id, { scheduled_at: value ? new Date(value).toISOString() : schedule.scheduled_at })}
+                    />
+                  ) : (
+                    <span>
+                      {new Date(schedule.scheduled_at).toLocaleString("de-DE")}
+                      {executed && <small> · {t("schedule.executed_at", { time: new Date(schedule.executed_at as string).toLocaleString("de-DE") })}</small>}
+                      {!executed && <small> · {t("schedule.pending")}</small>}
+                    </span>
+                  )}
+                </td>
+                <td>
+                  {isNew ? (
+                    <select
+                      value={schedule.action}
+                      disabled={saving}
+                      aria-label={t("schedule.action_column")}
+                      onChange={(event) => patchRow(schedule.id, { action: event.target.value as "publish" | "unpublish" })}
+                    >
+                      <option value="publish">{t("schedule.publish")}</option>
+                      <option value="unpublish">{t("schedule.unpublish")}</option>
+                    </select>
+                  ) : (
+                    schedule.action === "publish" ? t("schedule.publish") : t("schedule.unpublish")
+                  )}
+                </td>
+                <td>{schedule.user_id ? `#${schedule.user_id}` : t("schedule.version_system")}</td>
+                <td>
+                  <input type="checkbox" checked={!executed} disabled aria-label={t("schedule.active_column")} />
+                </td>
+                <td>
+                  {!executed && (
+                    <button
+                      type="button"
+                      className="extras-remove"
+                      disabled={saving}
+                      aria-label={t("schedule.delete")}
+                      onClick={() => removeRow(schedule.id)}
+                    >
+                      <Icon name="delete" aria-hidden />
+                    </button>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+          {visible.length === 0 && (
+            <tr>
+              <td colSpan={5} className="grid-empty">
+                {t("schedule.none")}
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {stagedCount > 0 && (
+        <div className="extras-properties-staging-bar">
+          <span className="extras-properties-staging-hint">
+            {t("extras.properties_staged_hint", { count: stagedCount })}
+          </span>
+          <button type="button" disabled={saving} onClick={discard}>
+            {t("common.discard")}
+          </button>
+          <button type="button" className="primary" disabled={saving} onClick={() => void saveAll()}>
+            {t("common.save")}
+          </button>
         </div>
-      ))}
-      {schedules.length === 0 && <p className="hint">{t("schedule.none")}</p>}
+      )}
       <p className="hint">
         {t("schedule.hint")}
       </p>
     </div>
   );
+}
+
+function DateTimeHint() {
+  return null;
+}
+
+// toLocalInput converts an ISO instant to the local picker value
+// (YYYY-MM-DDTHH:mm) the DateTimePicker works with.
+function toLocalInput(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 // DependencyView lists requires / required-by with clickable targets.
