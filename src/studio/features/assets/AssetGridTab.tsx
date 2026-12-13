@@ -4,22 +4,33 @@
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 
+import { apiJson } from "../../../api/client";
 import { assetGrid, deleteAsset, type Asset } from "../../../api/assets";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { AssetThumb } from "../../ui/AssetThumb";
+import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { Icon } from "../../ui/Icon";
 import { uiConfirm } from "../../ui/dialogs";
 
 // thumbnailURL serves the small thumbnail of an image asset via the
 // admin API (requires authentication, no public reference check).
+// Videos have no image thumbnail; their poster frame comes from the
+// video rendition pipeline (see VideoAssetThumb).
 export function thumbnailURL(asset: Asset): string | null {
   if (asset.type !== "image") {
     return null;
   }
   return `/admin/api/v1/assets/${asset.id}/thumb/thumb`;
+}
+
+// videoPosterURL serves the poster frame of a video asset under a
+// named video thumbnail config. The first request triggers the
+// background rendering (404 until the rendition is done).
+export function videoPosterURL(asset: Asset, configName: string): string {
+  return `/admin/api/v1/assets/${asset.id}/video-poster/${configName}`;
 }
 
 export function formatSize(bytes: number): string {
@@ -47,6 +58,22 @@ export function AssetGridTab() {
   ];
   const openTab = useOpenTab();
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  // First video thumbnail config (for poster previews of videos);
+  // null when none exists (videos then show the movie placeholder).
+  const [videoPosterConfig, setVideoPosterConfig] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void apiJson<{ name: string }[]>("/video-thumbnails")
+      .then((configs) => {
+        if (!cancelled && configs.length > 0) {
+          setVideoPosterConfig(configs[0].name);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [items, setItems] = useState<Asset[]>([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
@@ -235,7 +262,11 @@ export function AssetGridTab() {
                 <input type="checkbox" checked={selected.has(asset.id)} onChange={() => toggleRow(asset.id)} aria-label={t("assets.select_row", { filename: asset.filename })} />
               </td>
               <td className="grid-thumb">
-                <AssetThumb src={thumbnailURL(asset)} icon={asset.type === "folder" ? "folder" : asset.type === "video" ? "movie" : asset.type === "document" ? "description" : "image"} label={asset.filename} />
+                {asset.type === "video" && videoPosterConfig ? (
+                  <VideoAssetThumb assetID={asset.id} configName={videoPosterConfig} label={asset.filename} />
+                ) : (
+                  <AssetThumb src={thumbnailURL(asset)} icon={asset.type === "folder" ? "folder" : asset.type === "video" ? "movie" : asset.type === "document" ? "description" : "image"} label={asset.filename} />
+                )}
               </td>
               <td>{asset.filename}</td>
               <td>{asset.type}</td>

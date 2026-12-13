@@ -22,7 +22,9 @@ import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { messageOf } from "../../shared/messages";
+import { apiJson } from "../../../api/client";
 import { AssetThumb } from "../../ui/AssetThumb";
+import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
@@ -50,6 +52,22 @@ export function AssetTab({ assetId }: Props) {
   const [asset, setAsset] = useState<Asset | null>(null);
   const [versions, setVersions] = useState<AssetVersionRow[]>([]);
   const [section, setSection] = useState<Section>("vorschau");
+  // First video thumbnail config for video poster previews in the
+  // children list; null when none exists.
+  const [videoPosterConfig, setVideoPosterConfig] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void apiJson<{ name: string }[]>("/video-thumbnails")
+      .then((configs) => {
+        if (!cancelled && configs.length > 0) {
+          setVideoPosterConfig(configs[0].name);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [metadata, setMetadata] = useState<AssetMetadata>({});
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -78,7 +96,7 @@ export function AssetTab({ assetId }: Props) {
   // Folders have no preview/metadata/versions — the tab lists the folder
   // contents instead (editor-style folder view).
   if (asset.type === "folder") {
-    return <FolderView asset={asset} />;
+    return <FolderView asset={asset} videoPosterConfig={videoPosterConfig} />;
   }
 
   const patch = (entry: Partial<AssetMetadata>) => {
@@ -289,7 +307,7 @@ function assetSections(isImage: boolean): SectionNavItem<Section>[] {
 
 // FolderView lists the direct children of a folder; a row click opens
 // the asset or folder tab of that child.
-function FolderView({ asset }: { asset: Asset }) {
+function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterConfig: string | null }) {
   const t = useT();
   const openTab = useOpenTab();
   const [children, setChildren] = useState<Asset[]>([]);
@@ -330,7 +348,11 @@ function FolderView({ asset }: { asset: Asset }) {
             .map((child) => (
             <tr key={child.id} onClick={() => openTab({ kind: "asset", title: child.path || child.filename, ref: child.id })}>
               <td className="grid-thumb">
-                <AssetThumb src={thumbnailURL(child)} icon={child.type === "folder" ? "folder" : child.type === "video" ? "movie" : child.type === "document" ? "description" : "image"} label={child.filename} />
+                {child.type === "video" && videoPosterConfig ? (
+                  <VideoAssetThumb assetID={child.id} configName={videoPosterConfig} label={child.filename} />
+                ) : (
+                  <AssetThumb src={thumbnailURL(child)} icon={child.type === "folder" ? "folder" : child.type === "video" ? "movie" : child.type === "document" ? "description" : "image"} label={child.filename} />
+                )}
               </td>
               <td>{child.filename}</td>
               <td>{child.type}</td>
