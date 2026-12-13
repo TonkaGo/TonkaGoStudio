@@ -51,7 +51,7 @@ function valueOf(data: Record<string, unknown>, field: string): string {
   return String(value);
 }
 
-export function ObjectGridTab() {
+export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { folderId?: number; embedded?: boolean } = {}) {
   const t = useT();
   const openTab = useOpenTab();
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -69,12 +69,15 @@ export function ObjectGridTab() {
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
   const [showColumns, setShowColumns] = useState(false);
-  // folderId scopes the listing to one folder's subtree (tab ref);
+  // folderId scopes the listing to one folder's subtree. Embedded
+  // in the object tab it comes from the prop; standalone it comes
+  // from the workspace tab ref (/admin/objects-grid/<folderId>).
   // 0 lists the whole tree.
-  const folderId = useTabsStore((state) => {
+  const tabFolderId = useTabsStore((state) => {
     const tab = state.tabs.find((candidate) => candidate.key === state.activeKey);
     return tab?.kind === "object-grid" ? Number(tab.ref) || 0 : 0;
   });
+  const folderId = folderIdProp ?? tabFolderId;
   const [folderPath, setFolderPath] = useState<string | null>(null);
 
   // selectedColumns is the per-user column choice (persisted per class
@@ -280,13 +283,15 @@ export function ObjectGridTab() {
 
   return (
     <div className="grid-tab">
-      <h2>{t("objects.grid_title")}</h2>
+      {!embedded && <h2>{t("objects.grid_title")}</h2>}
       {folderPath && (
         <p className="grid-folder-scope">
           {t("objects.grid_in_folder", { path: folderPath })}{" "}
-          <button type="button" onClick={() => openTab({ kind: "object-grid", title: t("objects.grid_title"), ref: 0 })}>
-            {t("objects.grid_folder_clear")}
-          </button>
+          {!embedded && (
+            <button type="button" onClick={() => openTab({ kind: "object-grid", title: t("objects.grid_title"), ref: 0 })}>
+              {t("objects.grid_folder_clear")}
+            </button>
+          )}
         </p>
       )}
       {error && <p role="alert">{error}</p>}
@@ -358,7 +363,16 @@ export function ObjectGridTab() {
                 {t("objects.key")} {sortIndicator("key")}
               </button>
             </th>
-            <th>{t("objects.class_column")}</th>
+            <th>
+              <button type="button" onClick={() => toggleSort("path")}>
+                {t("objects.path_column")} {sortIndicator("path")}
+              </button>
+            </th>
+            <th>
+              <button type="button" onClick={() => toggleSort("class")}>
+                {t("objects.class_column")} {sortIndicator("class")}
+              </button>
+            </th>
             {visibleColumns.map((column) => (
               <th key={column.key}>
                 <button type="button" onClick={() => toggleSort(column.key)}>
@@ -366,7 +380,11 @@ export function ObjectGridTab() {
                 </button>
               </th>
             ))}
-            <th>{t("objects.published_column")}</th>
+            <th>
+              <button type="button" onClick={() => toggleSort("published")}>
+                {t("objects.published_column")} {sortIndicator("published")}
+              </button>
+            </th>
             <th>
               <button type="button" onClick={() => toggleSort("created_at")}>
                 {t("common.created_at")} {sortIndicator("created_at")}
@@ -391,6 +409,7 @@ export function ObjectGridTab() {
               </td>
               <td>{row.id}</td>
               <td>{row.key}</td>
+              <td>{row.path}</td>
               <td>{row.class}</td>
               {visibleColumns.map((column) => (
                 <td key={column.key}>
