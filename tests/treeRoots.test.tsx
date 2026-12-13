@@ -31,7 +31,6 @@ useI18nStore.setState((state) => ({
 test("tree sections and virtual roots remain open without a toggle", () => {
   for (const [Tree, title] of [
     [DocumentTree, "Seiten"],
-    [AssetTree, "Assets"],
     [ObjectTree, "Objektbaum"],
   ] as const) {
     const html = renderToStaticMarkup(<MemoryRouter><Tree /></MemoryRouter>);
@@ -41,4 +40,12 @@ test("tree sections and virtual roots remain open without a toggle", () => {
     expect(html).not.toContain('class="tree-toggle"');
     expect(html).not.toContain("aria-expanded");
   }
+  // The asset tree intentionally renders no heading row, so the
+  // navigation docks at the top of the panel.
+  const assetHtml = renderToStaticMarkup(<MemoryRouter><AssetTree /></MemoryRouter>);
+  expect(assetHtml).not.toContain('class="sidebar-section-title"');
+  expect(assetHtml).toContain('class="sidebar-section-body"');
+  expect(assetHtml).toContain('class="tree-label tree-main-label"');
+  expect(assetHtml).not.toContain('class="tree-toggle"');
+  expect(assetHtml).not.toContain("aria-expanded");
 });

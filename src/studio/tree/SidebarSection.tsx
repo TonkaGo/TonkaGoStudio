@@ -10,22 +10,28 @@ export function SidebarSection({
   children,
   actions,
 }: {
-  title: string;
+  // Empty title (and no actions) renders no heading row at all, so
+  // the tree docks at the top of the panel without the pushed-down
+  // gap the heading row would take.
+  title?: string;
   // Marks the section with a "*" while a tab that belongs to it has
   // unsaved changes.
   dirty?: boolean;
   children: React.ReactNode;
   actions?: React.ReactNode;
 }) {
+  const showHead = (title !== undefined && title !== "") || actions !== undefined;
   return (
     <div className="sidebar-section">
-      <div className="sidebar-section-head">
-        <h2 className="sidebar-section-title">
-          {title}
-          {dirty ? " *" : ""}
-        </h2>
-        {actions}
-      </div>
+      {showHead && (
+        <div className="sidebar-section-head">
+          <h2 className="sidebar-section-title">
+            {title}
+            {dirty ? " *" : ""}
+          </h2>
+          {actions}
+        </div>
+      )}
       <div className="sidebar-section-body">{children}</div>
     </div>
   );
