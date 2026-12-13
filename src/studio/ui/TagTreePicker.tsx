@@ -72,7 +72,7 @@ export function TagTreePicker({
           ) : (
             <span className="tree-toggle" aria-hidden="true" />
           )}
-          <label className="tree-label tag-tree-check" title={node.tag.name}>
+          <label className="tag-tree-check" title={node.tag.name}>
             <input
               type="checkbox"
               checked={assigned}
@@ -80,7 +80,7 @@ export function TagTreePicker({
               onChange={() => onToggle(node.tag, assigned)}
             />
             <Icon name="label" aria-hidden />
-            <span className="tree-node-name">{node.tag.name}</span>
+            <span className="tag-tree-name">{node.tag.name}</span>
           </label>
         </div>
         {hasChildren && isOpen && <ul>{node.children.map((child) => renderNode(child))}</ul>}
@@ -112,9 +112,9 @@ export function TagTreePicker({
           >
             <Icon name={rootCollapsed ? "chevron_right" : "expand_more"} aria-hidden />
           </button>
-          <span className="tree-label" title={t("tags.all_tags")}>
+          <span className="tag-tree-name tag-tree-root-name" title={t("tags.all_tags")}>
             <Icon name="folder_open" aria-hidden />
-            <span className="tree-node-name">{t("tags.all_tags")}</span>
+            <span>{t("tags.all_tags")}</span>
           </span>
         </div>
         {!rootCollapsed && <ul>{visibleTree.map((node) => renderNode(node))}</ul>}

@@ -29,6 +29,9 @@
 
 .tag-tree-picker-search {
   padding: var(--tonkago-space-2) var(--tonkago-space-2) var(--tonkago-space-1);
+  min-height: 3.25rem;
+  display: flex;
+  align-items: center;
 }
 
 .tag-tree-picker-search .studio-search-input {
@@ -48,11 +51,18 @@
 
 .tag-tree-picker-tree .tree-row {
   min-height: 1.75rem;
+  align-items: center;
 }
 
-.tag-tree-picker-tree .tree-label {
-  width: auto;
-  min-height: 1.75rem;
+.tag-tree-root-name {
+  font-weight: 600;
+}
+
+.tag-tree-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  min-width: 0;
 }
 
 .tag-tree-root-row .tree-label {
@@ -62,13 +72,20 @@
 
 .tag-tree-check {
   cursor: pointer;
-  // The global tree label is a full-width flex row; in the
-  // picker the checkbox, icon and name must sit tightly
-  // together like the reference (no space-between spread).
+  // Own picker row (checkbox + icon + name tightly grouped).
+  // The global .tree-label (display:flex, width:100%,
+  // overflow:hidden + ellipsis) swallowed the names here, so
+  // the picker renders its own label element.
   display: inline-flex;
-  width: auto;
-  justify-content: flex-start;
+  align-items: center;
   gap: var(--tonkago-space-1);
+  min-width: 0;
+  padding: 0.2rem 0.3rem;
+  border-radius: var(--tonkago-radius-sm);
+}
+
+.tag-tree-check:hover {
+  background: var(--tonkago-color-surface-muted);
 }
 
 .tag-tree-check input[type="checkbox"] {
@@ -76,7 +93,19 @@
   margin: 0;
 }
 
-.tag-tree-picker .tree-row.is-assigned .tree-node-name {
+.tag-tree-check .material-symbol {
+  flex: none;
+  color: var(--tonkago-color-text-muted);
+  font-size: 1rem;
+}
+
+.tag-tree-check .tag-tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-tree-picker .tree-row.is-assigned .tag-tree-name {
   font-weight: 600;
 }
 
@@ -100,6 +129,10 @@
 .tags-assignment-detail {
   min-width: 0;
   padding: var(--tonkago-space-3);
+}
+
+.tags-assignment-detail .tags-assignment-head {
+  min-height: 2rem;
 }
 
 .tags-assignment-head {
