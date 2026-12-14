@@ -16,10 +16,10 @@ export function scheduledBlockInterval(start: string, end: string):
   const startDate = start ? new Date(start) : null;
   const endDate = end ? new Date(end) : null;
   if ((startDate && Number.isNaN(startDate.getTime())) || (endDate && Number.isNaN(endDate.getTime()))) {
-    return { error: "Bitte gültige Zeitpunkte eingeben." };
+    return { error: "documents.schedule_invalid_times" };
   }
   if (startDate && endDate && startDate.getTime() >= endDate.getTime()) {
-    return { error: "Das Enddatum muss nach dem Startdatum liegen." };
+    return { error: "documents.schedule_end_before_start" };
   }
   return {
     interval: {

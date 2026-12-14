@@ -1,3 +1,5 @@
+import { createMediaZone } from "./mediaZone";
+
 export interface VideoEditableState {
   asset_id: string;
 }
@@ -37,17 +39,7 @@ export function attachVideoEditable(
 
   // ReferenceCMS-style zone: pale dashed panel with icon + one line while
   // empty; the ••• menu (Suche/Leeren) appears once a video is set.
-  const zone = doc.createElement("div");
-  zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
-  zone.setAttribute("role", "img");
-  zone.setAttribute("aria-label", "Video hier ablegen");
-  const zoneIcon = doc.createElement("span");
-  zoneIcon.className = "tonkago-media-icon";
-  zoneIcon.setAttribute("aria-hidden", "true");
-  zoneIcon.textContent = "movie";
-  const zoneCaption = doc.createElement("span");
-  zoneCaption.textContent = "Klicken, um ein Video hinzuzufügen";
-  zone.append(zoneIcon, zoneCaption);
+  const zone = createMediaZone(doc, "movie", "Klicken, um ein Video hinzuzufügen", "Video hier ablegen");
 
   const menuBtn = doc.createElement("button");
   menuBtn.type = "button";

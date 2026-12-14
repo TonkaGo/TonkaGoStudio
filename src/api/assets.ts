@@ -30,7 +30,10 @@ export interface AssetVersionRow {
   kind: string;
   checksum: string;
   size_bytes: number;
+  width: number | null;
+  height: number | null;
   created_at: string;
+  user_id?: number | null;
 }
 
 // assetUploadURL is the multipart upload endpoint; the studio uses fetch

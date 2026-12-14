@@ -79,6 +79,17 @@
   background: #f8f0e7;
 }
 
+.link-target-field input.is-invalid {
+  border-color: var(--tonkago-color-danger);
+}
+
+.link-target-hint {
+  display: block;
+  margin-top: var(--tonkago-space-1, 4px);
+  color: var(--tonkago-color-danger);
+  font-size: 0.8rem;
+}
+
 .image-edit-modal {
   width: min(900px, 92vw);
   max-height: 84vh;

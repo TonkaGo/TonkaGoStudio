@@ -6,6 +6,7 @@ import { getObject, listClasses } from "../../../api/endpoints";
 import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast } from "../../ui/toastStore";
+import { StudioSelect } from "../../ui/StudioSelect";
 import type { BrickField } from "./IframeLayoutEditor";
 
 interface ElementValue {
@@ -126,22 +127,32 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
             <div key={field.name} className="brick-setting">
               <span>{field.label || field.name}</span>
               {field.type === "select" ? (
-                <select aria-label={field.label || field.name} value={values[field.name]} onChange={(event) => setValue(field.name, event.target.value)}>
-                  <option value="">{t("bricks.no_selection")}</option>
-                  {values[field.name] && !field.options?.some((option) => option.value === values[field.name]) && (
-                    <option value={values[field.name]} disabled>{values[field.name]} {t("bricks.unavailable")}</option>
-                  )}
-                  {field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
+                <StudioSelect
+                  ariaLabel={field.label || field.name}
+                  value={values[field.name]}
+                  options={[
+                    { value: "", label: t("bricks.no_selection") },
+                    ...(values[field.name] && !field.options?.some((option) => option.value === values[field.name])
+                      ? [{ value: values[field.name], label: `${values[field.name]} ${t("bricks.unavailable")}`, disabled: true }]
+                      : []),
+                    ...(field.options ?? []).map((option) => ({ value: option.value, label: option.label })),
+                  ]}
+                  onChange={(value) => setValue(field.name, value)}
+                />
               ) : field.type === "thumbnail" ? (
-                <select aria-label={field.label || field.name} value={values[field.name]} disabled={thumbnailNames === null}
-                  onChange={(event) => setValue(field.name, event.target.value)}>
-                  <option value="">{thumbnailNames === null ? t("thumbnails.loading") : "Standard (thumb)"}</option>
-                  {thumbnailNames !== null && values[field.name] && !thumbnailNames.includes(values[field.name]) && (
-                    <option value={values[field.name]} disabled>{values[field.name]} {t("bricks.unavailable")}</option>
-                  )}
-                  {thumbnailNames?.map((name) => <option key={name} value={name}>{name}</option>)}
-                </select>
+                <StudioSelect
+                  ariaLabel={field.label || field.name}
+                  value={values[field.name]}
+                  disabled={thumbnailNames === null}
+                  options={[
+                    { value: "", label: thumbnailNames === null ? t("thumbnails.loading") : "Standard (thumb)" },
+                    ...(thumbnailNames !== null && values[field.name] && !thumbnailNames.includes(values[field.name])
+                      ? [{ value: values[field.name], label: `${values[field.name]} ${t("bricks.unavailable")}`, disabled: true }]
+                      : []),
+                    ...(thumbnailNames ?? []).map((name) => ({ value: name, label: name })),
+                  ]}
+                  onChange={(value) => setValue(field.name, value)}
+                />
               ) : field.type === "element" ? (
                 <span className="brick-setting-folder">
                   <span>{elements[field.name] ? paths[field.name] || `${elements[field.name]?.type} #${elements[field.name]?.id}` : t("bricks.no_element_selected")}</span>

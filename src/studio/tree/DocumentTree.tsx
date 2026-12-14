@@ -40,6 +40,7 @@ import { useToastStore } from "../ui/toastStore";
 import { Icon } from "../ui/Icon";
 import { ElementSelector } from "../ui/ElementSelector";
 import { Modal } from "../ui/Modal";
+import { StudioSelect } from "../ui/StudioSelect";
 
 interface DocNodeProps {
   document: Document;
@@ -876,13 +877,11 @@ function CreateDocumentModal({ parentID, parentPath, siteID, initialKind, onClos
         {parentID === null && sites.length > 0 && (
           <label className="field">
             <span>Site</span>
-            <select value={selectedSite} onChange={(event) => setSelectedSite(Number(event.target.value))}>
-              {sites.map((site) => (
-                <option key={site.id} value={site.id}>
-                  {site.name} ({site.key})
-                </option>
-              ))}
-            </select>
+            <StudioSelect
+              value={String(selectedSite)}
+              options={sites.map((site) => ({ value: String(site.id), label: `${site.name} (${site.key})` }))}
+              onChange={(value) => setSelectedSite(Number(value))}
+            />
           </label>
         )}
         <label className="field">

@@ -144,7 +144,7 @@ export function ReferenceInput({
       references = readReferences(value, multiple, defaultKind);
     } catch (err) {
       references = [];
-      parseError = err instanceof Error ? err.message : "Ungültige gespeicherte Relation.";
+      parseError = err instanceof Error ? err.message : t("documents.invalid_relation_value");
     }
   }
 
