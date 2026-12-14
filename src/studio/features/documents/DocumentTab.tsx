@@ -404,13 +404,13 @@ export function DocumentTab({ documentId }: Props) {
   // wait for the autosave draft write (the server preview renders the
   // draft overlay): reloading instantly shows the pre-apply state.
   // The queue's onSaved callback bumps the key once persisted.
-  const previewRefreshNameRef = useRef<string | null>(null);
-  const requestPreviewRefresh = useCallback((name: string) => {
+  const previewRefreshTargetRef = useRef<{ name: string; brickId?: string } | null>(null);
+  const requestPreviewRefresh = useCallback((name: string, brickId?: string) => {
     if (autoSaveEnabledRef.current === true) {
-      previewRefreshNameRef.current = name;
+      previewRefreshTargetRef.current = { name, brickId };
       return;
     }
-    void editorRef.current?.refreshEditable(name);
+    void editorRef.current?.refreshEditable(name, brickId);
   }, []);
 
   useEffect(() => {
@@ -451,10 +451,10 @@ export function DocumentTab({ documentId }: Props) {
         if (autoSaveEnabledRef.current && revision <= committedRevisionRef.current && manualWritesRef.current === 0 && revision === editableRevisionRef.current && settingsRevisionRef.current === savedSettingsRevisionRef.current) {
           setDirty(tabKey, false);
         }
-        if (previewRefreshNameRef.current) {
-          const refreshName = previewRefreshNameRef.current;
-          previewRefreshNameRef.current = null;
-          void editorRef.current?.refreshEditable(refreshName);
+        if (previewRefreshTargetRef.current) {
+          const target = previewRefreshTargetRef.current;
+          previewRefreshTargetRef.current = null;
+          void editorRef.current?.refreshEditable(target.name, target.brickId);
         }
       },
       (err) => pushErrorToast(t("documents.autosave_failed", { error: messageOf(err) })),
