@@ -1,3 +1,5 @@
+import { createMediaZone } from "./mediaZone";
+
 export interface EmbedData {
   url: string;
   type: string;
@@ -86,17 +88,7 @@ export function attachEmbedEditable(
   const doc = marker.ownerDocument;
   let current: EmbedData = readInitialData(marker);
 
-  const zone = doc.createElement("div");
-  zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
-  zone.setAttribute("role", "img");
-  zone.setAttribute("aria-label", "Video-URL hier einfügen");
-  const zoneIcon = doc.createElement("span");
-  zoneIcon.className = "tonkago-media-icon";
-  zoneIcon.setAttribute("aria-hidden", "true");
-  zoneIcon.textContent = "movie";
-  const zoneCaption = doc.createElement("span");
-  zoneCaption.textContent = "Video-URL hier einfügen";
-  zone.append(zoneIcon, zoneCaption);
+  const zone = createMediaZone(doc, "movie", "Video-URL hier einfügen");
 
   const preview = doc.createElement("iframe");
   preview.loading = "lazy";

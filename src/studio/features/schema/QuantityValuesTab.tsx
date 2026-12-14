@@ -6,6 +6,8 @@
 // All markup reuses the studio grid classes + Modal + ActionFooter.
 import { useT } from "../../i18n";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
+import { StudioPager } from "../../ui/StudioPager";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { apiFetch } from "../../../api/client";
@@ -260,18 +262,13 @@ export function QuantityValuesTab() {
           <Icon name="refresh" aria-hidden />
         </button>
         <span>{filtered.length} {t("quantityvalues.entries")}</span>
-        <button type="button" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
-          <Icon name="keyboard_arrow_left" aria-hidden />
-        </button>
-        <span>{currentPage} / {pages}</span>
-        <button type="button" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}>
-          <Icon name="keyboard_arrow_right" aria-hidden />
-        </button>
-        <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} aria-label={t("common.per_page")}>
-          {PAGE_SIZES.map((size) => (
-            <option key={size} value={size}>{size} / {t("common.page")}</option>
-          ))}
-        </select>
+        <StudioPager flush page={currentPage} pages={pages} onPage={setPage} text={`${currentPage} / ${pages}`} />
+        <StudioSelect
+          ariaLabel={t("common.per_page")}
+          value={String(pageSize)}
+          options={PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} / ${t("common.page")}` }))}
+          onChange={(value) => { setPageSize(Number(value)); setPage(1); }}
+        />
       </div>
 
       {editing && (

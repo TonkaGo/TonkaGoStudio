@@ -311,6 +311,13 @@ export async function restoreObject(csrfToken: string, id: number, number_: numb
   }, csrfToken);
 }
 
+// getObjectVersionData loads one version's stored snapshot data for
+// the version-history field preview.
+export async function getObjectVersionData(id: number, version: number): Promise<Record<string, unknown>> {
+  const response = await apiJson<{ number: number; data: Record<string, unknown> }>(`/objects/${id}/versions/${version}`);
+  return response.data;
+}
+
 export async function deleteObject(csrfToken: string, id: number): Promise<void> {
   await apiFetch(`/objects/${id}`, { method: "DELETE" }, csrfToken);
 }

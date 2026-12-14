@@ -17,6 +17,7 @@ import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
 
 // gridColumns picks the dynamic columns of a class definition: text,
 // date, select and relation-ish fields render well in a table; blocks
@@ -248,7 +249,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   const exportPageCSV = () => {
     exportCSV(
       `objekte-seite-${page}.csv`,
-      ["ID", "Schlüssel", "Pfad", "Klasse", "Veröffentlicht", ...visibleColumns.map((column) => column.key)],
+      [t("objects.export_id"), t("objects.export_key"), t("assets.export_path"), t("objects.export_class"), t("objects.export_published"), ...visibleColumns.map((column) => column.key)],
       rows.map((row) => [
         String(row.id), row.key, row.path, row.class ?? "", row.published ? "1" : "0",
         ...visibleColumns.map((column) => valueOf(row.data ?? {}, column.key)),
@@ -293,20 +294,17 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
         </p>
       )}
       <div className="grid-toolbar">
-        <select
+        <StudioSelect
           value={classKey}
-          onChange={(event) => {
+          options={[
+            { value: "", label: t("objects.all_classes") },
+            ...classes.map((row) => ({ value: row.key || row.name, label: row.name })),
+          ]}
+          onChange={(value) => {
             setPage(1);
-            setClassKey(event.target.value);
+            setClassKey(value);
           }}
-        >
-          <option value="">{t("objects.all_classes")}</option>
-          {classes.map((row) => (
-            <option key={row.id} value={row.key || row.name}>
-              {row.name}
-            </option>
-          ))}
-        </select>
+        />
         <StudioSearchInput
           placeholder={t("objects.search_placeholder")}
           aria-label={t("objects.search_placeholder")}

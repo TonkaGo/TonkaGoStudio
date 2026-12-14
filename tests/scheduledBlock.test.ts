@@ -16,10 +16,10 @@ describe("scheduled block interval", () => {
     const empty = scheduledBlockInterval("", "");
     expect("interval" in empty ? empty.interval : null).toEqual({});
     expect(scheduledBlockInterval("2026-12-09T11:00", "2026-12-09T10:00")).toEqual({
-      error: "Das Enddatum muss nach dem Startdatum liegen.",
+      error: "documents.schedule_end_before_start",
     });
     expect(scheduledBlockInterval("invalid", "")).toEqual({
-      error: "Bitte gültige Zeitpunkte eingeben.",
+      error: "documents.schedule_invalid_times",
     });
   });
 });

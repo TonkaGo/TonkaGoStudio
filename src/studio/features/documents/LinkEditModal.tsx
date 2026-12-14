@@ -1,6 +1,7 @@
 import { useT } from "../../i18n";
 import { useState } from "react";
 import { Modal } from "../../ui/Modal";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { pushErrorToast } from "../../ui/toastStore";
 import { isValidLinkTarget, LinkTargetField } from "./LinkTargetField";
 
@@ -71,7 +72,7 @@ export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Pr
       <>
         <button type="button" onClick={() => onApply({ ...emptyLink })}>{t("link.clear")}</button>
         <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-        <button type="button" className="primary" onClick={() => {
+        <button type="button" className="primary" disabled={draft.target.trim() !== "" && !isValidLinkTarget(draft.target)} onClick={() => {
           if (!isValidLinkTarget(draft.target)) {
             pushErrorToast(t("documents.invalid_value", { name: t("common.path") }));
             return;
@@ -93,9 +94,7 @@ export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Pr
             </div>
             <label className="brick-setting">
               <span>{t("link.target")}</span>
-              <select value={draft.window} onChange={(event) => set("window")(event.target.value)}>
-                {windowOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
+              <StudioSelect value={draft.window} options={windowOptions} onChange={set("window")} />
             </label>
             {field("parameters", t("link.parameters"))}
             {field("anchor", t("link.anchor"))}

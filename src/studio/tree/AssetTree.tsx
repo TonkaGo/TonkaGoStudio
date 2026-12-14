@@ -1,7 +1,7 @@
 // Asset tree in the assets sidebar: folders and files with lazy
 // children, drag & drop upload with a progress modal, right-click
 // context menu (rename, lock, delete) and refresh on tree changes.
-import { useT } from "../i18n";
+import { t as translateText, useT } from "../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
@@ -212,7 +212,7 @@ async function uploadFilesTo(
       if (controller.signal.aborted) {
         window.dispatchEvent(
           new CustomEvent("tonkago:upload-progress", {
-            detail: { file: label, index, total: list.length, status: "error", message: "Upload abgebrochen" },
+            detail: { file: label, index, total: list.length, status: "error", message: translateText("assets.upload_cancelled") },
           }),
         );
         break;
@@ -225,7 +225,7 @@ async function uploadFilesTo(
               index,
               total: list.length,
               status: "error",
-              message: `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_CHUNK_UPLOAD_BYTES / (1024 * 1024)} MB)`,
+              message: translateText("assets.file_too_large", { size: (file.size / (1024 * 1024)).toFixed(1), max: MAX_CHUNK_UPLOAD_BYTES / (1024 * 1024) }),
             },
           }),
         );

@@ -23,6 +23,9 @@ import { listChildren as listObjectChildren, listRoots as listRootObjects, objec
 import type { ObjectNode } from "../../api/types";
 import { searchSelector } from "../../api/search";
 import { AssetThumb } from "./AssetThumb";
+import { StudioPager } from "./StudioPager";
+import { StudioSelect } from "./StudioSelect";
+import { VideoAssetThumb } from "./VideoAssetThumb";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 
@@ -512,18 +515,15 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
             value={term}
             onChange={(event) => { setTerm(event.target.value); setTablePage(1); }}
           />
-          <select
-            className="selector-type-select"
-            aria-label={t("selector.type_label")}
-            value={fixedType || tableType}
-            disabled={Boolean(fixedType)}
-            title={fixedType ? t("selector.fixed_type_hint") : undefined}
-            onChange={(event) => { setTableType(event.target.value); setTablePage(1); }}
-          >
-            {typeOptions.map((option) => (
-              <option key={option.value || "all"} value={option.value}>{t(option.labelKey)}</option>
-            ))}
-          </select>
+          <span title={fixedType ? t("selector.fixed_type_hint") : undefined}>
+            <StudioSelect
+              ariaLabel={t("selector.type_label")}
+              value={fixedType || tableType}
+              disabled={Boolean(fixedType)}
+              options={typeOptions.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+              onChange={(value) => { setTableType(value); setTablePage(1); }}
+            />
+          </span>
         </div>
         {error && <p role="alert">{error}</p>}
         {selectionError && <p role="alert">{selectionError}</p>}
@@ -552,7 +552,11 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
                         onDoubleClick={() => pick(node)}
                       >
                         <td className="selector-col-preview">
-                          <AssetThumb src={preview} icon={nodeTypeIcon(node)} label={node.key} />
+                          {node.kind === "asset" && node.type === "video" ? (
+                            <VideoAssetThumb assetID={node.id} configName="poster" label={node.key} />
+                          ) : (
+                            <AssetThumb src={preview} icon={nodeTypeIcon(node)} label={node.key} />
+                          )}
                         </td>
                         <td className="selector-node-name">
                           {node.key}
@@ -569,11 +573,12 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
                 </tbody>
               </table>
             </div>
-            <div className="selector-pager">
-              <button type="button" disabled={tablePage <= 1} onClick={() => setTablePage((page) => Math.max(1, page - 1))} aria-label={t("common.previous_page")}>‹</button>
-              <span>{t("selector.page_of", { page: tablePage, pages: Math.max(tablePages, 1), total: tableTotal })}</span>
-              <button type="button" disabled={tablePages === 0 || tablePage >= tablePages} onClick={() => setTablePage((page) => page + 1)} aria-label={t("common.next_page")}>›</button>
-            </div>
+            <StudioPager
+              page={tablePage}
+              pages={tablePages}
+              onPage={setTablePage}
+              text={t("selector.page_of", { page: tablePage, pages: Math.max(tablePages, 1), total: tableTotal })}
+            />
             <details className="selector-tree-details">
               <summary>{t("selector.browse_tree")}</summary>
               <div className="selector-tree">

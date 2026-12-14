@@ -82,6 +82,7 @@ import { attachNumericDateEditable, type NumericDateKind, type NumericDateState 
 import { attachRelationEditable, type RelationTarget } from "./editableRelation";
 import { attachVideoEditable } from "./editableVideo";
 import { attachEmbedEditable } from "./editableEmbed";
+import { createMediaZone } from "./mediaZone";
 import { moveBlockItem, parseBlockItemIDs } from "./editableBlock";
 import { localDateTimeValue, scheduledBlockInterval } from "./scheduledBlock";
 import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
@@ -256,7 +257,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const path = kind === "document" ? (await getDocument(id)).path : (await getAsset(id)).path;
       useTabsStore.getState().openTab({ kind, title: path.split("/").filter(Boolean).pop() ?? path, ref: id });
     } catch (error) {
-      setLinkSelectionError(error instanceof Error ? error.message : "Link-Ziel konnte nicht geöffnet werden.");
+      setLinkSelectionError(error instanceof Error ? error.message : t("documents.link_open_failed"));
     }
   };
   const openAssetTab = async (id: number) => {
@@ -297,7 +298,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       setLinkSelectionError(null);
       setLinkSelection(null);
     } catch (error) {
-      setLinkSelectionError(error instanceof Error ? error.message : "Link-Ziel konnte nicht ausgewählt werden.");
+      setLinkSelectionError(error instanceof Error ? error.message : t("documents.link_select_failed"));
     }
   };
   const chooseImage = async (id: number) => {
@@ -313,7 +314,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       setImageSelectionError(null);
     } catch (error) {
       if (imageSelectionRef.current !== selection) return;
-      setImageSelectionError(error instanceof Error ? error.message : "Bild konnte nicht ausgewählt werden.");
+      setImageSelectionError(error instanceof Error ? error.message : t("documents.image_select_failed"));
     }
   };
   const choosePDF = async (id: number) => {
@@ -329,7 +330,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       setPDFSelectionError(null);
     } catch (error) {
       if (pdfSelectionRef.current !== selection) return;
-      setPDFSelectionError(error instanceof Error ? error.message : "PDF konnte nicht ausgewählt werden.");
+      setPDFSelectionError(error instanceof Error ? error.message : t("documents.pdf_select_failed"));
     }
   };
   const chooseVideo = async (id: number) => {
@@ -347,7 +348,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       setVideoSelectionError(null);
     } catch (error) {
       if (videoSelectionRef.current !== selection) return;
-      setVideoSelectionError(error instanceof Error ? error.message : "Video konnte nicht ausgewählt werden.");
+      setVideoSelectionError(error instanceof Error ? error.message : t("documents.video_select_failed"));
     }
   };
   const chooseSnippet = async (id: number) => {
@@ -363,7 +364,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       setSnippetSelectionError(null);
     } catch (error) {
       if (snippetSelectionRef.current !== selection) return;
-      setSnippetSelectionError(error instanceof Error ? error.message : "Snippet konnte nicht ausgewählt werden.");
+      setSnippetSelectionError(error instanceof Error ? error.message : t("documents.snippet_select_failed"));
     }
   };
   const chooseRelation = async (kind: ElementSelectorKind, id: number) => {
@@ -380,7 +381,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       setRelationSelectionError(null);
     } catch (error) {
       if (relationSelectionRef.current === selection) {
-        setRelationSelectionError(error instanceof Error ? error.message : "Element konnte nicht ausgewählt werden.");
+        setRelationSelectionError(error instanceof Error ? error.message : t("documents.element_select_failed"));
       }
     }
   };
@@ -683,14 +684,25 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   // patchBrickData merges one patch into a brick's data and drops the
   // "Neuer Brick" placeholder as soon as content is typed.
   const patchBrickData = (area: string, brickID: string, patch: Record<string, unknown>) => {
+    const brick = bricksOf(area).find((candidate) => candidate.id === brickID);
     write(
       area,
-      bricksOf(area).map((brick) =>
-        brick.id === brickID ? { ...brick, data: { ...brick.data, ...patch } } : brick,
+      bricksOf(area).map((candidate) =>
+        candidate.id === brickID ? { ...candidate, data: { ...candidate.data, ...patch } } : candidate,
       ),
     );
     const brickEl = brickElOf(area, brickID);
     brickEl?.querySelectorAll(".tonkago-empty").forEach((el) => el.remove());
+    // Server-rendered field types (layout selects, checkboxes, asset
+    // lists) change the brick template output beyond the local widget
+    // state — re-render just this brick from the server preview.
+    const needsRefresh = brick !== undefined && Object.keys(patch).some((key) => {
+      const fieldType = fieldsOf(brick.type).find((field) => field.name === key)?.type;
+      return fieldType === "select" || fieldType === "checkbox" || fieldType === "asset" || fieldType === "assetlist";
+    });
+    if (needsRefresh && brick) {
+      void refreshBrick(area, brickID, { ...brick.data, ...patch });
+    }
   };
 
   // patchEditable routes one editable change to its store: markers
@@ -819,7 +831,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         apply.addEventListener("click", () => {
           const result = scheduledBlockInterval(from.value, until.value);
           if ("error" in result) {
-            error.textContent = result.error;
+            error.textContent = t(result.error);
             return;
           }
           write(area, bricksOf(area).map((item) => item.id === brick.id
@@ -928,17 +940,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.dataset.tonkagoRenderlet = "true";
       marker.style.position = "relative";
       marker.style.display = "block";
-      const zone = doc.createElement("div");
-      zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
-      zone.setAttribute("role", "img");
-      zone.setAttribute("aria-label", "Element hier ablegen");
-      const icon = doc.createElement("span");
-      icon.className = "tonkago-media-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.textContent = "widgets";
-      const caption = doc.createElement("span");
-      caption.textContent = "Element hier ablegen";
-      zone.append(icon, caption);
+      const zone = createMediaZone(doc, "widgets", "Element hier ablegen");
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
       let elementID = value;
@@ -1070,21 +1072,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.style.display = "block";
       const dropdownMenu = doc.createElement("div");
       dropdownMenu.className = "tonkago-media-menu";
-      const emptyPlaceholder = marker.querySelector<HTMLElement>(".tonkago-image-placeholder")
-        ?? doc.createElement("div");
+      let emptyPlaceholder = marker.querySelector<HTMLElement>(".tonkago-image-placeholder") ?? doc.createElement("div");
       if (!emptyPlaceholder.isConnected || !emptyPlaceholder.classList.contains("tonkago-media-dropzone")) {
-        emptyPlaceholder.className = "tonkago-image-placeholder tonkago-media-dropzone";
-        emptyPlaceholder.setAttribute("role", "img");
-        emptyPlaceholder.setAttribute("aria-label", "Bild hier ablegen");
-        emptyPlaceholder.replaceChildren();
-        const icon = doc.createElement("span");
-        icon.className = "tonkago-media-icon";
-        icon.setAttribute("aria-hidden", "true");
-        icon.textContent = "add_photo_alternate";
-        const caption = doc.createElement("span");
-        caption.textContent = "Hochladen, hinzufügen oder Bild direkt hier ablegen";
-        emptyPlaceholder.append(icon, caption);
-        emptyPlaceholder.style.cssText = "";
+        const fresh = createMediaZone(doc, "add_photo_alternate", "Hochladen, hinzufügen oder Bild direkt hier ablegen", "Bild hier ablegen");
+        if (emptyPlaceholder.isConnected) emptyPlaceholder.replaceWith(fresh);
+        emptyPlaceholder = fresh;
       }
       const closeMenu = () => {
         dropdownMenu.dataset.open = "false";
@@ -1342,17 +1334,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     if (kind === "core/pdf") {
       marker.style.position = "relative";
       marker.style.display = "block";
-      const zone = doc.createElement("div");
-      zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
-      zone.setAttribute("role", "img");
-      zone.setAttribute("aria-label", "Dokument-Asset hier ablegen");
-      const zoneIcon = doc.createElement("span");
-      zoneIcon.className = "tonkago-media-icon";
-      zoneIcon.setAttribute("aria-hidden", "true");
-      zoneIcon.textContent = "upload_file";
-      const zoneCaption = doc.createElement("span");
-      zoneCaption.textContent = "Dokument-Asset hier ablegen";
-      zone.append(zoneIcon, zoneCaption);
+      const zone = createMediaZone(doc, "upload_file", "Dokument-Asset hier ablegen");
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
       const menuBtn = editorMenuButton(doc, { title: "PDF-Optionen", icon: "more_vert" });
@@ -1460,17 +1442,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     if (kind === "core/snippet") {
       marker.style.position = "relative";
       marker.style.display = "block";
-      const zone = doc.createElement("div");
-      zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
-      zone.setAttribute("role", "img");
-      zone.setAttribute("aria-label", "Snippet hier ablegen");
-      const zoneIcon = doc.createElement("span");
-      zoneIcon.className = "tonkago-media-icon";
-      zoneIcon.setAttribute("aria-hidden", "true");
-      zoneIcon.textContent = "widgets";
-      const zoneCaption = doc.createElement("span");
-      zoneCaption.textContent = "Snippet hier ablegen";
-      zone.append(zoneIcon, zoneCaption);
+      const zone = createMediaZone(doc, "widgets", "Snippet hier ablegen");
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
       const menuBtn = editorMenuButton(doc, { title: "Snippet-Optionen", icon: "more_vert" });

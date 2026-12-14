@@ -56,8 +56,9 @@ test("shows gallery settings and a selected thumbnail", () => {
   ]} data={{ folder_id: "10", color: "dark", thumbnail: "hero" }}
   thumbnailNames={["thumb", "hero"]} thumbnailError={null} onApply={() => {}} onClose={() => {}} />);
   expect(html).toContain("Asset-Ordner #10");
-  expect(html).toContain('value="dark" selected');
-  expect(html).toContain('value="hero" selected');
+  expect(html).toContain("studio-select-trigger");
+  expect(html).toContain("Dunkel");
+  expect(html).toContain("hero");
   expect(html).toContain("Ordner auswählen");
 });
 
