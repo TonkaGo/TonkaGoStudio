@@ -81,9 +81,10 @@ import { attachEditableTable } from "./editableTable";
 import { attachNumericDateEditable, type NumericDateKind, type NumericDateState } from "./editableNumericDate";
 import { attachRelationEditable, type RelationTarget } from "./editableRelation";
 import { attachVideoEditable } from "./editableVideo";
+import { attachEmbedEditable } from "./editableEmbed";
 import { moveBlockItem, parseBlockItemIDs } from "./editableBlock";
 import { localDateTimeValue, scheduledBlockInterval } from "./scheduledBlock";
-import { uiAlert, uiConfirm } from "../../ui/dialogs";
+import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
 
 interface BrickInstance {
   id: string;
@@ -155,7 +156,7 @@ const isImageDrag = (event: DragEvent): boolean => {
 // Custom editable types (disk-loaded bundles) carry their widget as
 // data-tonkago-editor-kind and fall back to the generic widget.
 function isBuiltInEditableKind(kind: string): boolean {
-  return ["input", "textarea", "wysiwyg", "image", "link", "select", "core/checkbox", "core/multiselect", "core/table", "core/numeric", "core/date", "core/pdf", "core/video", "core/snippet", "core/renderlet", "core/relation", "core/relations", "core/block"].includes(kind);
+  return ["input", "textarea", "wysiwyg", "image", "link", "select", "core/checkbox", "core/multiselect", "core/table", "core/numeric", "core/date", "core/pdf", "core/video", "core/snippet", "core/renderlet", "core/relation", "core/relations", "core/block", "core/embed"].includes(kind);
 }
 
 // parseInternalTarget extracts the element of an internal link target
@@ -1356,6 +1357,15 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         menu.dataset.open = menu.dataset.open === "true" ? "false" : "true";
       });
       marker.append(zone, status, menuBtn, menu, preview);
+      return;
+    }
+
+    if (kind === "core/embed") {
+      attachEmbedEditable(marker, (current, onOk) => {
+        void uiPrompt("YouTube-, Vimeo- oder Dailymotion-URL", current, { title: "Video-URL" }).then((url) => {
+          if (url !== null) onOk(url);
+        });
+      }, (data) => patchEditable(marker, name, kind, { url: data.url }));
       return;
     }
 
