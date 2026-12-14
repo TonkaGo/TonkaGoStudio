@@ -6,18 +6,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
 import {
+  assetContentURL,
   createAssetFolder,
   listRootAssets,
   listAssetChildren,
   getAsset,
   uploadAsset,
-  MAX_UPLOAD_BYTES,
-  deleteAsset,
+  MAX_CHUNK_UPLOAD_BYTES,
   renameAsset,
   setAssetLocked,
   type Asset,
 } from "../../api/assets";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { UploadPanel } from "./UploadPanel";
+import { deleteAssetWithForcePrompt } from "../shared/deleteWithForce";
+import { pickAndReplaceAsset, clearAssetThumbnailsWithFeedback, ShareAssetDialog } from "../shared/assetActions";
 import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboardActions";
 import { useClipboardEntry } from "./clipboardStore";
 import { useSidebarSearch } from "./sidebarSearch";
@@ -152,10 +155,22 @@ async function uploadFilesTo(
     }
     let current: number | null = parentId;
     const segments = relativeDir.split("/").filter((segment) => segment !== "");
-    for (const segment of segments) {
+    for (let index = 0; index < segments.length; index++) {
+      const segment = segments[index];
+      const prefix = segments.slice(0, index + 1).join("/");
+      if (folderCache.has(prefix)) {
+        current = folderCache.get(prefix) ?? null;
+        continue;
+      }
       const findExisting = async (): Promise<Asset | undefined> => {
-        const existing = await listAssetChildren(current ?? 0).catch(() => [] as Asset[]);
-        return existing.find((child) => child.type === "folder" && child.filename === segment);
+        // Root children come from the root list: parent_id=0 is not
+        // a valid query (the backend rejects IDs < 1), so searching
+        // there always missed existing root folders and re-creating
+        // them failed with a duplicate error.
+        const siblings = current === null
+          ? await listRootAssets().catch(() => [] as Asset[])
+          : await listAssetChildren(current).catch(() => [] as Asset[]);
+        return siblings.find((child) => child.type === "folder" && child.filename === segment);
       };
       let match = await findExisting();
       if (!match) {
@@ -173,67 +188,99 @@ async function uploadFilesTo(
       } else {
         current = match.id;
       }
+      folderCache.set(prefix, current);
     }
     folderCache.set(relativeDir, current);
     return current;
   };
+  // Cancellation: the upload panel/modal dispatches
+  // tonkago:upload-cancel; the controller aborts the in-flight
+  // request (direct or chunked — staged chunks are discarded
+  // server-side) and stops the queue without leftovers.
+  const controller = new AbortController();
+  const onCancel = () => controller.abort();
+  window.addEventListener("tonkago:upload-cancel", onCancel);
   window.dispatchEvent(
     new CustomEvent("tonkago:upload-start", {
       detail: { files: list.map((file, index) => `${index + 1}. ${file.webkitRelativePath || file.name}`) },
     }),
   );
-  for (let index = 0; index < list.length; index++) {
-    const file = list[index];
-    const label = file.webkitRelativePath || file.name;
-    if (file.size > MAX_UPLOAD_BYTES) {
-      window.dispatchEvent(
-        new CustomEvent("tonkago:upload-progress", {
-          detail: {
-            file: label,
-            index,
-            total: list.length,
-            status: "error",
-            message: `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB)`,
-          },
-        }),
-      );
-      continue;
-    }
-    try {
-      // Folder uploads (webkitRelativePath) recreate the subfolder
-      // structure below the target folder, like the PC file manager.
-      const relativeDir = file.webkitRelativePath.includes("/")
-        ? file.webkitRelativePath.slice(0, file.webkitRelativePath.lastIndexOf("/"))
-        : "";
-      const target = relativeDir ? await ensureSubFolder(relativeDir) : parentId;
-      await uploadAsset(csrfToken, target, file, (fraction) => {
+  try {
+    for (let index = 0; index < list.length; index++) {
+      const file = list[index];
+      const label = file.webkitRelativePath || file.name;
+      if (controller.signal.aborted) {
         window.dispatchEvent(
           new CustomEvent("tonkago:upload-progress", {
-            detail: { file: label, index, total: list.length, status: "uploading", progress: fraction },
+            detail: { file: label, index, total: list.length, status: "error", message: "Upload abgebrochen" },
           }),
         );
-      });
-      window.dispatchEvent(
-        new CustomEvent("tonkago:upload-progress", {
-          detail: { file: label, index, total: list.length, status: "done" },
-        }),
-      );
-    } catch (err) {
-      window.dispatchEvent(
-        new CustomEvent("tonkago:upload-progress", {
-          detail: {
-            file: label,
-            index,
-            total: list.length,
-            status: "error",
-            message: err instanceof Error && err.message ? err.message : "Upload fehlgeschlagen (Netzwerkfehler?)",
-          },
-        }),
-      );
+        break;
+      }
+      if (file.size > MAX_CHUNK_UPLOAD_BYTES) {
+        window.dispatchEvent(
+          new CustomEvent("tonkago:upload-progress", {
+            detail: {
+              file: label,
+              index,
+              total: list.length,
+              status: "error",
+              message: `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_CHUNK_UPLOAD_BYTES / (1024 * 1024)} MB)`,
+            },
+          }),
+        );
+        continue;
+      }
+      try {
+        // Folder uploads (webkitRelativePath) recreate the subfolder
+        // structure below the target folder, like the PC file manager.
+        const relativeDir = file.webkitRelativePath.includes("/")
+          ? file.webkitRelativePath.slice(0, file.webkitRelativePath.lastIndexOf("/"))
+          : "";
+        const target = relativeDir ? await ensureSubFolder(relativeDir) : parentId;
+        await uploadAsset(csrfToken, target, file, (fraction) => {
+          window.dispatchEvent(
+            new CustomEvent("tonkago:upload-progress", {
+              detail: { file: label, index, total: list.length, status: "uploading", progress: fraction },
+            }),
+          );
+        }, controller.signal);
+        window.dispatchEvent(
+          new CustomEvent("tonkago:upload-progress", {
+            detail: { file: label, index, total: list.length, status: "done" },
+          }),
+        );
+        // Show the new file in the navigation right away instead of
+        // only after the whole queue finished.
+        notifyTreeChanged();
+        done();
+      } catch (err) {
+        const aborted = controller.signal.aborted || (err instanceof Error && err.name === "AbortError");
+        window.dispatchEvent(
+          new CustomEvent("tonkago:upload-progress", {
+            detail: {
+              file: label,
+              index,
+              total: list.length,
+              status: "error",
+              message: aborted
+                ? "Upload abgebrochen"
+                : err instanceof Error && err.message ? err.message : "Upload fehlgeschlagen (Netzwerkfehler?)",
+            },
+          }),
+        );
+        if (aborted) {
+          break;
+        }
+      }
     }
+  } finally {
+    window.removeEventListener("tonkago:upload-cancel", onCancel);
+    window.dispatchEvent(
+      new CustomEvent("tonkago:upload-finished", { detail: { cancelled: controller.signal.aborted } }),
+    );
+    done();
   }
-  window.dispatchEvent(new CustomEvent("tonkago:upload-finished"));
-  done();
 }
 
 // Default display order: folders first, then the stored free
@@ -272,6 +319,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
   const [expanded, setExpanded] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const pageSize = useTreePageSize();
   const [childQuery, setChildQuery] = useState("");
   const pagedChildren = usePagedList(children ? foldersFirst(children) : [], childQuery, pageSize, (item) => item.filename);
@@ -350,7 +398,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
       return;
     }
     try {
-      await deleteAsset(csrfToken ?? "", asset.id);
+      await deleteAssetWithForcePrompt(csrfToken ?? "", asset.id);
       notifyTreeChanged();
     } catch (err) {
       void uiAlert(err instanceof Error ? err.message : t("tree.delete_failed"), { title: t("tree.delete_failed") });
@@ -391,6 +439,44 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
       label: asset.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)",
       icon: asset.locked ? "lock_open" : "lock",
       action: () => void toggleLock(),
+    },
+    { label: "", separator: true },
+    ...(asset.type !== "folder"
+      ? ([
+          {
+            label: t("assets.upload_new_version"),
+            icon: "upload",
+            action: () => void pickAndReplaceAsset(asset).then((ok) => {
+              if (ok) {
+                notifyTreeChanged();
+                reload();
+              }
+            }),
+          },
+          {
+            label: t("assets.download"),
+            icon: "download",
+            action: () => window.open(`${assetContentURL(asset.id)}?download=1`, "_blank", "noopener"),
+          },
+        ] as MenuItem[])
+      : []),
+    ...(asset.type === "image" || asset.type === "video"
+      ? ([
+          {
+            label: t("assets.clear_thumbnails"),
+            icon: "refresh",
+            action: () => void clearAssetThumbnailsWithFeedback(csrfToken ?? "", asset.id).then((ok) => {
+              if (ok) {
+                notifyTreeChanged();
+              }
+            }),
+          },
+        ] as MenuItem[])
+      : []),
+    {
+      label: t("assets.share_via_notification"),
+      icon: "send",
+      action: () => setShareOpen(true),
     },
     { label: "", separator: true },
     { label: t("common.delete"), icon: "delete", action: () => void remove(), danger: true },
@@ -486,6 +572,18 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
           <Icon name={asset.type === "folder" ? "folder" : "image"} /> <span className="tree-node-name">{asset.filename}</span>
           {asset.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
+        <button
+          type="button"
+          className="tree-row-more"
+          aria-label={t("common.actions")}
+          onClick={(event) => {
+            event.stopPropagation();
+            const rect = event.currentTarget.getBoundingClientRect();
+            setMenu({ x: rect.left, y: rect.bottom });
+          }}
+        >
+          <Icon name="more_vert" aria-hidden />
+        </button>
       </div>
       {expanded && children !== null && (
         <>
@@ -518,6 +616,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
         </>
       )}
       {menu && <TreeContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
+      {shareOpen && <ShareAssetDialog asset={asset} onClose={() => setShareOpen(false)} />}
     </li>
   );
 }
@@ -614,6 +713,7 @@ export function AssetTree() {
         </>
       ) : (
         <SidebarSection title={t("tree.assets_section")} dirty={assetsDirty}>
+          <UploadPanel />
           <ul>
             <AssetMainNode onReload={load} onUpload={uploadFiles} />
             {foldersFirst(roots).map((asset) => (
