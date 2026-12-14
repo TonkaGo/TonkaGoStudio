@@ -400,6 +400,19 @@ export function DocumentTab({ documentId }: Props) {
     }
   }, []);
 
+  // Crop/marker applies request a preview reload, but the reload must
+  // wait for the autosave draft write (the server preview renders the
+  // draft overlay): reloading instantly shows the pre-apply state.
+  // The queue's onSaved callback bumps the key once persisted.
+  const previewRefreshPendingRef = useRef(false);
+  const requestPreviewRefresh = useCallback(() => {
+    if (autoSaveEnabledRef.current === true) {
+      previewRefreshPendingRef.current = true;
+      return;
+    }
+    setReloadKey((k) => k + 1);
+  }, []);
+
   useEffect(() => {
     if (document?.type !== "page" && document?.type !== "snippet") return;
     const refresh = () => { void refreshAutoSaveSetting(); };
@@ -437,6 +450,10 @@ export function DocumentTab({ documentId }: Props) {
       ({ revision }) => {
         if (autoSaveEnabledRef.current && revision <= committedRevisionRef.current && manualWritesRef.current === 0 && revision === editableRevisionRef.current && settingsRevisionRef.current === savedSettingsRevisionRef.current) {
           setDirty(tabKey, false);
+        }
+        if (previewRefreshPendingRef.current) {
+          previewRefreshPendingRef.current = false;
+          setReloadKey((k) => k + 1);
         }
       },
       (err) => pushErrorToast(t("documents.autosave_failed", { error: messageOf(err) })),
@@ -879,6 +896,7 @@ export function DocumentTab({ documentId }: Props) {
                   onChange={changeAreaData}
                   onEditableChange={patchFlatEditable}
                   onInvalidEditable={invalidFlatEditable}
+                  onPreviewRefresh={requestPreviewRefresh}
                   previewURL={previewURL}
                   reloadKey={reloadKey}
                   brickTypes={brickTypes}
@@ -903,6 +921,7 @@ export function DocumentTab({ documentId }: Props) {
                     onChange={changeAreaData}
                     onEditableChange={patchFlatEditable}
                     onInvalidEditable={invalidFlatEditable}
+                  onPreviewRefresh={requestPreviewRefresh}
                     previewURL={previewURL}
                     reloadKey={reloadKey}
                     brickTypes={brickTypes}
