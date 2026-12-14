@@ -1,0 +1,81 @@
+import { useT } from "../../i18n";
+import { getAsset } from "../../../api/assets";
+import { getDocument } from "../../../api/documents";
+import { Icon } from "../../ui/Icon";
+import { pushErrorToast } from "../../ui/toastStore";
+
+// isValidLinkTarget mirrors the server-side render validation:
+// site-relative paths, http(s) absolute URLs and mailto/tel are
+// accepted; everything else (javascript:, data:, whitespace) is not.
+export function isValidLinkTarget(value: string): boolean {
+  const text = value.trim();
+  if (text === "") return true;
+  if (text.length > 2048) return false;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code <= 32 || code === 127) return false;
+  }
+  if (text.startsWith("/")) return true;
+  try {
+    const parsed = new URL(text);
+    if (parsed.protocol === "mailto:" || parsed.protocol === "tel:") return parsed.pathname !== "";
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.host !== "";
+  } catch {
+    return false;
+  }
+}
+
+interface Props {
+  value: string;
+  onChange: (value: string) => void;
+  onSelectInternal?: (onPick: (url: string) => void) => void;
+  ariaLabel?: string;
+}
+
+// LinkTargetField is the shared link-target input (link editable
+// modal and image marker/hotspot URL): type a URL, drag a document
+// or asset from the trees onto it, or pick one via the folder icon.
+// Internal targets are stored as site-relative paths
+// (/_tonkago/document/<id> and /asset/<id>), so they resolve on the
+// current site in the multisite system instead of hardcoding a host.
+export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }: Props) {
+  const t = useT();
+  return (
+    <span className="brick-setting-folder"
+      onDragOver={(event) => {
+        if (!event.dataTransfer?.types.includes("text/tonkago-document") && !event.dataTransfer?.types.includes("text/tonkago-asset")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+        event.currentTarget.style.outline = "2px dashed #b86828";
+      }}
+      onDragLeave={(event) => { event.currentTarget.style.outline = ""; }}
+      onDrop={(event) => {
+        event.preventDefault();
+        event.currentTarget.style.outline = "";
+        const docID = Number(event.dataTransfer?.getData("text/tonkago-document"));
+        const assetID = Number(event.dataTransfer?.getData("text/tonkago-asset"));
+        void (async () => {
+          try {
+            if (Number.isSafeInteger(docID) && docID >= 1) {
+              const document = await getDocument(docID);
+              if (document.type !== "page" && document.type !== "link") throw new Error(t("bricks.pick_page_or_link"));
+              onChange(`/_tonkago/document/${docID}`);
+            } else if (Number.isSafeInteger(assetID) && assetID >= 1) {
+              const asset = await getAsset(assetID);
+              if (asset.type === "folder") throw new Error(t("documents.asset_folder_link_denied"));
+              onChange(`/asset/${assetID}`);
+            }
+          } catch (reason) {
+            pushErrorToast(reason instanceof Error ? reason.message : t("documents.link_drop_failed"));
+          }
+        })();
+      }}>
+      <input aria-label={ariaLabel ?? t("common.path")} value={value} onChange={(event) => onChange(event.target.value)} />
+      {onSelectInternal && (
+        <button type="button" title={t("link.pick_internal")} aria-label={t("link.pick_internal")} onClick={() => onSelectInternal(onChange)}>
+          <Icon name="folder-open" aria-hidden />
+        </button>
+      )}
+    </span>
+  );
+}
