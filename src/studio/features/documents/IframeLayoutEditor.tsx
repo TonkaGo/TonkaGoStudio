@@ -957,7 +957,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.addEventListener("dragover", (event) => {
         if (!renderletKind(event.dataTransfer?.types ? Array.from(event.dataTransfer.types) : [])) return;
         event.preventDefault();
-        if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
         marker.style.outline = "2px dashed #b86828";
         marker.style.outlineOffset = "3px";
       });
@@ -1514,7 +1514,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const snippetDragOver = (event: DragEvent) => {
         if (!event.dataTransfer?.types.includes("text/tonkago-document")) return;
         event.preventDefault();
-        event.dataTransfer.dropEffect = "link";
+        event.dataTransfer.dropEffect = "copy";
         marker.style.outline = "2px dashed #b86828";
         marker.style.outlineOffset = "3px";
       };
@@ -1732,7 +1732,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.addEventListener("dragover", (event) => {
         if (!dropKind(event.dataTransfer?.types ? Array.from(event.dataTransfer.types) : [])) return;
         event.preventDefault();
-        if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
         marker.style.outline = "2px dashed #b86828";
         marker.style.outlineOffset = "3px";
       });
@@ -2166,6 +2166,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           assetId={imageEdit.assetId}
           mode={imageEdit.mode}
           data={imageEdit.data}
+          onSelectInternal={selectInternalLink}
           onClose={() => setImageEdit(null)}
           onApply={(patch) => {
             imageEdit.apply(patch);
