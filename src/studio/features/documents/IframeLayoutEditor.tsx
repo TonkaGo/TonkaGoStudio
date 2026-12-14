@@ -1916,7 +1916,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           return;
         }
         brickEl.dataset.tonkagoInjected = "1";
-        injectBrick(areaEl, brick);
+        try {
+          injectBrick(areaEl, brick);
+        } catch {
+          // One broken brick must not stop areas or flat editables.
+        }
       });
     });
 
@@ -1926,7 +1930,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         return;
       }
       marker.dataset.tonkagoInjected = "1";
-      injectEditable(doc, marker);
+      try {
+        injectEditable(doc, marker);
+      } catch {
+        // One broken editable must not stop the remaining markers.
+        onInvalidEditable?.(marker.getAttribute("data-tonkago-editable") ?? "");
+      }
     });
   };
 
