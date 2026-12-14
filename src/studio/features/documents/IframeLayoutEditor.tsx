@@ -124,6 +124,7 @@ export interface IframeLayoutEditorHandle {
   validateEditables: (publish: boolean) => string | null;
   numericDefaults: () => { name: string; type: NumericDateKind; data: { value: number | string | null } }[];
   setEditablesVisible: (visible: boolean) => void;
+  refreshEditable: (name: string) => Promise<void>;
 }
 
 interface Props {
@@ -133,7 +134,7 @@ interface Props {
   onChange: (areaData: Record<string, { bricks: BrickInstance[] }>) => void;
   onEditableChange: (name: string, type: string, patch: Record<string, unknown>) => void;
   onInvalidEditable?: (name: string) => void;
-  onPreviewRefresh?: () => void;
+  onPreviewRefresh?: (name: string) => void;
   previewURL: string;
   reloadKey: number;
   brickTypes: BrickTypeView[];
@@ -514,6 +515,30 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const doc = frameRef.current?.contentDocument;
       if (doc?.documentElement) {
         doc.documentElement.classList.toggle("tonkago-editables-visible", visible);
+      }
+    },
+    // Targeted single-editable refresh: fetch the server preview,
+    // swap in the freshly rendered marker and re-attach its editor
+    // widgets. The iframe document (scroll, other editables, editor
+    // state) stays untouched — no full preview reload.
+    refreshEditable: async (name) => {
+      const frame = frameRef.current;
+      const doc = frame?.contentDocument;
+      if (!frame || !doc) return;
+      const marker = doc.querySelector<HTMLElement>(`[data-tonkago-editable="${CSS.escape(name)}"]`);
+      if (!marker) return;
+      try {
+        const sep = previewURL.includes("?") ? "&" : "?";
+        const html = await (await fetch(`${previewURL}${sep}r=${Date.now()}`, { credentials: "include" })).text();
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        const fresh = parsed.querySelector(`[data-tonkago-editable="${CSS.escape(name)}"]`);
+        if (!fresh) return;
+        const imported = doc.importNode(fresh, true) as HTMLElement;
+        marker.replaceWith(imported);
+        injectEditable(doc, imported);
+      } catch {
+        // Keep the current DOM when the targeted refresh fails; the
+        // next full reload renders the persisted state anyway.
       }
     },
   }));
@@ -1093,9 +1118,10 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         marker.setAttribute("data-tonkago-data", JSON.stringify(imageData));
         patchEditable(marker, name, "image", imageData);
         // Crop/hotspot/marker changes only show in the server-rendered
-        // preview (like ReferenceCMS regenerating the editable): reload it.
+        // preview (like ReferenceCMS regenerating the editable): refresh
+        // just this editable once the draft write has landed.
         if ("crop" in patch || "hotspots" in patch || "marker" in patch) {
-          onPreviewRefresh?.();
+          onPreviewRefresh?.(name);
         }
       };
       const openImageEdit = (mode: "crop" | "hotspots") => {
