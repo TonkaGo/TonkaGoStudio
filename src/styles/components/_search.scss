@@ -3,9 +3,14 @@
 
 .search-modal-input {
   width: 100%;
-  font-size: 1.05rem;
-  padding: var(--tonkago-space-2, 8px) var(--tonkago-space-3, 12px);
   margin-bottom: var(--tonkago-space-2, 8px);
+
+  input[type="search"] {
+    font-size: 1.05rem;
+    padding-top: var(--tonkago-space-2, 8px);
+    padding-right: var(--tonkago-space-3, 12px);
+    padding-bottom: var(--tonkago-space-2, 8px);
+  }
 }
 
 .search-modal-results {
@@ -84,23 +89,30 @@
 .selector-search-row {
   display: flex;
   gap: var(--tonkago-space-2, 8px);
-  align-items: stretch;
+  align-items: center;
   margin-bottom: var(--tonkago-space-2, 8px);
 
+  // Flush-left full-width field (no wrapper padding from the
+  // standalone search style) at the shared control height, so the
+  // search input and the type select line up exactly.
   .search-modal-input {
     flex: 1;
+    min-width: 0;
     margin-bottom: 0;
+    font-size: inherit;
+  }
+
+  .search-modal-input input[type="search"] {
+    height: var(--tonkago-control-height, 32px);
+    font-size: 0.95rem;
+  }
+
+  .studio-select-trigger {
+    height: var(--tonkago-control-height, 32px);
   }
 }
 
-.selector-type-select {
-  min-width: 150px;
-  padding: var(--tonkago-space-2, 8px) var(--tonkago-space-3, 12px);
-  border: 1px solid var(--tonkago-color-border, #d6dbe3);
-  border-radius: var(--tonkago-radius, 6px);
-  background: var(--tonkago-color-surface, #fff);
-  font-size: 0.95rem;
-}
+/* The type filter is the shared StudioSelect (see _studio-select.scss). */
 
 .selector-table-wrap {
   max-height: 46vh;
@@ -190,29 +202,7 @@
   text-align: center;
 }
 
-.selector-pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--tonkago-space-3, 12px);
-  margin-top: var(--tonkago-space-2, 8px);
-  color: var(--tonkago-color-text-muted, #5a6472);
-  font-size: 0.9rem;
-
-  button {
-    width: 30px;
-    height: 30px;
-    border: 1px solid var(--tonkago-color-border, #d6dbe3);
-    border-radius: var(--tonkago-radius, 6px);
-    background: var(--tonkago-color-surface, #fff);
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-  }
-}
+/* The pager is the shared StudioPager (see _studio-form-elements.scss). */
 
 .selector-tree-details {
   margin-top: var(--tonkago-space-2, 8px);

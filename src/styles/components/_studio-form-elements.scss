@@ -134,3 +134,39 @@
     }
   }
 }
+
+// Shared pager (ui/StudioPager): centered prev/next icon buttons
+// around a status text, identical on every paginated surface.
+.studio-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tonkago-space-3, 12px);
+  margin-top: var(--tonkago-space-2, 8px);
+  color: var(--tonkago-color-text-muted, #5a6472);
+  font-size: 0.9rem;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--tonkago-color-border, #d6dbe3);
+    border-radius: var(--tonkago-radius, 6px);
+    background: var(--tonkago-color-surface, #fff);
+    color: inherit;
+    cursor: pointer;
+
+    .material-symbol {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+}

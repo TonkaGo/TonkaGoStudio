@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { useT } from "../../i18n";
 import { getAsset } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
@@ -40,6 +42,8 @@ interface Props {
 // current site in the multisite system instead of hardcoding a host.
 export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }: Props) {
   const t = useT();
+  const hintId = useId();
+  const invalid = value.trim() !== "" && !isValidLinkTarget(value);
   return (
     <div className="brick-setting-folder link-target-field"
       onDragOver={(event) => {
@@ -70,11 +74,16 @@ export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }
           }
         })();
       }}>
-      <input aria-label={ariaLabel ?? t("common.path")} value={value} onChange={(event) => onChange(event.target.value)} />
+      <input aria-label={ariaLabel ?? t("common.path")} value={value} className={invalid ? "is-invalid" : undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? hintId : undefined} onChange={(event) => onChange(event.target.value)} />
       {onSelectInternal && (
         <button type="button" title={t("link.pick_internal")} aria-label={t("link.pick_internal")} onClick={() => onSelectInternal(onChange)}>
           <Icon name="folder_open" aria-hidden />
         </button>
+      )}
+      {invalid && (
+        <span id={hintId} className="link-target-hint" role="alert">
+          {t("documents.invalid_value", { name: t("common.path") })}
+        </span>
       )}
     </div>
   );

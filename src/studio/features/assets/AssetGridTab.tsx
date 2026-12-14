@@ -22,6 +22,7 @@ import { TreeContextMenu, notifyTreeChanged, type MenuItem } from "../../tree/Si
 import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "../../tree/clipboardActions";
 import { useClipboardEntry } from "../../tree/clipboardStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
 
 // thumbnailURL serves the small thumbnail of an image asset via the
 // admin API (requires authentication, no public reference check).
@@ -170,7 +171,7 @@ export function AssetGridTab() {
   const exportPageCSV = () => {
     exportCSV(
       `assets-seite-${page}.csv`,
-      ["ID", "Name", "Pfad", "Typ", "Größe (Byte)", "Geändert"],
+      [t("assets.export_id"), t("assets.export_name"), t("assets.export_path"), t("assets.export_type"), t("assets.export_size"), t("assets.export_changed")],
       items.map((asset) => [
         String(asset.id), asset.filename, asset.path, asset.type, String(asset.size_bytes), asset.updated_at,
       ]),
@@ -325,19 +326,14 @@ export function AssetGridTab() {
             setQuery(event.target.value);
           }}
         />
-        <select
+        <StudioSelect
           value={typeFilter}
-          onChange={(event) => {
+          options={typeFilters.map((filter) => ({ value: filter.value, label: filter.label }))}
+          onChange={(value) => {
             setPage(1);
-            setTypeFilter(event.target.value);
+            setTypeFilter(value);
           }}
-        >
-          {typeFilters.map((filter) => (
-            <option key={filter.value} value={filter.value}>
-              {filter.label}
-            </option>
-          ))}
-        </select>
+        />
         <span className="grid-total">{total} Assets</span>
         <span className="grid-spacer" />
         <button type="button" disabled={items.length === 0} onClick={exportPageCSV}>

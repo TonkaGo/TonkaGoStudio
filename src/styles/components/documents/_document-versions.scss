@@ -189,6 +189,44 @@
   color: var(--tonkago-color-danger, #b42318);
 }
 
+// Shared version-history tables (asset metadata diff, object field
+// listing): the changed column cells carry .is-changed.
+.version-fields-table,
+.version-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  th,
+  td {
+    padding: var(--tonkago-space-2) var(--tonkago-space-3);
+    border-bottom: 1px solid var(--tonkago-color-border);
+    text-align: left;
+    vertical-align: top;
+    word-break: break-word;
+  }
+
+  th {
+    color: var(--tonkago-color-text-muted);
+    font-weight: 600;
+  }
+
+  td.is-changed {
+    background: var(--tonkago-color-warning-surface, #fdf3e3);
+    color: var(--tonkago-color-warning-border, #b86828);
+    font-weight: 600;
+  }
+}
+
+.asset-version-stage-video,
+.asset-version-stage-frame {
+  display: block;
+  width: 100%;
+  max-height: 32rem;
+  border: 0;
+  background: var(--tonkago-color-surface, #fff);
+}
+
 @media (max-width: 900px) {
   .document-versions-split {
     grid-template-columns: 1fr;

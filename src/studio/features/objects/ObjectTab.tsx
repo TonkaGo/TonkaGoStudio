@@ -26,6 +26,7 @@ import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { DateTimePicker } from "../../ui/DateTimePicker";
 import { ObjectGridTab } from "./ObjectGridTab";
+import { ObjectVersionsPanel } from "../versions/VersionHistoryPanel";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 import { CountryPicker } from "../../ui/CountryPicker";
 import { LanguagePicker } from "../../ui/LanguagePicker";
@@ -378,7 +379,7 @@ export function ObjectTab({ objectId }: Props) {
    ;
     try {
       const result = await api.restoreObject(csrfToken ?? "", objectId, version.number);
-      useToastStore.getState().push(`Version ${version.number} wiederhergestellt (Version ${result.version}).`, "success");
+      useToastStore.getState().push(t("objects.version_restored", { number: version.number, version: result.version }), "success");
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
       setOwnOverrides(refreshed.inheritance?.overrides ?? {});
@@ -605,37 +606,14 @@ export function ObjectTab({ objectId }: Props) {
           </>
         )}
         {!isCreate && activePanel === "versionen" && (
-          <>
-            <h3>{t("documents.versions")}</h3>
-            {versions.length === 0 ? <p className="hint">{t("objects.no_versions")}</p> : (
-            <table>
-              <thead>
-                <tr>
-                  <th>{t("common.number")}</th>
-                  <th>{t("common.kind")}</th>
-                  <th>{t("objects.author")}</th>
-                  <th>{t("common.created_at")}</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {versions.map((version) => (
-                  <tr key={version.number}>
-                    <td>{version.number}</td>
-                    <td>{version.kind}</td>
-                    <td>{version.actor_kind === "system" ? "System" : version.user_id != null ? t("objects.actor_user", { userId: version.user_id }) : t("objects.actor_unknown")}</td>
-                    <td>{new Date(version.created_at).toLocaleString("de-DE")}</td>
-                    <td>
-                      <button type="button" disabled={busy} onClick={() => void restore(version)}>
-                        {t("common.restore")}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            )}
-          </>
+          <ObjectVersionsPanel
+            objectId={objectId}
+            versions={versions}
+            fields={detail?.class_definition?.fields ?? []}
+            currentData={state.data}
+            onRestore={(version) => void restore(version)}
+            busy={busy}
+          />
         )}
         </div>
       </div>

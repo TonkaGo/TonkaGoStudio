@@ -297,16 +297,4 @@ thead th.translations-column-active { box-shadow: inset 0 -3px 0 var(--tonkago-c
   white-space: nowrap;
 }
 
-.translations-pager-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--tonkago-space-1);
-
-  button {
-    display: inline-grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
-  }
-}
+/* The pager is the shared StudioPager (see _studio-form-elements.scss). */

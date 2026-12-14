@@ -42,6 +42,7 @@ import { ActionFooter } from "../../ui/ActionFooter";
 import { uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { createAutosaveQueue } from "./autosaveQueue";
 
 // Link target modes of a link document (editor-style): external URL,
@@ -655,7 +656,7 @@ export function DocumentTab({ documentId }: Props) {
    ;
     try {
       if (isEditable) {
-        const validation = editorRef.current ? editorRef.current.validateEditables(false) : "Dokumenteditor ist nicht verfügbar.";
+        const validation = editorRef.current ? editorRef.current.validateEditables(false) : t("documents.editor_unavailable");
         if (validation) throw new EditableValidationError(validation);
       }
       const queue = autoSaveQueueRef.current;
@@ -668,7 +669,7 @@ export function DocumentTab({ documentId }: Props) {
           await propertiesSaveRef.current();
         }
         if (isEditable) {
-          const validation = editorRef.current ? editorRef.current.validateEditables(false) : "Dokumenteditor ist nicht verfügbar.";
+          const validation = editorRef.current ? editorRef.current.validateEditables(false) : t("documents.editor_unavailable");
           if (validation) throw new EditableValidationError(validation);
         }
         if (document.type !== "folder") {
@@ -677,7 +678,7 @@ export function DocumentTab({ documentId }: Props) {
           savedSettingsRevisionRef.current = settingsRevision;
         }
         if (isEditable) {
-          const validation = editorRef.current ? editorRef.current.validateEditables(false) : "Dokumenteditor ist nicht verfügbar.";
+          const validation = editorRef.current ? editorRef.current.validateEditables(false) : t("documents.editor_unavailable");
           if (validation) throw new EditableValidationError(validation);
           const response = await apiFetch(`/documents/${documentId}/save`, {
             method: "POST",
@@ -758,14 +759,14 @@ export function DocumentTab({ documentId }: Props) {
    ;
     try {
       if (isEditable) {
-        const validation = editorRef.current ? editorRef.current.validateEditables(true) : "Dokumenteditor ist nicht verfügbar.";
+        const validation = editorRef.current ? editorRef.current.validateEditables(true) : t("documents.editor_unavailable");
         if (validation) throw new EditableValidationError(validation);
       }
       const queue = autoSaveQueueRef.current;
       if (!queue) throw new Error(t("documents.queue_unavailable"));
       await queue.run(async () => {
         if (isEditable) {
-          const validation = editorRef.current ? editorRef.current.validateEditables(true) : "Dokumenteditor ist nicht verfügbar.";
+          const validation = editorRef.current ? editorRef.current.validateEditables(true) : t("documents.editor_unavailable");
           if (validation) throw new EditableValidationError(validation);
         }
         if (document.type !== "folder") {
@@ -774,7 +775,7 @@ export function DocumentTab({ documentId }: Props) {
           savedSettingsRevisionRef.current = settingsRevision;
         }
         if (isEditable) {
-          const validation = editorRef.current ? editorRef.current.validateEditables(true) : "Dokumenteditor ist nicht verfügbar.";
+          const validation = editorRef.current ? editorRef.current.validateEditables(true) : t("documents.editor_unavailable");
           if (validation) throw new EditableValidationError(validation);
         }
         const result = await publishDocument(csrfToken ?? "", documentId, buildEditablesPayload());
@@ -983,9 +984,7 @@ export function DocumentTab({ documentId }: Props) {
                       <p className="hint">{t("documents.drop_block_hint")}</p>
                       <label>
                         {t("documents.target_area")}
-                        <select value={selectedArea} onChange={(event) => setBrickArea(event.target.value)}>
-                          {areas.map((area) => <option key={area} value={area}>{area}</option>)}
-                        </select>
+                        <StudioSelect value={selectedArea} options={areas.map((area) => ({ value: area, label: area }))} onChange={setBrickArea} />
                       </label>
                       {brickTypes.length === 0 && <p className="hint">{t("documents.no_bricks")}</p>}
                       <div className="document-brick-palette">
@@ -1001,7 +1000,7 @@ export function DocumentTab({ documentId }: Props) {
                             }}
                             onClick={() => {
                               if (!selectedArea || !editorRef.current?.addBrick(selectedArea, brick.key)) {
-                                pushErrorToast("Der Zielbereich ist in der Vorschau nicht verfügbar.");
+                                pushErrorToast(t("documents.target_area_unavailable"));
                                 return;
                               }
                             }}
@@ -1195,13 +1194,17 @@ function DocumentSettingsSidebar({
           <h3>{t("documents.email_settings")}</h3>
           <label>
             {t("documents.email_template")}
-            <select value={settings.template.startsWith("site/emails/") ? settings.template : ""} onChange={(event) => onPatch({ template: event.target.value })}>
-              <option value="">{t("documents.keep_current_body")}</option>
-              {settings.template.startsWith("site/emails/") && !emailTemplates.some((template) => template.name === settings.template) && (
-                <option value={settings.template}>{settings.template}</option>
-              )}
-              {emailTemplates.map((template) => <option key={template.name} value={template.name}>{template.label}</option>)}
-            </select>
+            <StudioSelect
+              value={settings.template.startsWith("site/emails/") ? settings.template : ""}
+              options={[
+                { value: "", label: t("documents.keep_current_body") },
+                ...(settings.template.startsWith("site/emails/") && !emailTemplates.some((template) => template.name === settings.template)
+                  ? [{ value: settings.template, label: settings.template }]
+                  : []),
+                ...emailTemplates.map((template) => ({ value: template.name, label: template.label })),
+              ]}
+              onChange={(value) => onPatch({ template: value })}
+            />
           </label>
           <p className="hint">{t("documents.template_save_hint")}</p>
           {settings.template.startsWith("site/emails/") && (
@@ -1231,14 +1234,14 @@ function DocumentSettingsSidebar({
             <h3>{t("documents.content_settings")}</h3>
             <label>
               Template
-              <select value={settings.template} onChange={(event) => onPatch({ template: event.target.value })}>
-                {pageTemplates.some((template) => template.name === settings.template) ? null : (
-                  <option value={settings.template}>{settings.template || "—"}</option>
-                )}
-                {pageTemplates.map((template) => (
-                  <option key={template.name} value={template.name}>{template.label}</option>
-                ))}
-              </select>
+              <StudioSelect
+                value={settings.template}
+                options={[
+                  ...(pageTemplates.some((template) => template.name === settings.template) ? [] : [{ value: settings.template, label: settings.template || "—" }]),
+                  ...pageTemplates.map((template) => ({ value: template.name, label: template.label })),
+                ]}
+                onChange={(value) => onPatch({ template: value })}
+              />
             </label>
           </section>
           <section className="document-settings-panel" hidden={section !== "language"}>

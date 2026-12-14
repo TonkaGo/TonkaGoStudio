@@ -1,5 +1,7 @@
 import { STUDIO_LANGUAGES, loadStudioTranslations, useT } from "../../i18n";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
+import { StudioPager } from "../../ui/StudioPager";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { apiFetch } from "../../../api/client";
@@ -527,23 +529,21 @@ export function TranslationsTab() {
         </div>
         <div className="translations-pager">
           <span>{t("translations.entries_total", { count: allKeys.length })}</span>
-          <span className="translations-pager-nav">
-            <button type="button" aria-label={t("common.previous_page")} disabled={currentPage <= 1 || editing !== null}
-              onClick={() => setPage((value) => Math.max(1, value - 1))}>
-              <Icon name="chevron_left" aria-hidden />
-            </button>
-            <span>{currentPage} / {pages}</span>
-            <button type="button" aria-label={t("common.next_page")} disabled={currentPage >= pages || editing !== null}
-              onClick={() => setPage((value) => Math.min(pages, value + 1))}>
-              <Icon name="chevron_right" aria-hidden />
-            </button>
-          </span>
-          <label>
-            <select aria-label={t("translations.per_page")} value={pageSize} disabled={editing !== null}
-              onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
-              {PAGE_SIZES.map((size) => <option key={size} value={size}>{size} {t("translations.per_page")}</option>)}
-            </select>
-          </label>
+          <StudioPager
+            flush
+            page={currentPage}
+            pages={pages}
+            disabled={editing !== null}
+            onPage={setPage}
+            text={`${currentPage} / ${pages}`}
+          />
+          <StudioSelect
+            ariaLabel={t("translations.per_page")}
+            value={String(pageSize)}
+            disabled={editing !== null}
+            options={PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} ${t("translations.per_page")}` }))}
+            onChange={(value) => { setPageSize(Number(value)); setPage(1); }}
+          />
         </div>
       </footer>
     </div>
