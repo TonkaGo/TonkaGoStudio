@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { Icon } from "./Icon";
+import { AssetErrorPlaceholder } from "./AssetErrorPlaceholder";
+import { AssetTypePlaceholder } from "./AssetThumb";
 
 // VideoAssetThumb shows the poster frame of a video asset. The
 // first request to the poster endpoint triggers the background
@@ -22,33 +23,36 @@ export function VideoAssetThumb({
 }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const url = `/admin/api/v1/assets/${assetID}/video-poster/${configName}`;
 
   useEffect(() => {
     setFailed(false);
     setAttempt(0);
+    setLoaded(false);
   }, [assetID, configName]);
 
   if (failed || attempt >= MAX_POLLS) {
-    return (
-      <span className="asset-thumb-placeholder" title={label} aria-label={label}>
-        <Icon name="movie" aria-hidden />
-        <span className="asset-thumb-placeholder-name">{label}</span>
-      </span>
-    );
+    return <AssetErrorPlaceholder label={label} />;
   }
+  // While the poster is still rendering (404s while queued), show
+  // the neutral movie placeholder instead of an empty/broken img.
   return (
-    <img
-      src={`${url}?try=${attempt}`}
-      alt=""
-      loading="lazy"
-      onError={() => {
-        if (attempt + 1 >= MAX_POLLS) {
-          setFailed(true);
-        } else {
-          window.setTimeout(() => setAttempt((value) => value + 1), POLL_MS);
-        }
-      }}
-    />
+    <>
+      {!loaded && <AssetTypePlaceholder icon="movie" label={label} loading />}
+      <img
+        src={`${url}?try=${attempt}`}
+        alt=""
+        style={loaded ? undefined : { visibility: "hidden" }}
+        onLoad={() => setLoaded(true)}
+        onError={() => {
+          if (attempt + 1 >= MAX_POLLS) {
+            setFailed(true);
+          } else {
+            window.setTimeout(() => setAttempt((value) => value + 1), POLL_MS);
+          }
+        }}
+      />
+    </>
   );
 }

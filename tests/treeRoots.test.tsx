@@ -22,6 +22,7 @@ useI18nStore.setState((state) => ({
     "properties.for_assets": "Assets",
     "roles.for_assets": "Assets",
     "schema.subtype_pages": "Seiten",
+    "tree.assets_section": "Assets",
     "tree.kind_page": "Seite",
     "tree.objects_section": "Objektbaum",
     "tree.pages_section": "Seiten",

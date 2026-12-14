@@ -5,6 +5,7 @@ import { getDocument } from "../../../api/documents";
 import { getObject, listClasses } from "../../../api/endpoints";
 import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { Modal } from "../../ui/Modal";
+import { pushErrorToast } from "../../ui/toastStore";
 import type { BrickField } from "./IframeLayoutEditor";
 
 interface ElementValue {
@@ -49,13 +50,12 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
       (field.type === "element" ? !isElementValue(data[field.name]) : typeof data[field.name] !== "string")).map((field) => field.name),
   );
   const [selecting, setSelecting] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+
   const [checking, setChecking] = useState(false);
 
   const setValue = (name: string, value: string) => {
     setValues((current) => ({ ...current, [name]: value }));
     setInvalidFields((current) => current.filter((field) => field !== name));
-    setError(null);
   };
 
   const chooseFolder = async (name: string, id: number) => {
@@ -67,7 +67,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
       setValue(name, String(id));
       setPaths((current) => ({ ...current, [name]: asset.path }));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("bricks.asset_folder_pick_failed"));
+      pushErrorToast(reason instanceof Error ? reason.message : t("bricks.asset_folder_pick_failed"));
     } finally {
       setChecking(false);
     }
@@ -97,9 +97,8 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
       setElements((current) => ({ ...current, [field.name]: { type: kind, id } }));
       setPaths((current) => ({ ...current, [field.name]: path }));
       setInvalidFields((current) => current.filter((name) => name !== field.name));
-      setError(null);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("selector.pick_failed"));
+      pushErrorToast(reason instanceof Error ? reason.message : t("selector.pick_failed"));
     } finally {
       setChecking(false);
     }
@@ -165,7 +164,6 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
           ))}
           {invalidSelect && <p role="alert">{t("bricks.invalid_saved_selection")}</p>}
           {invalidFields.length > 0 && <p role="alert">{t("bricks.invalid_settings", { fields: invalidFields.join(", ") })}</p>}
-          {error && <p role="alert">{error}</p>}
           {thumbnailError && thumbnailUnavailable && <p role="alert">{t("thumbnails.load_failed")} {thumbnailError}</p>}
           <p className="hint">{t("bricks.preview_after_save_hint")}</p>
       </Modal>

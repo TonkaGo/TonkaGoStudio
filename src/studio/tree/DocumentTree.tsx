@@ -206,8 +206,14 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
   };
 
   const toggleLock = async (subtree: boolean) => {
-    await lockDocument(csrfToken ?? "", document.id, !document.locked, subtree);
-    notifyTreeChanged();
+    try {
+      await lockDocument(csrfToken ?? "", document.id, !document.locked, subtree);
+      notifyTreeChanged();
+      // Reload the tree to update the local state
+      onReload();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.lock_failed") });
+    }
   };
 
   const remove = async () => {
@@ -345,7 +351,15 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
       disabled: !document.published,
       action: () => void unpublishDocumentNow(),
     },
-    { label: t("common.delete"), icon: "delete", action: () => void remove(), danger: true },
+    {
+      label: t("common.delete"),
+      icon: "delete",
+      action: () => void remove(),
+      danger: true,
+      // A site's home page cannot be deleted (the service refuses
+      // it too); remove its home status first via Erweitert.
+      disabled: homeSite != null,
+    },
     {
       label: t("tree.open_new_window"),
       icon: "open_in_new",
@@ -496,6 +510,18 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
           <Icon name={docIcon(document.type, homeIDs.has(document.id))} /> <span className="tree-node-name">{document.key}</span>
           {document.published && <span className="tree-published">●</span>}
           {document.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
+        </button>
+        <button
+          type="button"
+          className="tree-row-more"
+          aria-label={t("common.actions")}
+          onClick={(event) => {
+            event.stopPropagation();
+            const rect = event.currentTarget.getBoundingClientRect();
+            setMenu({ x: rect.left, y: rect.bottom });
+          }}
+        >
+          <Icon name="more_vert" aria-hidden />
         </button>
       </div>
       {expanded && children !== null && (
@@ -907,11 +933,24 @@ function CreateDocumentModal({ parentID, parentPath, siteID, initialKind, onClos
   );
 }
 
-// MainNode is the virtual top node (ID 0) of the document tree
-// ("Startseite", editor-style): it is not movable, accepts drops as
-// "move to root level", offers Anlegen via right-click and opens the
-// default site's home page on click.
-function MainNode({ onReload }: { onReload: () => void }) {
+// MainNode is the fixed top node of the document tree and at the
+// same time the effective default site's home page: clicking opens
+// it, the toggle expands its children (the root list filters exactly
+// this one document out to avoid a duplicate node below). It is not
+// movable, accepts drops as "move to root level", and its context
+// menu offers Anlegen, paste, lock/unlock and editing the home site
+// (domains, 404 pages). Other sites' home pages stay regular nodes.
+function MainNode({
+  onReload,
+  homeIDs,
+  homeSites,
+  locateID,
+}: {
+  onReload: () => void;
+  homeIDs: Set<number>;
+  homeSites: Map<number, { id: number; isDefault: boolean; isEffectiveDefault: boolean }>;
+  locateID?: number | null;
+}) {
   const t = useT();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [createRoot, setCreateRoot] = useState<string | null>(null);
@@ -920,6 +959,58 @@ function MainNode({ onReload }: { onReload: () => void }) {
   const openTab = useOpenTab();
   const clipboard = useClipboardEntry("document");
   const [sites, setSites] = useState<DocumentSite[]>([]);
+  // Lock state of the effective default home, refreshed when the
+  // context menu opens so its entries read lock/unlock like DocNode's.
+  const [homeLocked, setHomeLocked] = useState(false);
+  // The effective default home document itself (for the site modal:
+  // domains, 404 pages, default flag — same dialog as on the home
+  // document's own node under Erweitert).
+  const [homeDoc, setHomeDoc] = useState<Document | null>(null);
+  const [siteModal, setSiteModal] = useState(false);
+  // The main node IS the effective default home (fixed root of the
+  // tree): its children render expanded underneath it like a
+  // DocNode's, instead of the home document appearing again as a
+  // separate node in the root list below.
+  const homeID = sites.find((row) => row.is_effective_default)?.root_document_id ?? null;
+  const [children, setChildren] = useState<Document[] | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const pageSize = useTreePageSize();
+  const [childQuery, setChildQuery] = useState("");
+  const pagedChildren = usePagedList(children ?? [], childQuery, pageSize, (item) => item.key);
+  const loadChildren = useCallback(() => {
+    if (homeID) {
+      void listDocumentChildren(homeID).then(setChildren).catch(() => setChildren(null));
+    }
+  }, [homeID]);
+  useEffect(loadChildren, [loadChildren]);
+  useTreeRefresh(loadChildren);
+  // Load the home's lock state (and the document for the site
+  // modal) up front, so the lock icon in the label and the
+  // edit-home entry are correct from the first render, not only
+  // after the context menu was opened once.
+  useEffect(() => {
+    if (!homeID) {
+      return;
+    }
+    let cancelled = false;
+    void getDocument(homeID)
+      .then((doc) => {
+        if (!cancelled) {
+          setHomeLocked(doc.locked);
+          setHomeDoc(doc);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [homeID]);
+  useEffect(() => {
+    if (locateID != null && children?.some((child) => child.id === locateID)) {
+      setExpanded(true);
+      setChildQuery("");
+    }
+  }, [locateID, children]);
 
   const loadSites = useCallback(() => {
     void listSites().then(setSites).catch(() => setSites([]));
@@ -931,6 +1022,22 @@ function MainNode({ onReload }: { onReload: () => void }) {
     const site = sites.find((row) => row.is_effective_default);
     if (site?.root_document_id) {
       openTab({ kind: "document", title: t("tree.home"), ref: site.root_document_id });
+    }
+  };
+
+  const toggleLock = async (subtree: boolean) => {
+    const site = sites.find((row) => row.is_effective_default);
+    if (!site?.root_document_id) return;
+    
+    try {
+      // Get the current document to check its lock status
+      const doc = await getDocument(site.root_document_id);
+      await lockDocument(csrfToken ?? "", site.root_document_id, !doc.locked, subtree);
+      setHomeLocked(!doc.locked);
+      notifyTreeChanged();
+      onReload();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.lock_failed") });
     }
   };
 
@@ -964,6 +1071,11 @@ function MainNode({ onReload }: { onReload: () => void }) {
       }}
     >
       <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
+        {(children?.length ?? 0) > 0 && (
+          <button type="button" className="tree-toggle" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} aria-label={`${t("tree.home")} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
+            <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
+          </button>
+        )}
         <button
           type="button"
           // The virtual "Startseite" node itself must not be
@@ -978,16 +1090,59 @@ function MainNode({ onReload }: { onReload: () => void }) {
             event.dataTransfer.setData("text/tonkago-document", String(homeID));
             event.dataTransfer.effectAllowed = "copyMove";
           }}
-          className="tree-label tree-main-label"
+          className={`tree-label tree-main-label${homeLocked ? " tree-locked" : ""}`}
           onClick={openHome}
           onContextMenu={(event) => {
             event.preventDefault();
             setMenu({ x: event.clientX, y: event.clientY });
+            const homeID = sites.find((row) => row.is_effective_default)?.root_document_id;
+            if (homeID) {
+              void getDocument(homeID)
+                .then((doc) => {
+                  setHomeLocked(doc.locked);
+                  setHomeDoc(doc);
+                })
+                .catch(() => undefined);
+            }
           }}
         >
           <Icon name="home" /> <span className="tree-node-name">{t("tree.home")}</span>
+          {homeLocked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
+        </button>
+        <button
+          type="button"
+          className="tree-row-more"
+          aria-label={t("common.actions")}
+          onClick={(event) => {
+            event.stopPropagation();
+            const rect = event.currentTarget.getBoundingClientRect();
+            setMenu({ x: rect.left, y: rect.bottom });
+          }}
+        >
+          <Icon name="more_vert" aria-hidden />
         </button>
       </div>
+      {expanded && children !== null && (
+        <>
+          {(pagedChildren.pages > 1 || childQuery !== "") && (
+            <TreeChildSearch name={t("tree.home")} value={childQuery} onChange={setChildQuery} />
+          )}
+          <ul>
+            {pagedChildren.visible.map((child) => (
+              <DocNode
+                key={child.id}
+                document={child}
+                homeIDs={homeIDs}
+                homeSites={homeSites}
+                onReload={onReload}
+                locateID={locateID ?? null}
+                locateAncestors={null}
+              />
+            ))}
+          </ul>
+          <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
+        </>
+      )}
       {menu && (
         <TreeContextMenu
           x={menu.x}
@@ -1016,10 +1171,35 @@ function MainNode({ onReload }: { onReload: () => void }) {
               disabled: clipboard == null,
               action: () => void pasteFromClipboard(csrfToken ?? "", "document", null),
             },
+            { label: "", separator: true },
+            {
+              label: t("tree.lock"),
+              icon: "lock",
+              children: [
+                {
+                  label: homeLocked ? t("tree.unlock") : t("tree.lock"),
+                  icon: homeLocked ? "lock_open" : "lock",
+                  action: () => void toggleLock(false),
+                },
+                {
+                  label: homeLocked ? t("tree.unlock_subtree") : t("tree.lock_subtree"),
+                  icon: "lock",
+                  action: () => void toggleLock(true),
+                },
+              ],
+            },
+            { label: "", separator: true },
+            {
+              label: t("tree.edit_home"),
+              icon: "home_work",
+              disabled: !homeDoc,
+              action: () => setSiteModal(true),
+            },
           ]}
           onClose={() => setMenu(null)}
         />
       )}
+      {siteModal && homeDoc && <SiteRootModal document={homeDoc} onClose={() => setSiteModal(false)} />}
       {createRoot && (
         <CreateDocumentModal parentID={null} parentPath="/" siteID={1} initialKind={createRoot} onClose={() => setCreateRoot(null)} />
       )}
@@ -1071,20 +1251,36 @@ export function DocumentTree() {
   }, []);
 
   const load = useCallback(() => {
-    void listRootDocuments().then(setRoots);
-    void listSites()
-      .then((sites) => {
+    // The effective default site's home IS the MainNode (fixed root
+    // of the tree, expandable with its children), so exactly that
+    // one document is filtered out of the root list to avoid showing
+    // it twice. Every other home page (other sites' roots) stays a
+    // regular tree node with home icon and edit/remove-home in its
+    // context menu — filtering those out would make them and their
+    // subtrees unreachable, because MainNode only represents the
+    // effective default. allSettled keeps a failing /documents/sites
+    // from blanking the tree (roots then stay unfiltered).
+    void Promise.allSettled([listRootDocuments(), listSites()]).then(([docsResult, sitesResult]) => {
+      const sites = sitesResult.status === "fulfilled" ? sitesResult.value : null;
+      if (sites) {
         setHomeIDs(new Set(sites.flatMap((site) => site.root_document_id === null ? [] : [site.root_document_id])));
         setHomeSites(new Map(
           sites
             .filter((site) => site.root_document_id !== null)
             .map((site) => [site.root_document_id as number, { id: site.id, isDefault: site.is_default, isEffectiveDefault: site.is_effective_default }]),
         ));
-      })
-      .catch(() => {
+      } else {
         setHomeIDs(new Set());
         setHomeSites(new Map());
-      });
+      }
+      if (docsResult.status === "fulfilled") {
+        const docs = docsResult.value;
+        const effectiveRootID = sites?.find((site) => site.is_effective_default)?.root_document_id ?? null;
+        setRoots(effectiveRootID == null ? docs : docs.filter((doc) => doc.id !== effectiveRootID));
+      } else {
+        setRoots([]);
+      }
+    });
   }, []);
 
   useEffect(load, [load]);
@@ -1131,7 +1327,7 @@ export function DocumentTree() {
       ) : (
         <SidebarSection title={t("tree.pages_section")} dirty={pagesDirty}>
           <ul>
-            <MainNode onReload={load} />
+            <MainNode onReload={load} homeIDs={homeIDs} homeSites={homeSites} locateID={locateID} />
             {roots.map((document) => (
               <DocNode
                 key={document.id}
