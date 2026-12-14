@@ -1,6 +1,8 @@
 import { useT } from "../../i18n";
 import { useState } from "react";
 import { Modal } from "../../ui/Modal";
+import { pushErrorToast } from "../../ui/toastStore";
+import { isValidLinkTarget, LinkTargetField } from "./LinkTargetField";
 
 export interface LinkValues {
   label: string;
@@ -30,6 +32,9 @@ export function readLinkValues(raw: unknown): LinkValues {
   }
   return values;
 }
+
+// Link validation and the target field (input + picker + drop)
+// live in LinkTargetField, shared with the image marker editor.
 
 interface Props {
   values: LinkValues;
@@ -66,7 +71,13 @@ export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Pr
       <>
         <button type="button" onClick={() => onApply({ ...emptyLink })}>{t("link.clear")}</button>
         <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-        <button type="button" className="primary" onClick={() => onApply({ ...draft, target: draft.target.trim() })}>{t("common.save")}</button>
+        <button type="button" className="primary" onClick={() => {
+          if (!isValidLinkTarget(draft.target)) {
+            pushErrorToast(t("documents.invalid_value", { name: t("common.path") }));
+            return;
+          }
+          onApply({ ...draft, target: draft.target.trim() });
+        }}>{t("common.save")}</button>
       </>
     }>
         <div className="section-subnav" role="tablist">
@@ -78,10 +89,7 @@ export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Pr
             {field("label", t("link.text"))}
             <div className="brick-setting">
               <span>{t("common.path")}</span>
-              <span className="brick-setting-folder">
-                <input aria-label={t("common.path")} value={draft.target} onChange={(event) => set("target")(event.target.value)} />
-                <button type="button" onClick={() => onSelectInternal(set("target"))}>{t("link.pick_internal")}</button>
-              </span>
+              <LinkTargetField value={draft.target} onChange={set("target")} onSelectInternal={onSelectInternal} ariaLabel={t("common.path")} />
             </div>
             <label className="brick-setting">
               <span>{t("link.target")}</span>

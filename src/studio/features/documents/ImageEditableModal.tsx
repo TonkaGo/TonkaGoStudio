@@ -6,6 +6,7 @@ import { Modal } from "../../ui/Modal";
 import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
 import { AssetTypePlaceholder } from "../../ui/AssetThumb";
 import { pushErrorToast } from "../../ui/toastStore";
+import { LinkTargetField } from "./LinkTargetField";
 import {
   imageOverlayData,
   readImageCrop,
@@ -25,6 +26,7 @@ interface Props {
   data: Record<string, unknown>;
   onClose: () => void;
   onApply: (patch: Record<string, unknown>) => void;
+  onSelectInternal?: (onPick: (url: string) => void) => void;
 }
 
 function newOverlayID(): string {
@@ -35,7 +37,7 @@ function clamp(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
 
-export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Props) {
+export function ImageEditableModal({ assetId, mode, data, onClose, onApply, onSelectInternal }: Props) {
   const t = useT();
   const [asset, setAsset] = useState<Asset | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -300,9 +302,9 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
                     </label>
                     <label className="brick-setting">
                       <span>{t("image.link_target_label")}</span>
-                      <input value={selectedOverlay.url} onChange={(event) => {
+                      <LinkTargetField value={selectedOverlay.url} onSelectInternal={onSelectInternal} ariaLabel={t("image.link_target_label")} onChange={(url) => {
                         setError(null);
-                        updateOverlay(selection.kind, selectedOverlay.id, { url: event.target.value });
+                        updateOverlay(selection.kind, selection.id, { url });
                       }} />
                     </label>
                     <button type="button" onClick={() => removeOverlay(selection.kind, selectedOverlay.id)}>{t("common.remove")}</button>
