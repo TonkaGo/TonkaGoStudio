@@ -73,7 +73,7 @@ export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }
       <input aria-label={ariaLabel ?? t("common.path")} value={value} onChange={(event) => onChange(event.target.value)} />
       {onSelectInternal && (
         <button type="button" title={t("link.pick_internal")} aria-label={t("link.pick_internal")} onClick={() => onSelectInternal(onChange)}>
-          <Icon name="folder-open" aria-hidden />
+          <Icon name="folder_open" aria-hidden />
         </button>
       )}
     </div>
