@@ -11,6 +11,7 @@ import { passkeysSupported, registerPasskey } from "../auth/passkey";
 import { useAuthStore } from "../auth/authStore";
 import { messageOf } from "../shared/messages";
 import { Modal } from "./Modal";
+import { useToastStore } from "./toastStore";
 import { LanguagePicker } from "./LanguagePicker";
 
 export function ProfileMenu({ user }: { user: User }) {
@@ -131,7 +132,10 @@ export function ProfileMenu({ user }: { user: User }) {
         body: JSON.stringify({ email, display_name: name, language }),
       }, csrfToken ?? "");
       useAuthStore.setState({ user: updated });
-      setNotice(t("profile.saved"));
+      // Success closes the modal; the toast carries the feedback
+      // (errors keep the modal open with the inline message below).
+      setEditing(false);
+      useToastStore.getState().push(t("profile.saved"), "success");
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -194,7 +198,10 @@ export function ProfileMenu({ user }: { user: User }) {
       )}
       {editing && (
         <Modal title={t("profile.modal_title")} onClose={() => setEditing(false)} closeDisabled={busy} className="modal-form" footer={
-          <button type="button" disabled={busy} onClick={() => setEditing(false)}>{t("common.close")}</button>
+          <>
+            <button type="button" disabled={busy} onClick={() => void saveProfile()}>{t("profile.save")}</button>
+            <button type="button" disabled={busy} onClick={() => setEditing(false)}>{t("common.close")}</button>
+          </>
         }>
             <label className="field"><span>{t("profile.username")}</span><input value={user.username} disabled /></label>
             <label className="field"><span>{t("profile.display_name")}</span><input value={name} onChange={(event) => setName(event.target.value)} /></label>
@@ -216,7 +223,6 @@ export function ProfileMenu({ user }: { user: User }) {
                 ariaLabel={t("profile.language")}
               />
             </label>
-            <button type="button" disabled={busy} onClick={() => void saveProfile()}>{t("profile.save")}</button>
             <h3>{t("profile.change_password")}</h3>
             <label className="field"><span>{t("profile.current_password")}</span><PasswordInput autoComplete="current-password" value={currentPassword} onChange={setCurrentPassword} /></label>
             <label className="field"><span>{t("profile.new_password")}</span><PasswordInput autoComplete="new-password" value={newPassword} onChange={setNewPassword} /></label>

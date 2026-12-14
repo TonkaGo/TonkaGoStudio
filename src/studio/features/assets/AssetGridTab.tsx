@@ -5,16 +5,22 @@ import { useT } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import { apiJson } from "../../../api/client";
-import { assetGrid, deleteAsset, type Asset } from "../../../api/assets";
+import { assetContentURL, assetGrid, listAssetChildren, renameAsset, setAssetLocked, type Asset } from "../../../api/assets";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
+import { deleteAssetWithForcePrompt } from "../../shared/deleteWithForce";
+import { pickAndReplaceAsset, clearAssetThumbnailsWithFeedback, ShareAssetDialog } from "../../shared/assetActions";
 import { messageOf } from "../../shared/messages";
 import { AssetThumb } from "../../ui/AssetThumb";
 import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { Icon } from "../../ui/Icon";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { TreeContextMenu, notifyTreeChanged, type MenuItem } from "../../tree/SidebarSection";
+import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "../../tree/clipboardActions";
+import { useClipboardEntry } from "../../tree/clipboardStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 
 // thumbnailURL serves the small thumbnail of an image asset via the
@@ -84,14 +90,19 @@ export function AssetGridTab() {
   const [typeFilter, setTypeFilter] = useState("");
   const [sort, setSort] = useState<SortColumn>("");
   const [dir, setDir] = useState<"asc" | "desc">("asc");
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
+  // Row context menu — the same actions (and the same TreeContextMenu
+  // component) as the asset navigation, so grid rows behave like
+  // tree nodes: open, rename, lock, copy/cut/paste, download,
+  // locate in tree, delete (with the shared force prompt).
+  const [menu, setMenu] = useState<{ asset: Asset; x: number; y: number } | null>(null);
+  const [shareAsset, setShareAsset] = useState<Asset | null>(null);
+  const clipboard = useClipboardEntry("asset");
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       const result = await assetGrid({
         q: query.trim() || undefined,
@@ -109,7 +120,7 @@ export function AssetGridTab() {
       // selection on grid refresh too).
       setSelected(new Set());
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     }
   }, [query, typeFilter, sort, dir, page]);
 
@@ -175,27 +186,134 @@ export function AssetGridTab() {
       return;
     }
     setBatchBusy(true);
-    setNotice(null);
-    setError(null);
     const ids = [...selected];
-    const progress = await deleteSequential(ids, (id) => deleteAsset(csrfToken ?? "", id), (current) => {
+    const progress = await deleteSequential(ids, (id) => deleteAssetWithForcePrompt(csrfToken ?? "", id), (current) => {
       setBatchProgress(`${current.done}/${current.total}`);
     });
     setBatchBusy(false);
     setBatchProgress(null);
     if (progress.failures.length > 0) {
-      setError(t("common.batch_failures", { count: progress.failures.length, count2: ids.length, summary: failureSummary(progress.failures) }));
+      pushErrorToast(t("common.batch_failures", { count: progress.failures.length, count2: ids.length, summary: failureSummary(progress.failures) }));
     } else {
-      setNotice(t("assets.batch_deleted", { count: ids.length }));
+      useToastStore.getState().push(t("assets.batch_deleted", { count: ids.length }), "success");
     }
     void load();
   };
 
+  const renameFromMenu = async (asset: Asset) => {
+    const newName = await uiPrompt(t("tree.rename_prompt"), asset.filename, { title: t("common.rename") });
+    if (!newName || newName === asset.filename) {
+      return;
+    }
+    try {
+      await renameAsset(csrfToken ?? "", asset.id, newName);
+      notifyTreeChanged();
+      void load();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.rename_failed") });
+    }
+  };
+
+  const toggleLockFromMenu = async (asset: Asset) => {
+    try {
+      await setAssetLocked(csrfToken ?? "", asset.id, !asset.locked);
+      notifyTreeChanged();
+      void load();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.lock_failed") });
+    }
+  };
+
+  const removeFromMenu = async (asset: Asset) => {
+    let message = t("tree.delete_confirm", { path: asset.path });
+    if (asset.type === "folder") {
+      try {
+        const children = await listAssetChildren(asset.id);
+        if (children.length > 0) {
+          message =
+            t("tree.delete_confirm_with_children", { path: asset.path }) +
+            "\n" +
+            (children.length === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count: children.length }));
+        }
+      } catch {
+        // Keep the plain confirmation when the child list cannot load.
+      }
+    }
+    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+      return;
+    }
+    try {
+      await deleteAssetWithForcePrompt(csrfToken ?? "", asset.id);
+      notifyTreeChanged();
+      void load();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.delete_failed") });
+    }
+  };
+
+  const locateInTree = (asset: Asset) => {
+    document.dispatchEvent(new CustomEvent("tonkago:show-section", { detail: { section: "assets" } }));
+    window.setTimeout(() => {
+      document.dispatchEvent(new CustomEvent("tonkago:locate-asset", { detail: { id: asset.id } }));
+    }, 60);
+  };
+
+  const menuItems = (asset: Asset): MenuItem[] => [
+    { label: t("common.edit"), icon: "edit", action: () => openTab({ kind: "asset", title: asset.path || asset.filename, ref: asset.id }) },
+    { label: t("common.rename"), icon: "edit", action: () => void renameFromMenu(asset) },
+    {
+      label: asset.locked ? t("tree.unlock") : t("tree.lock"),
+      icon: asset.locked ? "lock_open" : "lock",
+      action: () => void toggleLockFromMenu(asset),
+    },
+    { label: "", separator: true },
+    { label: t("tree.copy"), icon: "content_copy", action: () => copyToClipboard("asset", asset.id, asset.filename || asset.path) },
+    { label: t("tree.cut"), icon: "content_cut", action: () => cutToClipboard("asset", asset.id, asset.filename || asset.path) },
+    {
+      label: t("tree.paste"),
+      icon: "content_paste",
+      disabled: clipboard == null || asset.type !== "folder",
+      action: () => {
+        void pasteFromClipboard(csrfToken ?? "", "asset", asset.type === "folder" ? asset.id : null).then(() => {
+          notifyTreeChanged();
+          void load();
+        });
+      },
+    },
+    { label: "", separator: true },
+    { label: t("assets.download"), icon: "download", action: () => window.open(`${assetContentURL(asset.id)}?download=1`, "_blank", "noopener") },
+    { label: t("elements.locate_in_tree"), icon: "account_tree", action: () => locateInTree(asset) },
+    ...(asset.type !== "folder"
+      ? [{
+          label: t("assets.upload_new_version"),
+          icon: "upload",
+          action: () => void pickAndReplaceAsset(asset).then((ok) => {
+            if (ok) {
+              notifyTreeChanged();
+              void load();
+            }
+          }),
+        }]
+      : []),
+    ...(asset.type === "image" || asset.type === "video"
+      ? [{
+          label: t("assets.clear_thumbnails"),
+          icon: "refresh",
+          action: () => void clearAssetThumbnailsWithFeedback(csrfToken ?? "", asset.id).then((ok) => {
+            if (ok) {
+              void load();
+            }
+          }),
+        }]
+      : []),
+    { label: t("assets.share_via_notification"), icon: "send", action: () => setShareAsset(asset) },
+    { label: "", separator: true },
+    { label: t("common.delete"), icon: "delete", danger: true, action: () => void removeFromMenu(asset) },
+  ];
+
   return (
     <div className="grid-tab">
       <h2>Assets</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
       <div className="grid-toolbar">
         <StudioSearchInput
           placeholder={t("assets.search_placeholder")}
@@ -236,6 +354,7 @@ export function AssetGridTab() {
               <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t("common.select_all")} />
             </th>
             <th />
+            <th>ID</th>
             <th>
               <button type="button" onClick={() => toggleSort("filename")}>
                 {t("common.name")} {sortIndicator("filename")}
@@ -252,6 +371,7 @@ export function AssetGridTab() {
                 {t("common.modified")} {sortIndicator("updated")}
               </button>
             </th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -260,6 +380,13 @@ export function AssetGridTab() {
               key={asset.id}
               className={selected.has(asset.id) ? "grid-row-selected" : ""}
               onClick={() => openTab({ kind: "asset", title: asset.path || asset.filename, ref: asset.id })}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                if (!selected.has(asset.id)) {
+                  setSelected(new Set([asset.id]));
+                }
+                setMenu({ asset, x: event.clientX, y: event.clientY });
+              }}
             >
               <td onClick={(event) => event.stopPropagation()}>
                 <input type="checkbox" checked={selected.has(asset.id)} onChange={() => toggleRow(asset.id)} aria-label={t("assets.select_row", { filename: asset.filename })} />
@@ -273,15 +400,33 @@ export function AssetGridTab() {
                   <AssetThumb src={thumbnailURL(asset)} icon={asset.type === "video" ? "movie" : asset.type === "document" ? "description" : "image"} label={asset.filename} />
                 )}
               </td>
+              <td>{asset.id}</td>
               <td>{asset.filename}</td>
               <td>{asset.type}</td>
               <td>{formatSize(asset.size_bytes)}</td>
               <td>{new Date(asset.updated_at).toLocaleString()}</td>
+              <td className="grid-actions">
+                <button
+                  type="button"
+                  className="grid-more-button"
+                  aria-label={t("common.actions")}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    if (!selected.has(asset.id)) {
+                      setSelected(new Set([asset.id]));
+                    }
+                    setMenu({ asset, x: rect.left, y: rect.bottom });
+                  }}
+                >
+                  <Icon name="more_vert" aria-hidden />
+                </button>
+              </td>
             </tr>
           ))}
-          {items.length === 0 && !error && (
+          {items.length === 0 && (
             <tr>
-              <td colSpan={6} className="grid-empty">
+              <td colSpan={8} className="grid-empty">
                 {t("assets.none_found")}
               </td>
             </tr>
@@ -299,6 +444,10 @@ export function AssetGridTab() {
           {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
         </button>
       </div>
+      {menu && (
+        <TreeContextMenu x={menu.x} y={menu.y} items={menuItems(menu.asset)} onClose={() => setMenu(null)} />
+      )}
+      {shareAsset && <ShareAssetDialog asset={shareAsset} onClose={() => setShareAsset(null)} />}
     </div>
   );
 }

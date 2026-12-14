@@ -39,7 +39,7 @@ test("existing objects have the shared section navigation", () => {
   expect(html).toContain('aria-label="Bearbeiten"');
   expect(html).toContain('aria-label="Versionen"');
   expect(html).toContain('aria-label="Eigenschaften"');
-  expect(html).toContain('aria-label="Workflow"');
+  expect(html).not.toContain('aria-label="Workflow"');
   expect(html).not.toContain('aria-label="Elementdetails"');
   expect(html).not.toContain("Schlüssel");
 });

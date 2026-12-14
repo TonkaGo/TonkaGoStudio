@@ -3,6 +3,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { assetContentURL, getAsset, type Asset } from "../../../api/assets";
 import { Modal } from "../../ui/Modal";
+import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
+import { AssetTypePlaceholder } from "../../ui/AssetThumb";
+import { pushErrorToast } from "../../ui/toastStore";
+import { LinkTargetField } from "./LinkTargetField";
 import {
   imageOverlayData,
   readImageCrop,
@@ -22,6 +26,7 @@ interface Props {
   data: Record<string, unknown>;
   onClose: () => void;
   onApply: (patch: Record<string, unknown>) => void;
+  onSelectInternal?: (onPick: (url: string) => void) => void;
 }
 
 function newOverlayID(): string {
@@ -32,7 +37,7 @@ function clamp(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
 
-export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Props) {
+export function ImageEditableModal({ assetId, mode, data, onClose, onApply, onSelectInternal }: Props) {
   const t = useT();
   const [asset, setAsset] = useState<Asset | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,10 +47,14 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
   const [selection, setSelection] = useState<Selection | null>(null);
   const [pendingKind, setPendingKind] = useState<OverlayKind | null>(null);
   const [drag, setDrag] = useState<{ start: Point; current: Point } | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [previewLoaded, setPreviewLoaded] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
+    setPreviewFailed(false);
+    setPreviewLoaded(false);
     void getAsset(assetId)
       .then((loaded) => {
         if (active) {
@@ -58,14 +67,22 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
         }
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : t("image.load_failed"));
+        if (active) {
+          const msg = cause instanceof Error ? cause.message : t("image.load_failed");
+          setError(msg);
+          pushErrorToast(msg);
+        }
       });
     try {
       setCrop(readImageCrop(data.crop));
       setHotspots(readImageOverlays(data.hotspots, "Hotspots"));
       setMarkers(readImageOverlays(data.marker, "Marker"));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("image.invalid_data"));
+      {
+        const msg = cause instanceof Error ? cause.message : t("image.invalid_data");
+        setError(msg);
+        pushErrorToast(msg);
+      }
     }
     return () => { active = false; };
   }, [assetId, data]);
@@ -128,7 +145,11 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
 
   const onStagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!drag) return;
-    setDrag((current) => current ? { ...current, current: stagePoint(event) } : null);
+    // Read the point synchronously: React releases currentTarget
+    // after the handler, so computing it inside the state updater
+    // crashes the whole studio (null.getBoundingClientRect).
+    const current = stagePoint(event);
+    setDrag((prev) => prev ? { ...prev, current } : null);
   };
 
   const onStagePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -160,7 +181,9 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
     try {
       onApply(imageOverlayData(hotspots, markers));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("image.link_target_invalid"));
+      const msg = cause instanceof Error ? cause.message : t("image.link_target_invalid");
+      setError(msg);
+      pushErrorToast(msg);
     }
   };
 
@@ -200,7 +223,7 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
       className="brick-settings-modal image-edit-modal" footer={
         <>
           <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-          <button type="button" className="primary" disabled={!!error || !asset} onClick={handleApply}>{t("common.apply")}</button>
+          <button type="button" className="primary" disabled={!!error || !asset || previewFailed} onClick={handleApply}>{t("common.apply")}</button>
         </>
       }>
         {error && <p role="alert">{error}</p>}
@@ -219,8 +242,15 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
                 onPointerUp={onStagePointerUp}
                 onPointerCancel={() => setDrag(null)}
               >
-                <img src={assetContentURL(assetId)} alt="" draggable={false} />
-                {mode === "crop" && crop && (
+                {previewFailed ? (
+                  <AssetErrorPlaceholder label={asset.filename} large />
+                ) : (
+                  <>
+                    {!previewLoaded && <AssetTypePlaceholder icon="image" label={asset.filename} large loading />}
+                    <img src={assetContentURL(assetId)} alt="" draggable={false} style={previewLoaded ? undefined : { display: "none" }} onLoad={() => setPreviewLoaded(true)} onError={() => setPreviewFailed(true)} />
+                  </>
+                )}
+                {!previewFailed && mode === "crop" && crop && (
                   <div
                     className="image-edit-crop"
                     style={{
@@ -229,13 +259,13 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
                     }}
                   />
                 )}
-                {mode === "hotspots" && (
+                {!previewFailed && mode === "hotspots" && (
                   <>
                     {hotspots.map((item) => renderOverlay(item, "hotspot"))}
                     {markers.map((item) => renderOverlay(item, "marker"))}
                   </>
                 )}
-                {drag && mode === "crop" && (
+                {!previewFailed && drag && mode === "crop" && (
                   <div
                     className="image-edit-crop image-edit-crop-draft"
                     style={{
@@ -272,9 +302,9 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
                     </label>
                     <label className="brick-setting">
                       <span>{t("image.link_target_label")}</span>
-                      <input value={selectedOverlay.url} onChange={(event) => {
+                      <LinkTargetField value={selectedOverlay.url} onSelectInternal={onSelectInternal} ariaLabel={t("image.link_target_label")} onChange={(url) => {
                         setError(null);
-                        updateOverlay(selection.kind, selectedOverlay.id, { url: event.target.value });
+                        updateOverlay(selection.kind, selection.id, { url });
                       }} />
                     </label>
                     <button type="button" onClick={() => removeOverlay(selection.kind, selectedOverlay.id)}>{t("common.remove")}</button>

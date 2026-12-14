@@ -34,12 +34,12 @@ import { ElementSelector } from "../../ui/ElementSelector";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
-import { WorkflowStatus } from "../../shared/WorkflowStatus";
 import { SectionSubnav } from "../../ui/SectionSubnav";
+import { SettingsSidebar } from "../../ui/SettingsSidebar";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { createAutosaveQueue } from "./autosaveQueue";
@@ -53,7 +53,7 @@ interface Props {
   documentId: number;
 }
 
-type DocumentPanel = "edit" | "preview" | "eigenschaften" | "versionen" | ExtrasSection | "workflow";
+type DocumentPanel = "edit" | "preview" | "eigenschaften" | "versionen" | ExtrasSection;
 type PreviewDevice = "mobile-landscape" | "mobile-portrait" | "tablet" | "desktop";
 
 class EditableValidationError extends Error {}
@@ -174,8 +174,7 @@ export function DocumentTab({ documentId }: Props) {
   // an inline banner, so saving never shifts the editor layout down.
   const pushToast = useToastStore((state) => state.push);
   const notifySuccess = useCallback((message: string) => pushToast(message, "success"), [pushToast]);
-  const [, setError] = useState<string | null>(null);
-  const [, setEditableValidationError] = useState<string | null>(null);
+
   const [document, setDocument] = useState<Document | null>(null);
   const [activePanel, setActivePanel] = useState<DocumentPanel>("edit");
   // Toast anchor: while this document editor is visible, the global
@@ -184,10 +183,9 @@ export function DocumentTab({ documentId }: Props) {
   // covering the action buttons at the window edge.
   const toastHostRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const host =
-      activePanel === "edit"
-        ? toastHostRef.current
-        : globalThis.document.querySelector<HTMLElement>("[data-studio-toast-host]");
+    // Only this tab's own host is marked; the ToastStack picks the
+    // first visible marked host (inactive document tabs are hidden).
+    const host = activePanel === "edit" ? toastHostRef.current : null;
     if (!host) return;
     host.dataset.studioToastActive = "true";
     return () => {
@@ -207,7 +205,7 @@ export function DocumentTab({ documentId }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [settingsSection, setSettingsSection] = useState("content");
   const [brickArea, setBrickArea] = useState("");
-  const [brickInsertError, setBrickInsertError] = useState<string | null>(null);
+
   const editorRef = useRef<IframeLayoutEditorHandle>(null);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   // Eye toggle (ReferenceCMS-style): outline every editable on the page.
@@ -396,10 +394,23 @@ export function DocumentTab({ documentId }: Props) {
       if (request === autoSaveSettingsRequestRef.current) {
         autoSaveEnabledRef.current = null;
         setAutoSaveEnabled(null);
-        setError(translateRef.current("AutoSave-Einstellung konnte nicht geladen werden: {error}", { error: messageOf(err) }));
+        pushErrorToast(translateRef.current("AutoSave-Einstellung konnte nicht geladen werden: {error}", { error: messageOf(err) }));
       }
       return false;
     }
+  }, []);
+
+  // Crop/marker applies request a preview reload, but the reload must
+  // wait for the autosave draft write (the server preview renders the
+  // draft overlay): reloading instantly shows the pre-apply state.
+  // The queue's onSaved callback bumps the key once persisted.
+  const previewRefreshTargetRef = useRef<{ name: string; brickId?: string } | null>(null);
+  const requestPreviewRefresh = useCallback((name: string, brickId?: string) => {
+    if (autoSaveEnabledRef.current === true) {
+      previewRefreshTargetRef.current = { name, brickId };
+      return;
+    }
+    void editorRef.current?.refreshEditable(name, brickId);
   }, []);
 
   useEffect(() => {
@@ -440,8 +451,13 @@ export function DocumentTab({ documentId }: Props) {
         if (autoSaveEnabledRef.current && revision <= committedRevisionRef.current && manualWritesRef.current === 0 && revision === editableRevisionRef.current && settingsRevisionRef.current === savedSettingsRevisionRef.current) {
           setDirty(tabKey, false);
         }
+        if (previewRefreshTargetRef.current) {
+          const target = previewRefreshTargetRef.current;
+          previewRefreshTargetRef.current = null;
+          void editorRef.current?.refreshEditable(target.name, target.brickId);
+        }
       },
-      (err) => setError(t("documents.autosave_failed", { error: messageOf(err) })),
+      (err) => pushErrorToast(t("documents.autosave_failed", { error: messageOf(err) })),
     );
     autoSaveQueueRef.current = queue;
     return () => {
@@ -480,14 +496,12 @@ export function DocumentTab({ documentId }: Props) {
     setDirty(tabKey, true);
     const validationMessage = editorRef.current?.validateEditables(false) ?? null;
     if (validationMessage) pushErrorToast(validationMessage);
-    setEditableValidationError(null);
   };
 
   const invalidFlatEditable = (name: string) => {
     editableRevisionRef.current++;
     setDirty(tabKey, true);
     pushErrorToast(t("documents.invalid_value", { name }));
-    setEditableValidationError(null);
   };
 
   // changeAreaData receives the next brick areas from the layout editor
@@ -573,7 +587,7 @@ export function DocumentTab({ documentId }: Props) {
   }, [documentId]);
 
   useEffect(() => {
-    void refreshDocument().catch((err) => setError(messageOf(err)));
+    void refreshDocument().catch((err) => pushErrorToast(messageOf(err)));
   }, [refreshDocument]);
 
   // AutoSave effect: debounced draft write for pages and snippets.
@@ -689,7 +703,6 @@ export function DocumentTab({ documentId }: Props) {
     } catch (err) {
       if (err instanceof EditableValidationError) {
         pushErrorToast(err.message);
-        setEditableValidationError(null);
       } else {
         pushErrorToast(messageOf(err));
        ;
@@ -781,7 +794,6 @@ export function DocumentTab({ documentId }: Props) {
     } catch (err) {
       if (err instanceof EditableValidationError) {
         pushErrorToast(err.message);
-        setEditableValidationError(null);
       } else {
         pushErrorToast(messageOf(err));
        ;
@@ -837,7 +849,6 @@ export function DocumentTab({ documentId }: Props) {
     { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
     { key: "notizen", label: t("extras.notes"), icon: "notes" },
     { key: "tags", label: t("extras.tags"), icon: "sell" },
-    { key: "workflow", label: t("workflow.title"), icon: "checklist" },
   ];
 
   const settingsSections = document.type === "email"
@@ -886,6 +897,7 @@ export function DocumentTab({ documentId }: Props) {
                   onChange={changeAreaData}
                   onEditableChange={patchFlatEditable}
                   onInvalidEditable={invalidFlatEditable}
+                  onPreviewRefresh={requestPreviewRefresh}
                   previewURL={previewURL}
                   reloadKey={reloadKey}
                   brickTypes={brickTypes}
@@ -910,6 +922,7 @@ export function DocumentTab({ documentId }: Props) {
                     onChange={changeAreaData}
                     onEditableChange={patchFlatEditable}
                     onInvalidEditable={invalidFlatEditable}
+                  onPreviewRefresh={requestPreviewRefresh}
                     previewURL={previewURL}
                     reloadKey={reloadKey}
                     brickTypes={brickTypes}
@@ -940,24 +953,15 @@ export function DocumentTab({ documentId }: Props) {
               )}
             </div>
             {(isPage || document.type === "link" || document.type === "email") && (
-              <div className="document-settings-container">
-                <div className="document-settings-rail" aria-label={t("documents.settings_aria")}>
-                  {settingsSections.map((item) => (
-                    <button
-                      key={item.key}
-                      type="button"
-                      aria-label={item.label}
-                      title={item.label}
-                      aria-pressed={settingsOpen && selectedSection === item.key}
-                      aria-expanded={settingsOpen && selectedSection === item.key}
-                      onClick={() => {
-                        setSettingsOpen(!settingsOpen || selectedSection !== item.key);
-                        setSettingsSection(item.key);
-                      }}
-                    >
-                      <Icon name={item.icon} />
-                    </button>
-                  ))}
+              <SettingsSidebar
+                label={t("documents.settings_aria")}
+                open={settingsOpen}
+                onOpenChange={setSettingsOpen}
+                activeSection={selectedSection}
+                onSectionChange={setSettingsSection}
+                expandLabel={t("documents.settings_expand")}
+                collapseLabel={t("documents.settings_collapse")}
+                footerButton={(
                   <button
                     type="button"
                     className="document-settings-eye"
@@ -968,19 +972,13 @@ export function DocumentTab({ documentId }: Props) {
                   >
                     <Icon name={editablesVisible ? "visibility" : "visibility_off"} aria-hidden />
                   </button>
-                  <button
-                    type="button"
-                    aria-label={settingsOpen ? t("documents.settings_collapse") : t("documents.settings_expand")}
-                    aria-expanded={settingsOpen}
-                    title={settingsOpen ? t("documents.settings_collapse") : t("documents.settings_expand")}
-                    onClick={() => setSettingsOpen((open) => !open)}
-                  >
-                    <Icon name="tune" />
-                  </button>
-                </div>
-                <aside hidden={!settingsOpen} className="document-settings-sidebar" aria-label={t("documents.settings_aria")}>
-                  {selectedSection === "blocks" ? (
-                    <section className="document-settings-panel">
+                )}
+                sections={settingsSections.map((item) => ({
+                  key: item.key,
+                  label: item.label,
+                  icon: item.icon,
+                  content: item.key === "blocks" ? (
+                    <>
                       <h3>{t("documents.add_areas")}</h3>
                       <p className="hint">{t("documents.drop_block_hint")}</p>
                       <label>
@@ -989,7 +987,6 @@ export function DocumentTab({ documentId }: Props) {
                           {areas.map((area) => <option key={area} value={area}>{area}</option>)}
                         </select>
                       </label>
-                      {brickInsertError && <p role="alert">{brickInsertError}</p>}
                       {brickTypes.length === 0 && <p className="hint">{t("documents.no_bricks")}</p>}
                       <div className="document-brick-palette">
                         {brickTypes.map((brick) => (
@@ -1004,10 +1001,9 @@ export function DocumentTab({ documentId }: Props) {
                             }}
                             onClick={() => {
                               if (!selectedArea || !editorRef.current?.addBrick(selectedArea, brick.key)) {
-                                setBrickInsertError("Der Zielbereich ist in der Vorschau nicht verfügbar.");
+                                pushErrorToast("Der Zielbereich ist in der Vorschau nicht verfügbar.");
                                 return;
                               }
-                              setBrickInsertError(null);
                             }}
                           >
                             <Icon name="add" />
@@ -1015,7 +1011,7 @@ export function DocumentTab({ documentId }: Props) {
                           </button>
                         ))}
                       </div>
-                    </section>
+                    </>
                   ) : (
                     <DocumentSettingsSidebar
                       document={document}
@@ -1024,11 +1020,11 @@ export function DocumentTab({ documentId }: Props) {
                       emailTemplates={emailTemplates}
                       languages={allLanguages}
                       onPatch={patchSettings}
-                      section={selectedSection}
+                      section={item.key}
                     />
-                  )}
-                </aside>
-              </div>
+                  ),
+                }))}
+              />
             )}
           </div>
         {activePanel === "preview" && isPage && (
@@ -1065,7 +1061,6 @@ export function DocumentTab({ documentId }: Props) {
         {activePanel === "tags" && (
           <ElementExtras kind="document" id={documentId} section="tags" />
         )}
-        {activePanel === "workflow" && <WorkflowStatus kind="document" id={documentId} />}
       </div>
       {activePanel === "preview" && isPage && (
         <div className="document-preview-toolbar" role="group" aria-label={t("documents.preview_size")}>
@@ -1130,8 +1125,8 @@ export function DocumentTab({ documentId }: Props) {
                 type="button"
                 disabled={busy}
                 title={t("documents.send_test_hint")}
-                onClick={() => {
-                  const testTo = window.prompt(t("documents.test_recipient_prompt"), "test@example.com");
+                onClick={async () => {
+                  const testTo = await uiPrompt(t("documents.test_recipient_prompt"), "test@example.com", { title: t("documents.send_test") });
                   if (!testTo) {
                     return;
                   }

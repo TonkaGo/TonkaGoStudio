@@ -112,57 +112,60 @@ export async function getAsset(id: number): Promise<Asset> {
 }
 
 // Client-side cap mirroring the backend MaxBytesReader limit in
-// internal/admin/assets_api.go (64 MiB); oversized files are rejected
-// before the request so it cannot time out or be cut off.
+// internal/admin/assets_api.go (64 MiB) for the direct upload.
 export const MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
 
-// uploadAsset posts a multipart upload and returns the created asset.
-// With onProgress it reports the sent fraction (0..1) via XHR upload
-// events so the studio can show a real per-file progress bar; without
-// it the request goes through the shared fetch client.
-export async function uploadAsset(
+// Files above the direct limit go through the chunked endpoint
+// (internal/admin/chunk_api.go, 10 GiB assembled cap) in CHUNK_SIZE
+// slices; the finalized file runs through the same validation as a
+// direct upload. Chunked uploads survive connection drops: the
+// session id is kept in localStorage per file fingerprint, received
+// chunks are probed from the server and skipped on the next try.
+export const MAX_CHUNK_UPLOAD_BYTES = 10 * 1024 * 1024 * 1024;
+const CHUNK_SIZE = 8 * 1024 * 1024;
+
+function uploadAbortError(): Error {
+  const error = new Error("Upload abgebrochen");
+  error.name = "AbortError";
+  return error;
+}
+
+// xhrUpload posts one multipart form via XHR (real progress events)
+// and resolves with the response text. An AbortSignal cancels the
+// request; the 401 handling mirrors the direct upload path.
+function xhrUpload(
+  url: string,
+  form: FormData,
   csrfToken: string,
-  parentId: number | null,
-  file: File,
   onProgress?: (fraction: number) => void,
-): Promise<Asset> {
-  if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error(
-      `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB)`,
-    );
-  }
-  const form = new FormData();
-  if (parentId !== null) {
-    form.append("parent_id", String(parentId));
-  }
-  form.append("file", file);
-  if (!onProgress) {
-    const response = await apiFetch("/assets/upload", {
-      method: "POST",
-      body: form,
-    }, csrfToken);
-    return (await response.json()) as Asset;
-  }
-  return new Promise<Asset>((resolve, reject) => {
+  signal?: AbortSignal,
+): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(uploadAbortError());
+      return;
+    }
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${apiAssetBase()}/assets/upload`);
+    const cleanup = () => signal?.removeEventListener("abort", onAbort);
+    const onAbort = () => xhr.abort();
+    xhr.open("POST", url);
     xhr.withCredentials = true;
     xhr.setRequestHeader("Accept", "application/json");
     if (csrfToken) {
       xhr.setRequestHeader("X-CSRF-Token", csrfToken);
     }
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(Math.min(1, event.loaded / event.total));
-      }
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        try {
-          resolve(JSON.parse(xhr.responseText) as Asset);
-        } catch {
-          reject(new Error("Ungültige Antwort vom Server."));
+    signal?.addEventListener("abort", onAbort, { once: true });
+    if (onProgress) {
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.min(1, event.loaded / event.total));
         }
+      };
+    }
+    xhr.onload = () => {
+      cleanup();
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(xhr.responseText);
         return;
       }
       if (xhr.status === 401) {
@@ -175,11 +178,254 @@ export async function uploadAsset(
       } catch {
         // Keep the status text when the body is no error envelope.
       }
-      reject(new Error(message));
+      const error = new Error(message) as Error & { status?: number };
+      error.status = xhr.status;
+      reject(error);
     };
-    xhr.onerror = () => reject(new Error("Upload fehlgeschlagen (Netzwerkfehler?)"));
+    xhr.onerror = () => {
+      cleanup();
+      const error = new Error("Upload fehlgeschlagen (Netzwerkfehler?)") as Error & { status?: number };
+      error.status = 0;
+      reject(error);
+    };
+    xhr.onabort = () => {
+      cleanup();
+      reject(uploadAbortError());
+    };
     xhr.send(form);
   });
+}
+
+function isRetryableUploadError(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status;
+  return status === 0 || (typeof status === "number" && status >= 500);
+}
+
+function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(uploadAbortError());
+      return;
+    }
+    const timer = window.setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => {
+      window.clearTimeout(timer);
+      reject(uploadAbortError());
+    }, { once: true });
+  });
+}
+
+async function chunkChecksum(blob: Blob): Promise<string> {
+  if (!crypto?.subtle) {
+    return "";
+  }
+  const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+// Resume bookkeeping: the session id per file fingerprint survives
+// page reloads (localStorage), so an interrupted upload continues
+// from the server's received chunks instead of starting over.
+function resumeKey(file: File, replaceId?: number): string {
+  const base = `tonkago:upload-resume:${file.name}|${file.size}|${file.lastModified}`;
+  return replaceId ? `${base}|replace:${replaceId}` : base;
+}
+
+function storedChunkSession(file: File, replaceId?: number): string | null {
+  try {
+    const value = localStorage.getItem(resumeKey(file, replaceId));
+    return value && /^[a-f0-9]{32}$/.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeChunkSession(file: File, session: string, replaceId?: number): void {
+  try {
+    localStorage.setItem(resumeKey(file, replaceId), session);
+  } catch {
+    // Storage unavailable: upload still works, just without resume.
+  }
+}
+
+function clearStoredChunkSession(file: File, replaceId?: number): void {
+  try {
+    localStorage.removeItem(resumeKey(file, replaceId));
+  } catch {
+    // ignore
+  }
+}
+
+async function probeReceivedChunks(csrfToken: string, session: string): Promise<Set<number>> {
+  try {
+    const response = await apiFetch(`/assets/chunks?session=${session}`, { method: "GET" }, csrfToken);
+    const data = (await response.json()) as { received?: number[] };
+    return new Set(data.received ?? []);
+  } catch {
+    return new Set();
+  }
+}
+
+async function discardChunkSession(csrfToken: string, session: string): Promise<void> {
+  try {
+    await apiFetch(`/assets/chunks?session=${session}`, { method: "DELETE" }, csrfToken);
+  } catch {
+    // Best effort: the server sweeps stale sessions after 24h.
+  }
+}
+
+// uploadChunkedAsset uploads one large file chunk by chunk and
+// finalizes it. Network failures retry per chunk (backoff); when
+// they persist, the session is kept so a later retry resumes from
+// the received chunks. Aborts and validation failures discard the
+// session so nothing is left behind.
+async function uploadChunkedAsset(
+  csrfToken: string,
+  parentId: number | null,
+  file: File,
+  onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
+  replaceId?: number,
+): Promise<Asset> {
+  const existing = storedChunkSession(file, replaceId);
+  const session = existing ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  storeChunkSession(file, session, replaceId);
+  const chunkCount = Math.ceil(file.size / CHUNK_SIZE);
+  const received = existing ? await probeReceivedChunks(csrfToken, session) : new Set<number>();
+  const chunkBytes = (index: number) => Math.min(CHUNK_SIZE, file.size - index * CHUNK_SIZE);
+  if (onProgress && received.size > 0) {
+    let sent = 0;
+    received.forEach((index) => {
+      if (index >= 0 && index < chunkCount) {
+        sent += chunkBytes(index);
+      }
+    });
+    onProgress(sent / file.size);
+  }
+
+  const sendWithRetry = async (makeForm: () => FormData, url: string, progress?: (fraction: number) => void): Promise<string> => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await xhrUpload(url, makeForm(), csrfToken, progress, signal);
+      } catch (err) {
+        if (signal?.aborted || (err instanceof Error && err.name === "AbortError") || attempt >= 3 || !isRetryableUploadError(err)) {
+          throw err;
+        }
+        await sleepWithAbort(1000 * 2 ** attempt, signal);
+      }
+    }
+  };
+
+  try {
+    for (let index = 0; index < chunkCount; index++) {
+      if (signal?.aborted) {
+        throw uploadAbortError();
+      }
+      if (received.has(index)) {
+        continue;
+      }
+      const start = index * CHUNK_SIZE;
+      const blob = file.slice(start, start + chunkBytes(index));
+      const checksum = await chunkChecksum(blob);
+      const text = await sendWithRetry(
+        () => {
+          const form = new FormData();
+          form.append("file", blob, `chunk-${index}`);
+          form.append("index", String(index));
+          if (checksum) {
+            form.append("checksum", checksum);
+          }
+          if (parentId !== null) {
+            form.append("parent_id", String(parentId));
+          }
+          return form;
+        },
+        `${apiAssetBase()}/assets/chunks?session=${session}`,
+        onProgress ? (fraction) => onProgress((start + fraction * chunkBytes(index)) / file.size) : undefined,
+      );
+      void text;
+      if (onProgress) {
+        onProgress(Math.min(1, (start + chunkBytes(index)) / file.size));
+      }
+    }
+    const text = await sendWithRetry(
+      () => {
+        const form = new FormData();
+        form.append("filename", file.name);
+        form.append("size", String(file.size));
+        if (replaceId) {
+          form.append("replace_id", String(replaceId));
+        } else if (parentId !== null) {
+          form.append("parent_id", String(parentId));
+        }
+        return form;
+      },
+      `${apiAssetBase()}/assets/chunks?session=${session}&complete=1`,
+    );
+    clearStoredChunkSession(file, replaceId);
+    return JSON.parse(text) as Asset;
+  } catch (err) {
+    if (signal?.aborted || (err instanceof Error && err.name === "AbortError")) {
+      await discardChunkSession(csrfToken, session);
+      clearStoredChunkSession(file, replaceId);
+      throw uploadAbortError();
+    }
+    if (isRetryableUploadError(err)) {
+      // Keep the session (and its localStorage pointer): the next
+      // upload attempt of this file resumes from the server state.
+      const resumeError = new Error("Verbindung verloren – der Upload kann beim erneuten Start fortgesetzt werden");
+      resumeError.name = "UploadResumeError";
+      throw resumeError;
+    }
+    await discardChunkSession(csrfToken, session);
+    clearStoredChunkSession(file, replaceId);
+    throw err;
+  }
+}
+
+// uploadAsset posts a multipart upload and returns the created asset.
+// With onProgress it reports the sent fraction (0..1) via XHR upload
+// events so the studio can show a real per-file progress bar; without
+// it small files go through the shared fetch client. Files above
+// MAX_UPLOAD_BYTES are uploaded chunked (up to
+// MAX_CHUNK_UPLOAD_BYTES). The optional AbortSignal cancels the
+// in-flight request (and discards staged chunks).
+export async function uploadAsset(
+  csrfToken: string,
+  parentId: number | null,
+  file: File,
+  onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
+): Promise<Asset> {
+  if (file.size > MAX_CHUNK_UPLOAD_BYTES) {
+    throw new Error(
+      `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_CHUNK_UPLOAD_BYTES / (1024 * 1024)} MB)`,
+    );
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return uploadChunkedAsset(csrfToken, parentId, file, onProgress, signal);
+  }
+  const form = new FormData();
+  if (parentId !== null) {
+    form.append("parent_id", String(parentId));
+  }
+  form.append("file", file);
+  if (!onProgress) {
+    const response = await apiFetch("/assets/upload", {
+      method: "POST",
+      body: form,
+      signal,
+    }, csrfToken);
+    return (await response.json()) as Asset;
+  }
+  const text = await xhrUpload(`${apiAssetBase()}/assets/upload`, form, csrfToken, onProgress, signal);
+  try {
+    return JSON.parse(text) as Asset;
+  } catch {
+    throw new Error("Ungültige Antwort vom Server.");
+  }
 }
 
 export function assetContentURL(id: number): string {
@@ -188,6 +434,18 @@ export function assetContentURL(id: number): string {
 
 export async function listAssetVersions(id: number): Promise<AssetVersionRow[]> {
   return apiJson<AssetVersionRow[]>(`/assets/${id}/versions`);
+}
+
+// assetVersionContentURL serves one version's binary (history
+// preview thumbnail / inline view).
+export function assetVersionContentURL(id: number, version: number): string {
+  return `${apiAssetBase()}/assets/${id}/versions/${version}/content`;
+}
+
+// restoreAssetVersion writes one old version back as a new
+// current version (needs CSRF; the restore is itself undoable).
+export async function restoreAssetVersion(csrfToken: string, id: number, version: number): Promise<void> {
+  await apiFetch(`/assets/${id}/versions/${version}/restore`, { method: "POST" }, csrfToken);
 }
 
 export interface AssetMetadata {
@@ -206,8 +464,59 @@ export async function updateAssetMetadata(csrfToken: string, id: number, metadat
   }, csrfToken);
 }
 
-export async function deleteAsset(csrfToken: string, id: number): Promise<void> {
-  await apiFetch(`/assets/${id}`, { method: "DELETE" }, csrfToken);
+export async function deleteAsset(csrfToken: string, id: number, force = false): Promise<void> {
+  await apiFetch(`/assets/${id}${force ? "?force=true" : ""}`, { method: "DELETE" }, csrfToken);
+}
+
+// replaceAsset uploads a new version of an existing asset (same ID,
+// relations keep working, old content stays as a version). Small
+// files go through the direct replace endpoint; larger ones use
+// the same resumable chunk stream as a fresh upload (the finalize
+// carries replace_id instead of a parent).
+export async function replaceAsset(
+  csrfToken: string,
+  id: number,
+  file: File,
+  onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
+): Promise<Asset> {
+  if (file.size > MAX_CHUNK_UPLOAD_BYTES) {
+    throw new Error(
+      `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_CHUNK_UPLOAD_BYTES / (1024 * 1024)} MB)`,
+    );
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return uploadChunkedAsset(csrfToken, null, file, onProgress, signal, id);
+  }
+  const form = new FormData();
+  form.append("file", file);
+  const text = await xhrUpload(`${apiAssetBase()}/assets/${id}/replace`, form, csrfToken, onProgress, signal);
+  try {
+    return JSON.parse(text) as Asset;
+  } catch {
+    throw new Error("Ungültige Antwort vom Server.");
+  }
+}
+
+// clearAssetThumbnails deletes the generated previews (image
+// thumbnail cache or video renditions/posters) so they regenerate
+// from the current file on the next request.
+export async function clearAssetThumbnails(csrfToken: string, id: number): Promise<void> {
+  await apiFetch(`/assets/${id}/thumbnails`, { method: "DELETE" }, csrfToken);
+}
+
+// shareAsset sends inbox notifications about an asset to the named
+// users; unknown usernames come back as missing.
+export async function shareAsset(
+  csrfToken: string,
+  id: number,
+  usernames: string[],
+  message: string,
+): Promise<{ sent: number; missing: string[] }> {
+  return apiJson<{ sent: number; missing: string[] }>(`/assets/${id}/share`, {
+    method: "POST",
+    body: JSON.stringify({ usernames, message }),
+  }, csrfToken);
 }
 
 // reorderAssets writes the sibling order of one folder's children

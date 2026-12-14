@@ -1,52 +1,39 @@
-// Upload progress modal for the asset drag & drop uploads. When every
-// upload succeeded the modal closes itself shortly after the last file
-// (errors stay visible until the user closes the modal).
+// Upload progress modal for the asset drag & drop uploads. State
+// lives in the shared upload store (tree/uploadStore), so closing
+// the modal only minimizes it: the upload keeps running in the
+// background with its progress shown in the asset navigation panel
+// and a completion toast. When every upload succeeded the modal
+// closes itself shortly after the last file (errors stay visible
+// until the user closes them).
 import { useT } from "./i18n";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Icon } from "./ui/Icon";
 import { Modal } from "./ui/Modal";
-
-interface UploadEntry {
-  file: string;
-  index: number;
-  status: "pending" | "uploading" | "done" | "error";
-  message?: string;
-  // Sent fraction 0..1 while uploading (XHR progress events).
-  progress?: number;
-}
+import { useUploadStore, type UploadProgressDetail } from "./tree/uploadStore";
 
 export function UploadProgressModal() {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const [entries, setEntries] = useState<UploadEntry[]>([]);
-  const [finished, setFinished] = useState(false);
+  const entries = useUploadStore((state) => state.entries);
+  const finished = useUploadStore((state) => state.finished);
+  const dialogOpen = useUploadStore((state) => state.dialogOpen);
+  const start = useUploadStore((state) => state.start);
+  const progress = useUploadStore((state) => state.progress);
+  const finish = useUploadStore((state) => state.finish);
+  const cancel = useUploadStore((state) => state.cancel);
+  const setDialogOpen = useUploadStore((state) => state.setDialogOpen);
+  const dismiss = useUploadStore((state) => state.dismiss);
 
   useEffect(() => {
     const onStart = (event: Event) => {
       const detail = (event as CustomEvent<{ files: string[] }>).detail;
-      setFinished(false);
-      setEntries(detail.files.map((file, index) => ({ file, index, status: "pending" as const })));
-      setOpen(true);
+      start(detail.files);
     };
     const onProgress = (event: Event) => {
-      const detail = (event as CustomEvent<{ file: string; index?: number; status: "done" | "error" | "uploading"; message?: string; progress?: number }>).detail;
-      // Prefer the index (duplicate filenames stay distinct), fall back
-      // to the filename for older event senders.
-      setEntries((current) =>
-        current.map((entry) => {
-          const match = entry.index === detail.index || (detail.index === undefined && entry.file === detail.file);
-          if (!match) return entry;
-          return {
-            ...entry,
-            status: detail.status,
-            message: detail.message ?? entry.message,
-            progress: detail.status === "done" ? 1 : (detail.progress ?? entry.progress ?? 0),
-          };
-        }),
-      );
+      progress((event as CustomEvent<UploadProgressDetail>).detail);
     };
-    const onFinished = () => {
-      setFinished(true);
+    const onFinished = (event: Event) => {
+      const detail = (event as CustomEvent<{ cancelled?: boolean }>).detail;
+      finish(detail?.cancelled ?? false);
     };
     window.addEventListener("tonkago:upload-start", onStart);
     window.addEventListener("tonkago:upload-progress", onProgress);
@@ -56,7 +43,7 @@ export function UploadProgressModal() {
       window.removeEventListener("tonkago:upload-progress", onProgress);
       window.removeEventListener("tonkago:upload-finished", onFinished);
     };
-  }, []);
+  }, [start, progress, finish]);
 
   // Auto-close once every upload is done and no errors need attention.
   useEffect(() => {
@@ -68,15 +55,11 @@ export function UploadProgressModal() {
     if (!allDone || hasError) {
       return;
     }
-    const timer = window.setTimeout(() => {
-      setOpen(false);
-      setEntries([]);
-      setFinished(false);
-    }, 1200);
+    const timer = window.setTimeout(() => dismiss(), 1200);
     return () => window.clearTimeout(timer);
-  }, [entries, finished]);
+  }, [entries, finished, dismiss]);
 
-  if (!open) {
+  if (!dialogOpen) {
     return null;
   }
 
@@ -86,15 +69,25 @@ export function UploadProgressModal() {
     : 0;
 
   return (
-    <Modal title="Upload" className="upload-modal-content" closeDisabled={doneCount < entries.length} dismissOnBackdrop={false}
-      onClose={() => { setOpen(false); setEntries([]); }} footer={
-        <button type="button" disabled={doneCount < entries.length} onClick={() => { setOpen(false); setEntries([]); }}>
-          {t("common.close")}
-        </button>
+    <Modal title="Upload" className="upload-modal-content"
+      onClose={() => setDialogOpen(false)} footer={
+        <>
+          {!finished && (
+            <button type="button" onClick={cancel}>{t("common.cancel")}</button>
+          )}
+          <button type="button" onClick={() => (finished ? dismiss() : setDialogOpen(false))}>
+            {finished ? t("common.close") : t("assets.upload_background_close")}
+          </button>
+        </>
       }>
         <p className="hint">
           {t("assets.upload_progress", { done: doneCount, total: entries.length })}
         </p>
+        {!finished && (
+          <p className="hint upload-background-hint">
+            <Icon name="info" aria-hidden /> <span>{t("assets.upload_background_hint")}</span>
+          </p>
+        )}
         <div className="upload-overall">
           <div
             className="upload-bar"
