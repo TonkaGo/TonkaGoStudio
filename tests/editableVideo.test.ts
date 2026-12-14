@@ -63,6 +63,8 @@ function setup(initialID = "") {
     setAttribute(name: string, value: string) { attributes[name] = value; },
     replaceChildren(..._children: unknown[]) {},
     style: {} as Record<string, string>,
+    listeners: {} as Record<string, (event: { preventDefault: () => void; dataTransfer?: { types: string[]; getData: (name: string) => string; dropEffect: string } }) => void>,
+    addEventListener(name: string, callback: (event: { preventDefault: () => void; dataTransfer?: { types: string[]; getData: (name: string) => string; dropEffect: string } }) => void) { this.listeners[name] = callback; },
   };
   let chooseAsset: ((assetID: string) => void) | undefined;
   const states: Array<{ asset_id: string }> = [];
@@ -81,7 +83,7 @@ const click = (element: unknown) =>
   });
 
 test("video helper previews only local asset URLs and round-trips selection and clearing", () => {
-  const { attributes, states, widget, chooseAsset } = setup("42");
+  const { attributes, marker, states, widget, chooseAsset } = setup("42");
   expect(widget.video.src).toBe("/admin/api/v1/assets/42/content");
   expect(widget.read()).toEqual({ asset_id: "42" });
   // Filled video shows the player, empty zone stays hidden.
@@ -98,6 +100,18 @@ test("video helper previews only local asset URLs and round-trips selection and 
   expect((widget.video as unknown as { hidden: boolean }).hidden).toBe(true);
   expect(widget.read()).toEqual({ asset_id: "" });
   expect(states[1]).toEqual({ asset_id: "" });
+
+  // Drag&drop from the asset tree lands on the marker.
+  marker.listeners.drop?.({
+    preventDefault() {},
+    dataTransfer: {
+      types: ["text/tonkago-asset"],
+      dropEffect: "",
+      getData: (name: string) => name === "text/tonkago-asset" ? "9" : name === "text/tonkago-asset-mime" ? "video/mp4" : "",
+    },
+  });
+  expect(attributes["data-tonkago-value"]).toBe("9");
+  expect(widget.video.src).toBe("/admin/api/v1/assets/9/content");
 });
 
 test("video helper shows the ReferenceCMS drop zone while empty and ignores invalid IDs", () => {

@@ -1182,6 +1182,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.addEventListener("dragover", (event) => {
         event.preventDefault();
         if (isImageDrag(event)) {
+          if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
           marker.style.outline = "2px dashed #4a7c8f";
         }
       });
@@ -1289,7 +1290,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const empty = !assetID;
         zone.hidden = !empty;
         status.hidden = empty;
-        menuBtn.hidden = empty;
         status.textContent = assetID ? `PDF #${assetID}` : "Kein PDF ausgewählt";
         clear.disabled = empty;
         preview.hidden = empty;
@@ -1308,6 +1308,28 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         setPDFSelection(selection);
       };
       zone.addEventListener("click", openPDFSelector);
+      marker.addEventListener("dragover", (event) => {
+        if (!event.dataTransfer?.types.includes("text/tonkago-asset")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+        marker.style.outline = "2px dashed #4a7c8f";
+      });
+      marker.addEventListener("dragleave", () => {
+        marker.style.outline = "";
+      });
+      marker.addEventListener("drop", (event) => {
+        event.preventDefault();
+        marker.style.outline = "";
+        const id = Number(event.dataTransfer?.getData("text/tonkago-asset"));
+        if (!Number.isSafeInteger(id) || id < 1) return;
+        void getAsset(id).then((asset) => {
+          if (asset.type !== "document" || asset.mime_type !== "application/pdf") throw new Error(t("bricks.pick_pdf"));
+          show(String(id));
+          patchEditable(marker, name, kind, { asset_id: String(id) });
+        }).catch((error: unknown) => {
+          void uiAlert(error instanceof Error ? error.message : t("bricks.image_apply_failed"), { title: t("documents.pdf_drop_failed") });
+        });
+      });
       choose.addEventListener("click", () => {
         menu.dataset.open = "false";
         openPDFSelector();
@@ -1376,7 +1398,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const empty = !id;
         zone.hidden = !empty;
         status.hidden = empty;
-        menuBtn.hidden = empty;
         status.textContent = id ? `Snippet #${id}` : "Kein Snippet ausgewählt";
         clear.disabled = empty;
       };
@@ -1820,6 +1841,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         [data-tonkago-editable]:focus-within > .tonkago-editable-label { opacity: 1; }
         /* ReferenceCMS media drop zones: pale panel, dashed frame, icon
            over one centred line of text, ••• menu top-right. */
+        [hidden] { display: none !important; }
         .tonkago-media-dropzone {
           box-sizing: border-box; display: flex; flex-direction: column;
           align-items: center; justify-content: center; gap: 6px;
