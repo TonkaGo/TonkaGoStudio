@@ -23,7 +23,8 @@ test("Tonka icons render font ligatures instead of SVG markup", () => {
   expect(html).toContain(">edit</span>");
   expect(html).not.toContain("<svg");
   expect(getTonkaIcon("folder-open")).toBe("folder_open");
-  expect(() => getTonkaIcon("not-an-icon")).toThrow();
+  expect(getTonkaIcon("not-an-icon")).toBe("not-an-icon");
+  expect(getTonkaIcon("more_horiz")).toBe("more_vert");
 });
 
 test("brick controls use decorative font icons while keeping accessible button names", () => {
