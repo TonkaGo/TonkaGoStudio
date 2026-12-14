@@ -132,6 +132,7 @@ interface Props {
   onChange: (areaData: Record<string, { bricks: BrickInstance[] }>) => void;
   onEditableChange: (name: string, type: string, patch: Record<string, unknown>) => void;
   onInvalidEditable?: (name: string) => void;
+  onPreviewRefresh?: () => void;
   previewURL: string;
   reloadKey: number;
   brickTypes: BrickTypeView[];
@@ -178,7 +179,7 @@ interface ImageEditState {
 }
 
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
-  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, previewURL, reloadKey, brickTypes, editablesVisible }, ref,
+  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, onPreviewRefresh, previewURL, reloadKey, brickTypes, editablesVisible }, ref,
 ) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -489,7 +490,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return true;
     },
     validateEditables: (publish) => {
-      if (!frameLoadedRef.current || !wysiwygStylesLoaded) return "Bitte warten, bis der Dokumenteditor geladen ist.";
+      // The not-loaded gate only protects publishing: draft autosave
+      // must never be silently dropped while the preview reloads
+      // (e.g. right after a crop apply bumps the preview key), or
+      // the write is lost until the next edit. Empty numeric field
+      // registry during reload reads as valid; publish re-checks.
+      if (publish && (!frameLoadedRef.current || !wysiwygStylesLoaded)) return "Bitte warten, bis der Dokumenteditor geladen ist.";
       for (const [name, field] of numericFieldsRef.current) {
         const state = field.read();
         if (!state.valid) return t("documents.invalid_value", { name: name });
@@ -1085,6 +1091,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         imageData = { ...imageData, ...patch };
         marker.setAttribute("data-tonkago-data", JSON.stringify(imageData));
         patchEditable(marker, name, "image", imageData);
+        // Crop/hotspot/marker changes only show in the server-rendered
+        // preview (like ReferenceCMS regenerating the editable): reload it.
+        if ("crop" in patch || "hotspots" in patch || "marker" in patch) {
+          onPreviewRefresh?.();
+        }
       };
       const openImageEdit = (mode: "crop" | "hotspots") => {
         const assetID = Number(imageData.asset_id ?? marker.getAttribute("data-tonkago-value"));
