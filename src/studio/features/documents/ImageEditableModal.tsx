@@ -143,7 +143,11 @@ export function ImageEditableModal({ assetId, mode, data, onClose, onApply }: Pr
 
   const onStagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!drag) return;
-    setDrag((current) => current ? { ...current, current: stagePoint(event) } : null);
+    // Read the point synchronously: React releases currentTarget
+    // after the handler, so computing it inside the state updater
+    // crashes the whole studio (null.getBoundingClientRect).
+    const current = stagePoint(event);
+    setDrag((prev) => prev ? { ...prev, current } : null);
   };
 
   const onStagePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {

@@ -91,6 +91,10 @@ export function attachVideoEditable(
     const empty = assetID === "";
     zone.hidden = !empty;
     video.hidden = empty;
+    // Inline display would override the hidden attribute (empty
+    // player showing through); toggle it explicitly like ReferenceCMS,
+    // which renders no player at all while empty.
+    video.style.display = empty ? "none" : "block";
     menuBtn.hidden = false;
     clearButton.disabled = empty;
   };
@@ -109,6 +113,24 @@ export function attachVideoEditable(
     selectAsset((assetID) => setAssetID(assetID));
   };
   zone.addEventListener("click", openSelector);
+  marker.addEventListener("dragover", (event) => {
+    if (!event.dataTransfer?.types.includes("text/tonkago-asset")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    marker.style.outline = "2px dashed #4a7c8f";
+  });
+  marker.addEventListener("dragleave", () => {
+    marker.style.outline = "";
+  });
+  marker.addEventListener("drop", (event) => {
+    event.preventDefault();
+    marker.style.outline = "";
+    const id = Number(event.dataTransfer?.getData("text/tonkago-asset"));
+    if (!Number.isSafeInteger(id) || id < 1) return;
+    const mime = event.dataTransfer?.getData("text/tonkago-asset-mime") ?? "";
+    if (mime && !mime.startsWith("video/")) return;
+    setAssetID(String(id));
+  });
   selectButton.addEventListener("click", () => {
     menu.dataset.open = "false";
     openSelector();
