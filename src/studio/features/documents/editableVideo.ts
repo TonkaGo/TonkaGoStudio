@@ -76,11 +76,16 @@ export function attachVideoEditable(
   const updatePreview = (assetID: string): void => {
     if (assetID === "") {
       video.removeAttribute("src");
+      video.removeAttribute("poster");
       video.load();
       return;
     }
     if (!isCanonicalAssetID(assetID)) return;
-    video.src = `/asset/${encodeURIComponent(assetID)}`;
+    video.src = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/content`;
+    // Poster frame like Pimcore's editmode video preview: the
+    // rendered poster (seeded "poster" config) shows instantly
+    // while the file itself streams; a 404 while queued is harmless.
+    video.poster = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/video-poster/poster`;
   };
   const syncZone = (assetID: string): void => {
     const empty = assetID === "";
@@ -118,6 +123,7 @@ export function attachVideoEditable(
     menu.dataset.open = menu.dataset.open === "true" ? "false" : "true";
   });
   marker.style.position = "relative";
+  marker.style.display = "block";
   marker.replaceChildren(video, zone, menuBtn, menu);
   return { video, selectButton, clearButton, read, setAssetID };
 }
