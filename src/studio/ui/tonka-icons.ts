@@ -15,6 +15,7 @@ export const tonkaIcons: Record<string, TonkaIconDef> = {
   close: { ligature: "close" },
   drag: { ligature: "drag_indicator" },
   menu: { ligature: "more_vert" },
+  more_vert: { ligature: "more_vert" },
   more_horiz: { ligature: "more_vert" },
   crop: { ligature: "crop" },
   marker: { ligature: "location_on" },
