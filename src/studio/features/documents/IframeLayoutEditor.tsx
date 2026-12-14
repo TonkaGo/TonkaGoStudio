@@ -1223,10 +1223,14 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return;
     }
 
-    if (kind === "core/checkbox" && marker.tagName === "INPUT") {
-      const checkbox = marker as HTMLInputElement;
-      checkbox.addEventListener("change", () => patchEditable(marker, name, kind, { checked: checkbox.checked }));
-      return;
+    if (kind === "core/checkbox") {
+      const checkbox = marker.tagName === "INPUT"
+        ? (marker as HTMLInputElement)
+        : marker.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      if (checkbox) {
+        checkbox.addEventListener("change", () => patchEditable(marker, name, kind, { checked: checkbox.checked }));
+        return;
+      }
     }
 
     if (kind === "core/pdf") {
@@ -1443,9 +1447,18 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return;
     }
 
-    if (kind === "core/multiselect" && marker.tagName === "SELECT") {
-      attachMultiselectEditable(marker as HTMLSelectElement, (values) => patchEditable(marker, name, kind, { values }));
-      return;
+    if (kind === "core/multiselect") {
+      const select = marker.tagName === "SELECT"
+        ? (marker as HTMLSelectElement)
+        : marker.querySelector<HTMLSelectElement>("select");
+      if (select) {
+        try {
+          attachMultiselectEditable(select, (values) => patchEditable(marker, name, kind, { values }));
+        } catch {
+          onInvalidEditable?.(name);
+        }
+        return;
+      }
     }
 
     if (kind === "core/table") {
