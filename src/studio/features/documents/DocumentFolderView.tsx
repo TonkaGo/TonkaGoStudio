@@ -5,6 +5,7 @@ import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { Icon } from "../../ui/Icon";
+import { pushErrorToast } from "../../ui/toastStore";
 
 // DocumentFolderView is the Pimcore-style overview of a document
 // folder: the direct children (pages, links, subfolders) as a
@@ -31,7 +32,10 @@ export function DocumentFolderView({
         if (!cancelled) setChildren(rows);
       })
       .catch((err) => {
-        if (!cancelled) setError(messageOf(err));
+        if (!cancelled) {
+          setError(messageOf(err));
+          pushErrorToast(messageOf(err));
+        }
       });
     return () => {
       cancelled = true;

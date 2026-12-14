@@ -266,7 +266,11 @@
   flex-direction: column;
   min-height: 0;
   padding-top: 0;
-  overflow-y: auto;
+  // No own scrolling: the edit layout / settings panels own
+  // their scroll regions (like asset-panel-content). A second
+  // scrollbar here appeared at the bottom when the settings
+  // sidebar was collapsed.
+  overflow: hidden;
 }
 
 // Settings-style panels (properties, versions, dependencies,
@@ -289,6 +293,79 @@
 
 .document-edit-layout-collapsed {
   grid-template-columns: minmax(0, 1fr) 2.5rem;
+}
+
+// Shared collapsible settings sidebar (SettingsSidebar.tsx): the
+// document editor and the asset download panel render through it.
+.settings-sidebar-container {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface);
+}
+
+.settings-sidebar-rail {
+  display: flex;
+  flex-direction: column;
+  // Sections on top, footer group (extra button + toggle)
+  // anchored at the bottom of the rail.
+  .settings-sidebar-spacer {
+    flex: 1;
+    min-height: var(--tonkago-space-2);
+  }
+  flex: 0 0 2.5rem;
+  border-right: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface-muted);
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--tonkago-color-text-muted);
+
+    &:hover,
+    &[aria-pressed="true"] {
+      color: var(--tonkago-color-primary);
+      background: var(--tonkago-color-surface);
+    }
+
+    &[aria-pressed="true"] {
+      border-right: 2px solid var(--tonkago-color-primary);
+    }
+  }
+}
+
+.settings-sidebar-panel {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  background: var(--tonkago-color-surface);
+
+  &[hidden] {
+    display: none;
+  }
+
+  .settings-sidebar-section {
+    padding: var(--tonkago-space-3);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  h3 {
+    margin: 0 0 var(--tonkago-space-3);
+    padding-bottom: var(--tonkago-space-2);
+    border-bottom: 1px solid var(--tonkago-color-border);
+    color: var(--tonkago-color-primary);
+    font-size: 0.9rem;
+  }
 }
 
 .document-settings-container {
@@ -369,7 +446,7 @@
   float: right;
   clear: right;
   margin-right: var(--tonkago-space-3, 12px);
-  z-index: 30;
+  z-index: 4000;
   pointer-events: none;
   width: 0;
   height: 0;
@@ -378,9 +455,12 @@
   .studio-toast-stack-anchored {
     position: absolute;
     right: 0;
-    bottom: 0;
+    bottom: 6rem; // Higher position to avoid being cut off
     align-items: flex-end;
     pointer-events: auto;
+    max-height: calc(100% - 10rem);
+    overflow-y: auto;
+    z-index: 1000;
   }
 }
 
@@ -388,7 +468,7 @@
   position: absolute;
   right: var(--tonkago-space-3, 12px);
   bottom: var(--tonkago-space-3, 12px);
-  z-index: 30;
+  z-index: 4000;
   pointer-events: none;
 
   .studio-toast-stack-anchored {
@@ -547,19 +627,7 @@
     grid-template-columns: minmax(0, 1fr) 2.5rem;
   }
 
-  .object-action-footer {
-    flex-wrap: wrap;
-  }
-
-  .object-action-footer .object-action-info {
-    flex: 1 1 100%;
-    order: -1;
-  }
-
-  .object-action-footer .object-toolbar-actions {
-    margin-left: auto;
-  }
-
+  // (object footer now shares .studio-action-footer responsive rules)
   .object-layout .field-half,
   .object-layout-tab-panel .field-half,
   .object-layout-panel .field-half,
@@ -601,5 +669,31 @@
     small {
       color: var(--tonkago-color-text-muted);
     }
+  }
+}
+
+// Collapsible object layout containers (panel/group): the
+// chevron toggle sits in the legend/heading, button styled
+// as plain text like the tree toggles.
+.object-layout-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+
+  .material-symbol {
+    flex: none;
+    font-size: 1rem;
+    color: var(--tonkago-color-text-muted);
+  }
+
+  &:hover .material-symbol {
+    color: var(--tonkago-color-primary);
   }
 }

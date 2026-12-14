@@ -15,8 +15,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
-import { pushErrorToast } from "../../ui/toastStore";
-import { WorkflowStatus } from "../../shared/WorkflowStatus";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
@@ -30,9 +29,10 @@ import { ObjectGridTab } from "./ObjectGridTab";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 import { CountryPicker } from "../../ui/CountryPicker";
 import { LanguagePicker } from "../../ui/LanguagePicker";
+import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
 
-type ObjectPanel = "edit" | "versionen" | ExtrasSection | "workflow";
+type ObjectPanel = "edit" | "versionen" | ExtrasSection;
 
 function objectPanels(t: (text: string) => string): SectionNavItem<ObjectPanel>[] {
   return [
@@ -43,7 +43,6 @@ function objectPanels(t: (text: string) => string): SectionNavItem<ObjectPanel>[
     { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
     { key: "notizen", label: t("extras.notes"), icon: "notes" },
     { key: "tags", label: t("extras.tags"), icon: "sell" },
-    { key: "workflow", label: t("workflow.title"), icon: "checklist" },
   ];
 }
 
@@ -91,7 +90,7 @@ export function ObjectTab({ objectId }: Props) {
     parent: "",
     data: {},
   });
-  const [, setError] = useState<string | null>(null);
+
   const [, setTranslationError] = useState<string | null>(null);
   const [detail, setDetail] = useState<ObjectDetail | null>(null);
   const [folders, setFolders] = useState<{ id: number; path: string }[]>([]);
@@ -106,7 +105,7 @@ export function ObjectTab({ objectId }: Props) {
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [baseVersion, setBaseVersion] = useState(0);
   const [published, setPublished] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [activePanel, setActivePanel] = useState<ObjectPanel>("edit");
 
@@ -118,7 +117,7 @@ export function ObjectTab({ objectId }: Props) {
     void api
       .listClasses()
       .then(setClasses)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
     // Field collections drive the 'fieldcollection' entry editors.
     void listFieldCollections()
       .then(setCollections)
@@ -207,7 +206,7 @@ export function ObjectTab({ objectId }: Props) {
         });
         setLocalizedData(flattenLocalized(loaded.class_definition, values));
       })
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   }, [objectId]);
 
   const selectedClass = objectId === 0 ? classes.find((candidate) => candidate.name === state.className) : undefined;
@@ -292,7 +291,6 @@ export function ObjectTab({ objectId }: Props) {
       return;
     }
    ;
-    setNotice(null);
     try {
       if (objectId === 0) {
         const created = await api.createObject(csrfToken ?? "", {
@@ -313,10 +311,11 @@ export function ObjectTab({ objectId }: Props) {
         ? await api.saveInheritedObject(csrfToken ?? "", objectId,
             buildInheritedOverrides(definition, state.data, localizedData, ownOverrides, changedOverrides), baseVersion)
         : await api.saveObject(csrfToken ?? "", objectId, buildData(), baseVersion);
-      setNotice(
+      useToastStore.getState().push(
         result.skipped_duplicate
           ? t("objects.no_changes")
           : t("objects.version_saved", { version: result.version }),
+        "success",
       );
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
@@ -339,21 +338,21 @@ export function ObjectTab({ objectId }: Props) {
 
   const publish = async (action: "publish" | "unpublish") => {
     if (detail?.inheritance && isDirty) {
-      setError(t("objects.save_first"));
+      pushErrorToast(t("objects.save_first"));
       return;
     }
     setBusy(true);
    ;
-    setNotice(null);
     try {
       const result =
         action === "publish"
           ? await api.publishObject(csrfToken ?? "", objectId, baseVersion)
           : await api.unpublishObject(csrfToken ?? "", objectId, baseVersion);
-      setNotice(
+      useToastStore.getState().push(
         action === "publish"
           ? t("objects.published_version", { version: result.version })
           : t("objects.withdrawn_version", { version: result.version }),
+        "success",
       );
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
@@ -377,10 +376,9 @@ export function ObjectTab({ objectId }: Props) {
   const restore = async (version: Version) => {
     setBusy(true);
    ;
-    setNotice(null);
     try {
       const result = await api.restoreObject(csrfToken ?? "", objectId, version.number);
-      setNotice(`Version ${version.number} wiederhergestellt (Version ${result.version}).`);
+      useToastStore.getState().push(`Version ${version.number} wiederhergestellt (Version ${result.version}).`, "success");
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
       setOwnOverrides(refreshed.inheritance?.overrides ?? {});
@@ -442,7 +440,7 @@ export function ObjectTab({ objectId }: Props) {
 
   // Folders have no form: they show their contained objects as a
   // scoped grid (the same parent-scoped grid as the "open object
-  // grid" tree action). Extras/workflow stay available via panels.
+  // grid" tree action). Extras stay available via panels.
   if (!isCreate && detail?.object.type === "folder") {
     return (
       <div className="object-tab">
@@ -465,7 +463,7 @@ export function ObjectTab({ objectId }: Props) {
           <div className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
           
           
-          {notice && <p className="ok">{notice}</p>}
+
           {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
           <div id="object-panel-content" role="tabpanel">
             {activePanel === "edit" && (
@@ -480,7 +478,6 @@ export function ObjectTab({ objectId }: Props) {
               activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
               <ElementExtras kind="object" id={detail.object.id} section={activePanel} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
             )}
-            {activePanel === "workflow" && <WorkflowStatus kind="object" id={detail.object.id} />}
             {activePanel === "versionen" && (
               <p className="hint">{t("objects.folder_no_versions")}</p>
             )}
@@ -512,7 +509,7 @@ export function ObjectTab({ objectId }: Props) {
       <div className="object-panel-content">
         
         
-        {notice && <p className="ok">{notice}</p>}
+        
         {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
         <div id="object-panel-content" role="tabpanel">
         <div hidden={activePanel !== "edit"}>
@@ -605,7 +602,6 @@ export function ObjectTab({ objectId }: Props) {
               activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
               <ElementExtras kind="object" id={detail.object.id} section={activePanel} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
             )}
-            {activePanel === "workflow" && <WorkflowStatus kind="object" id={detail.object.id} />}
           </>
         )}
         {!isCreate && activePanel === "versionen" && (
@@ -643,8 +639,9 @@ export function ObjectTab({ objectId }: Props) {
         )}
         </div>
       </div>
-      <footer className="object-action-footer" aria-label={t("objects.actions")}>
-        <div className="object-action-languages" aria-label={t("objects.language_selector")}>
+      <ActionFooter
+        label={t("objects.actions")}
+        info={<>
           {localizedFields.length > 0 && (
             <span className="language-picker-footer">
               <LanguagePicker
@@ -664,13 +661,13 @@ export function ObjectTab({ objectId }: Props) {
               />
             </span>
           )}
-        </div>
-        <div className="object-action-info" title={detail?.object.path ?? state.key}>
-          {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
-          {published && <span className="document-published"> {t("objects.published_suffix")}</span>}
-          {isDirty && <span> {t("objects.unsaved_suffix")}</span>}
-        </div>
-        <div className="object-toolbar-actions">
+          <strong title={detail?.object.path ?? state.key}>
+            {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
+          </strong>
+          {published && <span className="document-published">{t("objects.published_suffix")}</span>}
+          {isDirty && <span>{t("objects.unsaved_suffix")}</span>}
+        </>}
+      >
           <button type="button" disabled={busy} onClick={() => void save()}>
             {isCreate ? t("common.create") : t("common.save")}
           </button>
@@ -697,8 +694,7 @@ export function ObjectTab({ objectId }: Props) {
               )}
             </>
           )}
-        </div>
-      </footer>
+      </ActionFooter>
     </div>
   );
 }
@@ -868,6 +864,9 @@ function ObjectLayoutNode({
 }) {
   const t = useT();
   const [activeTab, setActiveTab] = useState(0);
+  // Panel/group containers fold like the page settings sections:
+  // open by default, the chevron in the legend toggles them.
+  const [collapsed, setCollapsed] = useState(false);
   const inheritance = useContext(InheritanceContext);
   const children = node.children ?? [];
   const title = translateLayoutText(node.title_key, node.title, translations, true);
@@ -959,25 +958,70 @@ function ObjectLayoutNode({
     case "panel":
       return (
         <fieldset className="object-layout-panel">
-          <legend>{title}</legend>
-          {tooltip && <p className="hint">{tooltip}</p>}
-          {renderChildren(children)}
+          <legend>
+            <button
+              type="button"
+              className="object-layout-collapse-toggle"
+              aria-expanded={!collapsed}
+              aria-label={title}
+              onClick={() => setCollapsed((prev) => !prev)}
+            >
+              <Icon name={collapsed ? "chevron_right" : "expand_more"} aria-hidden />
+              <span>{title}</span>
+            </button>
+          </legend>
+          {!collapsed && (
+            <>
+              {tooltip && <p className="hint">{tooltip}</p>}
+              {renderChildren(children)}
+            </>
+          )}
         </fieldset>
       );
     case "group":
       return (
         <section className="object-layout-group">
-          <h3>{title}</h3>
-          {tooltip && <p className="hint">{tooltip}</p>}
-          {renderChildren(children)}
+          <h3>
+            <button
+              type="button"
+              className="object-layout-collapse-toggle"
+              aria-expanded={!collapsed}
+              aria-label={title}
+              onClick={() => setCollapsed((prev) => !prev)}
+            >
+              <Icon name={collapsed ? "chevron_right" : "expand_more"} aria-hidden />
+              <span>{title}</span>
+            </button>
+          </h3>
+          {!collapsed && (
+            <>
+              {tooltip && <p className="hint">{tooltip}</p>}
+              {renderChildren(children)}
+            </>
+          )}
         </section>
       );
     case "localizedfields":
       return (
         <fieldset className="object-layout-panel object-layout-localized-fields">
-          <legend>{title || t("objects.localized_fields")}</legend>
-          {tooltip && <p className="hint">{tooltip}</p>}
-          {renderChildren(children)}
+          <legend>
+            <button
+              type="button"
+              className="object-layout-collapse-toggle"
+              aria-expanded={!collapsed}
+              aria-label={title || t("objects.localized_fields")}
+              onClick={() => setCollapsed((prev) => !prev)}
+            >
+              <Icon name={collapsed ? "chevron_right" : "expand_more"} aria-hidden />
+              <span>{title || t("objects.localized_fields")}</span>
+            </button>
+          </legend>
+          {!collapsed && (
+            <>
+              {tooltip && <p className="hint">{tooltip}</p>}
+              {renderChildren(children)}
+            </>
+          )}
         </fieldset>
       );
     case "heading":

@@ -38,6 +38,25 @@ function editorIcon(doc: Document, name: string): HTMLSpanElement {
   return icon;
 }
 
+// The single Pimcore-style field menu button: every media
+// field (image/video/pdf/...) gets this same element in its
+// top-right corner — filled or empty — opening its own menu.
+// Styling lives in the injected editor stylesheet under
+// .tonkago-editor-icon-btn (studio UI purple).
+function editorMenuButton(doc: Document, opts: { title: string; icon?: string; glyph?: string }): HTMLButtonElement {
+  const btn = doc.createElement("button");
+  btn.type = "button";
+  btn.className = "tonkago-media-menu-btn tonkago-editor-icon-btn";
+  if (opts.glyph) {
+    btn.textContent = opts.glyph;
+  } else {
+    btn.appendChild(editorIcon(doc, opts.icon ?? "more_horiz"));
+  }
+  btn.title = opts.title;
+  btn.setAttribute("aria-label", opts.title);
+  return btn;
+}
+
 function assetAltText(metadata: Asset["metadata"], languages: string[]): string {
   const raw = metadata?.alt;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "";
@@ -62,9 +81,11 @@ import { attachEditableTable } from "./editableTable";
 import { attachNumericDateEditable, type NumericDateKind, type NumericDateState } from "./editableNumericDate";
 import { attachRelationEditable, type RelationTarget } from "./editableRelation";
 import { attachVideoEditable } from "./editableVideo";
+import { attachEmbedEditable } from "./editableEmbed";
 import { moveBlockItem, parseBlockItemIDs } from "./editableBlock";
 import { localDateTimeValue, scheduledBlockInterval } from "./scheduledBlock";
-import { uiAlert, uiConfirm } from "../../ui/dialogs";
+import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
+import { pushErrorToast } from "../../ui/toastStore";
 
 interface BrickInstance {
   id: string;
@@ -104,6 +125,7 @@ export interface IframeLayoutEditorHandle {
   validateEditables: (publish: boolean) => string | null;
   numericDefaults: () => { name: string; type: NumericDateKind; data: { value: number | string | null } }[];
   setEditablesVisible: (visible: boolean) => void;
+  refreshEditable: (name: string, brickId?: string) => Promise<void>;
 }
 
 interface Props {
@@ -113,6 +135,7 @@ interface Props {
   onChange: (areaData: Record<string, { bricks: BrickInstance[] }>) => void;
   onEditableChange: (name: string, type: string, patch: Record<string, unknown>) => void;
   onInvalidEditable?: (name: string) => void;
+  onPreviewRefresh?: (name: string, brickId?: string) => void;
   previewURL: string;
   reloadKey: number;
   brickTypes: BrickTypeView[];
@@ -135,7 +158,7 @@ const isImageDrag = (event: DragEvent): boolean => {
 // Custom editable types (disk-loaded bundles) carry their widget as
 // data-tonkago-editor-kind and fall back to the generic widget.
 function isBuiltInEditableKind(kind: string): boolean {
-  return ["input", "textarea", "wysiwyg", "image", "link", "select", "core/checkbox", "core/multiselect", "core/table", "core/numeric", "core/date", "core/pdf", "core/video", "core/snippet", "core/renderlet", "core/relation", "core/relations", "core/block"].includes(kind);
+  return ["input", "textarea", "wysiwyg", "image", "link", "select", "core/checkbox", "core/multiselect", "core/table", "core/numeric", "core/date", "core/pdf", "core/video", "core/snippet", "core/renderlet", "core/relation", "core/relations", "core/block", "core/embed"].includes(kind);
 }
 
 // parseInternalTarget extracts the element of an internal link target
@@ -159,7 +182,7 @@ interface ImageEditState {
 }
 
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
-  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, previewURL, reloadKey, brickTypes, editablesVisible }, ref,
+  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, onPreviewRefresh, previewURL, reloadKey, brickTypes, editablesVisible }, ref,
 ) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -434,6 +457,55 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
   };
 
+  // Targeted brick refresh after a settings change: show a loader
+  // over just this brick while the server re-renders it, then swap
+  // its content (controls stay) and re-attach field widgets. The
+  // rest of the preview (scroll, other bricks) stays untouched.
+  const refreshBrick = async (area: string, brickID: string, data?: Record<string, unknown>) => {
+    const brickEl = brickElOf(area, brickID);
+    if (!brickEl) return;
+    const brick = bricksOf(area).find((item) => item.id === brickID);
+    if (!brick) return;
+    const doc = brickEl.ownerDocument;
+    if (getComputedStyle(brickEl).position === "static") brickEl.style.position = "relative";
+    const loader = doc.createElement("div");
+    loader.className = "tonkago-brick-refresh-loader";
+    loader.setAttribute("role", "status");
+    const spinner = doc.createElement("span");
+    spinner.className = "tonkago-brick-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    loader.appendChild(spinner);
+    brickEl.appendChild(loader);
+    const snapshotData = data ?? brick.data;
+    const snapshot = JSON.stringify(snapshotData);
+    try {
+      const result = await apiJson<{ html: string }>(`/documents/${documentId}/brick-preview`, {
+        method: "POST", body: JSON.stringify({ type: brick.type, data: snapshotData }),
+      }, csrfToken ?? undefined);
+      const latest = bricksOf(area).find((item) => item.id === brickID);
+      if (!brickEl.isConnected || !latest) return;
+      if (JSON.stringify(latest.data) !== snapshot) {
+        loader.remove();
+        void refreshBrick(area, brickID, latest.data);
+        return;
+      }
+      const template = doc.createElement("template");
+      template.innerHTML = result.html;
+      [...brickEl.children].forEach((child) => {
+        if (!(child as HTMLElement).classList.contains("tonkago-brick-controls")) child.remove();
+      });
+      brickEl.appendChild(template.content);
+      brickEl.querySelectorAll<HTMLElement>("[data-tonkago-editable]").forEach((marker) => {
+        marker.dataset.tonkagoInjected = "1";
+        injectEditable(brickEl.ownerDocument, marker);
+      });
+    } catch (reason) {
+      pushErrorToast(t("bricks.preview_failed", { error: reason instanceof Error ? reason.message : String(reason) }));
+    } finally {
+      loader.remove();
+    }
+  };
+
   const insertBrickElement = (area: string, instance: BrickInstance, afterID?: string) => {
     const areaEl = areaElOf(area);
     if (!areaEl) return;
@@ -470,7 +542,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return true;
     },
     validateEditables: (publish) => {
-      if (!frameLoadedRef.current || !wysiwygStylesLoaded) return "Bitte warten, bis der Dokumenteditor geladen ist.";
+      // The not-loaded gate only protects publishing: draft autosave
+      // must never be silently dropped while the preview reloads
+      // (e.g. right after a crop apply bumps the preview key), or
+      // the write is lost until the next edit. Empty numeric field
+      // registry during reload reads as valid; publish re-checks.
+      if (publish && (!frameLoadedRef.current || !wysiwygStylesLoaded)) return "Bitte warten, bis der Dokumenteditor geladen ist.";
       for (const [name, field] of numericFieldsRef.current) {
         const state = field.read();
         if (!state.valid) return t("documents.invalid_value", { name: name });
@@ -488,6 +565,33 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const doc = frameRef.current?.contentDocument;
       if (doc?.documentElement) {
         doc.documentElement.classList.toggle("tonkago-editables-visible", visible);
+      }
+    },
+    // Targeted single-editable refresh: fetch the server preview,
+    // swap in the freshly rendered marker and re-attach its editor
+    // widgets. The iframe document (scroll, other editables, editor
+    // state) stays untouched — no full preview reload.
+    refreshEditable: async (name, brickId) => {
+      const frame = frameRef.current;
+      const doc = frame?.contentDocument;
+      if (!frame || !doc) return;
+      const scope = brickId
+        ? doc.querySelector<HTMLElement>(`.tonkago-brick[data-brick-id="${CSS.escape(brickId)}"]`) ?? doc
+        : doc;
+      const marker = scope.querySelector<HTMLElement>(`[data-tonkago-editable="${CSS.escape(name)}"]`);
+      if (!marker) return;
+      try {
+        const sep = previewURL.includes("?") ? "&" : "?";
+        const html = await (await fetch(`${previewURL}${sep}r=${Date.now()}`, { credentials: "include" })).text();
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        const fresh = parsed.querySelector(`[data-tonkago-editable="${CSS.escape(name)}"]`);
+        if (!fresh) return;
+        const imported = doc.importNode(fresh, true) as HTMLElement;
+        marker.replaceWith(imported);
+        injectEditable(doc, imported);
+      } catch {
+        // Keep the current DOM when the targeted refresh fails; the
+        // next full reload renders the persisted state anyway.
       }
     },
   }));
@@ -823,6 +927,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.title = `Renderlet: ${name}`;
       marker.dataset.tonkagoRenderlet = "true";
       marker.style.position = "relative";
+      marker.style.display = "block";
       const zone = doc.createElement("div");
       zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
       zone.setAttribute("role", "img");
@@ -852,8 +957,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.addEventListener("dragover", (event) => {
         if (!renderletKind(event.dataTransfer?.types ? Array.from(event.dataTransfer.types) : [])) return;
         event.preventDefault();
-        if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
-        marker.style.outline = "2px dashed #7c3aed";
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+        marker.style.outline = "2px dashed #b86828";
         marker.style.outlineOffset = "3px";
       });
       marker.addEventListener("dragleave", () => {
@@ -960,13 +1065,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         imageData = {};
       }
       let menuOpen = false;
-      const menuBtn = doc.createElement("button");
-      menuBtn.type = "button";
-      menuBtn.className = "tonkago-media-menu-btn";
-      menuBtn.appendChild(editorIcon(doc, "menu"));
-      menuBtn.title = "Bildoptionen";
-      menuBtn.setAttribute("aria-label", "Bildoptionen");
+      const menuBtn = editorMenuButton(doc, { title: "Bildoptionen", glyph: "•••" });
       marker.style.position = "relative";
+      marker.style.display = "block";
       const dropdownMenu = doc.createElement("div");
       dropdownMenu.className = "tonkago-media-menu";
       const emptyPlaceholder = marker.querySelector<HTMLElement>(".tonkago-image-placeholder")
@@ -1069,6 +1170,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         imageData = { ...imageData, ...patch };
         marker.setAttribute("data-tonkago-data", JSON.stringify(imageData));
         patchEditable(marker, name, "image", imageData);
+        // Crop/hotspot/marker changes only show in the server-rendered
+        // preview (like Pimcore regenerating the editable): refresh
+        // just this editable once the draft write has landed.
+        if ("crop" in patch || "hotspots" in patch || "marker" in patch) {
+          onPreviewRefresh?.(name, marker.closest<HTMLElement>(".tonkago-brick")?.dataset.brickId);
+        }
       };
       const openImageEdit = (mode: "crop" | "hotspots") => {
         const assetID = Number(imageData.asset_id ?? marker.getAttribute("data-tonkago-value"));
@@ -1166,7 +1273,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.addEventListener("dragover", (event) => {
         event.preventDefault();
         if (isImageDrag(event)) {
-          marker.style.outline = "2px dashed #4a7c8f";
+          if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+          marker.style.outline = "2px dashed #b86828";
         }
       });
       marker.addEventListener("dragleave", () => {
@@ -1202,6 +1310,18 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const figure = marker.querySelector<HTMLElement>("figure");
       if (figure) {
         figure.style.position = "relative";
+        // Editmode media comes from the rights-checked admin routes
+        // (like Pimcore), not the public thumb URLs: draft or
+        // unpublished references would 404 publicly. Responsive
+        // sources are dropped in the editor; the admin thumbnail
+        // is enough here.
+        const initialAssetID = marker.getAttribute("data-tonkago-value") ?? "";
+        const initialImg = figure.querySelector<HTMLImageElement>("img");
+        if (initialImg && initialAssetID) {
+          const thumb = marker.dataset.tonkagoThumbnail;
+          initialImg.src = `/admin/api/v1/assets/${encodeURIComponent(initialAssetID)}/${thumb ? `thumb/${encodeURIComponent(thumb)}` : "content"}`;
+          figure.querySelectorAll("picture source").forEach((source) => source.remove());
+        }
         figure.append(menuBtn, dropdownMenu);
       } else {
         marker.append(menuBtn, dropdownMenu);
@@ -1209,14 +1329,19 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return;
     }
 
-    if (kind === "core/checkbox" && marker.tagName === "INPUT") {
-      const checkbox = marker as HTMLInputElement;
-      checkbox.addEventListener("change", () => patchEditable(marker, name, kind, { checked: checkbox.checked }));
-      return;
+    if (kind === "core/checkbox") {
+      const checkbox = marker.tagName === "INPUT"
+        ? (marker as HTMLInputElement)
+        : marker.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      if (checkbox) {
+        checkbox.addEventListener("change", () => patchEditable(marker, name, kind, { checked: checkbox.checked }));
+        return;
+      }
     }
 
     if (kind === "core/pdf") {
       marker.style.position = "relative";
+      marker.style.display = "block";
       const zone = doc.createElement("div");
       zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
       zone.setAttribute("role", "img");
@@ -1230,12 +1355,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       zone.append(zoneIcon, zoneCaption);
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
-      const menuBtn = doc.createElement("button");
-      menuBtn.type = "button";
-      menuBtn.className = "tonkago-media-menu-btn";
-      menuBtn.appendChild(editorIcon(doc, "menu"));
-      menuBtn.title = "PDF-Optionen";
-      menuBtn.setAttribute("aria-label", "PDF-Optionen");
+      const menuBtn = editorMenuButton(doc, { title: "PDF-Optionen", glyph: "•••" });
       const menu = doc.createElement("div");
       menu.className = "tonkago-media-menu";
       const choose = doc.createElement("button");
@@ -1256,7 +1376,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const empty = !assetID;
         zone.hidden = !empty;
         status.hidden = empty;
-        menuBtn.hidden = empty;
         status.textContent = assetID ? `PDF #${assetID}` : "Kein PDF ausgewählt";
         clear.disabled = empty;
         preview.hidden = empty;
@@ -1275,6 +1394,28 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         setPDFSelection(selection);
       };
       zone.addEventListener("click", openPDFSelector);
+      marker.addEventListener("dragover", (event) => {
+        if (!event.dataTransfer?.types.includes("text/tonkago-asset")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+        marker.style.outline = "2px dashed #b86828";
+      });
+      marker.addEventListener("dragleave", () => {
+        marker.style.outline = "";
+      });
+      marker.addEventListener("drop", (event) => {
+        event.preventDefault();
+        marker.style.outline = "";
+        const id = Number(event.dataTransfer?.getData("text/tonkago-asset"));
+        if (!Number.isSafeInteger(id) || id < 1) return;
+        void getAsset(id).then((asset) => {
+          if (asset.type !== "document" || asset.mime_type !== "application/pdf") throw new Error(t("bricks.pick_pdf"));
+          show(String(id));
+          patchEditable(marker, name, kind, { asset_id: String(id) });
+        }).catch((error: unknown) => {
+          void uiAlert(error instanceof Error ? error.message : t("bricks.image_apply_failed"), { title: t("documents.pdf_drop_failed") });
+        });
+      });
       choose.addEventListener("click", () => {
         menu.dataset.open = "false";
         openPDFSelector();
@@ -1289,7 +1430,20 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         event.stopPropagation();
         menu.dataset.open = menu.dataset.open === "true" ? "false" : "true";
       });
+      // The server template already rendered its own <object> for
+      // the filled state; the editor preview below replaces it
+      // (otherwise the PDF shows twice).
+      marker.querySelectorAll("object").forEach((element) => element.remove());
       marker.append(zone, status, menuBtn, menu, preview);
+      return;
+    }
+
+    if (kind === "core/embed") {
+      attachEmbedEditable(marker, (current, onOk) => {
+        void uiPrompt("YouTube-, Vimeo- oder Dailymotion-URL", current, { title: "Video-URL" }).then((url) => {
+          if (url !== null) onOk(url);
+        });
+      }, (data) => patchEditable(marker, name, kind, { url: data.url }));
       return;
     }
 
@@ -1305,6 +1459,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
 
     if (kind === "core/snippet") {
       marker.style.position = "relative";
+      marker.style.display = "block";
       const zone = doc.createElement("div");
       zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
       zone.setAttribute("role", "img");
@@ -1318,11 +1473,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       zone.append(zoneIcon, zoneCaption);
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
-      const menuBtn = doc.createElement("button");
-      menuBtn.type = "button";
-      menuBtn.className = "tonkago-media-menu-btn";
-      menuBtn.appendChild(editorIcon(doc, "menu"));
-      menuBtn.title = "Snippet-Optionen";
+      const menuBtn = editorMenuButton(doc, { title: "Snippet-Optionen", glyph: "•••" });
       menuBtn.setAttribute("aria-label", "Snippet-Optionen");
       const menu = doc.createElement("div");
       menu.className = "tonkago-media-menu";
@@ -1342,7 +1493,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const empty = !id;
         zone.hidden = !empty;
         status.hidden = empty;
-        menuBtn.hidden = empty;
         status.textContent = id ? `Snippet #${id}` : "Kein Snippet ausgewählt";
         clear.disabled = empty;
       };
@@ -1364,8 +1514,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const snippetDragOver = (event: DragEvent) => {
         if (!event.dataTransfer?.types.includes("text/tonkago-document")) return;
         event.preventDefault();
-        event.dataTransfer.dropEffect = "link";
-        marker.style.outline = "2px dashed #7c3aed";
+        event.dataTransfer.dropEffect = "copy";
+        marker.style.outline = "2px dashed #b86828";
         marker.style.outlineOffset = "3px";
       };
       marker.addEventListener("dragover", snippetDragOver);
@@ -1402,6 +1552,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         event.stopPropagation();
         menu.dataset.open = menu.dataset.open === "true" ? "false" : "true";
       });
+      // Drop the server-rendered "Snippet #id" text node: the status
+      // line below shows the same information (no duplication).
+      [...marker.childNodes].forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE) node.remove();
+      });
       marker.append(zone, status, menuBtn, menu);
       return;
     }
@@ -1429,9 +1584,18 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return;
     }
 
-    if (kind === "core/multiselect" && marker.tagName === "SELECT") {
-      attachMultiselectEditable(marker as HTMLSelectElement, (values) => patchEditable(marker, name, kind, { values }));
-      return;
+    if (kind === "core/multiselect") {
+      const select = marker.tagName === "SELECT"
+        ? (marker as HTMLSelectElement)
+        : marker.querySelector<HTMLSelectElement>("select");
+      if (select) {
+        try {
+          attachMultiselectEditable(select, (values) => patchEditable(marker, name, kind, { values }));
+        } catch {
+          onInvalidEditable?.(name);
+        }
+        return;
+      }
     }
 
     if (kind === "core/table") {
@@ -1568,8 +1732,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.addEventListener("dragover", (event) => {
         if (!dropKind(event.dataTransfer?.types ? Array.from(event.dataTransfer.types) : [])) return;
         event.preventDefault();
-        if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
-        marker.style.outline = "2px dashed #7c3aed";
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+        marker.style.outline = "2px dashed #b86828";
         marker.style.outlineOffset = "3px";
       });
       marker.addEventListener("dragleave", () => {
@@ -1738,32 +1902,32 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           color: inherit; background: transparent; font: inherit; letter-spacing: inherit;
         }
         .tonkago-inline-text:hover { outline-color: #9aa3ab; }
-        .tonkago-inline-text:focus { outline: 1px solid #7c3aed; outline-offset: 2px; }
+        .tonkago-inline-text:focus { outline: 1px solid #b86828; outline-offset: 2px; }
         textarea.tonkago-inline-text { display: block; width: 100%; min-height: 1lh; resize: none; overflow: hidden; }
         .tonkago-inline-measure { position: absolute; visibility: hidden; white-space: pre; font: inherit; letter-spacing: inherit; }
         /* Eye toggle: with the class on <html> every editable is
            outlined and labelled (Pimcore eye). Without it, fields
            stay quiet and only react on hover/focus. */
-        html.tonkago-editables-visible [data-tonkago-editable] > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-media-menu) {
+        html.tonkago-editables-visible [data-tonkago-editable] > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu) {
           outline: 1px dashed #9aa3ab !important; outline-offset: 2px;
         }
-        html.tonkago-editables-visible [data-tonkago-editable]:hover > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-media-menu),
-        html.tonkago-editables-visible [data-tonkago-editable]:focus-within > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-media-menu) {
-          outline-color: #7c3aed !important;
+        html.tonkago-editables-visible [data-tonkago-editable]:hover > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu),
+        html.tonkago-editables-visible [data-tonkago-editable]:focus-within > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu) {
+          outline-color: #b86828 !important;
         }
         html.tonkago-editables-visible [data-tonkago-editable].tonkago-editable-self {
           outline: 1px dashed #9aa3ab !important; outline-offset: 2px;
         }
         html.tonkago-editables-visible [data-tonkago-editable].tonkago-editable-self:hover,
         html.tonkago-editables-visible [data-tonkago-editable].tonkago-editable-self:focus-within {
-          outline-color: #7c3aed !important;
+          outline-color: #b86828 !important;
         }
         html.tonkago-editables-visible .tonkago-brick {
           outline: 1px dashed #9aa3ab !important; outline-offset: 1px;
         }
         html.tonkago-editables-visible .tonkago-brick:hover,
         html.tonkago-editables-visible .tonkago-brick:focus-within {
-          outline-color: #7c3aed !important;
+          outline-color: #b86828 !important;
         }
         html.tonkago-editables-visible .tonkago-editable-label { opacity: 1; }
         .tonkago-editable-label {
@@ -1777,6 +1941,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         [data-tonkago-editable]:focus-within > .tonkago-editable-label { opacity: 1; }
         /* Pimcore media drop zones: pale panel, dashed frame, icon
            over one centred line of text, ••• menu top-right. */
+        [hidden] { display: none !important; }
         .tonkago-media-dropzone {
           box-sizing: border-box; display: flex; flex-direction: column;
           align-items: center; justify-content: center; gap: 6px;
@@ -1790,15 +1955,17 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           font-family: "TonkaGo Link Icons"; font-size: 26px; line-height: 1;
           font-feature-settings: "liga"; font-variation-settings: "FILL" 0, "wght" 200, "GRAD" 0, "opsz" 24;
         }
-        .tonkago-media-menu-btn {
+        .tonkago-editor-icon-btn, .tonkago-media-menu-btn {
           position: absolute; top: 6px; right: 6px; z-index: 30;
           display: inline-flex; align-items: center; justify-content: center;
           width: 32px; height: 32px; padding: 0;
-          border: 1px solid #7c3aed; border-radius: 6px;
-          background: #fff; color: #7c3aed; cursor: pointer;
+          border: 1px solid var(--tonkago-color-primary, #b86828); border-radius: 6px;
+          background: #fff; color: var(--tonkago-color-primary, #b86828); cursor: pointer;
           box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+          font-family: "TonkaGo Link Icons"; font-size: 19px; font-weight: 200; line-height: 1;
         }
-        .tonkago-media-menu-btn:hover, .tonkago-media-menu-btn:focus-visible { background: #f5f0ff; }
+        .tonkago-editor-icon-btn:hover, .tonkago-media-menu-btn:hover,
+        .tonkago-editor-icon-btn:focus-visible, .tonkago-media-menu-btn:focus-visible { background: #f8f0e7; }
         .tonkago-media-menu {
           position: absolute; top: 44px; right: 6px; z-index: 40;
           display: none; min-width: 172px; padding: 5px;
@@ -1815,14 +1982,25 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
         .tonkago-media-menu button:hover, .tonkago-media-menu button:focus-visible { background: #f5f0e8; }
         .tonkago-media-menu button:disabled { opacity: .45; cursor: default; }
-        .tonkago-media-filled { position: relative; }
+        .tonkago-media-filled, .tonkago-editable-image { position: relative; margin: 0; }
+        .tonkago-brick-refresh-loader {
+          position: absolute; inset: 0; z-index: 60;
+          display: flex; align-items: center; justify-content: center;
+          background: rgba(255,255,255,.55); border-radius: 4px;
+        }
+        .tonkago-brick-spinner {
+          width: 26px; height: 26px; border-radius: 50%;
+          border: 3px solid #d8d3c8; border-top-color: #b86828;
+          animation: tonkago-brick-spin .8s linear infinite;
+        }
+        @keyframes tonkago-brick-spin { to { transform: rotate(360deg); } }
         .tonkago-media-alt {
           display: block; width: 100%; margin-top: 6px; padding: 5px 2px;
           border: 0; border-bottom: 1px solid #d8d3c8; box-sizing: border-box;
           background: transparent; color: #6b7280;
           font: 12px/1.4 system-ui, sans-serif;
         }
-        .tonkago-media-alt:focus { outline: 1px solid #7c3aed; outline-offset: 1px; color: #222; }
+        .tonkago-media-alt:focus { outline: 1px solid #b86828; outline-offset: 1px; color: #222; }
       `;
       doc.head.appendChild(style);
     }
@@ -1837,7 +2015,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           if (event.dataTransfer?.types.includes("text/tonkago-brick-type")) {
             event.preventDefault();
             event.dataTransfer.dropEffect = "copy";
-            areaEl.style.outline = "2px dashed #4a7c8f";
+            areaEl.style.outline = "2px dashed #b86828";
           }
         });
         areaEl.addEventListener("dragleave", () => {
@@ -1887,7 +2065,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           return;
         }
         brickEl.dataset.tonkagoInjected = "1";
-        injectBrick(areaEl, brick);
+        try {
+          injectBrick(areaEl, brick);
+        } catch {
+          // One broken brick must not stop areas or flat editables.
+        }
       });
     });
 
@@ -1897,7 +2079,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         return;
       }
       marker.dataset.tonkagoInjected = "1";
-      injectEditable(doc, marker);
+      try {
+        injectEditable(doc, marker);
+      } catch {
+        // One broken editable must not stop the remaining markers.
+        onInvalidEditable?.(marker.getAttribute("data-tonkago-editable") ?? "");
+      }
     });
   };
 
@@ -1979,6 +2166,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           assetId={imageEdit.assetId}
           mode={imageEdit.mode}
           data={imageEdit.data}
+          onSelectInternal={selectInternalLink}
           onClose={() => setImageEdit(null)}
           onApply={(patch) => {
             imageEdit.apply(patch);
@@ -2075,10 +2263,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           thumbnailError={thumbnailError}
           onClose={() => setBrickSettings(null)}
           onApply={(values) => {
+            const nextData = { ...settingsBrick.data, ...values };
             write(brickSettings.area, bricksOf(brickSettings.area).map((brick) =>
-              brick.id === brickSettings.brickID ? { ...brick, data: { ...brick.data, ...values } } : brick,
+              brick.id === brickSettings.brickID ? { ...brick, data: nextData } : brick,
             ));
             setBrickSettings(null);
+            void refreshBrick(brickSettings.area, brickSettings.brickID, nextData);
           }}
         />
       )}

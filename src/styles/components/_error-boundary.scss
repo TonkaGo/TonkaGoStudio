@@ -1,0 +1,15 @@
+// ErrorBoundary fallback (see studio/ErrorBoundary.tsx): a generic,
+// recoverable error panel. Colors and spacing come from the design
+// tokens so deployments can rebrand it like every other surface.
+.error-boundary {
+  margin: var(--tonkago-space-3);
+  padding: var(--tonkago-space-5);
+  border: 1px solid var(--tonkago-color-warning-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-warning-surface);
+  color: var(--tonkago-color-text);
+
+  h2 {
+    margin-top: 0;
+  }
+}

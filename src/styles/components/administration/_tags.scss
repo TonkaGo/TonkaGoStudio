@@ -28,80 +28,165 @@
 }
 
 .tag-tree-picker-search {
+  padding: var(--tonkago-space-2) var(--tonkago-space-2) var(--tonkago-space-1);
+  min-height: 3.5rem;
   display: flex;
   align-items: center;
-  padding: var(--tonkago-space-2) var(--tonkago-space-2) var(--tonkago-space-1);
 }
 
 .tag-tree-picker-search .studio-search-input {
+  display: flex;
+  width: 100%;
+}
+
+.tag-tree-picker-search .studio-search-input input {
   flex: 1;
   min-width: 0;
 }
 
 .tag-tree-picker-tree {
-  max-height: 24rem;
   overflow: auto;
-  padding-bottom: var(--tonkago-space-2);
+  padding: 0 var(--tonkago-space-1) var(--tonkago-space-2);
+}
+
+.tag-tree-picker-tree .tree-row {
+  min-height: 1.75rem;
+  align-items: center;
+}
+
+.tag-tree-root-name {
+  font-weight: 600;
+}
+
+.tag-tree-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  min-width: 0;
 }
 
 .tag-tree-root-row .tree-label {
   font-weight: 600;
+  width: auto;
+}
+
+.tag-tree-picker .tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  min-height: 1.75rem;
+  flex-wrap: nowrap;
 }
 
 .tag-tree-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  min-width: 0;
+  flex-wrap: nowrap;
+  padding: 0.15rem 0.3rem;
+  border-radius: var(--tonkago-radius-sm);
   cursor: pointer;
 }
 
-.tag-tree-check input[type="checkbox"] {
-  flex: none;
+.tag-tree-check:hover {
+  background: var(--tonkago-color-surface-muted);
 }
 
-.tag-tree-picker .tree-row.is-assigned .tree-node-name {
+// Studio checkbox (same accent as the rest of the UI instead of
+// the native blue browser box).
+.tag-tree-check input[type="checkbox"] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--tonkago-color-primary);
+  cursor: pointer;
+}
+
+.tag-tree-check .material-symbol {
+  flex: none;
+  color: var(--tonkago-color-text-muted);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.tag-tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.tag-tree-picker .tree-row.is-assigned .tag-tree-name {
   font-weight: 600;
 }
 
-// ---- Tag assignment (global components, two-pane like Pimcore) ----
+// ---- Tag assignment (global components, stacked like Pimcore) ----
+// Picker on top, assigned tags below, both across the full
+// panel width — but their content (tree rows, table) keeps
+// the compact widths from the two-pane layout instead of
+// stretching with the panel.
 .tags-assignment {
-  display: grid;
-  grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.4fr);
-  align-items: stretch;
-  min-height: 20rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-4);
+  width: 100%;
+  max-width: none;
 }
 
-.tags-assignment-tree-panel {
-  border-right: 1px solid var(--tonkago-border);
+.tags-assignment-picker {
   min-width: 0;
+  width: 100%;
 }
 
 .tags-assignment-detail {
   min-width: 0;
-  padding: var(--tonkago-space-3);
+  width: 100%;
+  padding: 0;
+}
+
+// Compact content widths inside the full-width columns.
+.tags-assignment-picker .tag-tree-picker-search {
+  max-width: 22rem;
+}
+
+.tags-assignment-picker .tag-tree-picker-tree {
+  max-width: 22rem;
+}
+
+.tags-assignment-detail .assigned-tags-table {
+  width: 100%;
+  max-width: 34rem;
 }
 
 .tags-assignment-head {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--tonkago-space-2);
+  gap: var(--tonkago-space-3);
   margin-bottom: var(--tonkago-space-3);
-  text-align: center;
 }
 
-.tags-assignment-head .studio-select {
-  min-width: 14rem;
+.tags-assignment-head strong {
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.assigned-tags-table {
-  width: 100%;
+.tags-assignment-actions {
+  display: inline-flex;
+  align-items: stretch;
 }
 
-@media (max-width: 900px) {
-  .tags-assignment {
-    grid-template-columns: 1fr;
-  }
+.tags-assignment-actions > button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  white-space: nowrap;
+}
 
-  .tags-assignment-tree-panel {
-    border-right: none;
-    border-bottom: 1px solid var(--tonkago-border);
-  }
+.tags-assignment-actions > button + button {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: none;
+  padding-left: var(--tonkago-space-2);
+  padding-right: var(--tonkago-space-2);
 }

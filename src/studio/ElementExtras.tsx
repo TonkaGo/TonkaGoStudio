@@ -51,7 +51,7 @@ export type ExtrasSection = "eigenschaften" | "tags" | "notizen" | "abhaengigkei
 interface Props {
   kind: ElementKind;
   id: number;
-  section?: ExtrasSection;
+  section: ExtrasSection;
   /** Reports staged (unsaved) property changes to the owning tab so
    *  the page dirty flag (`*`, close warning) covers properties
    *  exactly like editables — no separate save button. */
@@ -61,12 +61,10 @@ interface Props {
   propertiesSaveRef?: React.MutableRefObject<(() => Promise<void>) | null>;
 }
 
-export function ElementExtras({ kind, id, section: controlledSection, onPropertiesDirtyChange, propertiesSaveRef }: Props) {
+export function ElementExtras({ kind, id, section, onPropertiesDirtyChange, propertiesSaveRef }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
-  const [internalSection, setInternalSection] = useState<ExtrasSection>("eigenschaften");
-  const section = controlledSection ?? internalSection;
   const [properties, setProperties] = useState<ElementProperty[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
@@ -215,28 +213,7 @@ export function ElementExtras({ kind, id, section: controlledSection, onProperti
   };
 
   return (
-    <section className={`element-extras${controlledSection ? " element-extras-controlled" : ""}`}>
-      {!controlledSection && (
-        <nav className="extras-subnav" role="tablist" aria-label={t("extras.details_aria")}>
-          <button type="button" role="tab" aria-selected={section === "eigenschaften"} className={section === "eigenschaften" ? "subnav-active" : ""} onClick={() => setInternalSection("eigenschaften")}>
-            {t("extras.properties")}
-          </button>
-          <button type="button" role="tab" aria-selected={section === "tags"} className={section === "tags" ? "subnav-active" : ""} onClick={() => setInternalSection("tags")}>
-            {t("extras.tags")}
-          </button>
-          <button type="button" role="tab" aria-selected={section === "notizen"} className={section === "notizen" ? "subnav-active" : ""} onClick={() => setInternalSection("notizen")}>
-            {t("extras.notes")}
-          </button>
-          <button type="button" role="tab" aria-selected={section === "abhaengigkeiten"} className={section === "abhaengigkeiten" ? "subnav-active" : ""} onClick={() => setInternalSection("abhaengigkeiten")}>
-            {t("extras.dependencies")}
-          </button>
-          {(kind === "document" || kind === "object") && (
-            <button type="button" role="tab" aria-selected={section === "zeitplan"} className={section === "zeitplan" ? "subnav-active" : ""} onClick={() => setInternalSection("zeitplan")}>
-              {t("extras.schedule")}
-            </button>
-          )}
-        </nav>
-      )}
+    <section className="element-extras element-extras-controlled">
       {section === "eigenschaften" && (
         <PropertyList kind={kind} id={id} properties={properties} busy={busy} onSave={saveProperty} onRemove={removeProperty} onDirtyChange={onPropertiesDirtyChange} saveRef={propertiesSaveRef} />
       )}
@@ -1095,7 +1072,7 @@ function TagList({
 
   return (
     <div className="tags-assignment">
-      <div className="tags-assignment-tree-panel">
+      <div className="tags-assignment-picker">
         <TagTreePicker
           tags={tags}
           selectedIDs={assignedIDs}
@@ -1106,14 +1083,24 @@ function TagList({
       <div className="tags-assignment-detail">
         <div className="tags-assignment-head">
           <strong>{t("tags.assigned_title")}</strong>
-          <StudioSelect
-            value=""
-            placeholder={t("tags.apply_children")}
-            ariaLabel={t("tags.apply_children")}
-            disabled={busy || applying || assigned.length === 0}
-            options={[{ value: "apply", label: t("tags.apply_children") }]}
-            onChange={() => void applyToChildren()}
-          />
+          <span className="tags-assignment-actions">
+            <button
+              type="button"
+              disabled={busy || applying || assigned.length === 0}
+              onClick={() => void applyToChildren()}
+            >
+              {t("tags.apply_children")}
+            </button>
+            <button
+              type="button"
+              disabled={busy || applying || assigned.length === 0}
+              aria-label={t("tags.apply_children")}
+              title={t("tags.apply_children")}
+              onClick={() => void applyToChildren()}
+            >
+              …
+            </button>
+          </span>
         </div>
         <AssignedTagsTable
           tags={tags}

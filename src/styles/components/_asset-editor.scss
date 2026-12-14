@@ -86,19 +86,147 @@
   gap: 0;
 }
 
+// Asset layout mirrors the document editor: a head row (subnav
+// left, ID jump right) spans the full width, the panel below
+// holds the section content on the left and the shared
+// SettingsSidebar (download) on the right; the footer spans
+// the full width underneath.
+.asset-tab-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--tonkago-space-2);
+
+  .document-subnav {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-top: 0;
+  }
+}
+
+.asset-panel-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.asset-edit-layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  align-items: stretch;
+  gap: 0;
+  min-height: 0;
+}
+
+// Collapsed download sidebar: only the 2.5rem rail remains,
+// the freed width goes to the asset content (like documents).
+.asset-edit-layout-collapsed {
+  grid-template-columns: minmax(0, 1fr) 2.5rem;
+}
+
+.asset-edit-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+// Content inside the shared SettingsSidebar section (the shell —
+// rail, panel, toggle — comes from SettingsSidebar.css).
+.asset-download-panel {
+  min-width: 0;
+
+  h3 {
+    margin: var(--tonkago-space-3) 0 var(--tonkago-space-1);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--tonkago-color-primary);
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  .asset-download-dims {
+    display: flex;
+    gap: var(--tonkago-space-3);
+    margin: 0 0 var(--tonkago-space-2);
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.85rem;
+  }
+
+  .asset-download-row {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    margin-bottom: var(--tonkago-space-3);
+
+    select {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .asset-download-icon {
+    flex: 0 0 auto;
+    font-family: "Material Symbols Outlined";
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--tonkago-color-primary);
+    text-decoration: none;
+  }
+
+  .asset-download-form {
+    display: grid;
+    gap: var(--tonkago-space-2);
+
+    label {
+      display: grid;
+      gap: 0.25rem;
+      font-size: 0.85rem;
+      color: var(--tonkago-color-text-muted);
+    }
+
+    input,
+    select {
+      width: 100%;
+    }
+  }
+
+  .asset-download-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--tonkago-space-2);
+  }
+
+  .asset-download-submit {
+    justify-self: start;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--tonkago-color-primary);
+    border-radius: var(--tonkago-radius-md);
+    background: transparent;
+    color: var(--tonkago-color-primary);
+    cursor: pointer;
+  }
+}
+
 .asset-content {
   flex: 1;
   min-width: 0;
   min-height: 0;
   width: 100%;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: var(--tonkago-space-3);
 }
 
-.focus-picker-stage {
+.focus-stage {
   position: relative;
   display: inline-block;
-  cursor: crosshair;
   max-width: 26rem;
 
   img {
@@ -108,7 +236,14 @@
     border: 1px solid var(--tonkago-color-border);
     border-radius: var(--tonkago-radius-md);
     user-select: none;
-    pointer-events: none;
+  }
+
+  &.focus-stage-active {
+    cursor: crosshair;
+
+    img {
+      pointer-events: none;
+    }
   }
 
   .focus-crosshair {
@@ -124,11 +259,15 @@
 
 .image-editor {
   display: flex;
-  gap: var(--tonkago-space-4);
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--tonkago-space-3);
 
-  .crop-form,
-  .focus-picker {
+  .image-editor-toolbar {
+    display: flex;
+    gap: var(--tonkago-space-2);
+  }
+
+  .crop-form {
     min-width: 14rem;
   }
 
@@ -139,6 +278,110 @@
     input {
       display: block;
       margin-top: var(--tonkago-space-1);
+    }
+  }
+}
+
+// Version history: small preview thumb on the left (like the
+// document versions panel), restore action on the right.
+.asset-version-thumb {
+  width: 3.25rem;
+
+  img,
+  .asset-thumb {
+    width: 2.75rem;
+    height: 2.75rem;
+    object-fit: cover;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-sm);
+  }
+}
+
+.asset-version-actions {
+  text-align: right;
+
+  button {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--tonkago-color-text-muted);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--tonkago-color-primary);
+      background: var(--tonkago-color-surface-muted);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+}
+
+// Image editor stage: the rotated image with a drag-drawn crop
+// rectangle (absolute box in stage coordinates).
+.image-edit-stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  cursor: crosshair;
+
+  img {
+    display: block;
+    max-width: 32rem;
+    max-height: 24rem;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+    user-select: none;
+    pointer-events: none;
+  }
+}
+
+.image-edit-crop {
+  position: absolute;
+  border: 2px solid var(--tonkago-color-primary, #2563eb);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+// Preview tools row (focus-point toggle) under the preview image.
+.asset-preview-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  margin-top: var(--tonkago-space-2);
+}
+
+.focus-dot-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: 50%;
+  background: var(--tonkago-color-surface, #fff);
+  cursor: pointer;
+
+  .focus-dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--tonkago-color-text-muted, #6b7280);
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--tonkago-color-primary, #2563eb);
+
+    .focus-dot {
+      background: var(--tonkago-color-primary, #2563eb);
     }
   }
 }
@@ -395,4 +638,42 @@
       flex: 1;
     }
   }
+}
+
+// Rail footer focus button (asset preview): same 2.5rem
+// cell as the other rail buttons, dot centred inside.
+.rail-focus-button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    background: var(--tonkago-color-surface);
+    box-shadow: inset -2px 0 0 var(--tonkago-color-primary);
+  }
+}
+
+// Version stage (AssetVersionsPanel): the selected version's
+// image preview, like the document version stage iframe.
+.asset-version-stage-image {
+  display: block;
+  max-width: 100%;
+  max-height: 24rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface-muted);
+}
+
+.asset-version-stage-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-4);
 }
