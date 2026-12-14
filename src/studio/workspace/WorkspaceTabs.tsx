@@ -33,6 +33,7 @@ import { uiAlert, uiConfirm } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 import { PluginTab } from "./PluginTab";
 import { ModuleTab } from "./ModuleTab";
+import { ErrorBoundary } from "../ErrorBoundary";
 
 // closeGuard blocks the close when the tab has unsaved changes: it
 // warns and leaves the tab open so nothing can get lost.
@@ -216,7 +217,9 @@ export function WorkspaceTabs() {
         {active?.kind === "object-grid" && <ObjectGridTab />}
         {tabs.filter((tab) => tab.kind === "document").map((tab) => (
           <div key={tab.key} className="document-tab-container" hidden={active?.key !== tab.key}>
-            <DocumentTab documentId={Number(tab.ref)} />
+            <ErrorBoundary key={tab.key}>
+              <DocumentTab documentId={Number(tab.ref)} />
+            </ErrorBoundary>
           </div>
         ))}
         {active?.kind === "plugin" && <PluginTab route={String(active.ref)} />}

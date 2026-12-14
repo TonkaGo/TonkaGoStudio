@@ -87,6 +87,22 @@
   }
 }
 
+// "More" button at the end of a tree row: opens the same context
+// menu as the right-click (discoverable without a mouse).
+.tree-row-more {
+  flex: 0 0 auto;
+  margin-left: var(--tonkago-space-1);
+  padding: 0 var(--tonkago-space-1);
+  border: none;
+  background: none;
+  color: var(--tonkago-color-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--tonkago-color-text);
+  }
+}
+
 .tree-locate-target > .tree-row {
   border-radius: var(--tonkago-radius-sm);
   background: color-mix(in srgb, var(--tonkago-color-primary) 16%, transparent);

@@ -39,7 +39,7 @@ import { SettingsSidebar } from "../../ui/SettingsSidebar";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { createAutosaveQueue } from "./autosaveQueue";
@@ -174,8 +174,7 @@ export function DocumentTab({ documentId }: Props) {
   // an inline banner, so saving never shifts the editor layout down.
   const pushToast = useToastStore((state) => state.push);
   const notifySuccess = useCallback((message: string) => pushToast(message, "success"), [pushToast]);
-  const [, setError] = useState<string | null>(null);
-  const [, setEditableValidationError] = useState<string | null>(null);
+
   const [document, setDocument] = useState<Document | null>(null);
   const [activePanel, setActivePanel] = useState<DocumentPanel>("edit");
   // Toast anchor: while this document editor is visible, the global
@@ -184,10 +183,9 @@ export function DocumentTab({ documentId }: Props) {
   // covering the action buttons at the window edge.
   const toastHostRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const host =
-      activePanel === "edit"
-        ? toastHostRef.current
-        : globalThis.document.querySelector<HTMLElement>("[data-studio-toast-host]");
+    // Only this tab's own host is marked; the ToastStack picks the
+    // first visible marked host (inactive document tabs are hidden).
+    const host = activePanel === "edit" ? toastHostRef.current : null;
     if (!host) return;
     host.dataset.studioToastActive = "true";
     return () => {
@@ -207,7 +205,7 @@ export function DocumentTab({ documentId }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [settingsSection, setSettingsSection] = useState("content");
   const [brickArea, setBrickArea] = useState("");
-  const [brickInsertError, setBrickInsertError] = useState<string | null>(null);
+
   const editorRef = useRef<IframeLayoutEditorHandle>(null);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   // Eye toggle (ReferenceCMS-style): outline every editable on the page.
@@ -396,7 +394,7 @@ export function DocumentTab({ documentId }: Props) {
       if (request === autoSaveSettingsRequestRef.current) {
         autoSaveEnabledRef.current = null;
         setAutoSaveEnabled(null);
-        setError(translateRef.current("AutoSave-Einstellung konnte nicht geladen werden: {error}", { error: messageOf(err) }));
+        pushErrorToast(translateRef.current("AutoSave-Einstellung konnte nicht geladen werden: {error}", { error: messageOf(err) }));
       }
       return false;
     }
@@ -441,7 +439,7 @@ export function DocumentTab({ documentId }: Props) {
           setDirty(tabKey, false);
         }
       },
-      (err) => setError(t("documents.autosave_failed", { error: messageOf(err) })),
+      (err) => pushErrorToast(t("documents.autosave_failed", { error: messageOf(err) })),
     );
     autoSaveQueueRef.current = queue;
     return () => {
@@ -480,14 +478,12 @@ export function DocumentTab({ documentId }: Props) {
     setDirty(tabKey, true);
     const validationMessage = editorRef.current?.validateEditables(false) ?? null;
     if (validationMessage) pushErrorToast(validationMessage);
-    setEditableValidationError(null);
   };
 
   const invalidFlatEditable = (name: string) => {
     editableRevisionRef.current++;
     setDirty(tabKey, true);
     pushErrorToast(t("documents.invalid_value", { name }));
-    setEditableValidationError(null);
   };
 
   // changeAreaData receives the next brick areas from the layout editor
@@ -573,7 +569,7 @@ export function DocumentTab({ documentId }: Props) {
   }, [documentId]);
 
   useEffect(() => {
-    void refreshDocument().catch((err) => setError(messageOf(err)));
+    void refreshDocument().catch((err) => pushErrorToast(messageOf(err)));
   }, [refreshDocument]);
 
   // AutoSave effect: debounced draft write for pages and snippets.
@@ -689,7 +685,6 @@ export function DocumentTab({ documentId }: Props) {
     } catch (err) {
       if (err instanceof EditableValidationError) {
         pushErrorToast(err.message);
-        setEditableValidationError(null);
       } else {
         pushErrorToast(messageOf(err));
        ;
@@ -781,7 +776,6 @@ export function DocumentTab({ documentId }: Props) {
     } catch (err) {
       if (err instanceof EditableValidationError) {
         pushErrorToast(err.message);
-        setEditableValidationError(null);
       } else {
         pushErrorToast(messageOf(err));
        ;
@@ -973,7 +967,6 @@ export function DocumentTab({ documentId }: Props) {
                           {areas.map((area) => <option key={area} value={area}>{area}</option>)}
                         </select>
                       </label>
-                      {brickInsertError && <p role="alert">{brickInsertError}</p>}
                       {brickTypes.length === 0 && <p className="hint">{t("documents.no_bricks")}</p>}
                       <div className="document-brick-palette">
                         {brickTypes.map((brick) => (
@@ -988,10 +981,9 @@ export function DocumentTab({ documentId }: Props) {
                             }}
                             onClick={() => {
                               if (!selectedArea || !editorRef.current?.addBrick(selectedArea, brick.key)) {
-                                setBrickInsertError("Der Zielbereich ist in der Vorschau nicht verfügbar.");
+                                pushErrorToast("Der Zielbereich ist in der Vorschau nicht verfügbar.");
                                 return;
                               }
-                              setBrickInsertError(null);
                             }}
                           >
                             <Icon name="add" />
@@ -1113,8 +1105,8 @@ export function DocumentTab({ documentId }: Props) {
                 type="button"
                 disabled={busy}
                 title={t("documents.send_test_hint")}
-                onClick={() => {
-                  const testTo = window.prompt(t("documents.test_recipient_prompt"), "test@example.com");
+                onClick={async () => {
+                  const testTo = await uiPrompt(t("documents.test_recipient_prompt"), "test@example.com", { title: t("documents.send_test") });
                   if (!testTo) {
                     return;
                   }

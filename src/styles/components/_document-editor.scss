@@ -446,7 +446,7 @@
   float: right;
   clear: right;
   margin-right: var(--tonkago-space-3, 12px);
-  z-index: 30;
+  z-index: 4000;
   pointer-events: none;
   width: 0;
   height: 0;
@@ -455,9 +455,12 @@
   .studio-toast-stack-anchored {
     position: absolute;
     right: 0;
-    bottom: 0;
+    bottom: 6rem; // Higher position to avoid being cut off
     align-items: flex-end;
     pointer-events: auto;
+    max-height: calc(100% - 10rem);
+    overflow-y: auto;
+    z-index: 1000;
   }
 }
 
@@ -465,7 +468,7 @@
   position: absolute;
   right: var(--tonkago-space-3, 12px);
   bottom: var(--tonkago-space-3, 12px);
-  z-index: 30;
+  z-index: 4000;
   pointer-events: none;
 
   .studio-toast-stack-anchored {

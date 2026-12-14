@@ -14,6 +14,7 @@ import { useTabsStore } from "../../workspace/tabsStore";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 
@@ -64,8 +65,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
@@ -174,7 +174,6 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   }, [columns, selectedColumnKeys]);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       const result = await objectGrid({
         class: classKey || undefined,
@@ -190,7 +189,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
       setPage(result.page);
       setSelected(new Set());
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     }
   }, [classKey, query, order, page, folderId]);
 
@@ -266,8 +265,6 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
       return;
     }
     setBatchBusy(true);
-    setNotice(null);
-    setError(null);
     const ids = [...selected];
     const progress = await deleteSequential(ids, (id) => deleteObject(csrfToken ?? "", id), (current) => {
       setBatchProgress(`${current.done}/${current.total}`);
@@ -275,9 +272,9 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     setBatchBusy(false);
     setBatchProgress(null);
     if (progress.failures.length > 0) {
-      setError(t("common.batch_failures", { count: progress.failures.length, count2: ids.length, summary: failureSummary(progress.failures) }));
+      pushErrorToast(t("common.batch_failures", { count: progress.failures.length, count2: ids.length, summary: failureSummary(progress.failures) }));
     } else {
-      setNotice(t("objects.batch_deleted", { count: ids.length }));
+      useToastStore.getState().push(t("objects.batch_deleted", { count: ids.length }), "success");
     }
     void load();
   };
@@ -295,8 +292,6 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
           )}
         </p>
       )}
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
       <div className="grid-toolbar">
         <select
           value={classKey}
@@ -423,7 +418,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
               <td>{new Date(row.updated_at).toLocaleString()}</td>
             </tr>
           ))}
-          {rows.length === 0 && !error && (
+          {rows.length === 0 && (
             <tr>
               <td colSpan={7 + visibleColumns.length} className="grid-empty">
                 {t("objects.none_found")}
