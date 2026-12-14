@@ -173,16 +173,18 @@ export function StudioLayout() {
             <img className="studio-brand" src={`${import.meta.env.BASE_URL}favicon-96x96.png`} alt="TonkaGo Studio" />
             <ProfileMenu user={user} />
             <NotificationBell />
-            <button
-              type="button"
-              className="studio-rail-button studio-error-log-button"
-              aria-label={t("errors.log_title")}
-              title={t("errors.log_title")}
-              onClick={() => setErrorLogOpen(true)}
-            >
-              <Icon name="error" />
-              {errorCount > 0 && <span className="studio-error-log-count">{errorCount}</span>}
-            </button>
+            {errorCount > 0 && (
+              <button
+                type="button"
+                className="studio-rail-button studio-error-log-button"
+                aria-label={t("errors.log_title")}
+                title={t("errors.log_title")}
+                onClick={() => setErrorLogOpen(true)}
+              >
+                <Icon name="error" />
+                <span className="studio-error-log-count">{errorCount}</span>
+              </button>
+            )}
             <button
               type="button"
               className="studio-rail-button"

@@ -17,6 +17,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
 import { uiConfirm } from "../../ui/dialogs";
+import { pushErrorToast } from "../../ui/toastStore";
 
 interface Props {
   documentId: number;
@@ -50,7 +51,7 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
       setSelected((current) => current ?? history[0]?.number ?? null);
       setExpandedNumber((current) => current ?? history[0]?.number ?? null);
     } catch (err) {
-      setError(messageOf(err));
+      setError(messageOf(err)); pushErrorToast(messageOf(err));
     }
   }, [documentId]);
 
@@ -109,7 +110,7 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
       await onRestore(version.number);
       await load();
     } catch (err) {
-      setError(messageOf(err));
+      setError(messageOf(err)); pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -126,7 +127,7 @@ export function DocumentVersionsPanel({ documentId, title, onRestore, onPublishe
       onPublished();
       await load();
     } catch (err) {
-      setError(messageOf(err));
+      setError(messageOf(err)); pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }

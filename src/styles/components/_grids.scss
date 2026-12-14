@@ -135,6 +135,41 @@
   line-height: 1.2;
 }
 
+// Load failure (missing/corrupt source file, AssetErrorPlaceholder):
+// danger styling so the placeholder reads as an error at a glance,
+// not as a neutral "no thumbnail" tile.
+.asset-thumb-placeholder-error {
+  border-color: var(--tonkago-color-danger);
+  color: var(--tonkago-color-danger);
+}
+
+.asset-thumb-placeholder-large {
+  width: 100%;
+  min-height: 10rem;
+  padding: var(--tonkago-space-4) var(--tonkago-space-3);
+
+  .material-symbol {
+    font-size: 2.5rem;
+  }
+
+  .asset-thumb-placeholder-name {
+    font-size: 0.8rem;
+    white-space: normal;
+    word-break: break-all;
+  }
+}
+
+// Preview still being produced (thumbnail generation / video poster
+// rendering): soft pulse so the tile reads as "loading", not broken.
+.asset-thumb-placeholder-loading .material-symbol {
+  animation: asset-thumb-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes asset-thumb-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
 .upload-done {
   color: var(--tonkago-color-success);
 }
@@ -222,6 +257,75 @@
   display: block;
   margin-top: 2px;
   font-size: 0.85rem;
+}
+
+// Compact background-upload panel above the asset tree: overall
+// progress plus the not-yet-done entries, while the modal is
+// minimized the studio stays usable.
+.upload-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: var(--tonkago-space-2) var(--tonkago-space-3);
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-sm);
+  background: var(--tonkago-color-surface-muted);
+}
+
+.upload-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+
+  button {
+    margin-left: auto;
+  }
+
+  button + button {
+    margin-left: 6px;
+  }
+}
+
+.upload-panel-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-panel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 9rem;
+  overflow: auto;
+}
+
+.upload-background-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.grid-actions {
+  width: 2rem;
+}
+
+.grid-more-button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--tonkago-color-text-muted);
+  padding: 2px 4px;
+
+  &:hover {
+    color: var(--tonkago-color-primary);
+  }
 }
 
 
