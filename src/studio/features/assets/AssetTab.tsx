@@ -9,10 +9,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../../api/client";
 import {
   assetContentURL,
-  deleteAsset,
   getAsset,
   listAssetChildren,
   listAssetVersions,
+  renameAsset,
   updateAssetMetadata,
   type Asset,
   type AssetMetadata,
@@ -22,9 +22,11 @@ import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { messageOf } from "../../shared/messages";
-import { pushErrorToast } from "../../ui/toastStore";
+import { deleteAssetWithForcePrompt } from "../../shared/deleteWithForce";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { apiJson } from "../../../api/client";
-import { AssetThumb } from "../../ui/AssetThumb";
+import { AssetThumb, AssetTypePlaceholder } from "../../ui/AssetThumb";
+import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
 import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
@@ -34,6 +36,9 @@ import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { AssetVersionsPanel } from "./AssetVersionsPanel";
+import { AssetMoreMenu } from "./AssetMoreMenu";
+import { uiAlert, uiPrompt } from "../../ui/dialogs";
+import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { SettingsSidebar } from "../../ui/SettingsSidebar";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
@@ -81,12 +86,26 @@ export function AssetTab({ assetId }: Props) {
   // First video thumbnail config for video poster previews in the
   // children list; null when none exists.
   const [videoPosterConfig, setVideoPosterConfig] = useState<string | null>(null);
+  const [videoConfigs, setVideoConfigs] = useState<{ name: string }[]>([]);
+  // Main preview load failure (missing/corrupt source file): shows
+  // the error placeholder instead of a broken image.
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  useEffect(() => {
+    setPreviewFailed(false);
+    setPreviewLoaded(false);
+    setDownloadChoice("original");
+  }, [assetId]);
   useEffect(() => {
     let cancelled = false;
     void apiJson<{ name: string }[]>("/video-thumbnails")
       .then((configs) => {
-        if (!cancelled && configs.length > 0) {
-          setVideoPosterConfig(configs[0].name);
+        if (!cancelled) {
+          setVideoConfigs(configs ?? []);
+          if (configs.length > 0) {
+            setVideoPosterConfig(configs[0].name);
+          }
         }
       })
       .catch(() => undefined);
@@ -120,7 +139,11 @@ export function AssetTab({ assetId }: Props) {
       return `${assetContentURL(assetId)}?download=1`;
     }
     if (variant === "config") {
-      return `/admin/api/v1/assets/${assetId}/thumb/${encodeURIComponent(downloadChoice)}`;
+      // Image configs render image thumbnails; video configs render
+      // transcoded renditions — never mix the two families.
+      return asset?.type === "video"
+        ? `/admin/api/v1/assets/${assetId}/video/${encodeURIComponent(downloadChoice)}`
+        : `/admin/api/v1/assets/${assetId}/thumb/${encodeURIComponent(downloadChoice)}`;
     }
     const params = new URLSearchParams({
       width: String(customWidth || asset?.width || ""),
@@ -133,7 +156,7 @@ export function AssetTab({ assetId }: Props) {
   };
 
   const [metadata, setMetadata] = useState<AssetMetadata>({});
-  const [notice, setNotice] = useState<string | null>(null);
+
   const [busy, setBusy] = useState(false);
   // Image editor state: rotation (degrees clockwise, quarter
   // turns) is applied by the server before the crop rectangle,
@@ -185,12 +208,11 @@ export function AssetTab({ assetId }: Props) {
       return;
     }
    ;
-    setNotice(null);
     try {
       const updated = await updateAssetMetadata(csrfToken ?? "", assetId, metadata);
       setAsset(updated);
       setVersions(await listAssetVersions(assetId));
-      setNotice(t("assets.meta_saved"));
+      useToastStore.getState().push(t("assets.meta_saved"), "success");
       setDirty(activeKey, false);
     } catch (err) {
       pushErrorToast(messageOf(err));;
@@ -212,13 +234,12 @@ export function AssetTab({ assetId }: Props) {
   const saveEdit = async () => {
     setBusy(true);
    ;
-    setNotice(null);
     try {
       await apiFetch(`/assets/${assetId}/edit`, {
         method: "POST",
         body: JSON.stringify(editForm),
       }, csrfToken ?? "");
-      setNotice(t("assets.edit_saved_version"));
+      useToastStore.getState().push(t("assets.edit_saved_version"), "success");
       setDirty(activeKey, false);
       setEditForm({ rotate: 0, crop_x: 0, crop_y: 0, crop_w: 0, crop_h: 0, width: 0, height: 0 });
       load();
@@ -230,11 +251,25 @@ export function AssetTab({ assetId }: Props) {
     }
   };
 
+  const renameViaMenu = async () => {
+    const newName = await uiPrompt(t("tree.rename_prompt"), asset?.filename ?? "", { title: t("common.rename") });
+    if (!newName || !asset || newName === asset.filename) {
+      return;
+    }
+    try {
+      await renameAsset(csrfToken ?? "", assetId, newName);
+      notifyTreeChanged();
+      load();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.rename_failed") });
+    }
+  };
+
   const remove = async () => {
     setBusy(true);
    ;
     try {
-      await deleteAsset(csrfToken ?? "", assetId);
+      await deleteAssetWithForcePrompt(csrfToken ?? "", assetId);
       setDirty(activeKey, false);
       forceClose(activeKey);
     } catch (err) {
@@ -245,14 +280,18 @@ export function AssetTab({ assetId }: Props) {
 
   const alt = metadata.alt ?? {};
   const isImage = asset.type === "image";
+  const isVideo = asset.type === "video";
   const isPDF = asset.mime_type === "application/pdf";
   const isMedia = asset.mime_type.startsWith("video/") || asset.mime_type.startsWith("audio/");
+  // Download choices by asset family: images offer image thumbnail
+  // configs, videos offer video rendition configs, everything else
+  // (documents, audio, …) only the original download.
+  const downloadOptions = isVideo ? videoConfigs : isImage ? downloadConfigs : [];
 
   return (
     <div className="asset-tab">
       <div className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
 
-      {notice && <p className="ok">{notice}</p>}
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       <div className="asset-shell asset-shell-with-download">
         <div className="asset-tab-head">
@@ -276,7 +315,9 @@ export function AssetTab({ assetId }: Props) {
         <div className="asset-content">
           {section === "vorschau" && (
             <div className="asset-preview">
-              {isImage ? (
+              {isImage && previewFailed ? (
+                <AssetErrorPlaceholder label={asset.filename} large />
+              ) : isImage ? (
                 <div
                   className={`focus-stage${focusMode ? " focus-stage-active" : ""}`}
                   onClick={(event) => {
@@ -287,8 +328,9 @@ export function AssetTab({ assetId }: Props) {
                     patch({ focus_x: Math.max(0, Math.min(100, x)), focus_y: Math.max(0, Math.min(100, y)) });
                   }}
                 >
-                  <img src={assetContentURL(assetId)} alt={alt.de ?? asset.filename} />
-                  {(focusMode || (metadata.focus_x != null && metadata.focus_y != null)) && (
+                  {!previewLoaded && <AssetTypePlaceholder icon="image" label={asset.filename} large loading />}
+                  <img key={reloadNonce} src={assetContentURL(assetId)} alt={alt.de ?? asset.filename} style={previewLoaded ? undefined : { display: "none" }} onLoad={() => setPreviewLoaded(true)} onError={() => setPreviewFailed(true)} />
+                  {previewLoaded && (focusMode || (metadata.focus_x != null && metadata.focus_y != null)) && (
                     <span
                       className="focus-crosshair"
                       style={{
@@ -378,6 +420,7 @@ export function AssetTab({ assetId }: Props) {
               </div>
               <ImageEditStage
                 assetId={assetId}
+                label={asset?.filename ?? `ID ${assetId}`}
                 rotate={editForm.rotate}
                 crop={{ x: editForm.crop_x, y: editForm.crop_y, w: editForm.crop_w, h: editForm.crop_h }}
                 onCrop={(c) => setEditForm((f) => ({ ...f, crop_x: c.x, crop_y: c.y, crop_w: c.w, crop_h: c.h }))}
@@ -461,16 +504,18 @@ export function AssetTab({ assetId }: Props) {
           )}
           <h3>{t("assets.download")}</h3>
           <div className="asset-download-row">
-            <select
-              value={downloadChoice}
-              onChange={(event) => setDownloadChoice(event.target.value)}
-              aria-label={t("assets.download")}
-            >
-              <option value="original">{t("assets.download_original")}</option>
-              {downloadConfigs.map((config) => (
-                <option key={config.name} value={config.name}>{config.name}</option>
-              ))}
-            </select>
+            {downloadOptions.length > 0 && (
+              <select
+                value={downloadChoice}
+                onChange={(event) => setDownloadChoice(event.target.value)}
+                aria-label={t("assets.download")}
+              >
+                <option value="original">{t("assets.download_original")}</option>
+                {downloadOptions.map((config) => (
+                  <option key={config.name} value={config.name}>{config.name}</option>
+                ))}
+              </select>
+            )}
             <a
               className="asset-download-icon"
               href={downloadChoice === "original" ? downloadHref("original") : downloadHref("config")}
@@ -558,6 +603,27 @@ export function AssetTab({ assetId }: Props) {
           </div>
         </div>
         <ActionFooter label={t("assets.actions")} info={<>
+            <button
+              type="button"
+              className="document-footer-reload"
+              aria-label={t("assets.reload")}
+              title={t("assets.reload")}
+              disabled={busy}
+              onClick={() => {
+                setPreviewFailed(false);
+                setPreviewLoaded(false);
+                setReloadNonce((current) => current + 1);
+                load();
+              }}
+            >
+              <Icon name="refresh" aria-hidden />
+            </button>
+            <AssetMoreMenu
+              asset={asset}
+              onRename={() => void renameViaMenu()}
+              onDelete={() => void remove()}
+              onChanged={() => load()}
+            />
             <strong title={asset.path}>{asset.path}</strong>
             {isDirty && <span>{t("common.unsaved")}</span>}
           </>}>
@@ -670,15 +736,23 @@ function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterCon
 // means "no crop".
 function ImageEditStage({
   assetId,
+  label,
   rotate,
   crop,
   onCrop,
 }: {
   assetId: number;
+  label: string;
   rotate: number;
   crop: { x: number; y: number; w: number; h: number };
   onCrop: (c: { x: number; y: number; w: number; h: number }) => void;
 }) {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+    setLoaded(false);
+  }, [assetId]);
   const stageRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ startX: number; startY: number } | null>(null);
 
@@ -738,16 +812,26 @@ function ImageEditStage({
       onMouseUp={stopDrag}
       onMouseLeave={stopDrag}
     >
-      <img
-        src={assetContentURL(assetId)}
-        alt=""
-        draggable={false}
-        style={{
-          transform: `rotate(${rotate}deg)`,
-          maxWidth: quarterTurn ? "none" : undefined,
-        }}
-      />
-      {crop.w > 0 && crop.h > 0 && <ImageEditCropBox crop={crop} rotate={rotate} stageRef={stageRef} />}
+      {failed ? (
+        <AssetErrorPlaceholder label={label} large />
+      ) : (
+        <>
+          {!loaded && <AssetTypePlaceholder icon="image" label={label} large loading />}
+          <img
+            src={assetContentURL(assetId)}
+            alt=""
+            draggable={false}
+            onLoad={() => setLoaded(true)}
+            onError={() => setFailed(true)}
+            style={{
+              display: loaded ? undefined : "none",
+              transform: `rotate(${rotate}deg)`,
+              maxWidth: quarterTurn ? "none" : undefined,
+            }}
+          />
+        </>
+      )}
+      {!failed && crop.w > 0 && crop.h > 0 && <ImageEditCropBox crop={crop} rotate={rotate} stageRef={stageRef} />}
     </div>
   );
 }

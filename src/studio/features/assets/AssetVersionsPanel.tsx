@@ -10,7 +10,8 @@ import { useT } from "../../i18n";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
-import { AssetThumb } from "../../ui/AssetThumb";
+import { AssetThumb, AssetTypePlaceholder } from "../../ui/AssetThumb";
+import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
 import { formatSize } from "./AssetGridTab";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { uiConfirm } from "../../ui/dialogs";
@@ -41,6 +42,12 @@ export function AssetVersionsPanel({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [stageFailed, setStageFailed] = useState(false);
+  const [stageLoaded, setStageLoaded] = useState(false);
+  useEffect(() => {
+    setStageFailed(false);
+    setStageLoaded(false);
+  }, [assetId, selected]);
   const [expandedNumber, setExpandedNumber] = useState<number | null>(null);
 
   const load = () => {
@@ -155,12 +162,23 @@ export function AssetVersionsPanel({
               {selectedVersion && <span className="hint">{formatSize(selectedVersion.size_bytes)}</span>}
             </div>
             {selectedVersion ? (
-              isImage ? (
-                <img
-                  className="asset-version-stage-image"
-                  src={assetVersionContentURL(assetId, selectedVersion.version)}
-                  alt={`${filename} ${t("documents.version")} ${selectedVersion.version}`}
-                />
+              isImage && stageFailed ? (
+                <div className="asset-version-stage-placeholder">
+                  <AssetErrorPlaceholder label={filename} large />
+                  <p className="hint">{filename}</p>
+                </div>
+              ) : isImage ? (
+                <>
+                  {!stageLoaded && <AssetTypePlaceholder icon="image" label={filename} large loading />}
+                  <img
+                    className="asset-version-stage-image"
+                    src={assetVersionContentURL(assetId, selectedVersion.version)}
+                    alt={`${filename} ${t("documents.version")} ${selectedVersion.version}`}
+                    style={stageLoaded ? undefined : { display: "none" }}
+                    onLoad={() => setStageLoaded(true)}
+                    onError={() => setStageFailed(true)}
+                  />
+                </>
               ) : (
                 <div className="asset-version-stage-placeholder">
                   <AssetThumb
