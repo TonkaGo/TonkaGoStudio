@@ -15,7 +15,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
-import { pushErrorToast } from "../../ui/toastStore";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
@@ -90,7 +90,7 @@ export function ObjectTab({ objectId }: Props) {
     parent: "",
     data: {},
   });
-  const [, setError] = useState<string | null>(null);
+
   const [, setTranslationError] = useState<string | null>(null);
   const [detail, setDetail] = useState<ObjectDetail | null>(null);
   const [folders, setFolders] = useState<{ id: number; path: string }[]>([]);
@@ -105,7 +105,7 @@ export function ObjectTab({ objectId }: Props) {
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [baseVersion, setBaseVersion] = useState(0);
   const [published, setPublished] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [activePanel, setActivePanel] = useState<ObjectPanel>("edit");
 
@@ -117,7 +117,7 @@ export function ObjectTab({ objectId }: Props) {
     void api
       .listClasses()
       .then(setClasses)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
     // Field collections drive the 'fieldcollection' entry editors.
     void listFieldCollections()
       .then(setCollections)
@@ -206,7 +206,7 @@ export function ObjectTab({ objectId }: Props) {
         });
         setLocalizedData(flattenLocalized(loaded.class_definition, values));
       })
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   }, [objectId]);
 
   const selectedClass = objectId === 0 ? classes.find((candidate) => candidate.name === state.className) : undefined;
@@ -291,7 +291,6 @@ export function ObjectTab({ objectId }: Props) {
       return;
     }
    ;
-    setNotice(null);
     try {
       if (objectId === 0) {
         const created = await api.createObject(csrfToken ?? "", {
@@ -312,10 +311,11 @@ export function ObjectTab({ objectId }: Props) {
         ? await api.saveInheritedObject(csrfToken ?? "", objectId,
             buildInheritedOverrides(definition, state.data, localizedData, ownOverrides, changedOverrides), baseVersion)
         : await api.saveObject(csrfToken ?? "", objectId, buildData(), baseVersion);
-      setNotice(
+      useToastStore.getState().push(
         result.skipped_duplicate
           ? t("objects.no_changes")
           : t("objects.version_saved", { version: result.version }),
+        "success",
       );
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
@@ -338,21 +338,21 @@ export function ObjectTab({ objectId }: Props) {
 
   const publish = async (action: "publish" | "unpublish") => {
     if (detail?.inheritance && isDirty) {
-      setError(t("objects.save_first"));
+      pushErrorToast(t("objects.save_first"));
       return;
     }
     setBusy(true);
    ;
-    setNotice(null);
     try {
       const result =
         action === "publish"
           ? await api.publishObject(csrfToken ?? "", objectId, baseVersion)
           : await api.unpublishObject(csrfToken ?? "", objectId, baseVersion);
-      setNotice(
+      useToastStore.getState().push(
         action === "publish"
           ? t("objects.published_version", { version: result.version })
           : t("objects.withdrawn_version", { version: result.version }),
+        "success",
       );
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
@@ -376,10 +376,9 @@ export function ObjectTab({ objectId }: Props) {
   const restore = async (version: Version) => {
     setBusy(true);
    ;
-    setNotice(null);
     try {
       const result = await api.restoreObject(csrfToken ?? "", objectId, version.number);
-      setNotice(`Version ${version.number} wiederhergestellt (Version ${result.version}).`);
+      useToastStore.getState().push(`Version ${version.number} wiederhergestellt (Version ${result.version}).`, "success");
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
       setOwnOverrides(refreshed.inheritance?.overrides ?? {});
@@ -464,7 +463,7 @@ export function ObjectTab({ objectId }: Props) {
           <div className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
           
           
-          {notice && <p className="ok">{notice}</p>}
+
           {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
           <div id="object-panel-content" role="tabpanel">
             {activePanel === "edit" && (
@@ -510,7 +509,7 @@ export function ObjectTab({ objectId }: Props) {
       <div className="object-panel-content">
         
         
-        {notice && <p className="ok">{notice}</p>}
+        
         {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
         <div id="object-panel-content" role="tabpanel">
         <div hidden={activePanel !== "edit"}>

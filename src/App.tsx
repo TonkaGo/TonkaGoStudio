@@ -6,6 +6,7 @@ import { AuthGuard } from "./studio/auth/AuthGuard";
 import { LoginView } from "./studio/auth/LoginView";
 import { StudioLayout } from "./studio/StudioLayout";
 import { ModalHost } from "./studio/ui/ModalHost";
+import { ErrorBoundary } from "./studio/ErrorBoundary";
 
 export default function App() {
   const refresh = useAuthStore((state) => state.refresh);
@@ -15,20 +16,22 @@ export default function App() {
   }, [refresh]);
 
   return (
-    <BrowserRouter basename="/admin">
-      <Routes>
-        <Route path="/login" element={<LoginView />} />
-        <Route
-          path="/*"
-          element={
-            <AuthGuard>
-              <StudioLayout />
-            </AuthGuard>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-      <ModalHost />
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter basename="/admin">
+        <Routes>
+          <Route path="/login" element={<LoginView />} />
+          <Route
+            path="/*"
+            element={
+              <AuthGuard>
+                <StudioLayout />
+              </AuthGuard>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <ModalHost />
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
