@@ -42,6 +42,43 @@
   gap: var(--tonkago-space-2);
 }
 
+// Link target field (link modal + image marker URL): the picker
+// icon sits inside the input on the right (like the properties
+// reference fields) and the field spans the full row width.
+.link-target-field {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.link-target-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 36px;
+}
+
+.link-target-field button {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tonkago-color-primary);
+  cursor: pointer;
+}
+
+.link-target-field button:hover {
+  background: #f8f0e7;
+}
+
 .image-edit-modal {
   width: min(900px, 92vw);
   max-height: 84vh;

@@ -41,7 +41,7 @@ interface Props {
 export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }: Props) {
   const t = useT();
   return (
-    <span className="brick-setting-folder"
+    <div className="brick-setting-folder link-target-field"
       onDragOver={(event) => {
         if (!event.dataTransfer?.types.includes("text/tonkago-document") && !event.dataTransfer?.types.includes("text/tonkago-asset")) return;
         event.preventDefault();
@@ -76,6 +76,6 @@ export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }
           <Icon name="folder-open" aria-hidden />
         </button>
       )}
-    </span>
+    </div>
   );
 }
