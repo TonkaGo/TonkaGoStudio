@@ -1065,7 +1065,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         imageData = {};
       }
       let menuOpen = false;
-      const menuBtn = editorMenuButton(doc, { title: "Bildoptionen", glyph: "•••" });
+      const menuBtn = editorMenuButton(doc, { title: "Bildoptionen", icon: "more_vert" });
       marker.style.position = "relative";
       marker.style.display = "block";
       const dropdownMenu = doc.createElement("div");
@@ -1355,7 +1355,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       zone.append(zoneIcon, zoneCaption);
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
-      const menuBtn = editorMenuButton(doc, { title: "PDF-Optionen", glyph: "•••" });
+      const menuBtn = editorMenuButton(doc, { title: "PDF-Optionen", icon: "more_vert" });
       const menu = doc.createElement("div");
       menu.className = "tonkago-media-menu";
       const choose = doc.createElement("button");
@@ -1473,7 +1473,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       zone.append(zoneIcon, zoneCaption);
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
-      const menuBtn = editorMenuButton(doc, { title: "Snippet-Optionen", glyph: "•••" });
+      const menuBtn = editorMenuButton(doc, { title: "Snippet-Optionen", icon: "more_vert" });
       menuBtn.setAttribute("aria-label", "Snippet-Optionen");
       const menu = doc.createElement("div");
       menu.className = "tonkago-media-menu";

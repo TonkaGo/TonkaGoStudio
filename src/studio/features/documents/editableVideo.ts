@@ -52,7 +52,11 @@ export function attachVideoEditable(
   const menuBtn = doc.createElement("button");
   menuBtn.type = "button";
   menuBtn.className = "tonkago-media-menu-btn tonkago-editor-icon-btn";
-  menuBtn.textContent = "•••";
+  const menuGlyph = doc.createElement("span");
+  menuGlyph.className = "tonkago-editor-icon";
+  menuGlyph.setAttribute("aria-hidden", "true");
+  menuGlyph.textContent = "more_vert";
+  menuBtn.append(menuGlyph);
   menuBtn.title = "Videooptionen";
   menuBtn.setAttribute("aria-label", "Videooptionen");
 
