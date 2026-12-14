@@ -842,6 +842,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.title = `Renderlet: ${name}`;
       marker.dataset.tonkagoRenderlet = "true";
       marker.style.position = "relative";
+      marker.style.display = "block";
       const zone = doc.createElement("div");
       zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
       zone.setAttribute("role", "img");
@@ -979,8 +980,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         imageData = {};
       }
       let menuOpen = false;
-      const menuBtn = editorMenuButton(doc, { title: "Bildoptionen", icon: "more_horiz" });
+      const menuBtn = editorMenuButton(doc, { title: "Bildoptionen", glyph: "•••" });
       marker.style.position = "relative";
+      marker.style.display = "block";
       const dropdownMenu = doc.createElement("div");
       dropdownMenu.className = "tonkago-media-menu";
       const emptyPlaceholder = marker.querySelector<HTMLElement>(".tonkago-image-placeholder")
@@ -1216,6 +1218,18 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const figure = marker.querySelector<HTMLElement>("figure");
       if (figure) {
         figure.style.position = "relative";
+        // Editmode media comes from the rights-checked admin routes
+        //, not the public thumb URLs: draft or
+        // unpublished references would 404 publicly. Responsive
+        // sources are dropped in the editor; the admin thumbnail
+        // is enough here.
+        const initialAssetID = marker.getAttribute("data-tonkago-value") ?? "";
+        const initialImg = figure.querySelector<HTMLImageElement>("img");
+        if (initialImg && initialAssetID) {
+          const thumb = marker.dataset.tonkagoThumbnail;
+          initialImg.src = `/admin/api/v1/assets/${encodeURIComponent(initialAssetID)}/${thumb ? `thumb/${encodeURIComponent(thumb)}` : "content"}`;
+          figure.querySelectorAll("picture source").forEach((source) => source.remove());
+        }
         figure.append(menuBtn, dropdownMenu);
       } else {
         marker.append(menuBtn, dropdownMenu);
@@ -1235,6 +1249,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
 
     if (kind === "core/pdf") {
       marker.style.position = "relative";
+      marker.style.display = "block";
       const zone = doc.createElement("div");
       zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
       zone.setAttribute("role", "img");
@@ -1251,7 +1266,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const menuBtn = doc.createElement("button");
       menuBtn.type = "button";
       menuBtn.className = "tonkago-editor-icon-btn";
-      menuBtn.appendChild(editorIcon(doc, "menu"));
+      menuBtn.textContent = "•••";
       menuBtn.title = "PDF-Optionen";
       menuBtn.setAttribute("aria-label", "PDF-Optionen");
       const menu = doc.createElement("div");
@@ -1323,6 +1338,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
 
     if (kind === "core/snippet") {
       marker.style.position = "relative";
+      marker.style.display = "block";
       const zone = doc.createElement("div");
       zone.className = "tonkago-media-dropzone tonkago-image-placeholder";
       zone.setAttribute("role", "img");
@@ -1339,7 +1355,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const menuBtn = doc.createElement("button");
       menuBtn.type = "button";
       menuBtn.className = "tonkago-editor-icon-btn";
-      menuBtn.appendChild(editorIcon(doc, "menu"));
+      menuBtn.textContent = "•••";
       menuBtn.title = "Snippet-Optionen";
       menuBtn.setAttribute("aria-label", "Snippet-Optionen");
       const menu = doc.createElement("div");
@@ -1844,7 +1860,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
         .tonkago-media-menu button:hover, .tonkago-media-menu button:focus-visible { background: #f5f0e8; }
         .tonkago-media-menu button:disabled { opacity: .45; cursor: default; }
-        .tonkago-media-filled { position: relative; }
+        .tonkago-media-filled, .tonkago-editable-image { position: relative; margin: 0; }
         .tonkago-media-alt {
           display: block; width: 100%; margin-top: 6px; padding: 5px 2px;
           border: 0; border-bottom: 1px solid #d8d3c8; box-sizing: border-box;

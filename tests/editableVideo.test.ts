@@ -82,14 +82,14 @@ const click = (element: unknown) =>
 
 test("video helper previews only local asset URLs and round-trips selection and clearing", () => {
   const { attributes, states, widget, chooseAsset } = setup("42");
-  expect(widget.video.src).toBe("/asset/42");
+  expect(widget.video.src).toBe("/admin/api/v1/assets/42/content");
   expect(widget.read()).toEqual({ asset_id: "42" });
   // Filled video shows the player, empty zone stays hidden.
   expect((widget.video as unknown as { hidden: boolean }).hidden).toBe(false);
 
   click(widget.selectButton);
   chooseAsset()?.("84");
-  expect(widget.video.src).toBe("/asset/84");
+  expect(widget.video.src).toBe("/admin/api/v1/assets/84/content");
   expect(attributes["data-tonkago-value"]).toBe("84");
   expect(states[0]).toEqual({ asset_id: "84" });
 
