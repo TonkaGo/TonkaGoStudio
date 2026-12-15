@@ -310,10 +310,10 @@
 .settings-workspace-item.active { background: var(--tonkago-accent-soft, #f6eae2); font-weight: 600; }
 .settings-workspace-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .settings-workspace-subtabs { padding: 6px 8px 0; }
-.settings-workspace-body { flex: 1; overflow-y: auto; padding: 16px; min-height: 0; }
-.settings-workspace-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--tonkago-border, #e5e0da); background: var(--tonkago-surface-alt, #faf8f5); }
-.settings-workspace-footer-left { display: flex; align-items: center; gap: 8px; }
-.settings-workspace-footer-actions { display: flex; align-items: center; gap: 8px; }
+.settings-workspace-body { flex: 1; overflow-y: auto; padding: var(--tonkago-space-3); min-height: 0; }
+.settings-workspace-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--tonkago-space-3); padding: var(--tonkago-space-2) var(--tonkago-space-4); border-top: 1px solid var(--tonkago-color-border); background: var(--tonkago-color-surface); box-shadow: 0 -4px 12px rgb(15 23 42 / 8%); }
+.settings-workspace-footer-left { display: flex; align-items: center; gap: var(--tonkago-space-2); }
+.settings-workspace-footer-actions { display: flex; align-items: center; gap: var(--tonkago-space-2); }
 
 /* IconPicker (class icon field) */
 .icon-picker { position: relative; display: inline-block; }
@@ -326,3 +326,15 @@
 .icon-picker-clear { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
 
 .roles-layout:not(:has(> .roles-list)) { grid-template-columns: 1fr; }
+
+/* Embedded editors carry their own outer padding in standalone
+   tabs; inside the workspace the shell owns the outer padding. */
+.settings-workspace-body .class-tab,
+.settings-workspace-body .class-panel-content,
+.settings-workspace-body .users-tab,
+.settings-workspace-body .roles-tab,
+.settings-workspace-body .language-tab,
+.settings-workspace-body .select-options-tab,
+.settings-workspace-body .thumbnails-tab,
+.settings-workspace-body .fieldcollections-tab,
+.settings-workspace-body .modal-form { padding: 0; }

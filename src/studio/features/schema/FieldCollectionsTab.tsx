@@ -53,6 +53,8 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
   const setDirty = useTabsStore((state) => state.setDirty);
   const [key, setKey] = useState("");
   const [title, setTitle] = useState("");
+  const [group, setGroup] = useState("");
+  const [icon, setIcon] = useState("");
   const [fields, setFields] = useState<EditableField[]>([]);
   const [layout, setLayout] = useState<ClassLayoutNode[]>([]);
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
@@ -98,6 +100,8 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
         }
         setKey(collection.key);
         setTitle(collection.title);
+        setGroup(collection.group_name ?? "");
+        setIcon(collection.icon ?? "");
         setFields(collection.fields.fields.map(toEditable));
         setLayout(
           collection.fields.layout ??
@@ -218,7 +222,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
     try {
       const definition = buildDefinition();
       if (isNew) {
-        const created = await createFieldCollection(csrfToken ?? "", { key, title, fields: definition });
+        const created = await createFieldCollection(csrfToken ?? "", { key, title, group_name: group, icon, fields: definition });
         setDirty(activeKey, false);
         notifyTreeChanged();
         if (embedded) {
@@ -228,7 +232,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
           forceClose(activeKey);
         }
       } else {
-        const updated = await updateFieldCollection(csrfToken ?? "", collectionKey, { title, fields: definition });
+        const updated = await updateFieldCollection(csrfToken ?? "", collectionKey, { title, group_name: group, icon, fields: definition });
         setDirty(activeKey, false);
         notifyTreeChanged();
         if (!embedded) openTab({ kind: "fieldcollections", title: updated.title || updated.key, ref: updated.key });
@@ -299,10 +303,10 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
         <ClassLayoutEditor
           className={title}
           classKey={key}
-          groupName=""
+          groupName={group}
+          icon={icon}
           kindLabel="Feldsammlung"
           keyEditable={isNew}
-          hideGroup
           allowLocalized={false}
           fields={fields}
           fieldTypes={fieldTypes.filter((type) => type.name !== "fieldcollection")}
@@ -313,6 +317,8 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
           onClassChange={(patch) => {
             if (patch.name !== undefined) setTitle(patch.name);
             if (patch.key !== undefined) setKey(patch.key);
+            if (patch.groupName !== undefined) setGroup(patch.groupName);
+            if (patch.icon !== undefined) setIcon(patch.icon);
             touch();
           }}
           onChange={(next) => {

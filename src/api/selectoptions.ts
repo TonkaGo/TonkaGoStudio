@@ -8,12 +8,20 @@ export interface SelectOptionEntry {
   label: string;
 }
 
+export interface SelectOptionSourceFilter {
+  field?: string;
+  contains?: string;
+}
+
 export interface SelectOptionList {
   key: string;
   title: string;
   group_name: string;
   admin_only: boolean;
   options: SelectOptionEntry[];
+  source_class_key: string;
+  source_field: string;
+  source_filter: SelectOptionSourceFilter;
   updated_at: string;
 }
 
@@ -32,7 +40,7 @@ export function listSelectOptions(): Promise<SelectOptionList[]> {
 
 export function createSelectOption(
   csrfToken: string,
-  input: { key: string; title: string; group_name?: string; admin_only?: boolean; options: SelectOptionEntry[] },
+  input: { key: string; title: string; group_name?: string; admin_only?: boolean; options: SelectOptionEntry[]; source_class_key?: string; source_field?: string; source_filter?: SelectOptionSourceFilter },
 ): Promise<SelectOptionList> {
   return apiJson<SelectOptionList>("/select-options", {
     method: "POST",
@@ -43,7 +51,7 @@ export function createSelectOption(
 export function updateSelectOption(
   csrfToken: string,
   key: string,
-  input: { title: string; group_name?: string; admin_only?: boolean; options: SelectOptionEntry[] },
+  input: { title: string; group_name?: string; admin_only?: boolean; options: SelectOptionEntry[]; source_class_key?: string; source_field?: string; source_filter?: SelectOptionSourceFilter },
 ): Promise<SelectOptionList> {
   return apiJson<SelectOptionList>(`/select-options/${encodeURIComponent(key)}`, {
     method: "PUT",
@@ -57,4 +65,9 @@ export async function deleteSelectOption(csrfToken: string, key: string): Promis
 
 export function listSelectOptionUsage(key: string): Promise<SelectOptionUsage[]> {
   return apiJson<SelectOptionUsage[]>(`/select-options/${encodeURIComponent(key)}/usage`);
+}
+
+export function resolvedSelectOptions(key: string): Promise<SelectOptionEntry[]> {
+  return apiJson<{ options: SelectOptionEntry[] }>(`/select-options/${encodeURIComponent(key)}/resolved`)
+    .then((body) => body.options);
 }
