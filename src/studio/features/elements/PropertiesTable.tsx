@@ -50,7 +50,7 @@ interface DefinitionDraft {
   element_types: string[];
 }
 
-// propertyTypeIcon maps a property type to its ReferenceCMS-style
+// propertyTypeIcon maps a property type to its editor-style
 // material icon (shown instead of the type name in the element
 // grid; the title carries the translated label).
 export function propertyTypeIcon(type: string): string {
@@ -401,7 +401,7 @@ export function PropertiesTable({
 }
 
 
-// InheritedValue renders a read-only inherited value like ReferenceCMS:
+// InheritedValue renders a read-only inherited value like the editor:
 // reference types show the resolved path as a chip (id fallback),
 // bool as Ja/Nein, everything else as plain text; the source path
 // rides along as a muted suffix.

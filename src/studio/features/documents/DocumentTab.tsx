@@ -109,7 +109,7 @@ const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
   email_reply_to: "",
 });
 
-// PreviewFrame toggles the ReferenceCMS-style editable outline inside the
+// PreviewFrame toggles the editor-style editable outline inside the
 // same-origin preview iframe (dashed outline + name label per
 // marker); the eye itself lives in the settings rail above.
 function PreviewFrame({ src, title, editablesVisible }: { src: string; title: string; editablesVisible: boolean }) {
@@ -210,9 +210,9 @@ export function DocumentTab({ documentId }: Props) {
 
   const editorRef = useRef<IframeLayoutEditorHandle>(null);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
-  // Eye toggle (ReferenceCMS-style): outline every editable on the page.
+ // Eye toggle (editor-style): outline every editable on the page.
   const [editablesVisible, setEditablesVisible] = useState(false);
-  // ID jumper (ReferenceCMS-style, shared ElementIdJump): editing the ID
+ // ID jumper (editor-style, shared ElementIdJump): editing the ID
   // opens that document; the locate button asks the tree to expand
   // the ancestors and highlight this node.
   const jumpToID = (target: number) => {
@@ -223,7 +223,7 @@ export function DocumentTab({ documentId }: Props) {
       new CustomEvent("tonkago:tree-locate-document", { detail: { id: documentId } }),
     );
   };
-  // Footer "Mehr" menu (ReferenceCMS-style): translation linking plus
+ // Footer "Mehr" menu (editor-style): translation linking plus
   // window actions, opened upwards from the action footer.
   const [moreOpen, setMoreOpen] = useState(false);
   const [translationMembers, setTranslationMembers] = useState<Document[]>([]);

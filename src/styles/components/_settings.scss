@@ -1,7 +1,7 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
-// System settings tab (ReferenceCMS-style System Settings): collapsible
+// System settings tab (editor-style System Settings): collapsible
 // sections, language manager rows, effective-source badges.
 .settings-tab {
   display: flex;

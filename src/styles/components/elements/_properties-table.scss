@@ -81,7 +81,7 @@
   white-space: nowrap;
 }
 
-// ReferenceCMS-style element properties polish: type icon column,
+// editor-style element properties polish: type icon column,
 // separate own/inherited sections, borderless inputs that frame
 // themselves on hover/focus only.
 .properties-table {
@@ -91,7 +91,7 @@
     color: var(--tonkago-color-text-muted);
   }
 
-  // Inline editors read as plain text at rest (ReferenceCMS); the frame
+ // Inline editors read as plain text at rest; the frame
   // appears on hover/focus-within so the grid stays calm.
   td input:not([type="checkbox"]),
   td select {
@@ -137,7 +137,7 @@
   opacity: 0.85;
 }
 
-// ReferenceCMS grid breathing room: taller rows, clearer header line.
+// Editor grid breathing room: taller rows, clearer header line.
 .properties-table th,
 .properties-table td {
   padding-top: var(--tonkago-space-2, 8px);

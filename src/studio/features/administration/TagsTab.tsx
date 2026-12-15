@@ -13,7 +13,7 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { TreeContextMenu } from "../../tree/SidebarSection";
 
 /**
- * Tag configurator (Settings), ReferenceCMS-style: header with
+ * Tag configurator (Settings), editor-style: header with
  * "+ Neu", search top-right, plain tag tree rooted at
  * "All Tags". Rename/create use the shared Modal, delete asks
  * via uiConfirm; the context menu offers Neuer Tag / Umbenennen /
