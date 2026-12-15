@@ -159,11 +159,13 @@ export function ThumbnailsTab({ configRef }: Props) {
     setError(null);
     setNotice(null);
     try {
-      await apiFetch("/thumbnails", { method: "POST", body: JSON.stringify(draft) }, csrfToken ?? "");
+      const response = await apiFetch("/thumbnails", { method: "POST", body: JSON.stringify(draft) }, csrfToken ?? "");
+      const createdConfig = (await response.json()) as { id: number };
       setNotice(t("thumbnails.created", { name: draft.name }));
-      setDraft(emptyConfig());
       load();
       notifyTreeChanged();
+      openTab({ kind: "thumbnails", title: draft.name, ref: createdConfig.id });
+      forceClose(activeKey);
     } catch (err) {
       setError(messageOf(err));
     } finally {
