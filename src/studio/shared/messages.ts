@@ -1,13 +1,25 @@
 // Error message helper shared by the studio tabs. Backend API
-// errors carry German literals; for non-German studio languages the
-// common ones are mapped to localized catalog keys (German keeps
-// the original wording, including details).
+// errors carry a stable code plus a German literal message;
+// messageOf resolves the code to a localized catalog key first
+// (errors.<code>), then falls back to the known German literals.
+// The German UI always keeps the backend wording (incl. details).
 import { ApiError } from "../../api/client";
 import { t, useI18nStore } from "../i18n";
 
+const BACKEND_CODE_KEYS: Record<string, string> = {
+  unauthorized: "errors.unauthorized",
+  bad_request: "errors.bad_request",
+  forbidden: "errors.forbidden",
+  not_found: "errors.not_found",
+  conflict: "errors.conflict",
+  unavailable: "errors.unavailable",
+  invalid_credentials: "errors.invalid_credentials",
+  validation_failed: "errors.validation_failed",
+};
+
 const BACKEND_MESSAGE_KEYS: Record<string, string> = {
   "Nicht eingeloggt.": "errors.unauthorized",
-  "Ungültiges JSON.": "errors.bad_json",
+  "Ungültiges JSON.": "errors.bad_request",
   "Keine Berechtigung.": "errors.forbidden",
   "Nicht gefunden.": "errors.not_found",
   "Konflikt. Bitte erneut versuchen.": "errors.conflict",
@@ -15,11 +27,13 @@ const BACKEND_MESSAGE_KEYS: Record<string, string> = {
   "Ungültige Zugangsdaten.": "errors.invalid_credentials",
 };
 
-function localize(message: string): string {
+function localize(code: string | undefined, message: string): string {
   if (useI18nStore.getState().language === "de") return message;
-  const key = BACKEND_MESSAGE_KEYS[message]
+  const byCode = code ? BACKEND_CODE_KEYS[code] : undefined;
+  if (byCode) return t(byCode);
+  const byMessage = BACKEND_MESSAGE_KEYS[message]
     ?? (message.startsWith("Keine Berechtigung") ? "errors.forbidden" : undefined);
-  return key ? t(key) : message;
+  return byMessage ? t(byMessage) : message;
 }
 
 export function messageOf(err: unknown): string {
@@ -28,12 +42,12 @@ export function messageOf(err: unknown): string {
       const details = Object.entries(err.fields)
         .map(([field, codes]) => `${field}: ${codes.join(", ")}`)
         .join("; ");
-      return `${localize(err.message)} (${details})`;
+      return `${localize(err.code, err.message)} (${details})`;
     }
-    return localize(err.message);
+    return localize(err.code, err.message);
   }
   if (err instanceof Error) {
-    return localize(err.message);
+    return localize(undefined, err.message);
   }
   return t("errors.action_failed");
 }
