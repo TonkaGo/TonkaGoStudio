@@ -1,0 +1,47 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  assetAltText,
+  assetTitleText,
+  isBuiltInEditableKind,
+  parseInternalTarget,
+} from "../src/studio/features/documents/iframeEditableHelpers";
+
+describe("assetAltText", () => {
+  test("prefers the requested language, then stays empty", () => {
+    const metadata = { alt: { en: "Hello", de: "Hallo" } };
+    expect(assetAltText(metadata, ["de"])).toBe("Hallo");
+    expect(assetAltText(metadata, ["fr"])).toBe("");
+  });
+
+  test("without languages it falls back to the first sorted entry", () => {
+    expect(assetAltText({ alt: { en: "Hello", de: "Hallo" } }, [])).toBe("Hallo");
+    expect(assetAltText(undefined, ["de"])).toBe("");
+    expect(assetAltText({ title: "Nur Titel" }, [])).toBe("");
+  });
+});
+
+describe("assetTitleText", () => {
+  test("returns the string title or empty", () => {
+    expect(assetTitleText({ title: "Titel" })).toBe("Titel");
+    expect(assetTitleText(null)).toBe("");
+    expect(assetTitleText(undefined)).toBe("");
+  });
+});
+
+describe("isBuiltInEditableKind", () => {
+  test("core kinds are built in, custom types are not", () => {
+    expect(isBuiltInEditableKind("core/video")).toBe(true);
+    expect(isBuiltInEditableKind("image")).toBe(true);
+    expect(isBuiltInEditableKind("custom/widget")).toBe(false);
+  });
+});
+
+describe("parseInternalTarget", () => {
+  test("extracts document and asset ids, rejects external targets", () => {
+    expect(parseInternalTarget("/_tonkago/document/42")).toEqual({ kind: "document", id: 42 });
+    expect(parseInternalTarget("/asset/7")).toEqual({ kind: "asset", id: 7 });
+    expect(parseInternalTarget("https://example.test/asset/7")).toBeNull();
+    expect(parseInternalTarget("/other/7")).toBeNull();
+  });
+});

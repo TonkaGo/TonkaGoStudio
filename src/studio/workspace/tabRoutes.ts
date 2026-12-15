@@ -56,6 +56,8 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/settings";
     case "cronjobs":
       return "/admin/cronjobs";
+    case "classifications":
+      return "/admin/classifications";
     case "translations":
       return "/admin/translations";
     case "thumbnails":
@@ -136,6 +138,8 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "settings", ref: 0, title: "Systemeinstellungen" };
     case "cronjobs":
       return { kind: "cronjobs", ref: 0, title: t("settings.section_cronjobs") };
+    case "classifications":
+      return { kind: "classifications", ref: 0, title: t("classifications.title") };
     case "translations":
       return { kind: "translations", ref: 0, title: t("translations.title") };
     case "thumbnails":
