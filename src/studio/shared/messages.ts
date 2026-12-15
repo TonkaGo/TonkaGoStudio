@@ -27,6 +27,20 @@ const BACKEND_MESSAGE_KEYS: Record<string, string> = {
   "Ungültige Zugangsdaten.": "errors.invalid_credentials",
 };
 
+const FIELD_CODE_KEYS: Record<string, string> = {
+  required: "fields.required",
+  type: "fields.type",
+  too_many: "fields.too_many",
+  option: "fields.option",
+  invalid: "fields.invalid",
+};
+
+function localizeFieldCode(code: string): string {
+  if (useI18nStore.getState().language === "de") return code;
+  const key = FIELD_CODE_KEYS[code];
+  return key ? t(key) : code;
+}
+
 function localize(code: string | undefined, message: string): string {
   if (useI18nStore.getState().language === "de") return message;
   const byCode = code ? BACKEND_CODE_KEYS[code] : undefined;
@@ -40,7 +54,7 @@ export function messageOf(err: unknown): string {
   if (err instanceof ApiError) {
     if (Object.keys(err.fields).length > 0) {
       const details = Object.entries(err.fields)
-        .map(([field, codes]) => `${field}: ${codes.join(", ")}`)
+        .map(([field, codes]) => `${field}: ${codes.map((code) => localizeFieldCode(code)).join(", ")}`)
         .join("; ");
       return `${localize(err.code, err.message)} (${details})`;
     }

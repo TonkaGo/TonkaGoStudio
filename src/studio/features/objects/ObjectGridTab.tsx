@@ -4,9 +4,10 @@
 // column selection, pagination, row selection and batch actions
 // (CSV export, delete). A row click opens the object tab.
 import { useT } from "../../i18n";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { deleteObject, getObject, listClasses, objectGrid, type ObjectGridRow } from "../../../api/endpoints";
+import { apiFetch } from "../../../api/client";
 import type { Class, ClassField } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
@@ -280,6 +281,38 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     void load();
   };
 
+  // CSV bulk import: one class per import, rows created through
+  // the validated backend path; per-row failures are listed.
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importReport, setImportReport] = useState<{ created: number; failed: number; failures: string[] } | null>(null);
+
+  const importCSV = async (file: File) => {
+    if (!classKey) {
+      pushErrorToast(t("objects.import_class_required"));
+      return;
+    }
+    setImportBusy(true);
+    setImportReport(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("class", classKey);
+      if (folderId > 0) form.append("parent_id", String(folderId));
+      const response = await apiFetch("/objects/import", { method: "POST", body: form }, csrfToken ?? "");
+      const payload = await response.json() as { created: number; failed: number; results: Array<{ row: number; key: string; error?: string }> };
+      const failures = (payload.results ?? [])
+        .filter((row) => row.error)
+        .map((row) => `${t("common.page")} ${row.row} (${row.key}): ${row.error}`);
+      setImportReport({ created: payload.created, failed: payload.failed, failures });
+      void load();
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
   return (
     <div className="grid-tab">
       {!embedded && <h2>{t("objects.grid_title")}</h2>}
@@ -323,10 +356,36 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
         <button type="button" disabled={rows.length === 0} onClick={exportPageCSV}>
           {t("common.export_csv_page")}
         </button>
+        <button type="button" disabled={!classKey || importBusy} onClick={() => importInputRef.current?.click()}>
+          {importBusy ? t("objects.import_busy") : t("objects.import")} <Icon name="upload" aria-hidden />
+        </button>
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".csv,text/csv"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void importCSV(file);
+          }}
+        />
         <button type="button" disabled={selected.size === 0 || batchBusy} onClick={() => void batchDelete()}>
           {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
         </button>
       </div>
+      {importReport && (
+        <div className="grid-import-report">
+          <strong>{t("objects.import_done")}: {t("objects.import_created")} {importReport.created}, {t("objects.import_failed")} {importReport.failed}</strong>
+          {importReport.failures.length > 0 && (
+            <ul>
+              {importReport.failures.map((line, index) => (
+                <li key={index}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {showColumns && columns.length > 0 && (
         <div className="grid-columns-panel">
           <strong>{t("objects.choose_columns")}</strong>

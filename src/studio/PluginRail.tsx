@@ -44,6 +44,7 @@ export const ADMIN_RAIL_SPECS: AdminRailSpec[] = [
   { kind: "emails", labelKey: "emaillog.title", icon: "mail", permission: "" },
   { kind: "recyclebin", labelKey: "recyclebin.title", icon: "delete_sweep", permission: "" },
   { kind: "cronjobs", labelKey: "settings.section_cronjobs", icon: "schedule", permission: "settings.manage" },
+  { kind: "classifications", labelKey: "classifications.title", icon: "sell", permission: "classes.manage" },
 ];
 
 // adminRailItems builds the pinnable administration entries the
