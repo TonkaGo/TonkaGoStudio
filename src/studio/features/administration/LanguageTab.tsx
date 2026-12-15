@@ -137,9 +137,28 @@ export function LanguageTab({ code }: Props) {
           />
         </label>
       )}
+      {!isNew && (
+        <label>
+          {/* The code itself is the page identity and stays fixed;
+              picking a language only resets the display name to that
+              language's canonical name (custom names stay editable
+              in the field below). */}
+          {t("languages.pick_language")}
+          <LanguagePicker
+            value={target}
+            languages={allLanguages}
+            presets={[]}
+            ariaLabel={t("languages.pick_language")}
+            onChange={(code) => {
+              const preset = LANGUAGE_PRESETS.find((candidate) => candidate.code === code);
+              setName(preset ? preset.label : languageName(code, locale));
+            }}
+          />
+        </label>
+      )}
       <label>
         {t("common.name")}
-        <input value={name} onChange={(event) => setName(event.target.value)} required />
+        <input value={name} onChange={(event) => setName(event.target.value)} required placeholder={isNew ? undefined : languageName(target, locale)} />
       </label>
       <label className="checkbox">
         <input type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
