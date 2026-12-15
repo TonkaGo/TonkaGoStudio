@@ -56,10 +56,10 @@ test("shows gallery settings and a selected thumbnail", () => {
   ]} data={{ folder_id: "10", color: "dark", thumbnail: "hero" }}
   thumbnailNames={["thumb", "hero"]} thumbnailError={null} onApply={() => {}} onClose={() => {}} />);
   expect(html).toContain("Asset-Ordner #10");
+  expect(html).toContain("token-row");
   expect(html).toContain("studio-select-trigger");
   expect(html).toContain("Dunkel");
   expect(html).toContain("hero");
-  expect(html).toContain("Ordner auswählen");
 });
 
 test("shows a removed thumbnail without silently discarding it", () => {

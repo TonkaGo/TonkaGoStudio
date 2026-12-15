@@ -203,22 +203,36 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
                   onChange={(value) => setValue(field.name, value)}
                 />
               ) : field.type === "element" ? (
-                <span className="brick-setting-folder">
-                  <span>{elements[field.name] ? paths[field.name] || `${elements[field.name]?.type} #${elements[field.name]?.id}` : t("bricks.no_element_selected")}</span>
-                  <button type="button" disabled={checking} onClick={() => setSelecting(field.name)}>{t("selector.pick_element")}</button>
-                  {(elements[field.name] || invalidFields.includes(field.name)) &&
-                    <button type="button" disabled={checking} onClick={() => {
-                      setElements((current) => ({ ...current, [field.name]: null }));
-                      setInvalidFields((current) => current.filter((name) => name !== field.name));
-                    }}>{t("common.remove")}</button>}
-                </span>
+                <TokenListField
+                  disabled={checking}
+                  maxItems={1}
+                  items={elements[field.name] ? [{
+                    key: `${elements[field.name]!.type}:${elements[field.name]!.id}`,
+                    label: paths[field.name] || `${elements[field.name]!.type} #${elements[field.name]!.id}`,
+                    icon: elements[field.name]!.type === "document" ? "description" : elements[field.name]!.type === "asset" ? "image" : "category",
+                  }] : []}
+                  onRemove={() => {
+                    setElements((current) => ({ ...current, [field.name]: null }));
+                    setInvalidFields((current) => current.filter((name) => name !== field.name));
+                  }}
+                  onReorder={() => undefined}
+                  onAdd={() => setSelecting(field.name)}
+                  addLabel={t("selector.pick_element")}
+                />
               ) : field.type === "asset_folder" ? (
-                <span className="brick-setting-folder">
-                  <span>{values[field.name] ? paths[field.name] || t("bricks.asset_folder_label", { name: values[field.name] }) : t("bricks.no_folder_selected")}</span>
-                  <button type="button" disabled={checking} onClick={() => setSelecting(field.name)}>{t("bricks.choose_folder")}</button>
-                  {(values[field.name] || invalidFields.includes(field.name)) &&
-                    <button type="button" disabled={checking} onClick={() => setValue(field.name, "")}>{t("common.remove")}</button>}
-                </span>
+                <TokenListField
+                  disabled={checking}
+                  maxItems={1}
+                  items={values[field.name] ? [{
+                    key: values[field.name],
+                    label: paths[field.name] || t("bricks.asset_folder_label", { name: values[field.name] }),
+                    icon: "folder",
+                  }] : []}
+                  onRemove={() => setValue(field.name, "")}
+                  onReorder={() => undefined}
+                  onAdd={() => setSelecting(field.name)}
+                  addLabel={t("bricks.choose_folder")}
+                />
               ) : field.type === "assetlist" ? (
                 <TokenListField
                   disabled={checking}
