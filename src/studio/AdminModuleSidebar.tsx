@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 
 
 import * as api from "../api/endpoints";
-import { listFieldCollections, type FieldCollection } from "../api/fieldcollections";
+
 import { listSelectOptions, type SelectOptionList } from "../api/selectoptions";
 import { listLanguages, type Language } from "../api/languages";
 import type { Class } from "../api/types";
@@ -25,7 +25,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   const openTab = useOpenTab();
   const [classes, setClasses] = useState<Class[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
-  const [collections, setCollections] = useState<FieldCollection[]>([]);
   const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
   // Collapsed class groups in the sidebar (by group name); the
   // group of the open class starts expanded.
@@ -43,9 +42,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
         case "language":
         case "language-list":
           setLanguages(await listLanguages());
-          break;
-        case "fieldcollections":
-          setCollections(await listFieldCollections());
           break;
         case "selectoptions":
           setOptionLists(await listSelectOptions());
@@ -107,15 +103,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       flagCode: languageFlagCode(item.code),
       target: { kind: "language", title: item.name, ref: item.code },
       active: kind === "language" && String(refValue) === item.code,
-    }));
-  } else if (kind === "fieldcollections") {
-    title = "Feldsammlungen";
-    createTarget = { kind: "fieldcollections", title: t("collections.new"), ref: "new" };
-    items = collections.map((item) => ({
-      label: item.title || item.key,
-      icon: "view_list",
-      target: { kind: "fieldcollections", title: item.title || item.key, ref: item.key },
-      active: String(refValue) === item.key,
     }));
   } else if (kind === "selectoptions") {
     title = t("selectoptions.title");

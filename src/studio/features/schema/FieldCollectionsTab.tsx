@@ -1,7 +1,7 @@
 // Field collection tab: same tree/inspector experience as classes
 // (layout, per-field settings, right-click type conversion).
 import { useT } from "../../i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   createFieldCollection,
@@ -21,12 +21,29 @@ import { uiConfirm } from "../../ui/dialogs";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
 import { nextFieldName, removeLayoutField, renameLayoutField, splitList, toEditable } from "./ClassTab";
+import { apiFetch, apiJson } from "../../../api/client";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { Icon } from "../../ui/Icon";
+import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 
 interface Props {
   collectionKey: string;
+  embedded?: boolean;
+  onActions?: (actions: FieldCollectionActions | null) => void;
+  onCreated?: (key: string) => void;
+  onDeleted?: () => void;
 }
 
-export function FieldCollectionsTab({ collectionKey }: Props) {
+export interface FieldCollectionActions {
+  save: () => void;
+  discard: () => void;
+  exportCollection: () => void;
+  importCollection: () => void;
+  reloadCollection: () => void;
+  busy: boolean;
+}
+
+export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCreated, onDeleted }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
@@ -41,27 +58,25 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   const [fieldTypes, setFieldTypes] = useState<FieldType[]>([]);
   const [classes, setClasses] = useState<Class[] | null>(null);
   const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const isNew = collectionKey === "new";
 
   useEffect(() => {
     void listFieldTypes()
       .then(setFieldTypes)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
     void listClasses()
       .then(setClasses)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
     void listSelectOptions()
       .then(setOptionLists)
       .catch(() => setOptionLists([]));
   }, []);
 
   useEffect(() => {
-    setError(null);
-    setNotice(null);
     setKey("");
     setTitle("");
     if (isNew) {
@@ -78,7 +93,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
       .then((collections) => {
         const collection = collections.find((item) => item.key === collectionKey);
         if (!collection) {
-          setError(t("collections.not_found", { collectionKey: collectionKey }));
+          pushErrorToast(t("collections.not_found", { collectionKey: collectionKey }));
           return;
         }
         setKey(collection.key);
@@ -89,10 +104,66 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
             collection.fields.fields.map((field) => ({ type: "field" as const, field: field.name })),
         );
       })
-      .catch((err) => setError(messageOf(err)));
-  }, [collectionKey, isNew]);
+      .catch((err) => pushErrorToast(messageOf(err)));
+  }, [collectionKey, isNew, reloadNonce]);
 
   const touch = () => setDirty(activeKey, true);
+
+  const reloadCollection = async () => {
+    if (isDirty && !(await uiConfirm(t("collections.reload_confirm"), { title: t("common.reload"), confirmLabel: t("common.reload"), danger: true }))) {
+      return;
+    }
+    setReloadNonce((current) => current + 1);
+  };
+
+  const exportCollection = async () => {
+    try {
+      const response = await apiFetch(`/fieldcollections/${collectionKey}/export`, {}, csrfToken ?? "");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${key || collectionKey || "fieldcollection"}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+  };
+
+  const importCollectionFile = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as { kind?: string; key?: string; title?: string; fields?: unknown };
+      if (!parsed.fields || typeof parsed.fields !== "object") {
+        throw new Error(t("collections.import_invalid"));
+      }
+      const result = await apiJson<{ key: string; title: string }>("/fieldcollections/import", {
+        method: "POST",
+        body: JSON.stringify({ kind: parsed.kind, key: parsed.key, title: parsed.title, fields: parsed.fields }),
+      }, csrfToken ?? "");
+      useToastStore.getState().push(t("collections.import_done", { name: result.title || result.key }), "success");
+      notifyTreeChanged();
+      if (embedded) {
+        onCreated?.(result.key);
+      } else {
+        openTab({ kind: "fieldcollections", title: result.title || result.key, ref: result.key });
+      }
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+  };
+
+  useEffect(() => {
+    if (!embedded) return;
+    onActions?.({
+      save: () => void save(),
+      discard: () => void discard(),
+      exportCollection: () => void exportCollection(),
+      importCollection: () => importInputRef.current?.click(),
+      reloadCollection: () => void reloadCollection(),
+      busy,
+    });
+  });
 
   const patchField = (index: number, patch: Partial<EditableField>) => {
     const oldName = fields[index]?.name;
@@ -144,25 +215,27 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
 
   const save = async () => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const definition = buildDefinition();
       if (isNew) {
         const created = await createFieldCollection(csrfToken ?? "", { key, title, fields: definition });
         setDirty(activeKey, false);
         notifyTreeChanged();
-        openTab({ kind: "fieldcollections", title: created.title || created.key, ref: created.key });
-        forceClose(activeKey);
+        if (embedded) {
+          onCreated?.(created.key);
+        } else {
+          openTab({ kind: "fieldcollections", title: created.title || created.key, ref: created.key });
+          forceClose(activeKey);
+        }
       } else {
         const updated = await updateFieldCollection(csrfToken ?? "", collectionKey, { title, fields: definition });
         setDirty(activeKey, false);
         notifyTreeChanged();
-        openTab({ kind: "fieldcollections", title: updated.title || updated.key, ref: updated.key });
-        setNotice(t("collections.saved"));
+        if (!embedded) openTab({ kind: "fieldcollections", title: updated.title || updated.key, ref: updated.key });
+        useToastStore.getState().push(t("collections.saved"), "success");
       }
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -180,6 +253,10 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
         return;
       }
     }
+    if (embedded) {
+      setReloadNonce((current) => current + 1);
+      return;
+    }
     forceClose(activeKey);
   };
 
@@ -192,14 +269,17 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
       return;
     }
     setBusy(true);
-    setError(null);
     try {
       await deleteFieldCollection(csrfToken ?? "", collectionKey);
       notifyTreeChanged();
-      openTab({ kind: "fieldcollections", title: t("collections.title"), ref: "" });
-      forceClose(activeKey);
+      if (embedded) {
+        onDeleted?.();
+      } else {
+        openTab({ kind: "fieldcollections", title: t("collections.title"), ref: "" });
+        forceClose(activeKey);
+      }
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
       setBusy(false);
     }
   };
@@ -216,8 +296,6 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
   return (
     <div className="class-tab">
       <div className="class-panel-content">
-        {error && <p role="alert">{error}</p>}
-        {notice && <p className="ok">{notice}</p>}
         <ClassLayoutEditor
           className={title}
           classKey={key}
@@ -246,10 +324,53 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
           onRemoveField={removeField}
         />
       </div>
+      {embedded && (
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void importCollectionFile(file);
+          }}
+        />
+      )}
+      {!embedded && (
       <ActionFooter label={t("collections.actions")} info={<>
+          <button
+            type="button"
+            className="document-footer-reload"
+            aria-label={t("common.reload")}
+            title={t("common.reload")}
+            disabled={busy}
+            onClick={() => void reloadCollection()}
+          >
+            <Icon name="refresh" aria-hidden />
+          </button>
           <strong>{title || key || t("collections.new")}</strong>
           {isDirty && <span>{t("common.unsaved")}</span>}
         </>}>
+          <FooterMoreMenu
+            label={t("classes.more")}
+            disabled={busy}
+            items={[
+              { label: t("collections.export"), icon: "download", disabled: isNew, onClick: () => void exportCollection() },
+              { label: t("collections.import"), icon: "upload", disabled: busy, onClick: () => importInputRef.current?.click() },
+            ]}
+          />
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void importCollectionFile(file);
+            }}
+          />
           <button type="button" disabled={busy} onClick={() => void save()}>
             {t("common.save")}
           </button>
@@ -262,6 +383,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
             {t("common.discard")}
           </button>
       </ActionFooter>
+      )}
     </div>
   );
 }
