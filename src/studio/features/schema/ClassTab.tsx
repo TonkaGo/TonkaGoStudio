@@ -51,6 +51,8 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
 
   const [name, setName] = useState("");
   const [group, setGroup] = useState("");
+  const [icon, setIcon] = useState("");
+  const [initialIcon, setInitialIcon] = useState("");
   const [classKey, setClassKey] = useState("");
   const [allowInheritance, setAllowInheritance] = useState(false);
   const [inheritanceLocked, setInheritanceLocked] = useState(false);
@@ -116,6 +118,8 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
           const localizedFields = collectLocalizedLayoutFields(nextLayout);
           setName(found.name);
           setGroup(found.group_name ?? "");
+          setIcon(found.icon ?? "");
+          setInitialIcon(found.icon ?? "");
           setClassKey(found.key ?? "");
           setAllowInheritance(found.definition.allow_inheritance === true);
           setInheritanceLocked(found.definition.allow_inheritance === true);
@@ -256,6 +260,10 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
     layout,
   });
 
+  const persistIcon = async (id: number) => {
+    await apiFetch(`/classes/${id}/icon`, { method: "PUT", body: JSON.stringify({ icon }) }, csrfToken ?? "");
+  };
+
   const save = async (confirmDataLoss = false) => {
     setBusy(true);
     setError(null);
@@ -265,6 +273,7 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
       const definition = buildDefinition();
       if (classId === 0) {
         const created = await api.createClass(csrfToken ?? "", name, group, definition);
+        if (icon) await persistIcon(created.id);
         setNotice(t("classes.created", { name: name }));
         setDirty(activeKey, false);
         notifyTreeChanged();
@@ -282,6 +291,10 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
       if (Array.isArray(result)) {
         setDataLoss(result);
         return;
+      }
+      if (icon !== initialIcon) {
+        await persistIcon(classId);
+        setInitialIcon(icon);
       }
       setNotice(t("classes.saved"));
       setInheritanceLocked(allowInheritance);
@@ -319,6 +332,7 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
           className={name}
           classKey={classKey}
           groupName={group}
+          icon={icon}
           fields={fields}
           fieldTypes={fieldTypes}
           classes={classes}
@@ -334,6 +348,7 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
           onClassChange={(patch) => {
             if (patch.name !== undefined) setName(patch.name);
             if (patch.groupName !== undefined) setGroup(patch.groupName);
+            if (patch.icon !== undefined) setIcon(patch.icon);
             setDirty(activeKey, true);
           }}
           onChange={(next) => {

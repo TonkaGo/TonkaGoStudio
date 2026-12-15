@@ -55,7 +55,7 @@ export function ClassListPage() {
         id: row.id,
         label: row.name,
         group: row.group_name ?? "",
-        icon: "category",
+        icon: row.icon || "category",
       }))}
       activeId={activeId}
       openIds={openIds}

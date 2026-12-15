@@ -11,6 +11,7 @@ import {
   type LayoutDragItem,
   type LayoutDropTarget,
 } from "./classLayoutTree";
+import { IconPicker } from "../../ui/IconPicker";
 
 export interface EditableField {
   name: string;
@@ -35,13 +36,14 @@ interface Props {
   className: string;
   classKey: string;
   groupName: string;
+  icon?: string;
   fields: EditableField[];
   fieldTypes: FieldType[];
   classes: Class[] | null;
   collectionKeys: string[];
   optionLists?: { key: string; title: string }[];
   layout: ClassLayoutNode[];
-  onClassChange: (patch: { name?: string; groupName?: string; key?: string }) => void;
+  onClassChange: (patch: { name?: string; groupName?: string; icon?: string; key?: string }) => void;
   kindLabel?: string; // "Klasse" (default) or "Feldsammlung"
   keyEditable?: boolean;
   hideGroup?: boolean;
@@ -82,6 +84,7 @@ export function ClassLayoutEditor({
   className,
   classKey,
   groupName,
+    icon,
   fields,
   fieldTypes,
   classes,
@@ -473,7 +476,7 @@ export function ClassLayoutEditor({
           {selected.kind === "class" && (
             <section className="class-layout-inspector-panel">
               <header>
-                <Icon name="category" />
+                <Icon name={icon || "category"} />
                 <div>
                   <h3>{t("schema.basic_settings")}</h3>
                   <p>{hideGroup ? t("schema.identity_hint", { kindLabel: translatedKindLabel }) : t("schema.identity_grouping_hint", { kindLabel: translatedKindLabel })}</p>
@@ -484,14 +487,20 @@ export function ClassLayoutEditor({
                 <input value={className} onChange={(event) => onClassChange({ name: event.target.value })} />
               </label>
               {!hideGroup && (
-                <label>
-                  {t("schema.group")}
-                  <input
-                    value={groupName}
-                    placeholder={t("schema.optional_placeholder")}
-                    onChange={(event) => onClassChange({ groupName: event.target.value })}
-                  />
-                </label>
+                <>
+                  <label>
+                    {t("schema.group")}
+                    <input
+                      value={groupName}
+                      placeholder={t("schema.optional_placeholder")}
+                      onChange={(event) => onClassChange({ groupName: event.target.value })}
+                    />
+                  </label>
+                  <label>
+                    {t("classes.icon")}
+                    <IconPicker value={icon} onChange={(next) => onClassChange({ icon: next })} />
+                  </label>
+                </>
               )}
               {(classKey || keyEditable) && (
                 <label>

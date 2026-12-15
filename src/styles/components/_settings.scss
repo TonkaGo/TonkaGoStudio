@@ -314,3 +314,13 @@
 .settings-workspace-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--tonkago-border, #e5e0da); background: var(--tonkago-surface-alt, #faf8f5); }
 .settings-workspace-footer-left { display: flex; align-items: center; gap: 8px; }
 .settings-workspace-footer-actions { display: flex; align-items: center; gap: 8px; }
+
+/* IconPicker (class icon field) */
+.icon-picker { position: relative; display: inline-block; }
+.icon-picker-preview { display: inline-flex; align-items: center; gap: 8px; }
+.icon-picker-popover { position: absolute; left: 0; top: calc(100% + 6px); z-index: 41; width: 280px; padding: 10px; background: var(--tonkago-surface, #fff); border: 1px solid var(--tonkago-border, #ddd); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 18%); display: flex; flex-direction: column; gap: 8px; }
+.icon-picker-grid { display: grid; grid-template-columns: repeat(8, 32px); gap: 2px; }
+.icon-picker-grid button { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; }
+.icon-picker-grid button:hover { border-color: var(--tonkago-border, #ddd); }
+.icon-picker-grid button.active { border-color: var(--tonkago-accent, #b86828); background: var(--tonkago-accent-soft, #f6eae2); }
+.icon-picker-clear { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }

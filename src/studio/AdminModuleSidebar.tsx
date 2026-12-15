@@ -187,7 +187,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
                   aria-current={kind === "class" && String(refValue) === String(item.id) ? "page" : undefined}
                   onClick={() => open({ kind: "class", title: item.name, ref: item.id })}
                 >
-                  <span className="material-symbol" aria-hidden="true">category</span>
+                  <span className="material-symbol" aria-hidden="true">{item.icon || "category"}</span>
                   <span>{item.name}</span>
                 </button>
               ))}

@@ -31,6 +31,8 @@ import { TranslationsTab } from "../features/translations/TranslationsTab";
 import { UsersTab } from "../features/administration/UsersTab";
 import { useTabsStore } from "./tabsStore";
 import { TabStrip } from "../ui/TabStrip";
+import { Icon } from "../ui/Icon";
+import { ADMIN_RAIL_SPECS } from "../PluginRail";
 import { useOpenTab } from "./tabRoutes";
 import { useAuthStore } from "../auth/authStore";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
@@ -91,6 +93,12 @@ export function WorkspaceTabs() {
     }
   }, [sessionUser, hydrated, sessionPersist, sessionTabs, sessionActive, restoreTabs, setPersistEnabled, markHydrated]);
   const [menu, setMenu] = useState<{ x: number; y: number; key: string } | null>(null);
+
+  const tabIcon = (kind: string) => {
+    const spec = ADMIN_RAIL_SPECS.find((candidate) => candidate.kind === kind);
+    const fallback = kind === "dashboard" ? "home" : kind === "document" ? "description" : kind === "asset" ? "image" : kind === "object" ? "category" : "extension";
+    return <Icon name={spec?.icon ?? fallback} aria-hidden />;
+  };
 
   const active = tabs.find((tab) => tab.key === activeKey);
 
@@ -153,6 +161,7 @@ export function WorkspaceTabs() {
           key: tab.key,
           label: tab.kind === "dashboard" ? t("tabs.dashboard") : tab.title,
           active: tab.key === activeKey,
+          icon: tabIcon(tab.kind),
           dirty: tab.dirty,
         }))}
         onActivate={(key) => {

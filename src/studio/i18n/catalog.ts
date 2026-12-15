@@ -1415,4 +1415,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"classes.reload_confirm": "Unsaved changes will be lost. Reload anyway?",
 	"classes.select_hint": "Select a class from the list.",
 	"thumbnails.delete_confirm": "{name} will be permanently deleted. Continue?",
+	"classes.icon": "Icon",
+	"classes.icon_none": "No icon",
 };
