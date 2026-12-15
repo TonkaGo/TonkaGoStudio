@@ -7,6 +7,8 @@ import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
+import { uiConfirm } from "../../ui/dialogs";
+import { pushErrorToast } from "../../ui/toastStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 
 interface VideoVariantRow {
@@ -105,6 +107,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
       notifyTreeChanged();
     } catch (err) {
       setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -125,6 +128,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
       notifyTreeChanged();
     } catch (err) {
       setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -132,6 +136,9 @@ export function VideoThumbnailsTab({ configRef }: Props) {
 
   const remove = async () => {
     if (!selected) return;
+    if (!(await uiConfirm(t("video_thumbnails.delete_confirm", { name: selected.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -141,6 +148,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
       forceClose(activeKey);
     } catch (err) {
       setError(messageOf(err));
+      pushErrorToast(messageOf(err));
       setBusy(false);
     }
   };
@@ -181,7 +189,7 @@ function VideoConfigForm({
   busy,
   onChange,
   onSave,
-  saveLabel = "Anlegen",
+  saveLabel,
 }: {
   config: VideoConfigRow;
   busy: boolean;
@@ -294,7 +302,7 @@ function VideoConfigForm({
 
       <div className="actions">
         <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>
-          {busy ? t("common.save_busy") : saveLabel}
+          {busy ? t("common.save_busy") : (saveLabel ?? t("video_thumbnails.create"))}
         </button>
       </div>
     </div>

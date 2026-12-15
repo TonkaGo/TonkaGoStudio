@@ -1405,4 +1405,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"fields.too_many": "Too many values",
 	"fields.option": "Invalid option",
 	"fields.invalid": "Invalid value",
+	"video_thumbnails.create": "Create",
+	"video_thumbnails.delete_confirm": "{name} will be permanently deleted. Continue?",
 };
