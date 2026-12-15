@@ -9,6 +9,7 @@ import { messageOf } from "./shared/messages";
 import { useSdkStore, type ModuleNavSpec } from "./sdk/sdkStore";
 import { useRailPins } from "./railPins";
 import { Icon } from "./ui/Icon";
+import { ADMIN_RAIL_SPECS } from "./PluginRail";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
 
@@ -121,6 +122,17 @@ export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: 
 export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
   const t = useT();
   const groups = adminGroups(t);
+  const hasPermission = useAuthStore((state) => state.hasPermission);
+  const permissionByKind = new Map(ADMIN_RAIL_SPECS.map((spec) => [spec.kind, spec.permission]));
+  const visibleGroups = groups
+    .map((group) => ({
+      ...group,
+      links: group.links.filter((link) => {
+        const permission = permissionByKind.get(link.kind);
+        return !permission || hasPermission(permission);
+      }),
+    }))
+    .filter((group) => group.links.length > 0);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const [plugins, setPlugins] = useState<PluginRegistration[]>([]);
@@ -215,7 +227,7 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
           </button>
         </div>
         <div className="admin-navigation-groups">
-          {groups.map((group) => (
+          {visibleGroups.map((group) => (
             <section className="admin-navigation-group" key={group.title}>
               <h3>
                 <Icon name={group.icon} /> {group.title}
