@@ -16,7 +16,6 @@ import { LanguagesPage } from "../features/administration/LanguagesPage";
 import { ObjectGridTab } from "../features/objects/ObjectGridTab";
 import { ObjectTab } from "../features/objects/ObjectTab";
 import { CronJobsTab, SettingsTab } from "../features/administration/SettingsTab";
-import { ClassificationTab } from "../features/administration/ClassificationTab";
 import { ThumbnailsTab } from "../features/thumbnails/ThumbnailsTab";
 import { VideoThumbnailsTab } from "../features/thumbnails/VideoThumbnailsTab";
 import { RecycleBinTab } from "../features/administration/RecycleBinTab";
@@ -203,7 +202,6 @@ export function WorkspaceTabs() {
         {active?.kind === "emails" && <EmailLogTab />}
         {active?.kind === "settings" && <SettingsTab />}
         {active?.kind === "cronjobs" && <CronJobsTab />}
-        {active?.kind === "classifications" && <ClassificationTab />}
         {active?.kind === "translations" && <TranslationsTab />}
         {active?.kind === "thumbnails" && <ThumbnailsTab configRef={active.ref} />}
         {active?.kind === "video-thumbnails" && <VideoThumbnailsTab configRef={active.ref} />}
