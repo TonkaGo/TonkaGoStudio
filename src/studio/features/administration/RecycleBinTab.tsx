@@ -7,6 +7,8 @@ import { apiFetch, apiJson } from "../../../api/client";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
+import { pushErrorToast } from "../../ui/toastStore";
+import { useToastStore } from "../../ui/toastStore";
 
 interface RecycleBinRow {
   id: number;
@@ -29,29 +31,25 @@ export function RecycleBinTab() {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [entries, setEntries] = useState<RecycleBinRow[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = () => {
     void apiJson<RecycleBinRow[]>("/recyclebin")
       .then(setEntries)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(load, []);
 
   const restore = async (row: RecycleBinRow) => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const restored = await apiJson<RecycleBinRow>(`/recyclebin/${row.id}/restore`, { method: "POST" }, csrfToken ?? "");
-      setNotice(`„${restored.path}“ wiederhergestellt.`);
+      useToastStore.getState().push(`„${restored.path}“ wiederhergestellt.`, "success");
       load();
       window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -59,14 +57,12 @@ export function RecycleBinTab() {
 
   const purge = async (row: RecycleBinRow) => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/recyclebin/${row.id}`, { method: "DELETE" }, csrfToken ?? "");
-      setNotice(t("recyclebin.purged", { path: row.path }));
+      useToastStore.getState().push(t("recyclebin.purged", { path: row.path }), "success");
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -76,8 +72,6 @@ export function RecycleBinTab() {
     <div className="recyclebin-tab">
       <h2>{t("recyclebin.title")}</h2>
       <p className="hint">{t("recyclebin.hint")}</p>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
       <table>
         <thead>
           <tr>

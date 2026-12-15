@@ -15,7 +15,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { Icon } from "../../ui/Icon";
-import { useToastStore } from "../../ui/toastStore";
+import { useToastStore, pushErrorToast } from "../../ui/toastStore";
 import { StudioSwitch } from "../../ui/StudioFormElements";
 import { PropertyValueEditor, propertyTypeLabelKey } from "../elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "../elements/PropertiesTable";
@@ -30,7 +30,6 @@ export function PredefinedPropertiesTab() {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const pushToast = useToastStore((state) => state.push);
   const [definitions, setDefinitions] = useState<PredefinedProperty[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftKey, setDraftKey] = useState(emptyDraftKey());
@@ -43,7 +42,7 @@ export function PredefinedPropertiesTab() {
   const load = useCallback(() => {
     void listPredefinedProperties()
       .then(setDefinitions)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   }, []);
 
   useEffect(load, [load]);
@@ -51,7 +50,6 @@ export function PredefinedPropertiesTab() {
   const saveDefinition = useCallback(
     async (definition: PredefinedProperty): Promise<void> => {
       setBusy(true);
-      setError(null);
       try {
         if (definition.id > 0) {
           await savePredefinedProperty(csrfToken ?? "", { ...definition });
@@ -68,7 +66,7 @@ export function PredefinedPropertiesTab() {
         }
         load();
       } catch (err) {
-        setError(messageOf(err));
+        pushErrorToast(messageOf(err));
         throw err;
       } finally {
         setBusy(false);
@@ -81,13 +79,12 @@ export function PredefinedPropertiesTab() {
     if (!(await uiConfirm(t("properties.delete_confirm", { name: definition.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
       return;
     }
-    setError(null);
     try {
       await deletePredefinedProperty(csrfToken ?? "", definition.id);
       pushToast(t("properties.deleted", { name: definition.name }), "success");
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     }
   };
 
@@ -97,7 +94,6 @@ export function PredefinedPropertiesTab() {
       return;
     }
     setBusy(true);
-    setError(null);
     try {
       await savePredefinedProperty(csrfToken ?? "", {
         name: draftName.trim(),
@@ -118,7 +114,7 @@ export function PredefinedPropertiesTab() {
       setDraftKinds([]);
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -134,7 +130,6 @@ export function PredefinedPropertiesTab() {
     <div className="predefined-properties-tab">
       <h2>{t("properties.nav")}</h2>
       <p className="hint">{t("properties.inline_hint")}</p>
-      {error && <p role="alert">{error}</p>}
       <PropertiesTable
         mode="definitions"
         definitions={definitions}

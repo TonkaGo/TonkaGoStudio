@@ -13,6 +13,8 @@ import { FlagIcon, languageRegionCode } from "../../ui/FlagIcon";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import { uiConfirm } from "../../ui/dialogs";
 import { messageOf } from "../../shared/messages";
+import { pushErrorToast } from "../../ui/toastStore";
+import { useToastStore } from "../../ui/toastStore";
 
 interface Draft {
   key: string;
@@ -81,8 +83,6 @@ export function TranslationsTab() {
   const [catalogs, setCatalogs] = useState<Map<string, Map<string, string>>>(new Map());
   const [hiddenLanguages, setHiddenLanguages] = useState<string[]>([]);
   const [search, setSearch] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadedDomain, setLoadedDomain] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -115,12 +115,12 @@ export function TranslationsTab() {
           ?? availableLanguages[0];
         setDraft((current) => ({ ...current, language: current.language || defaultLanguage?.code || "" }));
       })
-      .catch((err) => { if (active) setError(messageOf(err)); });
+      .catch((err) => { if (active) pushErrorToast(messageOf(err)); });
     return () => { active = false; };
   }, [domain]);
 
   useEffect(() => {
-    void listTranslationDomains().then(setDomains).catch((err) => setError(messageOf(err)));
+    void listTranslationDomains().then(setDomains).catch((err) => pushErrorToast(messageOf(err)));
   }, []);
 
   // Shipped catalogs mark managed keys and provide the fallback text.
@@ -187,8 +187,6 @@ export function TranslationsTab() {
       return;
     }
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       for (const cell of changed) {
         await apiFetch("/translations", {
@@ -197,10 +195,10 @@ export function TranslationsTab() {
         }, csrfToken ?? "");
       }
       setEditing(null);
-      setNotice(t("translations.saved"));
+      useToastStore.getState().push(t("translations.saved"), "success");
       await load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -213,11 +211,9 @@ export function TranslationsTab() {
     const key = draft.key.trim();
     if (!key || editing !== null) return;
     if (grouped.has(key)) {
-      setError(t("translations.duplicate_key", { key }));
+      pushErrorToast(t("translations.duplicate_key", { key }));
       return;
     }
-    setError(null);
-    setNotice(null);
     setDraft((current) => ({ ...current, key: "" }));
     setSearch("");
     setPage(1);
@@ -246,7 +242,7 @@ export function TranslationsTab() {
   const remove = async (key: string) => {
     if (loadedDomain !== domain) return;
     if (catalogs.has(key)) {
-      setError(t("translations.delete_blocked"));
+      pushErrorToast(t("translations.delete_blocked"));
       return;
     }
     if (!await uiConfirm(t("translations.delete_all_confirm", { key: key }), {
@@ -257,15 +253,13 @@ export function TranslationsTab() {
       return;
     }
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/translations?domain=${encodeURIComponent(domain)}&key=${encodeURIComponent(key)}`, { method: "DELETE" }, csrfToken ?? "");
       setEditing(null);
-      setNotice(t("translations.deleted", { key: key }));
+      useToastStore.getState().push(t("translations.deleted", { key: key }), "success");
       await load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -279,16 +273,14 @@ export function TranslationsTab() {
       return;
     }
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const response = await apiFetch("/translations/catalogs?overwrite=true", { method: "POST" }, csrfToken ?? "");
       const body = (await response.json()) as { installed?: number };
-      setNotice(t("translations.catalogs_reinstalled", { count: body.installed ?? 0 }));
+      useToastStore.getState().push(t("translations.catalogs_reinstalled", { count: body.installed ?? 0 }), "success");
       await load();
       if (userLanguage) await loadStudioTranslations(userLanguage);
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -297,7 +289,6 @@ export function TranslationsTab() {
   const exportFile = async (format: "csv" | "xliff") => {
     if (loadedDomain !== domain) return;
     setBusy(true);
-    setError(null);
     try {
       const language = draft.language;
       const response = await apiFetch(
@@ -311,9 +302,9 @@ export function TranslationsTab() {
       link.download = match?.[1] ?? `tonkago-translations.${format}`;
       link.click();
       URL.revokeObjectURL(link.href);
-      setNotice(t("translations.exported"));
+      useToastStore.getState().push(t("translations.exported"), "success");
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -322,8 +313,6 @@ export function TranslationsTab() {
   const importFile = async (file: File) => {
     if (loadedDomain !== domain) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const form = new FormData();
       form.append("file", file);
@@ -332,10 +321,10 @@ export function TranslationsTab() {
         body: form,
       }, csrfToken ?? undefined);
       const body = (await response.json()) as { imported?: number; skipped?: number };
-      setNotice(t("translations.import_result", { imported: body.imported ?? 0, skipped: body.skipped ?? 0 }));
+      useToastStore.getState().push(t("translations.import_result", { imported: body.imported ?? 0, skipped: body.skipped ?? 0 }), "success");
       await load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
       if (fileInput.current) {
@@ -351,7 +340,7 @@ export function TranslationsTab() {
       setEditing(null);
       return;
     }
-    setNotice(t("translations.cleanup_hint"));
+    useToastStore.getState().push(t("translations.cleanup_hint"), "success");
   };
 
   return (
@@ -415,8 +404,6 @@ export function TranslationsTab() {
           </details>
         </div>
       </div>
-      {error && <p role="alert" className="translations-message">{error}</p>}
-      {notice && <p role="status" className="ok translations-message">{notice}</p>}
       <div className="translations-grid">
         <table className="translations-table">
           <thead><tr>

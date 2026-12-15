@@ -1419,4 +1419,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"objects.export_done": "Export created.",
 	"objects.export_hint": "Exports all matching objects (current filters) with the selected columns.",
 	"objects.import_updated": "Updated",
+	"errors.network": "Connection failed. Please try again.",
 };
