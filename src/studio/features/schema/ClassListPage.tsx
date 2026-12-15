@@ -17,6 +17,7 @@ import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
 import { ClassTab, type ClassTabActions } from "./ClassTab";
+import { useTabsStore } from "../../workspace/tabsStore";
 
 export function ClassListPage() {
   const t = useT();
@@ -71,12 +72,18 @@ export function ClassListPage() {
     } else {
       actionsRef.current.delete(key);
     }
-    if (previous?.busy !== actions?.busy) {
+    if (previous?.busy !== actions?.busy || previous?.dirty !== actions?.dirty) {
       setActionsTick((current) => current + 1);
     }
   };
 
   const activeActions = activeId !== null ? actionsRef.current.get(String(activeId)) : undefined;
+  const setMainDirty = useTabsStore((state) => state.setDirty);
+  const mainTabKey = useTabsStore((state) => state.activeKey);
+  const anyDirty = [...actionsRef.current.values()].some((actions) => actions.dirty);
+  useEffect(() => {
+    if (mainTabKey) setMainDirty(mainTabKey, anyDirty);
+  }, [anyDirty, mainTabKey, setMainDirty]);
 
   const load = useCallback(async () => {
     try {

@@ -50,6 +50,7 @@ export interface SelectOptionActions {
   deleteList: () => void;
   busy: boolean;
   canDelete: boolean;
+  dirty: boolean;
 }
 
 export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDeleted }: Props) {
@@ -69,6 +70,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
   const [editing, setEditing] = useState<number | null>(isNew ? 0 : null);
   const [usage, setUsage] = useState<SelectOptionUsage[]>([]);
   const [busy, setBusy] = useState(false);
+  const [dirtyLocal, setDirtyLocal] = useState(false);
   const [sourceClassKey, setSourceClassKey] = useState("");
   const [sourceField, setSourceField] = useState("");
   const [sourceFilterField, setSourceFilterField] = useState("");
@@ -77,7 +79,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
   const importInputRef = useRef<HTMLInputElement>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  const touch = () => setDirty(activeKey, true);
+  const touch = () => { setDirty(activeKey, true); setDirtyLocal(true); };
 
   useEffect(() => {
     void listClasses().then(setAllClasses).catch(() => setAllClasses([]));
@@ -141,7 +143,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
           key: key.trim(), title, group_name: groupName, admin_only: adminOnly, options: cleaned, source_class_key: sourceClassKey, source_field: sourceField, source_filter: { field: sourceFilterField, contains: sourceFilterContains },
         });
         useToastStore.getState().push(t("selectoptions.created", { name: created.title || created.key }), "success");
-        setDirty(activeKey, false);
+        setDirty(activeKey, false); setDirtyLocal(false);
         notifyTreeChanged();
         if (embedded) {
           onCreated?.(created.key);
@@ -156,7 +158,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
           source_filter: { field: sourceFilterField, contains: sourceFilterContains },
         });
         useToastStore.getState().push(t("selectoptions.saved"), "success");
-        setDirty(activeKey, false);
+        setDirty(activeKey, false); setDirtyLocal(false);
         notifyTreeChanged();
       }
     } catch (err) {
@@ -173,7 +175,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
     setBusy(true);
     try {
       await deleteSelectOption(csrfToken ?? "", listKey);
-      setDirty(activeKey, false);
+      setDirty(activeKey, false); setDirtyLocal(false);
       notifyTreeChanged();
       if (embedded) {
         onDeleted?.();
@@ -188,7 +190,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
   };
 
   const newList = () => {
-    setDirty(activeKey, false);
+    setDirty(activeKey, false); setDirtyLocal(false);
     openTab({ kind: "selectoptions", title: t("selectoptions.new"), ref: "new" });
     forceClose(activeKey);
   };
@@ -255,6 +257,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
       deleteList: () => void remove(),
       busy,
       canDelete: !isNew,
+      dirty: dirtyLocal,
     });
   });
 

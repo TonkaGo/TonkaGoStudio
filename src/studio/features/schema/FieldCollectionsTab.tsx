@@ -41,6 +41,8 @@ export interface FieldCollectionActions {
   importCollection: () => void;
   reloadCollection: () => void;
   busy: boolean;
+  canDelete: boolean;
+  dirty: boolean;
 }
 
 export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCreated, onDeleted }: Props) {
@@ -61,6 +63,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
   const [classes, setClasses] = useState<Class[] | null>(null);
   const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
   const [busy, setBusy] = useState(false);
+  const [dirtyLocal, setDirtyLocal] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -111,7 +114,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
       .catch((err) => pushErrorToast(messageOf(err)));
   }, [collectionKey, isNew, reloadNonce]);
 
-  const touch = () => setDirty(activeKey, true);
+  const touch = () => { setDirty(activeKey, true); setDirtyLocal(true); };
 
   const reloadCollection = async () => {
     if (isDirty && !(await uiConfirm(t("collections.reload_confirm"), { title: t("common.reload"), confirmLabel: t("common.reload"), danger: true }))) {
@@ -166,6 +169,8 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
       importCollection: () => importInputRef.current?.click(),
       reloadCollection: () => void reloadCollection(),
       busy,
+      canDelete: !isNew,
+      dirty: dirtyLocal,
     });
   });
 
@@ -223,7 +228,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
       const definition = buildDefinition();
       if (isNew) {
         const created = await createFieldCollection(csrfToken ?? "", { key, title, group_name: group, icon, fields: definition });
-        setDirty(activeKey, false);
+        setDirty(activeKey, false); setDirtyLocal(false);
         notifyTreeChanged();
         if (embedded) {
           onCreated?.(created.key);
@@ -233,7 +238,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
         }
       } else {
         const updated = await updateFieldCollection(csrfToken ?? "", collectionKey, { title, group_name: group, icon, fields: definition });
-        setDirty(activeKey, false);
+        setDirty(activeKey, false); setDirtyLocal(false);
         notifyTreeChanged();
         if (!embedded) openTab({ kind: "fieldcollections", title: updated.title || updated.key, ref: updated.key });
         useToastStore.getState().push(t("collections.saved"), "success");
