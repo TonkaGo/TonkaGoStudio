@@ -64,6 +64,11 @@ const LANGUAGE_COUNTRY: Record<string, string> = {
   te: "IN", ta: "IN", ne: "NP", si: "LK", mi: "NZ", kl: "GL", sw: "KE",
   ha: "NG", ig: "NG", yo: "NG", jv: "ID", su: "ID", tg: "TJ", tk: "TM",
   tt: "RU", ba: "RU",
+  af: "ZA", ak: "GH", as: "IN", ch: "GU", dv: "MV", gn: "PY", nd: "ZW",
+  nr: "ZA", om: "ET", or: "IN", ps: "AF", rm: "CH", sg: "CF",
+  sn: "ZW", ss: "SZ", st: "LS", ti: "ET", tn: "BW", ts: "ZA", ty: "PF",
+  tw: "GH", ug: "CN", ve: "ZA", wo: "SN", xh: "ZA", yi: "IL", za: "CN",
+  zu: "ZA", lg: "UG", ln: "CD", lo: "LA", rn: "BI",
 };
 
 export function languageRegionCode(code: string): string {
