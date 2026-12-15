@@ -146,6 +146,7 @@ export function LanguageTab({ code }: Props) {
           {t("languages.pick_language")}
           <LanguagePicker
             value={target}
+            disabled
             languages={allLanguages}
             presets={[]}
             ariaLabel={t("languages.pick_language")}
