@@ -5,7 +5,7 @@
 // Escape/outside click closes. Values are ISO 3166-1 alpha-2 codes;
 // country names come from Intl.DisplayNames in the studio UI
 // language, with an English fallback. Flags are real SVGs from
-// studio/ui/flags (lipis/flag-icons, MIT — see FlagIcon).
+// public/flags (lipis/flag-icons, MIT — see FlagIcon).
 import { useMemo, useRef, useState } from "react";
 
 import { t, useI18nStore } from "../i18n";
