@@ -54,11 +54,26 @@ export function FlagIcon({ code, size = 18 }: { code: string; size?: number }) {
  * region shows the United Kingdom crest (GB), e.g. en → GB while
  * en_US keeps US.
  */
+const LANGUAGE_COUNTRY: Record<string, string> = {
+  zh: "CN", ja: "JP", ko: "KR", el: "GR", cs: "CZ", da: "DK", sv: "SE",
+  nb: "NO", nn: "NO", hi: "IN", bn: "BD", ur: "PK", fa: "IR", he: "IL",
+  uk: "UA", ar: "SA", ms: "MY", tl: "PH", fil: "PH", be: "BY", bs: "BA",
+  sr: "RS", sl: "SI", sq: "AL", kk: "KZ", ky: "KG", ka: "GE", hy: "AM",
+  et: "EE", am: "ET", eu: "ES", ca: "ES", gl: "ES", cy: "GB", ga: "IE",
+  gd: "GB", vi: "VN", pa: "IN", gu: "IN", kn: "IN", ml: "IN", mr: "IN",
+  te: "IN", ta: "IN", ne: "NP", si: "LK", mi: "NZ", kl: "GL", sw: "KE",
+  ha: "NG", ig: "NG", yo: "NG", jv: "ID", su: "ID", tg: "TJ", tk: "TM",
+  tt: "RU", ba: "RU",
+};
+
 export function languageRegionCode(code: string): string {
-  const parts = code.split(/[_-]/);
-  const region = (parts[1] ?? parts[0] ?? "").toUpperCase();
-  if (region === "EN") {
+  const parts = code.split(/[_-]/).filter(Boolean);
+  if (parts.length > 1) {
+    return parts[1].toUpperCase();
+  }
+  const language = (parts[0] ?? "").toLowerCase();
+  if (language === "en") {
     return "GB";
   }
-  return region;
+  return (LANGUAGE_COUNTRY[language] ?? language).toUpperCase();
 }
