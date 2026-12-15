@@ -1432,4 +1432,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"selectoptions.deleted": "List {name} deleted.",
 	"selectoptions.import_done": "List {name} imported.",
 	"selectoptions.select_hint": "Select a list from the list.",
+	"users.select_hint": "Select a user from the list.",
+	"quantityvalues.select_hint": "Select a unit from the list.",
 };

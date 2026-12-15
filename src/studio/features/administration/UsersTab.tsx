@@ -14,6 +14,7 @@ import { assessPassword } from "../../auth/passwordStrength";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
 interface StudioUser {
   id: number;
@@ -25,12 +26,30 @@ interface StudioUser {
   active: boolean;
 }
 
-export function UsersTab() {
+export interface UserActions {
+  save: () => void;
+  discard: () => void;
+  busy: boolean;
+}
+
+export function UsersTab({
+  embedded,
+  selectedUserId,
+  creatingUser,
+  onActions,
+  onCreated,
+  onClosed,
+}: {
+  embedded?: boolean;
+  selectedUserId?: number | null;
+  creatingUser?: boolean;
+  onActions?: (actions: UserActions | null) => void;
+  onCreated?: (id: number) => void;
+  onClosed?: () => void;
+} = {}) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [users, setUsers] = useState<StudioUser[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [newUser, setNewUser] = useState({ username: "", email: "", display_name: "", password: "", is_admin: false });
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<StudioUser | null>(null);
@@ -48,7 +67,7 @@ export function UsersTab() {
   const load = () => {
     void apiJson<StudioUser[]>("/users")
       .then(setUsers)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(() => {
@@ -70,7 +89,6 @@ export function UsersTab() {
     if (!editing) {
       return;
     }
-    setError(null);
     try {
       if (userRoles.includes(role.id)) {
         await unassignUserRole(editing.id, role.id, csrfToken ?? "");
@@ -80,26 +98,57 @@ export function UsersTab() {
         setUserRoles((current) => [...current, role.id]);
       }
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     }
   };
 
   useEffect(load, []);
+  useEffect(() => {
+    if (!embedded) return;
+    if (creatingUser) {
+      setShowCreate(true);
+      setEditing(null);
+      return;
+    }
+    setShowCreate(false);
+    if (selectedUserId != null) {
+      const user = users.find((candidate) => candidate.id === selectedUserId);
+      if (user && editing?.id !== user.id) {
+        setEditing({ ...user });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embedded, selectedUserId, creatingUser, users]);
+
+  useEffect(() => {
+    if (!embedded) return;
+    onActions?.({
+      save: () => void (creatingUser || showCreate ? create() : saveEditing()),
+      discard: () => {
+        if (creatingUser || showCreate) {
+          setNewUser({ username: "", email: "", display_name: "", password: "", is_admin: false });
+          setShowCreate(false);
+        }
+        onClosed?.();
+      },
+      busy: false,
+    });
+  });
+
 
   const create = async () => {
-    setError(null);
-    setNotice(null);
     try {
-      await apiJson<StudioUser>("/users", {
+      const created = await apiJson<StudioUser>("/users", {
         method: "POST",
         body: JSON.stringify(newUser),
       }, csrfToken ?? "");
       setNewUser({ username: "", email: "", display_name: "", password: "", is_admin: false });
       setShowCreate(false);
-      setNotice(t("users.created"));
+      if (embedded) onCreated?.(created.id);
+      useToastStore.getState().push(t("users.created"), "success");
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     }
   };
 
@@ -107,8 +156,6 @@ export function UsersTab() {
     if (!editing) {
       return;
     }
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/users/${editing.id}`, {
         method: "PUT",
@@ -119,40 +166,39 @@ export function UsersTab() {
           active: editing.active,
         }),
       }, csrfToken ?? "");
-      setEditing(null);
-      setNotice(t("users.saved"));
+      if (!embedded) setEditing(null);
+      useToastStore.getState().push(t("users.saved"), "success");
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     }
   };
 
   const resetPassword = async (user: StudioUser) => {
     if (!assessPassword(newPassword, passwordPolicy, user.username, user.email).accepted) {
-      setError(t("users.password_min"));
+      pushErrorToast(t("users.password_min"));
       return;
     }
-    setError(null);
     try {
       await apiFetch(`/users/${user.id}/password`, {
         method: "POST",
         body: JSON.stringify({ password: newPassword }),
       }, csrfToken ?? "");
       setNewPassword("");
-      setNotice(t("users.password_set", { username: user.username }));
+      useToastStore.getState().push(t("users.password_set", { username: user.username }), "success");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t("users.action_failed"));
+      pushErrorToast(err instanceof ApiError ? err.message : t("users.action_failed"));
     }
   };
 
   return (
     <div className="users-tab">
-      <h2>{t("users.title")}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
-      <button type="button" onClick={() => setShowCreate(!showCreate)}>
-        {showCreate ? t("common.cancel") : <><Icon name="add" aria-hidden /> {t("users.new")}</>}
-      </button>
+      {!embedded && <h2>{t("users.title")}</h2>}
+      {!embedded && (
+        <button type="button" onClick={() => setShowCreate(!showCreate)}>
+          {showCreate ? t("common.cancel") : <><Icon name="add" aria-hidden /> {t("users.new")}</>}
+        </button>
+      )}
       {showCreate && (
         <div className="user-form">
           <label>
@@ -181,10 +227,11 @@ export function UsersTab() {
             {t("users.administrator")}
           </label>
           <button type="button" onClick={() => void create()}>
-            {t("common.create")}
+            {t("common.save")}
           </button>
         </div>
       )}
+      {!embedded && (
       <table>
         <thead>
           <tr>
@@ -213,6 +260,7 @@ export function UsersTab() {
           ))}
         </tbody>
       </table>
+      )}
       {editing && (
         <div className="user-form">
           <h3>{editing.username} {t("users.edit_suffix")}</h3>
@@ -239,6 +287,7 @@ export function UsersTab() {
             />
             {t("users.active_hint")}
           </label>
+          {!embedded && (
           <div className="actions">
             <button type="button" onClick={() => void saveEditing()}>
               {t("common.save")}
@@ -247,6 +296,7 @@ export function UsersTab() {
               {t("common.cancel")}
             </button>
           </div>
+          )}
           <h4>{t("users.roles")}</h4>
           {roles.length === 0 && <p className="hint">{t("users.no_roles")}</p>}
           {roles.map((role) => (

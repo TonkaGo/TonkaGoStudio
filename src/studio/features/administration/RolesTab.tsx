@@ -22,6 +22,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { Icon } from "../../ui/Icon";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
 const RIGHTS: { key: keyof Omit<WorkspaceGrant, "element_type" | "path_prefix">; label: string }[] = [
   { key: "can_list", label: "List" },
@@ -44,7 +45,30 @@ function emptyDraft() {
   };
 }
 
-export function RolesTab() {
+export interface RoleActions {
+  save: () => void;
+  discard: () => void;
+  reloadRole: () => void;
+  deleteRole: () => void;
+  busy: boolean;
+  canDelete: boolean;
+}
+
+export function RolesTab({
+  embedded,
+  selectedRoleId,
+  creatingRole,
+  onActions,
+  onCreated,
+  onDeleted,
+}: {
+  embedded?: boolean;
+  selectedRoleId?: number | null;
+  creatingRole?: boolean;
+  onActions?: (actions: RoleActions | null) => void;
+  onCreated?: (id: number) => void;
+  onDeleted?: () => void;
+} = {}) {
   const t = useT();
   const elementGroups: { type: WorkspaceGrant["element_type"]; label: string }[] = [
     { type: "document", label: t("roles.for_documents") },
@@ -58,14 +82,12 @@ export function RolesTab() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState(emptyDraft());
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
     void listRoles()
       .then(setRoles)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   }, []);
 
   useEffect(() => {
@@ -77,8 +99,6 @@ export function RolesTab() {
   const openRole = (role: RoleView) => {
     setSelectedId(role.id);
     setCreating(false);
-    setError(null);
-    setNotice(null);
     void getRole(role.id)
       .then((detail: RoleDetail) =>
         setDraft({
@@ -89,16 +109,53 @@ export function RolesTab() {
           allowed_classes: detail.allowed_classes ?? [],
         }),
       )
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   const startCreate = () => {
     setCreating(true);
     setSelectedId(null);
     setDraft(emptyDraft());
-    setError(null);
-    setNotice(null);
   };
+
+  useEffect(() => {
+    if (!embedded) return;
+    if (creatingRole) {
+      if (!creating) startCreate();
+      return;
+    }
+    if (selectedRoleId != null) {
+      const role = roles.find((candidate) => candidate.id === selectedRoleId);
+      if (role && selectedId !== role.id) {
+        void openRole(role);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embedded, selectedRoleId, creatingRole, roles]);
+
+  const reloadDraft = () => {
+    if (creating) {
+      startCreate();
+      return;
+    }
+    const role = roles.find((candidate) => candidate.id === selectedId);
+    if (role) void openRole(role);
+  };
+
+  useEffect(() => {
+    if (!embedded) return;
+    onActions?.({
+      save: () => void save(),
+      discard: reloadDraft,
+      reloadRole: reloadDraft,
+      deleteRole: () => {
+        const role = roles.find((candidate) => candidate.id === selectedId);
+        if (role) void remove(role);
+      },
+      busy,
+      canDelete: !creating && selectedId !== null,
+    });
+  });
 
   const patchGrant = (index: number, patch: Partial<WorkspaceGrant>) => {
     setDraft((current) => ({
@@ -118,8 +175,6 @@ export function RolesTab() {
 
   const save = async () => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     const payload = {
       name: draft.name.trim(),
       description: draft.description,
@@ -130,9 +185,10 @@ export function RolesTab() {
     try {
       if (creating) {
         const created = await createRole(payload, csrfToken ?? "");
-        setNotice(t("roles.created"));
+        useToastStore.getState().push(t("roles.created"), "success");
         setCreating(false);
         setSelectedId(created.id);
+        if (embedded) onCreated?.(created.id);
         load();
         void getRole(created.id).then((detail) =>
           setDraft({
@@ -145,39 +201,37 @@ export function RolesTab() {
         );
       } else if (selectedId !== null) {
         await updateRole(selectedId, payload, csrfToken ?? "");
-        setNotice(t("roles.saved"));
+        useToastStore.getState().push(t("roles.saved"), "success");
         load();
       }
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async (role: RoleView) => {
-    setError(null);
-    setNotice(null);
     try {
       await deleteRole(role.id, csrfToken ?? "");
-      setNotice(t("roles.deleted", { name: role.name }));
+      useToastStore.getState().push(t("roles.deleted", { name: role.name }), "success");
       if (selectedId === role.id) {
         setSelectedId(null);
         setDraft(emptyDraft());
         setCreating(false);
       }
       load();
+      if (embedded && selectedId === role.id) onDeleted?.();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     }
   };
 
   return (
     <div className="roles-tab">
-      <h2>{t("roles.title")}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
+      {!embedded && <h2>{t("roles.title")}</h2>}
       <div className="roles-layout">
+        {!embedded && (
         <div className="roles-list">
           <button type="button" className="sidebar-action" onClick={startCreate}>
             <Icon name="add" aria-hidden /> {t("roles.new")}
@@ -212,6 +266,7 @@ export function RolesTab() {
             {roles.length === 0 && <li className="tree-empty">{t("roles.none")}</li>}
           </ul>
         </div>
+        )}
         <div className="roles-detail">
           {(creating || selectedId !== null) && (
             <>
@@ -354,11 +409,13 @@ export function RolesTab() {
                   </div>
                 );
               })}
+              {!embedded && (
               <div className="actions">
                 <button type="button" disabled={busy} onClick={() => void save()}>
                   {busy ? t("common.save_busy") : t("common.save")}
                 </button>
               </div>
+              )}
             </>
           )}
           {!creating && selectedId === null && <p className="hint">{t("roles.select_hint")}</p>}
