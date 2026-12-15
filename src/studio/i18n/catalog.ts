@@ -1357,4 +1357,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"profile.persist_tabs_hint": "Restore open tabs after reload",
 	"profile.persist_tabs_on": "Tabs will be restored after reload.",
 	"profile.persist_tabs_off": "Tabs will not be restored after reload.",
+	"documents.save_and_publish": "Save & Publish",
 };

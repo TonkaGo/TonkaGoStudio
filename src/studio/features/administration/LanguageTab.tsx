@@ -1,15 +1,17 @@
 // Language tab of the Verwaltungsbereich: create (ref empty) or edit a
 // configured language.
-import { useT } from "../../i18n";
+import { useI18nStore, useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
-import { deleteLanguage, updateLanguage, createLanguage, listLanguages } from "../../../api/languages";
+import { deleteLanguage, updateLanguage, createLanguage, listLanguages, type Language } from "../../../api/languages";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { messageOf } from "../../shared/messages";
-import { LanguagePicker, LANGUAGE_PRESETS } from "../../ui/LanguagePicker";
+import { LanguagePicker, LANGUAGE_PRESETS, languageFlagCode } from "../../ui/LanguagePicker";
+import { FlagIcon } from "../../ui/FlagIcon";
+import { languageName } from "../../ui/languageCodes";
 
 interface Props {
   code: string; // empty string creates a new language
@@ -17,6 +19,7 @@ interface Props {
 
 export function LanguageTab({ code }: Props) {
   const t = useT();
+  const locale = useI18nStore((state) => state.language) || "en";
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
@@ -32,6 +35,7 @@ export function LanguageTab({ code }: Props) {
   // replaces the whole row, so the language editor must not lose them.
   const [fallbacks, setFallbacks] = useState<string[]>([]);
   const [isMandatory, setIsMandatory] = useState(false);
+  const [allLanguages, setAllLanguages] = useState<Language[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,6 +46,7 @@ export function LanguageTab({ code }: Props) {
     }
     void listLanguages()
       .then((languages) => {
+        setAllLanguages(languages);
         const found = languages.find((candidate) => candidate.code === code);
         if (found) {
           setName(found.name);
@@ -109,7 +114,7 @@ export function LanguageTab({ code }: Props) {
 
   return (
     <div className="language-tab">
-      <h2>{isNew ? t("languages.new") : t("languages.edit_title", { target: target })}</h2>
+      <h2>{!isNew && <FlagIcon code={languageFlagCode(target)} />} {isNew ? t("languages.new") : t("languages.edit_title", { target: target })}</h2>
       {error && <p role="alert">{error}</p>}
       {notice && <p className="ok">{notice}</p>}
       {isNew && (
@@ -117,7 +122,11 @@ export function LanguageTab({ code }: Props) {
           {t("languages.pick_language")}
           <LanguagePicker
             value={target}
-            onChange={setTarget}
+            onChange={(code) => {
+              setTarget(code);
+              const preset = LANGUAGE_PRESETS.find((candidate) => candidate.code === code);
+              setName(preset ? preset.label : languageName(code, locale));
+            }}
             languages={[]}
             presets={LANGUAGE_PRESETS}
             allLanguages
@@ -139,6 +148,32 @@ export function LanguageTab({ code }: Props) {
         <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
         {t("languages.active")}
       </label>
+      <label className="checkbox">
+        <input type="checkbox" checked={isMandatory} onChange={(event) => setIsMandatory(event.target.checked)} />
+        {t("settings.mandatory_language")}
+      </label>
+      {!isNew && (
+        <label>
+          {t("settings.fallbacks_label")}
+          <LanguagePicker
+            multiple
+            presets={[]}
+            languages={allLanguages.filter(
+              (candidate) => candidate.code !== target && (candidate.active || fallbacks.includes(candidate.code)),
+            )}
+            value={JSON.stringify(fallbacks)}
+            ariaLabel={t("settings.fallbacks_label")}
+            onChange={(serialized) => {
+              try {
+                const parsed: unknown = JSON.parse(serialized);
+                setFallbacks(Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === "string") : []);
+              } catch {
+                setFallbacks([]);
+              }
+            }}
+          />
+        </label>
+      )}
       <div className="actions">
         <button type="button" disabled={busy} onClick={() => void save()}>
           {t("common.save")}
