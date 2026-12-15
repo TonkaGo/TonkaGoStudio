@@ -114,6 +114,7 @@ export interface Class {
   key?: string;
   name: string;
   group_name?: string;
+  icon?: string;
   definition: ClassDefinition;
   created_at: string;
   updated_at: string;

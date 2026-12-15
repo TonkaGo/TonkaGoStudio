@@ -258,7 +258,7 @@ export function ThumbnailsTab({ configRef }: Props) {
             disabled={busy || (activeId === "new" && !draft.name) || (typeof activeId === "number" && !selected)}
             onClick={() => void (activeId === "new" ? create() : update())}
           >
-            {busy ? t("common.save_busy") : activeId === "new" ? t("common.create") : t("common.save")}
+            {busy ? t("common.save_busy") : t("common.save")}
           </button>
         </>
       }
@@ -447,7 +447,7 @@ function ThumbnailConfigForm({
       {!hideActions && (
         <div className="actions">
           <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>
-            {busy ? t("common.save_busy") : (saveLabel ?? t("common.create"))}
+            {busy ? t("common.save_busy") : (saveLabel ?? t("common.save"))}
           </button>
         </div>
       )}
