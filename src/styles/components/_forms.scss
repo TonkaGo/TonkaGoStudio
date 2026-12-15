@@ -532,6 +532,17 @@
 }
 
 .select-options-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  .modal-form {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
   h3 {
     margin: var(--tonkago-space-4) 0 var(--tonkago-space-2);
     font-size: 0.95rem;
