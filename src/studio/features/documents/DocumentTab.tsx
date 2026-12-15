@@ -448,10 +448,11 @@ export function DocumentTab({ documentId }: Props) {
         await apiFetch(`/documents/${documentId}/draft`, { method: "PUT", body: payload }, csrfRef.current ?? "");
         committedRevisionRef.current = Math.max(committedRevisionRef.current, revision);
       },
-      ({ revision }) => {
-        if (autoSaveEnabledRef.current && revision <= committedRevisionRef.current && manualWritesRef.current === 0 && revision === editableRevisionRef.current && settingsRevisionRef.current === savedSettingsRevisionRef.current) {
-          setDirty(tabKey, false);
-        }
+      () => {
+        // Autosave only secures a private draft — it deliberately
+        // does NOT clear the dirty flag. Only an explicit save or
+        // publish does, so closing the tab always warns while
+        // unpublished changes exist (the draft stays resumable).
         if (previewRefreshTargetRef.current) {
           const target = previewRefreshTargetRef.current;
           previewRefreshTargetRef.current = null;

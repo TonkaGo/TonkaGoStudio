@@ -145,7 +145,7 @@ export function tabFromPath(pathname: string): TabTarget | null {
     case "thumbnails":
       if (second === "new") return { kind: "thumbnails", ref: "new", title: t("thumbnails.new") };
       if (second) return { kind: "thumbnails", ref: Number(second), title: `Thumbnail ${second}` };
-      return { kind: "thumbnails", ref: 0, title: "Thumbnails" };
+      return { kind: "thumbnails", ref: 0, title: t("thumbnails.title") };
     case "video-thumbnails":
       if (second === "new") return { kind: "video-thumbnails", ref: "new", title: t("video_thumbnails.new") };
       if (second) return { kind: "video-thumbnails", ref: Number(second), title: `Video-Thumbnail ${second}` };

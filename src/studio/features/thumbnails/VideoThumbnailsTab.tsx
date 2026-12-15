@@ -8,7 +8,7 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
-import { pushErrorToast } from "../../ui/toastStore";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 
 interface VideoVariantRow {
@@ -25,6 +25,7 @@ interface VideoConfigRow {
   id: number;
   name: string;
   group: string;
+  group_name?: string;
   description: string;
   width: number;
   height: number;
@@ -76,8 +77,6 @@ export function VideoThumbnailsTab({ configRef }: Props) {
   const forceClose = useTabsStore((state) => state.forceClose);
   const [configs, setConfigs] = useState<VideoConfigRow[]>([]);
   const [draft, setDraft] = useState<VideoConfigRow>(emptyConfig);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const isNew = String(configRef) === "new";
@@ -86,7 +85,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
   const load = () => {
     void apiJson<VideoConfigRow[]>("/video-thumbnails")
       .then(setConfigs)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(load, []);
@@ -97,18 +96,15 @@ export function VideoThumbnailsTab({ configRef }: Props) {
 
   const create = async () => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const response = await apiFetch("/video-thumbnails", { method: "POST", body: JSON.stringify(draft) }, csrfToken ?? "");
       const createdConfig = (await response.json()) as { id: number };
-      setNotice(t("video_thumbnails.created", { name: draft.name }));
+      useToastStore.getState().push(t("video_thumbnails.created", { name: draft.name }), "success");
       load();
       notifyTreeChanged();
       openTab({ kind: "video-thumbnails", title: draft.name, ref: createdConfig.id });
       forceClose(activeKey);
     } catch (err) {
-      setError(messageOf(err));
       pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
@@ -118,18 +114,15 @@ export function VideoThumbnailsTab({ configRef }: Props) {
   const update = async () => {
     if (!selected) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/video-thumbnails/${selected.id}`, {
         method: "PUT",
         body: JSON.stringify(selected),
       }, csrfToken ?? "");
-      setNotice(t("video_thumbnails.saved", { name: selected.name }));
+      useToastStore.getState().push(t("video_thumbnails.saved", { name: selected.name }), "success");
       load();
       notifyTreeChanged();
     } catch (err) {
-      setError(messageOf(err));
       pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
@@ -142,14 +135,12 @@ export function VideoThumbnailsTab({ configRef }: Props) {
       return;
     }
     setBusy(true);
-    setError(null);
     try {
       await apiFetch(`/video-thumbnails/${selected.id}`, { method: "DELETE" }, csrfToken ?? "");
       notifyTreeChanged();
       openTab({ kind: "video-thumbnails", title: t("video_thumbnails.title"), ref: 0 });
       forceClose(activeKey);
     } catch (err) {
-      setError(messageOf(err));
       pushErrorToast(messageOf(err));
       setBusy(false);
     }
@@ -162,8 +153,6 @@ export function VideoThumbnailsTab({ configRef }: Props) {
   return (
     <div className="thumbnails-tab">
       <h2>{isNew ? t("video_thumbnails.new") : selected ? selected.name : t("video_thumbnails.title")}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
       {isNew ? (
         <VideoConfigForm config={draft} busy={busy} onChange={patchDraft} onSave={() => void create()} />
       ) : selected ? (
@@ -243,7 +232,7 @@ function VideoConfigForm({
             <input value={config.name} disabled={config.id > 0} onChange={(event) => onChange({ name: event.target.value })} />
           </label>
           <label>{t("thumbnails.group")}
-            <input value={config.group ?? ""} onChange={(event) => onChange({ group: event.target.value })} />
+            <input value={config.group ?? ""} onChange={(event) => onChange({ group: event.target.value, group_name: event.target.value })} />
           </label>
           <label>{t("video_thumbnails.output_format")}
             <select value={config.format} onChange={(event) => onChange({ format: event.target.value })}>
