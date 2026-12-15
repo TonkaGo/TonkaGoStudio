@@ -3,7 +3,7 @@
 // website (default site), document versions and navigation. Existing
 // capabilities are reused, not duplicated: the language settings live
 // here, the site edits go through the site API.
-import { useT } from "../../i18n";
+import { useI18nStore, useT } from "../../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { apiFetch, apiJson } from "../../../api/client";
@@ -18,6 +18,8 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
+import { LANGUAGE_PRESETS, LanguagePicker } from "../../ui/LanguagePicker";
+import { languageName } from "../../ui/languageCodes";
 
 interface SettingEntry {
   key: string;
@@ -378,6 +380,7 @@ function LanguageManager({
   onChanged: () => void;
 }) {
   const t = useT();
+  const locale = useI18nStore((state) => state.language) || "en";
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [newCode, setNewCode] = useState("");
   const [newName, setNewName] = useState("");
@@ -435,10 +438,16 @@ function LanguageManager({
     }
   };
 
-  const toggleFallback = (language: Language, code: string) => {
-    const next = language.fallbacks.includes(code)
-      ? language.fallbacks.filter((entry) => entry !== code)
-      : [...language.fallbacks, code];
+  const saveFallbacks = (language: Language, serialized: string) => {
+    let next: string[] = [];
+    try {
+      const parsed: unknown = JSON.parse(serialized);
+      if (Array.isArray(parsed)) {
+        next = parsed.filter((entry): entry is string => typeof entry === "string");
+      }
+    } catch {
+      next = [];
+    }
     void save(language, { fallbacks: next });
   };
 
@@ -471,28 +480,31 @@ function LanguageManager({
             </div>
             <div className="language-row-fallbacks">
               <span className="hint">{t("settings.fallbacks_label")}</span>
-              {languages
-                .filter((candidate) => candidate.code !== language.code)
-                .map((candidate) => (
-                  <label key={candidate.code} className="settings-check">
-                    <input
-                      type="checkbox"
-                      checked={language.fallbacks.includes(candidate.code)}
-                      disabled={busyCode === language.code}
-                      onChange={() => toggleFallback(language, candidate.code)}
-                    />
-                    {candidate.code}
-                  </label>
-                ))}
+              <LanguagePicker
+                multiple
+                filterable
+                presets={[]}
+                languages={languages.filter((candidate) => candidate.code !== language.code)}
+                value={JSON.stringify(language.fallbacks)}
+                disabled={busyCode === language.code}
+                ariaLabel={t("settings.fallbacks_label")}
+                onChange={(serialized) => saveFallbacks(language, serialized)}
+              />
             </div>
           </div>
         ))}
       </div>
       <div className="language-manager-add">
-        <input
-          placeholder={t("settings.language_code_hint")}
+        <LanguagePicker
+          allLanguages
           value={newCode}
-          onChange={(event) => setNewCode(event.target.value)}
+          placeholder={t("settings.language_code_hint")}
+          ariaLabel={t("settings.language_code_hint")}
+          onChange={(code) => {
+            setNewCode(code);
+            const preset = LANGUAGE_PRESETS.find((candidate) => candidate.code === code);
+            setNewName(preset ? preset.label : languageName(code, locale));
+          }}
         />
         <input
           placeholder={t("settings.language_name_hint")}
