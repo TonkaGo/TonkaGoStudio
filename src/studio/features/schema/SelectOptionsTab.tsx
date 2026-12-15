@@ -8,6 +8,7 @@
 import { useT } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 
+import { listClasses } from "../../../api/endpoints";
 import {
   createSelectOption,
   deleteSelectOption,
@@ -24,11 +25,13 @@ import { messageOf } from "../../shared/messages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { uiConfirm } from "../../ui/dialogs";
 import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
 import { apiFetch, apiJson } from "../../../api/client";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
+import type { Class } from "../../../api/types";
 
 interface Props {
   listKey: string; // empty string creates a new list
@@ -66,10 +69,19 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
   const [editing, setEditing] = useState<number | null>(isNew ? 0 : null);
   const [usage, setUsage] = useState<SelectOptionUsage[]>([]);
   const [busy, setBusy] = useState(false);
+  const [sourceClassKey, setSourceClassKey] = useState("");
+  const [sourceField, setSourceField] = useState("");
+  const [sourceFilterField, setSourceFilterField] = useState("");
+  const [sourceFilterContains, setSourceFilterContains] = useState("");
+  const [allClasses, setAllClasses] = useState<Class[]>([]);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const touch = () => setDirty(activeKey, true);
+
+  useEffect(() => {
+    void listClasses().then(setAllClasses).catch(() => setAllClasses([]));
+  }, []);
 
   const loadCurrent = () => {
     if (isNew) {
@@ -77,6 +89,10 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
       setTitle("");
       setGroupName("");
       setAdminOnly(false);
+      setSourceClassKey("");
+      setSourceField("");
+      setSourceFilterField("");
+      setSourceFilterContains("");
       setEntries([{ value: "", label: "" }]);
       setEditing(0);
       setUsage([]);
@@ -90,6 +106,10 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
           setTitle(found.title);
           setGroupName(found.group_name ?? "");
           setAdminOnly(!!found.admin_only);
+          setSourceClassKey(found.source_class_key ?? "");
+          setSourceField(found.source_field ?? "");
+          setSourceFilterField(found.source_filter?.field ?? "");
+          setSourceFilterContains(found.source_filter?.contains ?? "");
           setEntries(found.options.length > 0 ? found.options : [{ value: "", label: "" }]);
           setEditing(null);
         }
@@ -118,7 +138,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
         .filter((entry) => entry.value !== "" || entry.label !== "");
       if (isNew) {
         const created = await createSelectOption(csrfToken ?? "", {
-          key: key.trim(), title, group_name: groupName, admin_only: adminOnly, options: cleaned,
+          key: key.trim(), title, group_name: groupName, admin_only: adminOnly, options: cleaned, source_class_key: sourceClassKey, source_field: sourceField, source_filter: { field: sourceFilterField, contains: sourceFilterContains },
         });
         useToastStore.getState().push(t("selectoptions.created", { name: created.title || created.key }), "success");
         setDirty(activeKey, false);
@@ -132,6 +152,8 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
       } else {
         await updateSelectOption(csrfToken ?? "", listKey, {
           title, group_name: groupName, admin_only: adminOnly, options: cleaned,
+          source_class_key: sourceClassKey, source_field: sourceField,
+          source_filter: { field: sourceFilterField, contains: sourceFilterContains },
         });
         useToastStore.getState().push(t("selectoptions.saved"), "success");
         setDirty(activeKey, false);
@@ -261,8 +283,45 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
           />
           <span>{t("selectoptions.admin_only")}</span>
         </div>
+        <label className="field">
+          <span>{t("selectoptions.source")}</span>
+          <StudioSelect
+            value={sourceClassKey}
+            options={[
+              { value: "", label: t("selectoptions.source_fixed") },
+              ...allClasses.map((row) => ({ value: row.key || row.name, label: row.name })),
+            ]}
+            onChange={(value) => { setSourceClassKey(value); setSourceField(""); touch(); }}
+          />
+        </label>
+        {sourceClassKey && (
+          <>
+            <label className="field">
+              <span>{t("selectoptions.source_field")}</span>
+              <StudioSelect
+                value={sourceField}
+                options={[
+                  { value: "", label: t("selectoptions.source_field_default") },
+                  ...((allClasses.find((row) => (row.key || row.name) === sourceClassKey)?.definition.fields ?? []).map((field) => ({ value: field.name, label: field.name }))),
+                ]}
+                onChange={(value) => { setSourceField(value); touch(); }}
+              />
+            </label>
+            <label className="field">
+              <span>{t("selectoptions.source_filter_field")}</span>
+              <StudioInput value={sourceFilterField} onChange={(event) => { setSourceFilterField(event.target.value); touch(); }} />
+            </label>
+            <label className="field">
+              <span>{t("selectoptions.source_filter_contains")}</span>
+              <StudioInput value={sourceFilterContains} onChange={(event) => { setSourceFilterContains(event.target.value); touch(); }} />
+            </label>
+            <p className="hint">{t("selectoptions.source_hint")}</p>
+          </>
+        )}
 
-        <h3>{t("selectoptions.entries")}</h3>
+        {!sourceClassKey && (
+          <>
+<h3>{t("selectoptions.entries")}</h3>
         <table className="grid-table select-options-table">
           <thead>
             <tr>
@@ -281,11 +340,14 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
                       aria-label={t("selectoptions.entry_label")}
                       value={entry.label}
                       onChange={(event) => patchEntry(index, { label: event.target.value })}
-                      onBlur={() => setEditing(null)}
+                      onBlur={(event) => {
+                          const row = event.currentTarget.closest("tr");
+                          if (!row?.contains(event.relatedTarget as Node | null)) setEditing(null);
+                        }}
                       onKeyDown={(event) => { if (event.key === "Enter") setEditing(null); }}
                     />
                   ) : (
-                    <button type="button" className="select-option-cell" onClick={() => setEditing(index)}>
+                    <button type="button" className="select-option-cell" onMouseDown={(event) => event.preventDefault()} onClick={() => setEditing(index)}>
                       {entry.label || "–"}
                     </button>
                   )}
@@ -296,11 +358,14 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
                       aria-label={t("selectoptions.entry_value")}
                       value={entry.value}
                       onChange={(event) => patchEntry(index, { value: event.target.value })}
-                      onBlur={() => setEditing(null)}
+                      onBlur={(event) => {
+                          const row = event.currentTarget.closest("tr");
+                          if (!row?.contains(event.relatedTarget as Node | null)) setEditing(null);
+                        }}
                       onKeyDown={(event) => { if (event.key === "Enter") setEditing(null); }}
                     />
                   ) : (
-                    <button type="button" className="select-option-cell" onClick={() => setEditing(index)}>
+                    <button type="button" className="select-option-cell" onMouseDown={(event) => event.preventDefault()} onClick={() => setEditing(index)}>
                       {entry.value || "–"}
                     </button>
                   )}
@@ -341,6 +406,8 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
           <span className="hint">{t("selectoptions.entries_hint")}</span>
         </div>
 
+                  </>
+        )}
         <h3>{t("selectoptions.usages")}</h3>
         <table className="grid-table select-options-usage">
           <thead>

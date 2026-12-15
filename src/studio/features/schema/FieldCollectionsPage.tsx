@@ -98,7 +98,8 @@ export function FieldCollectionsPage() {
       items={collections.map((row) => ({
         id: row.key,
         label: row.title || row.key,
-        icon: <Icon name="view_list" aria-hidden />,
+        group: row.group_name ?? "",
+        icon: <Icon name={row.icon || "view_list"} aria-hidden />,
       }))}
       activeId={activeId}
       openIds={openIds}

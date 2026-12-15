@@ -13,6 +13,8 @@ export interface FieldCollectionDefinition {
 export interface FieldCollection {
   key: string;
   title: string;
+  group_name?: string;
+  icon?: string;
   fields: FieldCollectionDefinition;
   updated_at: string;
 }
@@ -23,7 +25,7 @@ export function listFieldCollections(): Promise<FieldCollection[]> {
 
 export function createFieldCollection(
   csrfToken: string,
-  input: { key: string; title: string; fields: FieldCollectionDefinition },
+  input: { key: string; title: string; group_name?: string; icon?: string; fields: FieldCollectionDefinition },
 ): Promise<FieldCollection> {
   return apiJson<FieldCollection>("/fieldcollections", {
     method: "POST",
@@ -34,7 +36,7 @@ export function createFieldCollection(
 export function updateFieldCollection(
   csrfToken: string,
   key: string,
-  input: { title: string; fields: FieldCollectionDefinition },
+  input: { title: string; group_name?: string; icon?: string; fields: FieldCollectionDefinition },
 ): Promise<FieldCollection> {
   return apiJson<FieldCollection>(`/fieldcollections/${encodeURIComponent(key)}`, {
     method: "PUT",
