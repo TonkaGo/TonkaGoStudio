@@ -7,12 +7,12 @@ import { useEffect, useState } from "react";
 
 import { AssetGridTab } from "../features/assets/AssetGridTab";
 import { AssetTab } from "../features/assets/AssetTab";
-import { AdminModuleLandingTab } from "./AdminModuleLandingTab";
 import { ClassTab } from "../features/schema/ClassTab";
 import { ClassListPage } from "../features/schema/ClassListPage";
 import { DocumentTab } from "../features/documents/DocumentTab";
 import { DashboardTab } from "./DashboardTab";
 import { LanguageTab } from "../features/administration/LanguageTab";
+import { LanguagesPage } from "../features/administration/LanguagesPage";
 import { ObjectGridTab } from "../features/objects/ObjectGridTab";
 import { ObjectTab } from "../features/objects/ObjectTab";
 import { CronJobsTab, SettingsTab } from "../features/administration/SettingsTab";
@@ -24,7 +24,7 @@ import { RolesTab } from "../features/administration/RolesTab";
 import { TagsTab } from "../features/administration/TagsTab";
 import { PredefinedPropertiesTab } from "../features/administration/PredefinedPropertiesTab";
 import { FieldCollectionsPage } from "../features/schema/FieldCollectionsPage";
-import { SelectOptionsTab } from "../features/schema/SelectOptionsTab";
+import { SelectOptionsPage } from "../features/schema/SelectOptionsPage";
 import { QuantityValuesTab } from "../features/schema/QuantityValuesTab";
 import { EmailLogTab } from "../features/administration/EmailLogTab";
 import { TranslationsTab } from "../features/translations/TranslationsTab";
@@ -190,12 +190,7 @@ export function WorkspaceTabs() {
         {active?.kind === "dashboard" && <DashboardTab />}
         {active?.kind === "class-list" && <ClassListPage />}
         {active?.kind === "class" && <ClassTab key={active.key} classId={Number(active.ref)} />}
-        {active?.kind === "language-list" && (
-          <AdminModuleLandingTab
-            title={t("languages.title")}
-            description={t("languages.description")}
-          />
-        )}
+        {active?.kind === "language-list" && <LanguagesPage />}
         {active?.kind === "object" && <ObjectTab objectId={Number(active.ref)} />}
         {active?.kind === "language" && <LanguageTab code={String(active.ref)} />}
         {active?.kind === "users" && <UsersTab />}
@@ -203,7 +198,7 @@ export function WorkspaceTabs() {
         {active?.kind === "tags" && <TagsTab />}
         {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
         {active?.kind === "fieldcollections" && <FieldCollectionsPage />}
-        {active?.kind === "selectoptions" && <SelectOptionsTab listKey={String(active.ref)} />}
+        {active?.kind === "selectoptions" && <SelectOptionsPage />}
         {active?.kind === "quantityvalues" && <QuantityValuesTab />}
         {active?.kind === "emails" && <EmailLogTab />}
         {active?.kind === "settings" && <SettingsTab />}

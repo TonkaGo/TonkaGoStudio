@@ -1425,4 +1425,11 @@ export const EN_FALLBACK: Record<string, string> = {
 	"collections.import_invalid": "Invalid collection file.",
 	"collections.reload_confirm": "Unsaved changes will be lost. Reload anyway?",
 	"collections.deleted": "Collection {name} deleted.",
+	"languages.delete_confirm": "{name} will be permanently deleted. Continue?",
+	"languages.deleted": "Language {name} deleted.",
+	"languages.import_done": "Language {name} imported.",
+	"languages.select_hint": "Select a language from the list.",
+	"selectoptions.deleted": "List {name} deleted.",
+	"selectoptions.import_done": "List {name} imported.",
+	"selectoptions.select_hint": "Select a list from the list.",
 };

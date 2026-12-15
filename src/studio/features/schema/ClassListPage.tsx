@@ -96,7 +96,7 @@ export function ClassListPage() {
         id: row.id,
         label: row.name,
         group: row.group_name ?? "",
-        icon: row.icon || "category",
+        icon: <Icon name={row.icon || "category"} aria-hidden />,
       }))}
       activeId={activeId}
       openIds={openIds}

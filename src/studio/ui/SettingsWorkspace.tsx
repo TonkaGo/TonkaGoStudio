@@ -22,7 +22,7 @@ export interface SettingsWorkspaceItem {
   id: SettingsTabId;
   label: string;
   group?: string;
-  icon?: string;
+  icon?: string | ReactNode;
 }
 
 /** Open/close bookkeeping for the sub-tabs of a SettingsWorkspace. */
@@ -174,7 +174,7 @@ export function SettingsWorkspace({
                         setContextMenu({ x: event.clientX, y: event.clientY, item });
                       } : undefined}
                     >
-                      {item.icon && <Icon name={item.icon} aria-hidden />}
+                      {typeof item.icon === "string" ? <Icon name={item.icon} aria-hidden /> : item.icon}
                       <span>{item.label}</span>
                     </button>
                   ))}
@@ -190,7 +190,7 @@ export function SettingsWorkspace({
             tabs={openIds.map((id) => ({
               key: String(id),
               label: labelOf(id),
-              icon: (() => { const iconName = iconOf(id); return iconName ? <Icon name={iconName} aria-hidden /> : undefined; })(),
+              icon: (() => { const iconValue = iconOf(id); return typeof iconValue === "string" ? <Icon name={iconValue} aria-hidden /> : iconValue; })(),
               active: activeId !== null && String(activeId) === String(id),
             }))}
             onActivate={(key) => {

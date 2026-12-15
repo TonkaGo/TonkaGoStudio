@@ -232,7 +232,7 @@ export function ThumbnailsTab({ configRef }: Props) {
 
   return (
     <SettingsWorkspace
-      items={configs.map((config) => ({ id: config.id, label: config.name, group: config.group ?? "", icon: "image" }))}
+      items={configs.map((config) => ({ id: config.id, label: config.name, group: config.group ?? "", icon: <Icon name="image" aria-hidden /> }))}
       activeId={activeId}
       openIds={openIds}
       onSelect={select}
