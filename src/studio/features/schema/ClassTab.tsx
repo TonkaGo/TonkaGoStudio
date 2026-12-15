@@ -22,7 +22,9 @@ import { Icon } from "../../ui/Icon";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
 interface Props {
-  classId: number; // 0 creates a new class
+  classId: number;
+  embedded?: boolean;
+  onActions?: (actions: ClassTabActions | null) => void; // 0 creates a new class
 }
 
 interface DataLossChange {
@@ -31,7 +33,16 @@ interface DataLossChange {
   reason: string;
 }
 
-export function ClassTab({ classId }: Props) {
+export interface ClassTabActions {
+  save: () => void;
+  discard: () => void;
+  exportClass: () => void;
+  importClass: () => void;
+  reloadClass: () => void;
+  busy: boolean;
+}
+
+export function ClassTab({ classId, embedded, onActions }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
@@ -158,6 +169,18 @@ export function ClassTab({ classId }: Props) {
     }
     setReloadNonce((current) => current + 1);
   };
+
+  useEffect(() => {
+    if (!embedded) return;
+    onActions?.({
+      save: () => void save(),
+      discard: () => void discard(),
+      exportClass: () => void exportClass(),
+      importClass: () => importInputRef.current?.click(),
+      reloadClass: () => void reloadClass(),
+      busy,
+    });
+  });
 
   const patchField = (index: number, patch: Partial<EditableField>) => {
     const oldName = fields[index]?.name;
@@ -360,6 +383,20 @@ export function ClassTab({ classId }: Props) {
           </div>
         )}
       </div>
+      {embedded && (
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void importClassFile(file);
+          }}
+        />
+      )}
+      {!embedded && (
       <ActionFooter label={t("classes.actions")} info={<>
           <button
             type="button"
@@ -399,6 +436,7 @@ export function ClassTab({ classId }: Props) {
             {t("common.discard")}
           </button>
       </ActionFooter>
+      )}
     </div>
   );
 }
