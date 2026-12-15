@@ -1332,4 +1332,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"documents.relation_add": "Add element",
 	"documents.relation_move_up": "Move up",
 	"documents.relation_move_down": "Move down",
+	"selectoptions.key_hint": "Lowercase letters, digits and underscores, e.g. shop_providers.",
 };
