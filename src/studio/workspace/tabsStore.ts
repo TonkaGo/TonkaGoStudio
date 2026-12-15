@@ -19,6 +19,7 @@ export type TabKind =
   | "quantityvalues"
   | "emails"
   | "settings"
+  | "cronjobs"
   | "translations"
   | "asset"
   | "document"

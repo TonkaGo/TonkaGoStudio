@@ -217,9 +217,26 @@ interface ScheduleRow {
   last?: { started_at: string; finished_at: string; duration_ms: number; error?: string; skipped?: boolean };
 }
 
+// CronJobsTab is the standalone cron jobs page (Administration nav,
+// group Wartung; the same section also lives in the system settings).
+export function CronJobsTab() {
+  const t = useT();
+  const csrfToken = useAuthStore((state) => state.csrfToken);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  return (
+    <div className="settings-tab">
+      <h2>{t("settings.section_cronjobs")}</h2>
+      {error && <p role="alert">{error}</p>}
+      {notice && <p className="ok" role="status">{notice}</p>}
+      <CronJobsSection csrfToken={csrfToken ?? ""} onError={setError} onNotice={setNotice} />
+    </div>
+  );
+}
+
 // CronJobsSection lists the registered cron jobs (core dispatchers,
 // bundles, project) with last-run state and a manual trigger.
-function CronJobsSection({
+export function CronJobsSection({
   csrfToken,
   onError,
   onNotice,
