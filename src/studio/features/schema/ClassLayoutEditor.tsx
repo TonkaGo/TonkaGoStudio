@@ -653,13 +653,36 @@ export function FieldInspector({
           <span className="hint">{t("schema.options_provider_hint")}</span>
         </label>
       )}
-      {optionsRequired && !field.options_provider && (
+      {field.type === "fieldcollection" ? (
+        <fieldset className="class-layout-collection-picker">
+          <legend>{optionsLabel}</legend>
+          {collectionKeys.length === 0 ? (
+            <p className="hint">{t("collections.no_collections")}</p>
+          ) : (
+            collectionKeys.map((key) => {
+              const selected = field.options.split(",").map((entry) => entry.trim()).filter(Boolean);
+              return (
+                <label key={key} className="class-layout-check">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(key)}
+                    onChange={(event) => {
+                      const next = event.target.checked ? [...selected, key] : selected.filter((entry) => entry !== key);
+                      onPatch({ options: next.join(", ") });
+                    }}
+                  />
+                  {key}
+                </label>
+              );
+            })
+          )}
+        </fieldset>
+      ) : optionsRequired && !field.options_provider && (
         <label>
           {optionsLabel}
           <input
             value={field.options}
-            placeholder={field.type === "fieldcollection" ? t("collections.keys_placeholder") : t("schema.options_placeholder")}
-            list={field.type === "fieldcollection" ? "class-layout-collection-keys" : undefined}
+            placeholder={t("schema.options_placeholder")}
             onChange={(event) => onPatch({ options: event.target.value })}
           />
         </label>

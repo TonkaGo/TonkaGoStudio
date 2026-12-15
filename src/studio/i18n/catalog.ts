@@ -1352,4 +1352,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"selector.max_items_reached": "Maximum of {max} entries reached.",
 	"schema.max_items": "Max. entries",
 	"schema.max_items_hint": "0 = unlimited",
+	"collections.no_collections": "No field collections defined yet.",
 };
