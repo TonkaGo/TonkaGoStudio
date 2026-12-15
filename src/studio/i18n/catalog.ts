@@ -1412,4 +1412,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"classes.import": "Import",
 	"classes.import_done": "Class {name} imported.",
 	"classes.import_invalid": "Invalid class file.",
+	"classes.reload_confirm": "Unsaved changes will be lost. Reload anyway?",
 };

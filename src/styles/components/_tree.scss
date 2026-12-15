@@ -341,7 +341,3 @@
 }
 
 /* Class editor "Mehr" (More) export/import menu */
-.class-more-wrap { position: relative; display: inline-block; }
-.class-more-backdrop { position: fixed; inset: 0; z-index: 40; }
-.class-more-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 41; display: flex; flex-direction: column; min-width: 170px; padding: 4px; background: var(--tonkago-surface, #fff); border: 1px solid var(--tonkago-border, #ddd); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
-.class-more-menu button { display: flex; align-items: center; gap: 8px; justify-content: flex-start; }
