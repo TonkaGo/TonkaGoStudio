@@ -891,7 +891,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"settings.save_website": "Save website",
 	"settings.saved": "Settings saved.",
 	"settings.section_localization": "Localization & internationalization",
-	"settings.section_versions": "Documents — versions",
+	"settings.section_versions": "Versions",
 	"settings.section_website": "Website — default site",
 	"settings.sites_hint": "The remaining sites keep their own domains and error pages. The error page can also be set via document selection in the page tree.",
 	"settings.source_env": "Environment (ENV)",
@@ -1353,4 +1353,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"schema.max_items": "Max. entries",
 	"schema.max_items_hint": "0 = unlimited",
 	"collections.no_collections": "No field collections defined yet.",
+	"profile.persist_tabs": "Save tabs",
+	"profile.persist_tabs_hint": "Restore open tabs after reload",
+	"profile.persist_tabs_on": "Tabs will be restored after reload.",
+	"profile.persist_tabs_off": "Tabs will not be restored after reload.",
 };

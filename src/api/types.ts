@@ -15,6 +15,9 @@ export interface User {
   rail_pinned?: string[];
   // Email-code second factor enabled for this user.
   twofa_email_enabled?: boolean;
+  open_tabs?: { kind: string; ref: number | string; title: string }[];
+  active_tab?: string;
+  persist_tabs?: boolean;
   // Password login disabled for this user (SSO/passkey only).
   password_login_disabled?: boolean;
 }
