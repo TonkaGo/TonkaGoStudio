@@ -70,6 +70,20 @@ wird diese Datei bei neuen Konventionen mitgepflegt.
   Link-Ziele und Brick-Settings. Keine zweite Referenz-Komponente
   daneben bauen; Einschränkungen über `field`/`allowedKinds`/
   `fixedKind`/`multiple` steuern.
+- Geordnete Referenzlisten immer über die gemeinsame
+  `TokenListField` (`ui/TokenListField.tsx`, Sortierung per
+  Drag&Drop und Pfeilen, Löschen-Button hinten, „+ Hinzufügen“
+  unten; Cap über `maxItems`) — genutzt von der `assetlist`-
+  Brick-Einstellung, den Element-/Ordner-Pickern im Brick-Modal
+  und von mehrwertigen `ReferenceInput`-Feldern (Einzel-Referenzen
+  mit Cap 1). Keine zweite Chip-Listen-UI bauen.
+- Sprachen immer über den globalen `LanguagePicker`
+  (`ui/LanguagePicker.tsx`) — Profil-Sprache, Dokument-
+  Einstellungen, Übersetzungseingabe, Sprach-Anlage und
+  Fallback-Ketten in den Systemeinstellungen. Keine zweiten
+  Sprach-Selects (rohe Codes/Freitext) daneben bauen; Flaggen
+  ausschließlich über `FlagIcon` (`ui/FlagIcon.tsx`,
+  Sprache→Land-Zuordnung dort, volle Namen via Intl).
 - Eigenschaften immer über die gemeinsame `PropertiesTable`
   (`features/elements/`) rendern — Element-Tab und Verwaltung teilen
   Grid, Inline-Editoren (`PropertyValueEditor`) und SCSS
