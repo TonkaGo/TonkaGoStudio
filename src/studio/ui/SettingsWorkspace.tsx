@@ -13,6 +13,7 @@ import { useT } from "../i18n";
 import { Icon } from "./Icon";
 import { StudioSearchInput } from "./StudioFormElements";
 import { groupByGroupName } from "../features/schema/classGroups";
+import { TabStrip } from "./TabStrip";
 
 export type SettingsTabId = string | number;
 
@@ -54,7 +55,19 @@ export function useSettingsTabs(initial: SettingsTabId | null) {
     }
   };
 
-  return { openIds, activeId, select, close, setActiveId: applyActive };
+  const reorder = (fromId: SettingsTabId, toId: SettingsTabId, after: boolean) => {
+    const current = openIdsRef.current;
+    const fromIndex = current.findIndex((candidate) => String(candidate) === String(fromId));
+    if (fromIndex < 0 || String(fromId) === String(toId)) return;
+    const next = [...current];
+    const [moved] = next.splice(fromIndex, 1);
+    const toIndex = next.findIndex((candidate) => String(candidate) === String(toId));
+    if (toIndex < 0) return;
+    next.splice(toIndex + (after ? 1 : 0), 0, moved);
+    applyOpen(next);
+  };
+
+  return { openIds, activeId, select, close, reorder, setActiveId: applyActive };
 }
 
 export function SettingsWorkspace({
@@ -63,6 +76,7 @@ export function SettingsWorkspace({
   openIds,
   onSelect,
   onClose,
+  onReorder,
   onCreate,
   createLabel,
   onReload,
@@ -75,6 +89,7 @@ export function SettingsWorkspace({
   openIds: SettingsTabId[];
   onSelect: (id: SettingsTabId) => void;
   onClose: (id: SettingsTabId) => void;
+  onReorder?: (fromId: SettingsTabId, toId: SettingsTabId, after: boolean) => void;
   onCreate: () => void;
   createLabel: string;
   onReload?: () => void;
@@ -160,29 +175,27 @@ export function SettingsWorkspace({
           </nav>
         </aside>
         <section className="settings-workspace-content">
-          <div className="settings-workspace-subtabs" role="tablist">
-            {openIds.map((id) => (
-              <div
-                key={String(id)}
-                role="tab"
-                aria-selected={activeId !== null && String(activeId) === String(id)}
-                className={`settings-subtab${activeId !== null && String(activeId) === String(id) ? " active" : ""}`}
-                onClick={() => onSelect(id)}
-              >
-                <span>{labelOf(id)}</span>
-                <button
-                  type="button"
-                  aria-label={t("common.remove")}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onClose(id);
-                  }}
-                >
-                  <Icon name="close" aria-hidden />
-                </button>
-              </div>
-            ))}
-          </div>
+          <TabStrip
+            className="settings-workspace-subtabs"
+            tabs={openIds.map((id) => ({
+              key: String(id),
+              label: labelOf(id),
+              active: activeId !== null && String(activeId) === String(id),
+            }))}
+            onActivate={(key) => {
+              const found = openIds.find((candidate) => String(candidate) === key);
+              if (found !== undefined) onSelect(found);
+            }}
+            onClose={(key) => {
+              const found = openIds.find((candidate) => String(candidate) === key);
+              if (found !== undefined) onClose(found);
+            }}
+            onReorder={onReorder ? (fromKey, toKey, after) => {
+              const fromId = openIds.find((candidate) => String(candidate) === fromKey);
+              const toId = openIds.find((candidate) => String(candidate) === toKey);
+              if (fromId !== undefined && toId !== undefined) onReorder(fromId, toId, after);
+            } : undefined}
+          />
           <div className="settings-workspace-body">{children(activeId, openIds)}</div>
         </section>
       </div>

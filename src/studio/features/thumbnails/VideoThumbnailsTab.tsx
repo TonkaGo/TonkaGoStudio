@@ -75,7 +75,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
   const [draft, setDraft] = useState<VideoConfigRow>(emptyConfig);
   const [busy, setBusy] = useState(false);
   const initialId = String(configRef) === "new" ? "new" : Number(configRef) > 0 ? Number(configRef) : null;
-  const { openIds, activeId, select, close } = useSettingsTabs(initialId);
+  const { openIds, activeId, select, close, reorder } = useSettingsTabs(initialId);
   const selected = typeof activeId === "number" ? configs.find((config) => config.id === activeId) : undefined;
 
   const load = () => {
@@ -157,6 +157,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
         close(id);
         load();
       }}
+      onReorder={reorder}
       onCreate={() => select("new")}
       createLabel={t("video_thumbnails.new")}
       onReload={() => load()}
