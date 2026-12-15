@@ -4,6 +4,9 @@ import { useT } from "../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch, apiJson } from "../../api/client";
+import { useAuthStore } from "../auth/authStore";
+import { messageOf } from "../shared/messages";
+import { pushErrorToast } from "./toastStore";
 import { Icon } from "./Icon";
 
 // NotificationRow is one inbox entry.
@@ -19,6 +22,7 @@ interface NotificationRow {
 // NotificationBell shows the unread badge and toggles the inbox panel.
 export function NotificationBell() {
   const t = useT();
+  const csrfToken = useAuthStore((state) => state.csrfToken);
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [entries, setEntries] = useState<NotificationRow[]>([]);
@@ -53,13 +57,21 @@ export function NotificationBell() {
   }, [open]);
 
   const markRead = async (id: number) => {
-    await apiFetch(`/notifications/${id}/read`, { method: "POST" });
-    refresh();
+    try {
+      await apiFetch(`/notifications/${id}/read`, { method: "POST" }, csrfToken ?? "");
+      refresh();
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
   };
 
   const remove = async (id: number) => {
-    await apiFetch(`/notifications/${id}`, { method: "DELETE" });
-    refresh();
+    try {
+      await apiFetch(`/notifications/${id}`, { method: "DELETE" }, csrfToken ?? "");
+      refresh();
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
   };
 
   return (

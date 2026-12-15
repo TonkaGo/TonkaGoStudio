@@ -1,7 +1,7 @@
 // Class tab: edit field definitions and the object form layout without
 // changing the stored shape of object data.
 import { useT } from "../../i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { listSelectOptions, type SelectOptionList } from "../../../api/selectoptions";
 import * as api from "../../../api/endpoints";
@@ -16,6 +16,9 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
 import { uiConfirm } from "../../ui/dialogs";
 import { ActionFooter } from "../../ui/ActionFooter";
+import { apiFetch, apiJson } from "../../../api/client";
+import { Icon } from "../../ui/Icon";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
 interface Props {
   classId: number; // 0 creates a new class
@@ -69,6 +72,8 @@ export function ClassTab({ classId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const [dataLoss, setDataLoss] = useState<DataLossChange[] | null>(null);
 
   useEffect(() => {
@@ -111,6 +116,41 @@ export function ClassTab({ classId }: Props) {
       })
       .catch((err) => setError(messageOf(err)));
   }, [classId]);
+
+  const exportClass = async () => {
+    setMoreOpen(false);
+    try {
+      const response = await apiFetch(`/classes/${classId}/export`, {}, csrfToken ?? "");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${classKey || name || "class"}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+  };
+
+  const importClassFile = async (file: File) => {
+    setMoreOpen(false);
+    try {
+      const parsed = JSON.parse(await file.text()) as { kind?: string; key?: string; name?: string; group_name?: string; definition?: unknown };
+      if (!parsed.definition || typeof parsed.definition !== "object") {
+        throw new Error(t("classes.import_invalid"));
+      }
+      const result = await apiJson<{ id: number; key: string }>("/classes/import", {
+        method: "POST",
+        body: JSON.stringify({ kind: parsed.kind, key: parsed.key, name: parsed.name, group_name: parsed.group_name, definition: parsed.definition }),
+      }, csrfToken ?? "");
+      useToastStore.getState().push(t("classes.import_done", { name: parsed.name ?? result.key }), "success");
+      notifyTreeChanged();
+      openTab({ kind: "class", title: parsed.name ?? result.key, ref: result.id });
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+  };
 
   const patchField = (index: number, patch: Partial<EditableField>) => {
     const oldName = fields[index]?.name;
@@ -316,6 +356,35 @@ export function ClassTab({ classId }: Props) {
       <ActionFooter label={t("classes.actions")} info={
           <strong>{classId === 0 ? name || t("classes.new") : name}</strong>
         }>
+          <div className="class-more-wrap">
+            <button type="button" disabled={busy} onClick={() => setMoreOpen(!moreOpen)}>
+              {t("classes.more")} <Icon name="expand_more" aria-hidden />
+            </button>
+            {moreOpen && (
+              <>
+                <div className="class-more-backdrop" onClick={() => setMoreOpen(false)} />
+                <div className="class-more-menu">
+                  <button type="button" disabled={classId === 0} onClick={() => void exportClass()}>
+                    <Icon name="download" aria-hidden /> {t("classes.export")}
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => importInputRef.current?.click()}>
+                    <Icon name="upload" aria-hidden /> {t("classes.import")}
+                  </button>
+                </div>
+              </>
+            )}
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void importClassFile(file);
+              }}
+            />
+          </div>
           <button type="button" disabled={busy} onClick={() => void save()}>
             {t("common.save")}
           </button>
