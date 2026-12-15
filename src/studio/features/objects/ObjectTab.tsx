@@ -34,6 +34,7 @@ import { LanguagePicker } from "../../ui/LanguagePicker";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
 import { collectionEntryString, flattenData, flattenLocalized, parseCollectionEntryValue, parseDateRangeValue, parseQuantityValue, sliderBoundsOf, translateLayoutText } from "./objectFieldValues";
+import { EditorShell } from "../../ui/EditorShell";
 export { collectionEntryString, parseCollectionEntryValue, parseDateRangeValue, parseQuantityValue, sliderBoundsOf } from "./objectFieldValues";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection;
@@ -492,7 +493,7 @@ export function ObjectTab({ objectId }: Props) {
   }
 
   return (
-    <div className="object-tab">
+    <EditorShell className="object-tab" header={<>
       {!isCreate && (
         <div className="document-tab-head">
           <SectionSubnav
@@ -510,6 +511,64 @@ export function ObjectTab({ objectId }: Props) {
           />
         </div>
       )}
+    </>} footer={<>
+      <ActionFooter
+        label={t("objects.actions")}
+        info={<>
+          {localizedFields.length > 0 && (
+            <span className="language-picker-footer">
+              <LanguagePicker
+                value={selectedLanguage}
+                onChange={setSelectedLanguage}
+                languages={languages.map((language) => ({
+                  code: language.code,
+                  name: language.name,
+                  is_default: language.is_default,
+                  active: true,
+                  fallbacks: [],
+                  is_mandatory: false,
+                }))}
+                presets={[]}
+                filterable={false}
+                ariaLabel={t("objects.language_selector")}
+              />
+            </span>
+          )}
+          <strong title={detail?.object.path ?? state.key}>
+            {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
+          </strong>
+          {published && <span className="document-published">{t("objects.published_suffix")}</span>}
+          {isDirty && <span>{t("objects.unsaved_suffix")}</span>}
+        </>}
+      >
+          <button type="button" disabled={busy} onClick={() => void save()}>
+            {isCreate ? t("common.create") : t("common.save")}
+          </button>
+          {!isCreate && (
+            <>
+              {editorActions.map((spec) => (
+                <button
+                  key={spec.key}
+                  type="button"
+                  disabled={busy}
+                  title={spec.label}
+                  onClick={() => void runEditorAction(spec)}
+                >
+                  <Icon name={spec.icon ?? "extension"} aria-hidden /> {spec.label}
+                </button>
+              ))}
+              <button type="button" disabled={busy} onClick={() => void publish("publish")}>
+                {t("objects.publish")}
+              </button>
+              {published && (
+                <button type="button" disabled={busy} onClick={() => void publish("unpublish")}>
+                  {t("objects.withdraw")}
+                </button>
+              )}
+            </>
+          )}
+      </ActionFooter>
+    </>}>
       <div className="object-panel-content">
         
         
@@ -620,63 +679,7 @@ export function ObjectTab({ objectId }: Props) {
         )}
         </div>
       </div>
-      <ActionFooter
-        label={t("objects.actions")}
-        info={<>
-          {localizedFields.length > 0 && (
-            <span className="language-picker-footer">
-              <LanguagePicker
-                value={selectedLanguage}
-                onChange={setSelectedLanguage}
-                languages={languages.map((language) => ({
-                  code: language.code,
-                  name: language.name,
-                  is_default: language.is_default,
-                  active: true,
-                  fallbacks: [],
-                  is_mandatory: false,
-                }))}
-                presets={[]}
-                filterable={false}
-                ariaLabel={t("objects.language_selector")}
-              />
-            </span>
-          )}
-          <strong title={detail?.object.path ?? state.key}>
-            {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
-          </strong>
-          {published && <span className="document-published">{t("objects.published_suffix")}</span>}
-          {isDirty && <span>{t("objects.unsaved_suffix")}</span>}
-        </>}
-      >
-          <button type="button" disabled={busy} onClick={() => void save()}>
-            {isCreate ? t("common.create") : t("common.save")}
-          </button>
-          {!isCreate && (
-            <>
-              {editorActions.map((spec) => (
-                <button
-                  key={spec.key}
-                  type="button"
-                  disabled={busy}
-                  title={spec.label}
-                  onClick={() => void runEditorAction(spec)}
-                >
-                  <Icon name={spec.icon ?? "extension"} aria-hidden /> {spec.label}
-                </button>
-              ))}
-              <button type="button" disabled={busy} onClick={() => void publish("publish")}>
-                {t("objects.publish")}
-              </button>
-              {published && (
-                <button type="button" disabled={busy} onClick={() => void publish("unpublish")}>
-                  {t("objects.withdraw")}
-                </button>
-              )}
-            </>
-          )}
-      </ActionFooter>
-    </div>
+    </EditorShell>
   );
 }
 

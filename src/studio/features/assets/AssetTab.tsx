@@ -42,6 +42,7 @@ import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { SettingsSidebar } from "../../ui/SettingsSidebar";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
+import { EditorShell } from "../../ui/EditorShell";
 
 interface Props {
   assetId: number;
@@ -289,10 +290,53 @@ export function AssetTab({ assetId }: Props) {
   const downloadOptions = isVideo ? videoConfigs : isImage ? downloadConfigs : [];
 
   return (
-    <div className="asset-tab">
+    <EditorShell className="asset-tab" header={<>
       <div className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
 
       {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
+    </>} footer={<>
+        <ActionFooter label={t("assets.actions")} info={<>
+            <button
+              type="button"
+              className="document-footer-reload"
+              aria-label={t("assets.reload")}
+              title={t("assets.reload")}
+              disabled={busy}
+              onClick={() => {
+                setPreviewFailed(false);
+                setPreviewLoaded(false);
+                setReloadNonce((current) => current + 1);
+                load();
+              }}
+            >
+              <Icon name="refresh" aria-hidden />
+            </button>
+            <AssetMoreMenu
+              asset={asset}
+              onRename={() => void renameViaMenu()}
+              onDelete={() => void remove()}
+              onChanged={() => load()}
+            />
+            <strong title={asset.path}>{asset.path}</strong>
+            {isDirty && <span>{t("common.unsaved")}</span>}
+          </>}>
+            <button type="button" disabled={busy} onClick={() => void save()}>
+              <Icon name="save" aria-hidden /> {t("common.save")}
+            </button>
+            {section === "bearbeiten" && isImage ? (
+              <button type="button" className="primary" disabled={busy} onClick={() => void saveEdit()}>
+                <Icon name="publish" aria-hidden /> {t("documents.publish")}
+              </button>
+            ) : (
+              <button type="button" className="primary" disabled={busy} onClick={() => void publishAsset()}>
+                <Icon name="publish" aria-hidden /> {t("documents.publish")}
+              </button>
+            )}
+            {section === "metadaten" && (
+              <button type="button" disabled={busy} onClick={() => void remove()}>{t("common.delete")}</button>
+            )}
+        </ActionFooter>
+    </>}>
       <div className="asset-shell asset-shell-with-download">
         <div className="asset-tab-head">
           <SectionSubnav
@@ -602,49 +646,8 @@ export function AssetTab({ assetId }: Props) {
           />
           </div>
         </div>
-        <ActionFooter label={t("assets.actions")} info={<>
-            <button
-              type="button"
-              className="document-footer-reload"
-              aria-label={t("assets.reload")}
-              title={t("assets.reload")}
-              disabled={busy}
-              onClick={() => {
-                setPreviewFailed(false);
-                setPreviewLoaded(false);
-                setReloadNonce((current) => current + 1);
-                load();
-              }}
-            >
-              <Icon name="refresh" aria-hidden />
-            </button>
-            <AssetMoreMenu
-              asset={asset}
-              onRename={() => void renameViaMenu()}
-              onDelete={() => void remove()}
-              onChanged={() => load()}
-            />
-            <strong title={asset.path}>{asset.path}</strong>
-            {isDirty && <span>{t("common.unsaved")}</span>}
-          </>}>
-            <button type="button" disabled={busy} onClick={() => void save()}>
-              <Icon name="save" aria-hidden /> {t("common.save")}
-            </button>
-            {section === "bearbeiten" && isImage ? (
-              <button type="button" className="primary" disabled={busy} onClick={() => void saveEdit()}>
-                <Icon name="publish" aria-hidden /> {t("documents.publish")}
-              </button>
-            ) : (
-              <button type="button" className="primary" disabled={busy} onClick={() => void publishAsset()}>
-                <Icon name="publish" aria-hidden /> {t("documents.publish")}
-              </button>
-            )}
-            {section === "metadaten" && (
-              <button type="button" disabled={busy} onClick={() => void remove()}>{t("common.delete")}</button>
-            )}
-        </ActionFooter>
       </div>
-    </div>
+    </EditorShell>
   );
 }
 

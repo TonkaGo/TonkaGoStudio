@@ -42,6 +42,7 @@ export interface ClassTabActions {
   reloadClass: () => void;
   created?: (id: number) => void;
   busy: boolean;
+  dirty: boolean;
 }
 
 export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
@@ -55,6 +56,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
   const [group, setGroup] = useState("");
   const [icon, setIcon] = useState("");
   const [initialIcon, setInitialIcon] = useState("");
+  const [dirtyLocal, setDirtyLocal] = useState(false);
   const [classKey, setClassKey] = useState("");
   const [allowInheritance, setAllowInheritance] = useState(false);
   const [inheritanceLocked, setInheritanceLocked] = useState(false);
@@ -186,6 +188,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       reloadClass: () => void reloadClass(),
       created: (id: number) => onCreated?.(id),
       busy,
+      dirty: dirtyLocal,
     });
   });
 
@@ -195,13 +198,13 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       setLayout((current) => renameLayoutField(current, oldName, patch.name ?? oldName));
     }
     setFields((current) => current.map((field, position) => (position === index ? { ...field, ...patch } : field)));
-    setDirty(activeKey, true);
+    setDirty(activeKey, true); setDirtyLocal(true);
   };
 
   const removeField = (fieldName: string) => {
     setFields((current) => current.filter((field) => field.name !== fieldName));
     setLayout((current) => removeLayoutField(current, fieldName));
-    setDirty(activeKey, true);
+    setDirty(activeKey, true); setDirtyLocal(true);
   };
 
   const addField = (type: string) => {
@@ -227,7 +230,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
         width: "",
       },
     ]);
-    setDirty(activeKey, true);
+    setDirty(activeKey, true); setDirtyLocal(true);
     return name;
   };
 
@@ -278,7 +281,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
         const created = await api.createClass(csrfToken ?? "", name, group, definition);
         if (icon) await persistIcon(created.id);
         setNotice(t("classes.created", { name: name }));
-        setDirty(activeKey, false);
+        setDirty(activeKey, false); setDirtyLocal(false);
         notifyTreeChanged();
         if (embedded) {
           onCreated?.(created.id);
@@ -305,7 +308,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       }
       setNotice(t("classes.saved"));
       setInheritanceLocked(allowInheritance);
-      setDirty(activeKey, false);
+      setDirty(activeKey, false); setDirtyLocal(false);
       notifyTreeChanged();
       openTab({ kind: "class", title: name, ref: classId });
     } catch (err) {
@@ -354,13 +357,13 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
           inheritanceLocked={inheritanceLocked}
           onAllowInheritanceChange={(value) => {
             setAllowInheritance(value);
-            setDirty(activeKey, true);
+            setDirty(activeKey, true); setDirtyLocal(true);
           }}
           onClassChange={(patch) => {
             if (patch.name !== undefined) setName(patch.name);
             if (patch.groupName !== undefined) setGroup(patch.groupName);
             if (patch.icon !== undefined) setIcon(patch.icon);
-            setDirty(activeKey, true);
+            setDirty(activeKey, true); setDirtyLocal(true);
           }}
           onChange={(next) => {
             setLayout(next);
@@ -375,7 +378,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
                 return field.localized === localized ? field : { ...field, localized };
               }),
             );
-            setDirty(activeKey, true);
+            setDirty(activeKey, true); setDirtyLocal(true);
           }}
           onAddField={addField}
           onPatchField={patchField}

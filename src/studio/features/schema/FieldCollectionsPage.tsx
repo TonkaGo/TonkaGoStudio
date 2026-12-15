@@ -15,6 +15,7 @@ import { Icon } from "../../ui/Icon";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { FieldCollectionsTab, type FieldCollectionActions } from "./FieldCollectionsTab";
+import { useTabsStore } from "../../workspace/tabsStore";
 
 type CollectionRow = Awaited<ReturnType<typeof listFieldCollections>>[number];
 
@@ -57,12 +58,18 @@ export function FieldCollectionsPage() {
     } else {
       actionsRef.current.delete(key);
     }
-    if (previous?.busy !== actions?.busy) {
+    if (previous?.busy !== actions?.busy || previous?.dirty !== actions?.dirty) {
       setActionsTick((current) => current + 1);
     }
   };
 
   const activeActions = activeId !== null ? actionsRef.current.get(String(activeId)) : undefined;
+  const setMainDirty = useTabsStore((state) => state.setDirty);
+  const mainTabKey = useTabsStore((state) => state.activeKey);
+  const anyDirty = [...actionsRef.current.values()].some((actions) => actions.dirty);
+  useEffect(() => {
+    if (mainTabKey) setMainDirty(mainTabKey, anyDirty);
+  }, [anyDirty, mainTabKey, setMainDirty]);
 
   const exportByKey = async (key: string, label: string) => {
     try {
