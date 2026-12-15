@@ -101,6 +101,30 @@
   gap: var(--tonkago-space-2, 8px);
 }
 
+// Reference lists inside (localized) collection entries: the entries
+// are narrow, so rows stay compact (drag handle + label + remove;
+// sorting by drag & drop, no up/down buttons, no kind icon) and the
+// add button stays on one line instead of wrapping icon/text.
+.collection-entry .reference-input-icon {
+  display: none;
+}
+
+.collection-entry .token-row {
+  padding: 3px 6px;
+  gap: 4px;
+}
+
+.collection-entry .token-move,
+.collection-entry .token-icon {
+  display: none;
+}
+
+.collection-entry .token-list-add {
+  justify-content: flex-start;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
 .collection-add {
   display: flex;
   gap: var(--tonkago-space-2, 8px);
