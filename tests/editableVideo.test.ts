@@ -114,7 +114,7 @@ test("video helper previews only local asset URLs and round-trips selection and 
   expect(widget.video.src).toBe("/admin/api/v1/assets/9/content");
 });
 
-test("video helper shows the ReferenceCMS drop zone while empty and ignores invalid IDs", () => {
+test("video helper shows the editor drop zone while empty and ignores invalid IDs", () => {
   const { attributes, elements, widget, states } = setup("");
   const zone = elements.find((element) => element.className.includes("tonkago-media-dropzone"));
   expect(zone?.children.length).toBeGreaterThan(0);

@@ -7,7 +7,7 @@ import { VideoAssetThumb } from "./VideoAssetThumb";
 
 // FolderPreview shows the first previewable child of a folder
 // (image thumbnail or video poster) as the folder's tile preview,
-// like ReferenceCMS. It loads the children once (lazy on mount) and
+// like the editor. It loads the children once (lazy on mount) and
 // falls back to the plain folder placeholder when the folder has
 // no image/video child or loading fails.
 export function FolderPreview({

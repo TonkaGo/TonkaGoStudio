@@ -106,7 +106,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     setExpanded(!expanded);
   };
 
-  // Locate (ReferenceCMS-style): when the header asks for a document,
+ // Locate (editor-style): when the header asks for a document,
   // expand only the ancestors on its path (computed by the tree root
   // from the parent chain), clear the child filter and jump the
   // pager to the page holding the next level. The target node itself
@@ -300,10 +300,10 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     }
   };
 
-  // ReferenceCMS-style context menu: create entries on top, clipboard
+ // editor-style context menu: create entries on top, clipboard
   // and lifecycle actions, then "Erweitert" (Convert to, Lock,
   // Use as site/home) and Aktualisieren at the bottom. Every
-  // action is the same one as before, just grouped like ReferenceCMS.
+ // action is the same one as before, just grouped like the editor.
   const items: MenuItem[] = [];
   if (document.type !== "link") {
     items.push(
@@ -798,7 +798,7 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
 }
 
 // CreateDocumentModal is the "Anlegen" flow of the document tree: the
-// type comes from the context-menu entry (ReferenceCMS-style). The dialog
+// type comes from the context-menu entry (editor-style). The dialog
 // asks for the key (required), the title and the navigation name; it
 // can also seed the SEO title (feeds the template .Doc.Title and the
 // settings sidebar). For root nodes it also asks for the site.
@@ -1246,7 +1246,7 @@ export function DocumentTree() {
   const [homeSites, setHomeSites] = useState<Map<number, { id: number; isDefault: boolean; isEffectiveDefault: boolean }>>(new Map());
   const [results, setResults] = useState<QuickSearchHit[] | null>(null);
   const pagedHits = usePagedList(results ?? [], "", pageSize);
-  // Locate request from the document header (ReferenceCMS-style): the
+ // Locate request from the document header (editor-style): the
   // ancestor chain is resolved here once, then threaded down.
   const [locateID, setLocateID] = useState<number | null>(null);
   const [locateAncestors, setLocateAncestors] = useState<Document[] | null>(null);

@@ -1,4 +1,4 @@
-// System settings tab of the Verwaltungsbereich (ReferenceCMS-style
+// System settings tab of the Verwaltungsbereich (editor-style
 // System Settings): collapsible sections for localization, debug,
 // website (default site), document versions and navigation. Existing
 // capabilities are reused, not duplicated: the language settings live

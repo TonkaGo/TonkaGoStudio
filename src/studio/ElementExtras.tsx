@@ -240,7 +240,7 @@ export function ElementExtras({ kind, id, section, onPropertiesDirtyChange, prop
   );
 }
 
-// ScheduleView plans publish/unpublish actions (ReferenceCMS-style):
+// ScheduleView plans publish/unpublish actions (editor-style):
 // toolbar with New + "Geplante Aufgaben speichern", a segment
 // (Bevorstehend / Alle geplant) and a "Nur aktive" toggle above
 // the table Datum & Uhrzeit | Aktion | Version | Aktiv | Löschen.
@@ -631,11 +631,11 @@ function toLocalInput(iso: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-// DependencyView (ReferenceCMS-style): two tables side by side —
+// DependencyView (editor-style): two tables side by side —
 // "Benötigt" (what this element uses) left, "Benötigt von" (who
 // uses this element) right — each with Untertyp | Pfad | Öffnen.
 // The open icon jumps to the referenced element's tab; each side
-// paginates independently (default 20 per page, like ReferenceCMS).
+// paginates independently (default 20 per page, like the editor).
 function DependencyView({
   dependencies,
   onOpen,
@@ -763,7 +763,7 @@ function DependencyView({
   );
 }
 
-// subtypeIcon maps a dependency target kind to its ReferenceCMS-style
+// subtypeIcon maps a dependency target kind to its editor-style
 // material icon in the Untertyp column.
 function subtypeIcon(kind: ElementKind): string {
   switch (kind) {
@@ -812,7 +812,7 @@ function PropertyList({
   const [selectedDefinition, setSelectedDefinition] = useState("");
   const [viewMode, setViewMode] = useState<"editable" | "all">("all");
   const [customOpen, setCustomOpen] = useState(false);
-  // Staged draft (ReferenceCMS-style): adds/edits/removes apply locally
+ // Staged draft (editor-style): adds/edits/removes apply locally
   // first and only persist on Save, so an accidental delete can be
   // discarded by reloading the tab.
   const [draft, setDraft] = useState<ElementProperty[] | null>(null);
@@ -1037,7 +1037,7 @@ function PropertyList({
   );
 }
 
-// TagList (ReferenceCMS-style assignment view) built from the
+// TagList (editor-style assignment view) built from the
 // global tag components: checkbox tree left (TagTreePicker),
 // "Zugewiesene Tags" table right (AssignedTagsTable) and the
 // "Tags auf Kinder anwenden" action. Changes stage locally
@@ -1114,11 +1114,11 @@ function TagList({
 }
 
 
-// NoteList (ReferenceCMS-style "Notizen & Ereignisse"): header with
+// NoteList (editor-style "Notizen & Ereignisse"): header with
 // "+ Neu", one collapsible card per note (Titel | Autor, Typ-
 // Badge, Datum, Löschen, Körper). Creating opens the modal with
 // Typ (StudioSelect: content/seo/warning/notice/event), Titel*
-// and Beschreibung — like ReferenceCMS's new-note dialog.
+// and Beschreibung — like new-note dialog.
 const NOTE_TYPES = ["content", "seo", "warning", "notice", "event"] as const;
 
 function NoteList({
@@ -1155,7 +1155,7 @@ function NoteList({
   };
 
   return (
-    <div className="extras-notes-ReferenceCMS">
+ <div className="extras-notes-editor">
       <div className="notes-toolbar">
         <strong>{t("notes.title")}</strong>
         <button type="button" disabled={busy} onClick={() => setOpen(true)}>

@@ -1,6 +1,6 @@
 @use "../variables" as *;
 
-// Global DateTimePicker (ui/DateTimePicker.tsx): ReferenceCMS-style
+// Global DateTimePicker (ui/DateTimePicker.tsx): editor-style
 // calendar popover — month grid left, hour/minute columns right
 // (datetime mode), Now/OK footer. Displayed like every studio
 // form element so fields stay uniform everywhere.
@@ -10,7 +10,7 @@
   display: inline-flex;
   min-width: 0;
 
-  // The calendar icon lives inside the field (ReferenceCMS-style):
+ // The calendar icon lives inside the field (editor-style):
   // clicking anywhere in the field opens the popover — there is
   // no separate toggle button.
   .datetime-picker-field {

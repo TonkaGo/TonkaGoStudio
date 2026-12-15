@@ -37,7 +37,7 @@ export function attachVideoEditable(
   video.style.maxWidth = "100%";
   video.style.display = "block";
 
-  // ReferenceCMS-style zone: pale dashed panel with icon + one line while
+ // editor-style zone: pale dashed panel with icon + one line while
   // empty; the ••• menu (Suche/Leeren) appears once a video is set.
   const zone = createMediaZone(doc, "movie", "Klicken, um ein Video hinzuzufügen", "Video hier ablegen");
 
@@ -78,7 +78,7 @@ export function attachVideoEditable(
     }
     if (!isCanonicalAssetID(assetID)) return;
     video.src = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/content`;
-    // Poster frame like ReferenceCMS's editmode video preview: the
+ // Poster frame like editmode video preview: the
     // rendered poster (seeded "poster" config) shows instantly
     // while the file itself streams; a 404 while queued is harmless.
     video.poster = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/video-poster/poster`;
@@ -88,7 +88,7 @@ export function attachVideoEditable(
     zone.hidden = !empty;
     video.hidden = empty;
     // Inline display would override the hidden attribute (empty
-    // player showing through); toggle it explicitly like ReferenceCMS,
+ // player showing through); toggle it explicitly like the editor,
     // which renders no player at all while empty.
     video.style.display = empty ? "none" : "block";
     menuBtn.hidden = false;

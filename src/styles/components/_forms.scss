@@ -84,7 +84,7 @@
     }
   }
 
-  // ReferenceCMS-style composite field widgets (slider, color, link,
+ // editor-style composite field widgets (slider, color, link,
   // daterange, quantityvalue): inline groups inside one .field.
   .slider-field {
     display: flex;
@@ -221,7 +221,7 @@
 }
 
 // Inherited field values render muted and italic until an own value
-// overrides them (ReferenceCMS-style object inheritance).
+// overrides them (editor-style object inheritance).
 .field-inherited {
   input,
   textarea,
@@ -350,7 +350,7 @@
 // Object footer uses the shared .studio-action-footer
 // (ui/ActionFooter.tsx) like assets and documents.
 // Global ReferenceInput (ui/ReferenceInput.tsx): one
-// ReferenceCMS-style drop field used by object fields, properties,
+// editor-style drop field used by object fields, properties,
 // link targets and brick settings — IDs stored, paths shown.
 .reference-input {
   display: flex;

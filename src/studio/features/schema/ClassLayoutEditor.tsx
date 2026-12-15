@@ -1031,7 +1031,7 @@ function canContain(type: ClassLayoutNode["type"]): boolean {
 }
 
 function groupFieldTypes(fieldTypes: FieldType[]): { label: string; types: FieldType[] }[] {
-  // ReferenceCMS-style grouping of the field type palette: text,
+ // editor-style grouping of the field type palette: text,
   // numbers, dates & times, selection, relations, media,
   // structured data, geo, languages, CRM — every built-in type
   // lands in exactly one curated group; bundles' custom types

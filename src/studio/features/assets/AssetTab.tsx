@@ -114,7 +114,7 @@ export function AssetTab({ assetId }: Props) {
       cancelled = true;
     };
   }, []);
-  // Download panel (ReferenceCMS-style right rail): the named download
+ // Download panel (editor-style right rail): the named download
   // choice (original or a thumbnail config) plus a one-off custom
   // variant form rendered by /assets/{id}/download.
   const [downloadConfigs, setDownloadConfigs] = useState<{ name: string }[]>([]);
@@ -161,7 +161,7 @@ export function AssetTab({ assetId }: Props) {
   const [busy, setBusy] = useState(false);
   // Image editor state: rotation (degrees clockwise, quarter
   // turns) is applied by the server before the crop rectangle,
-  // which addresses the ROTATED image (ReferenceCMS editor order).
+ // which addresses the ROTATED image (Editor editor order).
   const [editForm, setEditForm] = useState({ rotate: 0, crop_x: 0, crop_y: 0, crop_w: 0, crop_h: 0, width: 0, height: 0 });
   // Focus-point placement mode in the preview (toggle; the picked
   // point only reaches the server with the footer save).

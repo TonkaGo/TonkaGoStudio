@@ -38,7 +38,7 @@ function editorIcon(doc: Document, name: string): HTMLSpanElement {
   return icon;
 }
 
-// The single ReferenceCMS-style field menu button: every media
+// The single editor-style field menu button: every media
 // field (image/video/pdf/...) gets this same element in its
 // top-right corner — filled or empty — opening its own menu.
 // Styling lives in the injected editor stylesheet under
@@ -184,7 +184,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   areaDataRef.current = areaData;
   brickTypesRef.current = brickTypes;
 
-  // The eye toggle (ReferenceCMS-style) outlines every editable marker in
+ // The eye toggle (editor-style) outlines every editable marker in
   // the iframe editor; re-applied after each load via inject().
   const editablesVisibleRef = useRef(editablesVisible ?? false);
   editablesVisibleRef.current = editablesVisible ?? false;
@@ -234,7 +234,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
   };
   const locateAssetInTree = (id: number) => {
-    // ReferenceCMS "show in tree": switch the sidebar to the asset tree
+ // Editor "show in tree": switch the sidebar to the asset tree
     // first (it may be hidden behind the document tree), then let
     // the tree expand the path and highlight the asset.
     window.dispatchEvent(new CustomEvent("tonkago:show-section", { detail: { section: "assets" } }));
@@ -1124,7 +1124,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         marker.setAttribute("data-tonkago-data", JSON.stringify(imageData));
         patchEditable(marker, name, "image", imageData);
         // Crop/hotspot/marker changes only show in the server-rendered
-        // preview (like ReferenceCMS regenerating the editable): refresh
+ // preview (like the editor regenerating the editable): refresh
         // just this editable once the draft write has landed.
         if ("crop" in patch || "hotspots" in patch || "marker" in patch) {
           onPreviewRefresh?.(name, marker.closest<HTMLElement>(".tonkago-brick")?.dataset.brickId);
@@ -1264,7 +1264,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       if (figure) {
         figure.style.position = "relative";
         // Editmode media comes from the rights-checked admin routes
-        //, not the public thumb URLs: draft or
+ // (like the editor), not the public thumb URLs: draft or
         // unpublished references would 404 publicly. Responsive
         // sources are dropped in the editor; the admin thumbnail
         // is enough here.
@@ -1442,7 +1442,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       };
       zone.addEventListener("click", openSnippetSelector);
       // Drag a snippet document from the document tree onto the zone
-      // (ReferenceCMS-style): same validation as the picker (only snippet
+ // (editor-style): same validation as the picker (only snippet
       // documents), stored as document_id like the selection.
       const snippetDragOver = (event: DragEvent) => {
         if (!event.dataTransfer?.types.includes("text/tonkago-document")) return;
@@ -1826,7 +1826,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
         .tonkago-link-controls button:hover, .tonkago-link-controls button:focus-visible { outline: 1px solid currentColor; }
         .tonkago-link-empty { opacity: .6; font-style: italic; }
-        /* ReferenceCMS-style inline text: the value stands in the page
+ /* editor-style inline text: the value stands in the page
            typography with no box at rest; a thin dashed frame only
            appears on hover/focus so the field stays discoverable. */
         .tonkago-inline-text {
@@ -1839,7 +1839,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         textarea.tonkago-inline-text { display: block; width: 100%; min-height: 1lh; resize: none; overflow: hidden; }
         .tonkago-inline-measure { position: absolute; visibility: hidden; white-space: pre; font: inherit; letter-spacing: inherit; }
         /* Eye toggle: with the class on <html> every editable is
-           outlined and labelled (ReferenceCMS eye). Without it, fields
+ outlined and labelled (Editor eye). Without it, fields
            stay quiet and only react on hover/focus. */
         html.tonkago-editables-visible [data-tonkago-editable] > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu) {
           outline: 1px dashed #9aa3ab !important; outline-offset: 2px;
@@ -1872,7 +1872,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
         [data-tonkago-editable]:hover > .tonkago-editable-label,
         [data-tonkago-editable]:focus-within > .tonkago-editable-label { opacity: 1; }
-        /* ReferenceCMS media drop zones: pale panel, dashed frame, icon
+ /* Editor media drop zones: pale panel, dashed frame, icon
            over one centred line of text, ••• menu top-right. */
         [hidden] { display: none !important; }
         .tonkago-media-dropzone {

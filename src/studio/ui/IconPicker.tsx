@@ -1,5 +1,5 @@
 // IconPicker: choose a display icon (material symbol name) for
-// a class, ReferenceCMS-style. The choices are the symbol names
+// a class, editor-style. The choices are the symbol names
 // already present in the bundled icon subset (every name here
 // is in use across the studio), so previews always render.
 import { useEffect, useRef, useState } from "react";

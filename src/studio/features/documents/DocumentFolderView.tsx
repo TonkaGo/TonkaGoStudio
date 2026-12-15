@@ -7,7 +7,7 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast } from "../../ui/toastStore";
 
-// DocumentFolderView is the ReferenceCMS-style overview of a document
+// DocumentFolderView is the editor-style overview of a document
 // folder: the direct children (pages, links, subfolders) as a
 // compact table — row click opens the child. Properties live in
 // the separate "eigenschaften" panel (ElementExtras), not here.

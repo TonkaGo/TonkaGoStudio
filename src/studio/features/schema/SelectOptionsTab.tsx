@@ -1,4 +1,4 @@
-// Select options tab (ReferenceCMS-style master/detail): "Allgemein"
+// Select options tab (editor-style master/detail): "Allgemein"
 // (key, title, group, administrators only), the options table
 // (display name / value / actions, inline editable like the
 // elements PropertiesTable) and the usages table (class fields

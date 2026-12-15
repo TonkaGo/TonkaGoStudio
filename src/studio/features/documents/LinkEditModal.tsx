@@ -52,7 +52,7 @@ const windows = (t: (text: string) => string) => [
   { value: "_top", label: t("link.target_top") },
 ];
 
-// LinkEditModal edits a link editable in the ReferenceCMS layout: a "Basis"
+// LinkEditModal edits a link editable in the editor layout: a "Basis"
 // and an "Erweitert" tab; the pencil button in the page preview opens it.
 export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Props) {
   const t = useT();
