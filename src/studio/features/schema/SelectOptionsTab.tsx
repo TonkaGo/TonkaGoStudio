@@ -6,7 +6,7 @@
 // studio's existing pieces: modal-form fields, grid-table,
 // ActionFooter, settings-check.
 import { useT } from "../../i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   createSelectOption,
@@ -27,12 +27,29 @@ import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
+import { apiFetch, apiJson } from "../../../api/client";
+import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 
 interface Props {
   listKey: string; // empty string creates a new list
+  embedded?: boolean;
+  onActions?: (actions: SelectOptionActions | null) => void;
+  onCreated?: (key: string) => void;
+  onDeleted?: () => void;
 }
 
-export function SelectOptionsTab({ listKey }: Props) {
+export interface SelectOptionActions {
+  save: () => void;
+  discard: () => void;
+  exportList: () => void;
+  importList: () => void;
+  reloadList: () => void;
+  deleteList: () => void;
+  busy: boolean;
+  canDelete: boolean;
+}
+
+export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDeleted }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
@@ -49,6 +66,8 @@ export function SelectOptionsTab({ listKey }: Props) {
   const [editing, setEditing] = useState<number | null>(isNew ? 0 : null);
   const [usage, setUsage] = useState<SelectOptionUsage[]>([]);
   const [busy, setBusy] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const touch = () => setDirty(activeKey, true);
 
@@ -84,7 +103,7 @@ export function SelectOptionsTab({ listKey }: Props) {
   useEffect(() => {
     loadCurrent();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listKey, isNew]);
+  }, [listKey, isNew, reloadNonce]);
 
   const patchEntry = (index: number, patch: Partial<SelectOptionEntry>) => {
     setEntries((current) => current.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)));
@@ -103,9 +122,13 @@ export function SelectOptionsTab({ listKey }: Props) {
         });
         useToastStore.getState().push(t("selectoptions.created", { name: created.title || created.key }), "success");
         setDirty(activeKey, false);
-        openTab({ kind: "selectoptions", title: created.title || created.key, ref: created.key });
         notifyTreeChanged();
-        forceClose(activeKey);
+        if (embedded) {
+          onCreated?.(created.key);
+        } else {
+          openTab({ kind: "selectoptions", title: created.title || created.key, ref: created.key });
+          forceClose(activeKey);
+        }
       } else {
         await updateSelectOption(csrfToken ?? "", listKey, {
           title, group_name: groupName, admin_only: adminOnly, options: cleaned,
@@ -129,9 +152,13 @@ export function SelectOptionsTab({ listKey }: Props) {
     try {
       await deleteSelectOption(csrfToken ?? "", listKey);
       setDirty(activeKey, false);
-      openTab({ kind: "selectoptions", title: t("selectoptions.title"), ref: "" });
       notifyTreeChanged();
-      forceClose(activeKey);
+      if (embedded) {
+        onDeleted?.();
+      } else {
+        openTab({ kind: "selectoptions", title: t("selectoptions.title"), ref: "" });
+        forceClose(activeKey);
+      }
     } catch (err) {
       pushErrorToast(messageOf(err));
       setBusy(false);
@@ -143,6 +170,71 @@ export function SelectOptionsTab({ listKey }: Props) {
     openTab({ kind: "selectoptions", title: t("selectoptions.new"), ref: "new" });
     forceClose(activeKey);
   };
+
+  const reloadList = () => setReloadNonce((current) => current + 1);
+
+  const exportList = async () => {
+    try {
+      const response = await apiFetch(`/select-options/${encodeURIComponent(listKey)}/export`, {}, csrfToken ?? "");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${key || listKey || "selectoption"}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+  };
+
+  const importListFile = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as { kind?: string; key?: string; title?: string; group_name?: string; admin_only?: boolean; options?: unknown };
+      if (!Array.isArray(parsed.options)) {
+        throw new Error(t("selectoptions.import_invalid"));
+      }
+      const result = await apiJson<{ key: string; title: string }>("/select-options/import", {
+        method: "POST",
+        body: JSON.stringify({
+          kind: parsed.kind, key: parsed.key, title: parsed.title,
+          group_name: parsed.group_name, admin_only: parsed.admin_only ?? false,
+          options: parsed.options,
+        }),
+      }, csrfToken ?? "");
+      useToastStore.getState().push(t("selectoptions.import_done", { name: result.title || result.key }), "success");
+      notifyTreeChanged();
+      if (embedded) {
+        onCreated?.(result.key);
+      } else {
+        openTab({ kind: "selectoptions", title: result.title || result.key, ref: result.key });
+      }
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+  };
+
+  const discardList = () => {
+    if (embedded) {
+      setReloadNonce((current) => current + 1);
+      return;
+    }
+    newList();
+  };
+
+  useEffect(() => {
+    if (!embedded) return;
+    onActions?.({
+      save: () => void save(),
+      discard: discardList,
+      exportList: () => void exportList(),
+      importList: () => importInputRef.current?.click(),
+      reloadList,
+      deleteList: () => void remove(),
+      busy,
+      canDelete: !isNew,
+    });
+  });
 
   return (
     <div className="select-options-tab">
@@ -278,6 +370,20 @@ export function SelectOptionsTab({ listKey }: Props) {
           </tbody>
         </table>
       </div>
+      {embedded && (
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void importListFile(file);
+          }}
+        />
+      )}
+      {!embedded && (
       <ActionFooter
         label={t("selectoptions.title")}
         info={<strong>{title || key || t("selectoptions.new")}</strong>}
@@ -285,6 +391,25 @@ export function SelectOptionsTab({ listKey }: Props) {
         <button type="button" aria-label={t("common.reload")} title={t("common.reload")} disabled={busy} onClick={loadCurrent}>
           <Icon name="refresh" aria-hidden />
         </button>
+        <FooterMoreMenu
+          label={t("classes.more")}
+          disabled={busy}
+          items={[
+            { label: t("classes.export"), icon: "download", disabled: isNew, onClick: () => void exportList() },
+            { label: t("classes.import"), icon: "upload", disabled: busy, onClick: () => importInputRef.current?.click() },
+          ]}
+        />
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void importListFile(file);
+          }}
+        />
         <button type="button" disabled={busy} onClick={newList}>
           <Icon name="add" aria-hidden /> {t("common.new")}
         </button>
@@ -297,6 +422,7 @@ export function SelectOptionsTab({ listKey }: Props) {
           {t("common.save")}
         </button>
       </ActionFooter>
+      )}
     </div>
   );
 }

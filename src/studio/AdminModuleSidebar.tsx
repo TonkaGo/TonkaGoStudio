@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 
 import * as api from "../api/endpoints";
 
-import { listSelectOptions, type SelectOptionList } from "../api/selectoptions";
-import { listLanguages, type Language } from "../api/languages";
+
+
 import type { Class } from "../api/types";
 import { messageOf } from "./shared/messages";
 import { FlagIcon } from "./ui/FlagIcon";
 import { Icon } from "./ui/Icon";
-import { languageFlagCode } from "./ui/LanguagePicker";
+
 import { groupClasses, groupNameOfClass } from "./features/schema/classGroups";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
@@ -24,8 +24,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   const t = useT();
   const openTab = useOpenTab();
   const [classes, setClasses] = useState<Class[]>([]);
-  const [languages, setLanguages] = useState<Language[]>([]);
-  const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
   // Collapsed class groups in the sidebar (by group name); the
   // group of the open class starts expanded.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
@@ -38,13 +36,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
         case "class":
         case "class-list":
           setClasses(await api.listClasses());
-          break;
-        case "language":
-        case "language-list":
-          setLanguages(await listLanguages());
-          break;
-        case "selectoptions":
-          setOptionLists(await listSelectOptions());
           break;
       }
     } catch (err) {
@@ -93,25 +84,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       icon: "category",
       target: { kind: "class", title: item.name, ref: item.id },
       active: kind === "class" && String(refValue) === String(item.id),
-    }));
-  } else if (kind === "language" || kind === "language-list") {
-    title = "Sprachen";
-    createTarget = { kind: "language", title: t("languages.new"), ref: "" };
-    items = languages.map((item) => ({
-      label: `${item.name} (${item.code})${item.is_default ? " · Standard" : ""}`,
-      icon: "public",
-      flagCode: languageFlagCode(item.code),
-      target: { kind: "language", title: item.name, ref: item.code },
-      active: kind === "language" && String(refValue) === item.code,
-    }));
-  } else if (kind === "selectoptions") {
-    title = t("selectoptions.title");
-    createTarget = { kind: "selectoptions", title: t("selectoptions.new"), ref: "new" };
-    items = optionLists.map((item) => ({
-      label: item.title || item.key,
-      icon: "list",
-      target: { kind: "selectoptions", title: item.title || item.key, ref: item.key },
-      active: String(refValue) === item.key,
     }));
   }
 
