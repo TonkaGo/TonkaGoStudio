@@ -43,6 +43,7 @@ import { uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { StudioSelect } from "../../ui/StudioSelect";
+import { EditorShell } from "../../ui/EditorShell";
 import { createAutosaveQueue } from "./autosaveQueue";
 
 // Link target modes of a link document (editor-style): external URL,
@@ -868,7 +869,7 @@ export function DocumentTab({ documentId }: Props) {
   const selectedArea = areas.includes(brickArea) ? brickArea : areas[0] ?? "";
 
   return (
-    <div className="document-tab">
+    <EditorShell className="document-tab" header={<>
                   {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
       <div className="document-tab-head">
         <SectionSubnav
@@ -885,7 +886,80 @@ export function DocumentTab({ documentId }: Props) {
           onLocate={locateInTree}
         />
       </div>
+    </>} footer={<>
+      <ActionFooter label={t("documents.actions")} info={<>
+          <button
+            type="button"
+            className="document-footer-reload"
+            aria-label={t("documents.reload_preview")}
+            title={t("documents.reload_preview")}
+            onClick={() => setReloadKey((current) => current + 1)}
+          >
+            <Icon name="refresh" aria-hidden />
+          </button>
+          <DocumentMoreMenu
+            open={moreOpen}
+            onToggle={() => setMoreOpen((current) => !current)}
+            currentDocument={document}
+            linkedMembers={linkedMembers}
+            availableLanguages={availableLanguages}
+            onLinkExisting={() => setTranslationSelectorOpen(true)}
+            onOpenMember={openTranslationMember}
+            onUnlinkMember={(member) => void unlinkTranslationMember(member)}
+            onCreateTranslation={(language, inherit) => void createTranslation(language, inherit)}
+            onOpenLivePage={openLivePage}
+            onOpenPreviewWindow={openPreviewWindow}
+          />
+          <strong title={document.path}>{document.path}</strong>
+          <span>{document.type}</span>
+          {document.published && <span className="document-published">{t("documents.published_badge")}</span>}
+          {isDirty && <span>{t("common.unsaved")}</span>}
+        </>}>
 
+      <ElementSelector
+        open={translationSelectorOpen}
+        kinds={["document"]}
+        title={t("documents.translation_link_existing")}
+        onClose={() => setTranslationSelectorOpen(false)}
+        onPick={(_kind, id) => void linkExistingTranslation(id)}
+      />
+          {document.type !== "folder" && (
+            <button type="button" disabled={busy} onClick={() => void saveDocument()}>
+              <Icon name="save" /> {isEditable ? t("documents.save_draft") : t("common.save")}
+            </button>
+          )}
+          {document.type === "email" && (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                title={t("documents.send_test_hint")}
+                onClick={async () => {
+                  const testTo = await uiPrompt(t("documents.test_recipient_prompt"), "test@example.com", { title: t("documents.send_test") });
+                  if (!testTo) {
+                    return;
+                  }
+                  void sendEmail(testTo);
+                }}
+              >
+                <Icon name="send" /> {t("documents.send_test")}
+              </button>
+              <button type="button" disabled={busy} onClick={() => {
+                void uiConfirm(t("documents.send_confirm", { recipients: settings.email_to }), { title: t("documents.send_email"), confirmLabel: "Senden" }).then((confirmed) => {
+                  if (confirmed) {
+                    void sendEmail("");
+                  }
+                });
+              }}>
+                <Icon name="send" /> {t("documents.send")}
+              </button>
+            </>
+          )}
+          <button type="button" className="primary" disabled={busy} onClick={() => void publish()}>
+            <Icon name="publish" /> {t("documents.save_and_publish")}
+          </button>
+      </ActionFooter>
+    </>}>
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
           <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`} style={activePanel === "edit" ? undefined : { display: "none" }}>
             <div className="document-edit-main">
@@ -1078,78 +1152,6 @@ export function DocumentTab({ documentId }: Props) {
           ))}
         </div>
       )}
-      <ActionFooter label={t("documents.actions")} info={<>
-          <button
-            type="button"
-            className="document-footer-reload"
-            aria-label={t("documents.reload_preview")}
-            title={t("documents.reload_preview")}
-            onClick={() => setReloadKey((current) => current + 1)}
-          >
-            <Icon name="refresh" aria-hidden />
-          </button>
-          <DocumentMoreMenu
-            open={moreOpen}
-            onToggle={() => setMoreOpen((current) => !current)}
-            currentDocument={document}
-            linkedMembers={linkedMembers}
-            availableLanguages={availableLanguages}
-            onLinkExisting={() => setTranslationSelectorOpen(true)}
-            onOpenMember={openTranslationMember}
-            onUnlinkMember={(member) => void unlinkTranslationMember(member)}
-            onCreateTranslation={(language, inherit) => void createTranslation(language, inherit)}
-            onOpenLivePage={openLivePage}
-            onOpenPreviewWindow={openPreviewWindow}
-          />
-          <strong title={document.path}>{document.path}</strong>
-          <span>{document.type}</span>
-          {document.published && <span className="document-published">{t("documents.published_badge")}</span>}
-          {isDirty && <span>{t("common.unsaved")}</span>}
-        </>}>
-
-      <ElementSelector
-        open={translationSelectorOpen}
-        kinds={["document"]}
-        title={t("documents.translation_link_existing")}
-        onClose={() => setTranslationSelectorOpen(false)}
-        onPick={(_kind, id) => void linkExistingTranslation(id)}
-      />
-          {document.type !== "folder" && (
-            <button type="button" disabled={busy} onClick={() => void saveDocument()}>
-              <Icon name="save" /> {isEditable ? t("documents.save_draft") : t("common.save")}
-            </button>
-          )}
-          {document.type === "email" && (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                title={t("documents.send_test_hint")}
-                onClick={async () => {
-                  const testTo = await uiPrompt(t("documents.test_recipient_prompt"), "test@example.com", { title: t("documents.send_test") });
-                  if (!testTo) {
-                    return;
-                  }
-                  void sendEmail(testTo);
-                }}
-              >
-                <Icon name="send" /> {t("documents.send_test")}
-              </button>
-              <button type="button" disabled={busy} onClick={() => {
-                void uiConfirm(t("documents.send_confirm", { recipients: settings.email_to }), { title: t("documents.send_email"), confirmLabel: "Senden" }).then((confirmed) => {
-                  if (confirmed) {
-                    void sendEmail("");
-                  }
-                });
-              }}>
-                <Icon name="send" /> {t("documents.send")}
-              </button>
-            </>
-          )}
-          <button type="button" className="primary" disabled={busy} onClick={() => void publish()}>
-            <Icon name="publish" /> {t("documents.save_and_publish")}
-          </button>
-      </ActionFooter>
       {draftOffer && (
         <Modal
           title={t("documents.autosave_draft_title")}
@@ -1166,7 +1168,7 @@ export function DocumentTab({ documentId }: Props) {
           </p>
         </Modal>
       )}
-    </div>
+    </EditorShell>
   );
 }
 
