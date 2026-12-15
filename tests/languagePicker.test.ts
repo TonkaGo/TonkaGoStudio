@@ -51,6 +51,10 @@ describe("ISO language codes (creation picker)", () => {
       expect(crest.length).toBeGreaterThanOrEqual(2);
       expect(crest).not.toBe("EN");
     }
-    expect(languageFlagCode("ja")).toBe("JA");
+    expect(languageFlagCode("ja")).toBe("JP");
+    expect(languageFlagCode("zh")).toBe("CN");
+    expect(languageFlagCode("el")).toBe("GR");
+    expect(languageFlagCode("uk")).toBe("UA");
+    expect(languageFlagCode("ar")).toBe("SA");
   });
 });

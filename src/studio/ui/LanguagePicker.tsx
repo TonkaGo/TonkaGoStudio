@@ -171,6 +171,8 @@ export function LanguagePicker({
     if (configured) return configured.name;
     const preset = presets.find((candidate) => candidate.code === code);
     if (preset) return preset.label;
+    const byLanguage = languageName(code, locale);
+    if (byLanguage && byLanguage !== code) return byLanguage;
     return countryName(code.split(/[_-]/)[1] ?? code, locale) || code;
   };
   const selectedName = selectedCodes.map(nameFor).join(", ");
