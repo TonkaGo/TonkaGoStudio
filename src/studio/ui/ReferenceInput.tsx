@@ -14,6 +14,8 @@ import { getDocument } from "../../api/documents";
 import { getObject, listClasses } from "../../api/endpoints";
 import type { ClassField } from "../../api/types";
 import { ElementSelector, type ElementSelectorKind } from "./ElementSelector";
+import { TokenListField } from "./TokenListField";
+import { moveToken } from "./tokenList";
 import { Icon } from "./Icon";
 import { messageOf } from "../shared/messages";
 import { pushErrorToast } from "./toastStore";
@@ -340,22 +342,20 @@ export function ReferenceInput({
               : t("selector.drag_hint")}
           </span>
         ) : (
-          references.map((ref, index) => (
-            <span className="reference-input-chip" key={`${ref.type}:${ref.id}:${index}`} title={`${t(KIND_LABEL_KEYS[ref.type])} #${ref.id}`}>
-              <span className="reference-input-path">{paths[`${ref.type}:${ref.id}`] ?? `#${ref.id}`}</span>
-              {!disabled && (
-                <button
-                  type="button"
-                  className="reference-input-remove"
-                  aria-label={t("selector.remove_relation")}
-                  title={t("selector.remove_relation")}
-                  onClick={() => remove(index)}
-                >
-                  <Icon name="close" aria-hidden />
-                </button>
-              )}
-            </span>
-          ))
+          <TokenListField
+            disabled={disabled}
+            maxItems={multiple ? undefined : 1}
+            items={references.map((ref, index) => ({
+              key: `${ref.type}:${ref.id}:${index}`,
+              label: paths[`${ref.type}:${ref.id}`] ?? `#${ref.id}`,
+              title: `${t(KIND_LABEL_KEYS[ref.type])} #${ref.id}`,
+              icon: ref.type === "document" ? "description" : ref.type === "asset" ? "image" : "category",
+            }))}
+            onRemove={remove}
+            onReorder={(from, to) => emit(moveToken(references, from, to))}
+            onAdd={() => setOpen(true)}
+            addLabel={t("selector.pick_element")}
+          />
         )}
       </span>
       <button

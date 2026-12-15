@@ -1,9 +1,11 @@
 import { useT } from "../../i18n";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getAsset, listAssetChildren } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
 import { getObject, listClasses } from "../../../api/endpoints";
 import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
+import { TokenListField } from "../../ui/TokenListField";
+import { moveToken } from "../../ui/tokenList";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast } from "../../ui/toastStore";
 import { StudioSelect } from "../../ui/StudioSelect";
@@ -53,6 +55,24 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
     })),
   );
   const [assetPaths, setAssetPaths] = useState<Record<string, string>>({});
+
+  // Resolve labels for pre-seeded assetlist entries (chips picked in
+  // an earlier session have no path yet).
+  useEffect(() => {
+    for (const field of settings.filter((entry) => entry.type === "assetlist")) {
+      for (const id of assetLists[field.name] ?? []) {
+        const key = `${field.name}:${id}`;
+        if (assetPaths[key]) continue;
+        void getAsset(id)
+          .then((asset) =>
+            setAssetPaths((current) => (current[key] ? current : { ...current, [key]: asset.path })),
+          )
+          .catch(() => undefined);
+      }
+    }
+    // assetLists identity changes are the trigger; paths only grow.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assetLists]);
   const [paths, setPaths] = useState<Record<string, string>>({});
   const [invalidFields, setInvalidFields] = useState<string[]>(() =>
     settings.filter((field) => data[field.name] != null &&
@@ -200,15 +220,28 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
                     <button type="button" disabled={checking} onClick={() => setValue(field.name, "")}>{t("common.remove")}</button>}
                 </span>
               ) : field.type === "assetlist" ? (
-                <span className="brick-setting-folder">
-                  {(assetLists[field.name] ?? []).map((id) => (
-                    <span key={id} className="brick-setting-chip">
-                      <span>{assetPaths[`${field.name}:${id}`] || `Asset #${id}`}</span>
-                      <button type="button" disabled={checking} onClick={() => setAssetLists((current) => ({ ...current, [field.name]: (current[field.name] ?? []).filter((entry) => entry !== id) }))}>{t("common.remove")}</button>
-                    </span>
-                  ))}
-                  <button type="button" disabled={checking} onClick={() => setSelecting(field.name)}>{t("selector.pick_element")}</button>
-                </span>
+                <TokenListField
+                  disabled={checking}
+                  items={(assetLists[field.name] ?? []).map((id) => ({
+                    key: String(id),
+                    label: assetPaths[`${field.name}:${id}`] || `Asset #${id}`,
+                    icon: "image",
+                  }))}
+                  onRemove={(index) =>
+                    setAssetLists((current) => ({
+                      ...current,
+                      [field.name]: (current[field.name] ?? []).filter((_, position) => position !== index),
+                    }))
+                  }
+                  onReorder={(from, to) =>
+                    setAssetLists((current) => ({
+                      ...current,
+                      [field.name]: moveToken(current[field.name] ?? [], from, to),
+                    }))
+                  }
+                  onAdd={() => setSelecting(field.name)}
+                  addLabel={t("selector.pick_element")}
+                />
               ) : <span role="alert">{t("bricks.unknown_setting_type")} {field.type}</span>}
             </div>
           ))}
