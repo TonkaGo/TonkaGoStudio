@@ -28,6 +28,7 @@ export interface EditableField {
   tooltip: string;
   tooltip_key: string;
   width: string;
+  max_items: number;
 }
 
 interface Props {
@@ -661,6 +662,19 @@ export function FieldInspector({
             list={field.type === "fieldcollection" ? "class-layout-collection-keys" : undefined}
             onChange={(event) => onPatch({ options: event.target.value })}
           />
+        </label>
+      )}
+      {(field.type === "relations" || field.type === "assets") && (
+        <label>
+          {t("schema.max_items")}
+          <input
+            type="number"
+            min={0}
+            value={field.max_items || ""}
+            placeholder={t("schema.max_items_hint")}
+            onChange={(event) => onPatch({ max_items: Number(event.target.value) || 0 })}
+          />
+          <span className="hint">{t("schema.max_items_hint")}</span>
         </label>
       )}
       <datalist id="class-layout-collection-keys">

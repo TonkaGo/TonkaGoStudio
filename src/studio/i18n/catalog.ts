@@ -1349,4 +1349,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"settings.cronjobs_logs_empty": "No log entries yet.",
 	"settings.cronjobs_pause": "Pause",
 	"settings.cronjobs_resume": "Resume",
+	"selector.max_items_reached": "Maximum of {max} entries reached.",
+	"schema.max_items": "Max. entries",
+	"schema.max_items_hint": "0 = unlimited",
 };

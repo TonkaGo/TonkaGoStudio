@@ -110,6 +110,10 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
       const asset = await getAsset(id);
       if (asset.type === "folder") throw new Error(t("bricks.pick_asset_folder"));
       if (field.allowed_asset_types?.length && !field.allowed_asset_types.includes(asset.type)) throw new Error(t("selector.asset_type_not_allowed"));
+      const currentList = assetLists[field.name] ?? [];
+      if (field.max_items && field.max_items > 0 && currentList.length >= field.max_items && !currentList.includes(id)) {
+        throw new Error(t("selector.max_items_reached", { max: field.max_items }));
+      }
       setAssetLists((current) => {
         const list = current[field.name] ?? [];
         return { ...current, [field.name]: list.includes(id) ? list : [...list, id] };
@@ -236,6 +240,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
               ) : field.type === "assetlist" ? (
                 <TokenListField
                   disabled={checking}
+                  maxItems={field.max_items && field.max_items > 0 ? field.max_items : undefined}
                   items={(assetLists[field.name] ?? []).map((id) => ({
                     key: String(id),
                     label: assetPaths[`${field.name}:${id}`] || `Asset #${id}`,

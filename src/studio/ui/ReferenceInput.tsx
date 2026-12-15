@@ -37,6 +37,10 @@ export interface ReferenceInputProps {
   references?: ReferenceValue[];
   onReferencesChange?: (references: ReferenceValue[]) => void;
   multiple?: boolean;
+  // Caps the number of references for multi-value fields (0/unset
+  // from the field definition means unlimited); single fields are
+  // always capped at 1.
+  maxItems?: number;
   allowedKinds?: ElementSelectorKind[];
   fixedKind?: ElementSelectorKind;
   disabled?: boolean;
@@ -114,6 +118,7 @@ export function ReferenceInput({
   references: controlledReferences,
   onReferencesChange,
   multiple: multipleProp,
+  maxItems: maxItemsProp,
   allowedKinds,
   fixedKind,
   disabled = false,
@@ -122,6 +127,9 @@ export function ReferenceInput({
   const t = useT();
   const assetField = field?.type === "asset" || field?.type === "assets";
   const multiple = multipleProp ?? (field?.type === "relations" || field?.type === "assets");
+  const effectiveMax = multiple
+    ? (maxItemsProp ?? (field?.max_items && field.max_items > 0 ? field.max_items : undefined))
+    : 1;
   const defaultKind: ElementSelectorKind = fixedKind ?? (assetField ? "asset" : "object");
   const kinds: ElementSelectorKind[] = fixedKind
     ? [fixedKind]
@@ -198,6 +206,9 @@ export function ReferenceInput({
       await resolveReference(ref, field);
       if (multiple && references.some((entry) => entry.type === ref.type && entry.id === ref.id)) {
         throw new Error(t("selector.already_selected"));
+      }
+      if (multiple && effectiveMax !== undefined && references.length >= effectiveMax) {
+        throw new Error(t("selector.max_items_reached", { max: effectiveMax }));
       }
       emit(multiple ? [...references, ref] : [ref]);
     } catch (err) {
@@ -344,7 +355,7 @@ export function ReferenceInput({
         ) : (
           <TokenListField
             disabled={disabled}
-            maxItems={multiple ? undefined : 1}
+            maxItems={effectiveMax}
             items={references.map((ref, index) => ({
               key: `${ref.type}:${ref.id}:${index}`,
               label: paths[`${ref.type}:${ref.id}`] ?? `#${ref.id}`,

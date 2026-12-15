@@ -108,6 +108,7 @@ export interface BrickField {
   allowed_document_types?: string[];
   allowed_object_types?: string[];
   allowed_classes?: string[];
+  max_items?: number;
 }
 
 import { buildWysiwygEditor, parseWysiwygToolbar } from "../../wysiwyg";
@@ -1999,6 +2000,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         .tonkago-relation-add:hover { border-color: #9aa3ab; background: #efefee; color: #222; }
         .tonkago-relation-add .tonkago-editor-icon { font-size: 18px; }
         .tonkago-relation-drag { outline: 2px dashed #b86828; outline-offset: 3px; }
+        .tonkago-relation-chip[draggable="true"] { cursor: grab; }
+        .tonkago-relation-dragging { opacity: .5; }
+        .tonkago-relation-drop-before { box-shadow: inset 0 2px 0 #b86828; }
       `;
       doc.head.appendChild(style);
     }
