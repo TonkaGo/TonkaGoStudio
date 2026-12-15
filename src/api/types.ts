@@ -84,6 +84,7 @@ export interface ClassField {
   tooltip?: string;
   tooltip_key?: string;
   width?: string;
+  max_items?: number;
 }
 
 export interface ClassLayoutNode {

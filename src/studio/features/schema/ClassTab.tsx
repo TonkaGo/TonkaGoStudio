@@ -47,6 +47,7 @@ export function ClassTab({ classId }: Props) {
       localized: true,
       options: "",
     options_provider: "",
+    max_items: 0,
       allowed_classes: "",
       allowed: "",
       allowed_asset_types: "",
@@ -137,6 +138,7 @@ export function ClassTab({ classId }: Props) {
         localized: false,
         options: "",
     options_provider: "",
+    max_items: 0,
         allowed_classes: "",
         allowed: "",
         allowed_asset_types: "",
@@ -165,6 +167,7 @@ export function ClassTab({ classId }: Props) {
       const options = splitList(field.options);
       if (options.length > 0) definition.options = options;
       if (field.options_provider.trim() !== "") definition.options_provider = field.options_provider.trim();
+      if (field.max_items && field.max_items > 0) definition.max_items = field.max_items;
       const allowedClasses = splitList(field.allowed_classes);
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
       const allowed = splitList(field.allowed);
@@ -332,6 +335,7 @@ export function toEditable(field: ClassField): EditableField {
     localized: field.localized ?? false,
     options: (field.options ?? []).join(", "),
     options_provider: field.options_provider ?? "",
+    max_items: field.max_items ?? 0,
     allowed_classes: (field.allowed_classes ?? []).join(", "),
     allowed: (field.allowed ?? []).join(", "),
     allowed_asset_types: (field.allowed_asset_types ?? []).join(", "),

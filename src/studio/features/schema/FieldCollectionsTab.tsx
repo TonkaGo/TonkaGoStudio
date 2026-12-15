@@ -122,6 +122,7 @@ export function FieldCollectionsTab({ collectionKey }: Props) {
       if (field.required) definition.required = true;
       const options = splitList(field.options);
       if (field.options_provider?.trim()) definition.options_provider = field.options_provider.trim();
+      if (field.max_items && field.max_items > 0) definition.max_items = field.max_items;
       if (options.length > 0) definition.options = options;
       const allowedClasses = splitList(field.allowed_classes);
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
