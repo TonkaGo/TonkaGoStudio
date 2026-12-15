@@ -98,6 +98,16 @@
   flex-wrap: wrap;
   gap: var(--tonkago-space-2);
   margin-bottom: var(--tonkago-space-2);
+
+  .settings-check {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .hint {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
 }
 
 .language-picker-list {

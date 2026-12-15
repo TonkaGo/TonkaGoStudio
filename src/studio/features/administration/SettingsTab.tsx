@@ -195,10 +195,6 @@ export function SettingsTab() {
         <p className="hint">{t("settings.tree_page_size_hint")}</p>
       </SettingsSection>
 
-      <SettingsSection title={t("settings.section_cronjobs")} icon="schedule">
-        <CronJobsSection csrfToken={csrfToken ?? ""} onError={setError} onNotice={setNotice} />
-      </SettingsSection>
-
       <ActionFooter label={t("settings.title")} info={notice ?? ""}>
         <button type="button" disabled={busy} onClick={() => void saveSettings()}>
           {t("common.save")}
@@ -482,9 +478,10 @@ function LanguageManager({
               <span className="hint">{t("settings.fallbacks_label")}</span>
               <LanguagePicker
                 multiple
-                filterable
                 presets={[]}
-                languages={languages.filter((candidate) => candidate.code !== language.code)}
+                languages={languages.filter(
+                  (candidate) => candidate.code !== language.code && (candidate.active || language.fallbacks.includes(candidate.code)),
+                )}
                 value={JSON.stringify(language.fallbacks)}
                 disabled={busyCode === language.code}
                 ariaLabel={t("settings.fallbacks_label")}
