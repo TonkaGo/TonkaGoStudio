@@ -20,15 +20,15 @@ import { ClassificationTab } from "../features/administration/ClassificationTab"
 import { ThumbnailsTab } from "../features/thumbnails/ThumbnailsTab";
 import { VideoThumbnailsTab } from "../features/thumbnails/VideoThumbnailsTab";
 import { RecycleBinTab } from "../features/administration/RecycleBinTab";
-import { RolesTab } from "../features/administration/RolesTab";
+import { RolesPage } from "../features/administration/RolesPage";
 import { TagsTab } from "../features/administration/TagsTab";
 import { PredefinedPropertiesTab } from "../features/administration/PredefinedPropertiesTab";
 import { FieldCollectionsPage } from "../features/schema/FieldCollectionsPage";
 import { SelectOptionsPage } from "../features/schema/SelectOptionsPage";
-import { QuantityValuesTab } from "../features/schema/QuantityValuesTab";
+import { QuantityValuesPage } from "../features/schema/QuantityValuesPage";
 import { EmailLogTab } from "../features/administration/EmailLogTab";
 import { TranslationsTab } from "../features/translations/TranslationsTab";
-import { UsersTab } from "../features/administration/UsersTab";
+import { UsersPage } from "../features/administration/UsersPage";
 import { useTabsStore } from "./tabsStore";
 import { TabStrip } from "../ui/TabStrip";
 import { Icon } from "../ui/Icon";
@@ -193,13 +193,13 @@ export function WorkspaceTabs() {
         {active?.kind === "language-list" && <LanguagesPage />}
         {active?.kind === "object" && <ObjectTab objectId={Number(active.ref)} />}
         {active?.kind === "language" && <LanguageTab code={String(active.ref)} />}
-        {active?.kind === "users" && <UsersTab />}
-        {active?.kind === "roles" && <RolesTab />}
+        {active?.kind === "users" && <UsersPage />}
+        {active?.kind === "roles" && <RolesPage />}
         {active?.kind === "tags" && <TagsTab />}
         {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
         {active?.kind === "fieldcollections" && <FieldCollectionsPage />}
         {active?.kind === "selectoptions" && <SelectOptionsPage />}
-        {active?.kind === "quantityvalues" && <QuantityValuesTab />}
+        {active?.kind === "quantityvalues" && <QuantityValuesPage />}
         {active?.kind === "emails" && <EmailLogTab />}
         {active?.kind === "settings" && <SettingsTab />}
         {active?.kind === "cronjobs" && <CronJobsTab />}

@@ -16,6 +16,7 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { Modal } from "../../ui/Modal";
 import { Icon } from "../../ui/Icon";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
 interface QuantityUnit {
   id: string;
@@ -37,12 +38,39 @@ async function listUnits(): Promise<QuantityUnit[]> {
   return apiJson<QuantityUnit[]>("/quantity-values");
 }
 
-export function QuantityValuesTab() {
+export interface QuantityUnitSummary {
+  id: string;
+  abbreviation: string;
+  name: string;
+}
+
+export interface QuantityActions {
+  save: () => void;
+  discard: () => void;
+  exportCSV: () => void;
+  importQuantity: () => void;
+  reloadQuantity: () => void;
+  deleteUnit: () => void;
+  busy: boolean;
+  canDelete: boolean;
+}
+
+export function QuantityValuesTab({
+  embedded,
+  unitId,
+  onActions,
+  onCreated,
+  onDeleted,
+}: {
+  embedded?: boolean;
+  unitId?: string | null;
+  onActions?: (actions: QuantityActions | null) => void;
+  onCreated?: (id: string) => void;
+  onDeleted?: () => void;
+} = {}) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [units, setUnits] = useState<QuantityUnit[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("id");
   const [ascending, setAscending] = useState(true);
@@ -54,10 +82,9 @@ export function QuantityValuesTab() {
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const load = () => {
-    setError(null);
     void listUnits()
       .then(setUnits)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(() => {
@@ -111,7 +138,6 @@ export function QuantityValuesTab() {
   const save = async () => {
     if (!editing) return;
     setBusy(true);
-    setError(null);
     try {
       const path = isNew ? "/quantity-values" : `/quantity-values/${encodeURIComponent(editing.id)}`;
       const { apiJson } = await import("../../../api/client");
@@ -119,11 +145,15 @@ export function QuantityValuesTab() {
         method: isNew ? "POST" : "PUT",
         body: JSON.stringify(editing),
       }, csrfToken ?? "");
-      setEditing(null);
-      setNotice(t("quantityvalues.saved"));
+      useToastStore.getState().push(t("quantityvalues.saved"), "success");
       load();
+      if (embedded) {
+        onCreated?.(editing.id);
+      } else {
+        setEditing(null);
+      }
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -135,10 +165,11 @@ export function QuantityValuesTab() {
     }
     try {
       await apiFetch(`/quantity-values/${encodeURIComponent(unit.id)}`, { method: "DELETE" }, csrfToken ?? "");
-      setNotice(t("quantityvalues.deleted"));
+      useToastStore.getState().push(t("quantityvalues.deleted"), "success");
       load();
+      if (embedded) onDeleted?.();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     }
   };
 
@@ -153,13 +184,12 @@ export function QuantityValuesTab() {
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     }
   };
 
   const importFile = async (file: File) => {
     setBusy(true);
-    setError(null);
     try {
       const text = await file.text();
       const { apiJson } = await import("../../../api/client");
@@ -168,15 +198,59 @@ export function QuantityValuesTab() {
         headers: { "Content-Type": "text/csv" },
         body: text,
       }, csrfToken ?? "");
-      setNotice(t("quantityvalues.imported", { count: result.imported }));
+      useToastStore.getState().push(t("quantityvalues.imported", { count: result.imported }), "success");
       load();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = "";
     }
   };
+
+  useEffect(() => {
+    if (!embedded) return;
+    if (unitId === "new") {
+      if (!isNew || !editing) openCreate();
+      return;
+    }
+    if (unitId) {
+      const unit = units.find((candidate) => candidate.id === unitId);
+      if (unit && editing?.id !== unit.id) {
+        openEdit(unit);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [embedded, unitId, units]);
+
+  const reloadQuantity = () => {
+    load();
+  };
+
+  const discardQuantity = () => {
+    if (embedded && !isNew && editing) {
+      const unit = units.find((candidate) => candidate.id === editing.id);
+      if (unit) openEdit(unit);
+    } else {
+      setEditing(null);
+    }
+  };
+
+  useEffect(() => {
+    if (!embedded) return;
+    onActions?.({
+      save: () => void save(),
+      discard: discardQuantity,
+      exportCSV: () => void exportCSV(),
+      importQuantity: () => fileRef.current?.click(),
+      reloadQuantity,
+      deleteUnit: () => {
+        if (editing) void remove(editing);
+      },
+      busy,
+      canDelete: !isNew,
+    });
+  });
 
   const patch = (field: keyof QuantityUnit, value: string | number) => {
     setEditing((current) => (current ? { ...current, [field]: value } : current));
@@ -184,6 +258,8 @@ export function QuantityValuesTab() {
 
   return (
     <div className="grid-tab quantity-values-tab">
+      {!embedded && (
+        <>
       <div className="grid-toolbar">
         <strong>{t("quantityvalues.title")}</strong>
         <button type="button" onClick={openCreate}>
@@ -198,8 +274,6 @@ export function QuantityValuesTab() {
           onChange={(event) => { setQuery(event.target.value); setPage(1); }}
         />
       </div>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
       <table className="grid-table">
         <thead>
           <tr>
@@ -271,7 +345,55 @@ export function QuantityValuesTab() {
         />
       </div>
 
-      {editing && (
+        </>
+      )}
+      {editing && (embedded ? (
+          <div className="quantity-panel">
+          <div className="modal-form">
+            <label className="field">
+              <span>{t("quantityvalues.id")}</span>
+              <input value={editing.id} disabled={!isNew} onChange={(event) => patch("id", event.target.value)} />
+            </label>
+            <label className="field">
+              <span>{t("quantityvalues.abbreviation")}</span>
+              <input value={editing.abbreviation} onChange={(event) => patch("abbreviation", event.target.value)} />
+            </label>
+            <label className="field">
+              <span>{t("quantityvalues.name")}</span>
+              <input value={editing.name} onChange={(event) => patch("name", event.target.value)} />
+            </label>
+            <label className="field">
+              <span>{t("quantityvalues.base_unit")}</span>
+              <input value={editing.base_unit} onChange={(event) => patch("base_unit", event.target.value)} />
+            </label>
+            <label className="field">
+              <span>{t("quantityvalues.factor")}</span>
+              <input type="number" step="any" value={editing.factor} onChange={(event) => patch("factor", Number(event.target.value))} />
+              <span className="hint">{t("quantityvalues.factor_hint")}</span>
+            </label>
+            <label className="field">
+              <span>{t("quantityvalues.offset")}</span>
+              <input type="number" step="any" value={editing.offset} onChange={(event) => patch("offset", Number(event.target.value))} />
+            </label>
+            <label className="field">
+              <span>{t("quantityvalues.converter")}</span>
+              <input value={editing.converter} onChange={(event) => patch("converter", event.target.value)} />
+              <span className="hint">{t("quantityvalues.converter_hint")}</span>
+            </label>
+          </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void importFile(file);
+              }}
+            />
+          </div>
+        ) : (
+      
         <Modal
           title={isNew ? t("quantityvalues.new") : t("quantityvalues.edit_title", { target: editing.name || editing.id })}
           onClose={() => setEditing(null)}
@@ -320,7 +442,7 @@ export function QuantityValuesTab() {
             </label>
           </div>
         </Modal>
-      )}
+      ))}
     </div>
   );
 }

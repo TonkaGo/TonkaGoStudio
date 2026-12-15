@@ -324,3 +324,5 @@
 .icon-picker-grid button:hover { border-color: var(--tonkago-border, #ddd); }
 .icon-picker-grid button.active { border-color: var(--tonkago-accent, #b86828); background: var(--tonkago-accent-soft, #f6eae2); }
 .icon-picker-clear { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
+
+.roles-layout:not(:has(> .roles-list)) { grid-template-columns: 1fr; }
