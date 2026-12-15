@@ -543,6 +543,17 @@
     overflow-y: auto;
   }
 
+  .settings-check {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    padding: 0;
+
+    span {
+      white-space: nowrap;
+    }
+  }
+
   h3 {
     margin: var(--tonkago-space-4) 0 var(--tonkago-space-2);
     font-size: 0.95rem;

@@ -46,7 +46,7 @@ export function SelectOptionsTab({ listKey }: Props) {
   const [groupName, setGroupName] = useState("");
   const [adminOnly, setAdminOnly] = useState(false);
   const [entries, setEntries] = useState<SelectOptionEntry[]>([{ value: "", label: "" }]);
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(isNew ? 0 : null);
   const [usage, setUsage] = useState<SelectOptionUsage[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -59,6 +59,7 @@ export function SelectOptionsTab({ listKey }: Props) {
       setGroupName("");
       setAdminOnly(false);
       setEntries([{ value: "", label: "" }]);
+      setEditing(0);
       setUsage([]);
       return;
     }
@@ -71,6 +72,7 @@ export function SelectOptionsTab({ listKey }: Props) {
           setGroupName(found.group_name ?? "");
           setAdminOnly(!!found.admin_only);
           setEntries(found.options.length > 0 ? found.options : [{ value: "", label: "" }]);
+          setEditing(null);
         }
       })
       .catch((err) => pushErrorToast(messageOf(err)));
@@ -150,6 +152,7 @@ export function SelectOptionsTab({ listKey }: Props) {
         <label className="field">
           <span>{t("selectoptions.key")}</span>
           <StudioInput value={key} disabled={!isNew} onChange={(event) => { setKey(event.target.value); touch(); }} />
+          <span className="hint">{t("selectoptions.key_hint")}</span>
         </label>
         <label className="field">
           <span>{t("common.name")}</span>
@@ -159,13 +162,13 @@ export function SelectOptionsTab({ listKey }: Props) {
           <span>{t("selectoptions.group")}</span>
           <StudioInput value={groupName} onChange={(event) => { setGroupName(event.target.value); touch(); }} />
         </label>
-        <label className="settings-check">
+        <div className="settings-check">
           <StudioCheckbox
             checked={adminOnly}
             onChange={(event) => { setAdminOnly(event.target.checked); touch(); }}
           />
-          {t("selectoptions.admin_only")}
-        </label>
+          <span>{t("selectoptions.admin_only")}</span>
+        </div>
 
         <h3>{t("selectoptions.entries")}</h3>
         <table className="grid-table select-options-table">
@@ -239,7 +242,7 @@ export function SelectOptionsTab({ listKey }: Props) {
         <div className="select-options-entry-actions">
           <button
             type="button"
-            onClick={() => { setEntries((current) => [...current, { value: "", label: "" }]); touch(); }}
+            onClick={() => { setEntries((current) => [...current, { value: "", label: "" }]); setEditing(entries.length); touch(); }}
           >
             <Icon name="add" aria-hidden /> {t("selectoptions.entry_add")}
           </button>
@@ -290,7 +293,7 @@ export function SelectOptionsTab({ listKey }: Props) {
             {t("common.delete")}
           </button>
         )}
-        <button type="button" className="primary" disabled={busy || (isNew && key.trim() === "") || !entries.some((entry) => entry.value.trim() !== "" && entry.label.trim() !== "")} onClick={() => void save()}>
+        <button type="button" className="primary" disabled={busy || (isNew && !/^[a-z_][a-z0-9_]*$/.test(key.trim().toLowerCase())) || !entries.some((entry) => entry.value.trim() !== "" && entry.label.trim() !== "")} onClick={() => void save()}>
           {t("common.save")}
         </button>
       </ActionFooter>
