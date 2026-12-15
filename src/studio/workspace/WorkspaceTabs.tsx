@@ -9,6 +9,7 @@ import { AssetGridTab } from "../features/assets/AssetGridTab";
 import { AssetTab } from "../features/assets/AssetTab";
 import { AdminModuleLandingTab } from "./AdminModuleLandingTab";
 import { ClassTab } from "../features/schema/ClassTab";
+import { ClassListPage } from "../features/schema/ClassListPage";
 import { DocumentTab } from "../features/documents/DocumentTab";
 import { DashboardTab } from "./DashboardTab";
 import { LanguageTab } from "../features/administration/LanguageTab";
@@ -234,12 +235,7 @@ export function WorkspaceTabs() {
         }`}
       >
         {active?.kind === "dashboard" && <DashboardTab />}
-        {active?.kind === "class-list" && (
-          <AdminModuleLandingTab
-            title={t("classes.list_title")}
-            description={t("classes.description")}
-          />
-        )}
+        {active?.kind === "class-list" && <ClassListPage />}
         {active?.kind === "class" && <ClassTab key={active.key} classId={Number(active.ref)} />}
         {active?.kind === "language-list" && (
           <AdminModuleLandingTab

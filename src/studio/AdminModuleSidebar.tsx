@@ -1,7 +1,7 @@
 import { useT } from "./i18n";
 import { useCallback, useEffect, useState } from "react";
 
-import { apiJson } from "../api/client";
+
 import * as api from "../api/endpoints";
 import { listFieldCollections, type FieldCollection } from "../api/fieldcollections";
 import { listSelectOptions, type SelectOptionList } from "../api/selectoptions";
@@ -11,16 +11,9 @@ import { messageOf } from "./shared/messages";
 import { FlagIcon } from "./ui/FlagIcon";
 import { Icon } from "./ui/Icon";
 import { languageFlagCode } from "./ui/LanguagePicker";
-import { groupByGroupName, groupClasses, groupNameOfClass } from "./features/schema/classGroups";
+import { groupClasses, groupNameOfClass } from "./features/schema/classGroups";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
-
-interface ThumbnailSummary {
-  id: number;
-  name: string;
-  group?: string;
-  group_name?: string;
-}
 
 interface Props {
   kind: TabKind;
@@ -34,8 +27,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   const [languages, setLanguages] = useState<Language[]>([]);
   const [collections, setCollections] = useState<FieldCollection[]>([]);
   const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
-  const [thumbnails, setThumbnails] = useState<ThumbnailSummary[]>([]);
-  const [videoThumbnails, setVideoThumbnails] = useState<ThumbnailSummary[]>([]);
   // Collapsed class groups in the sidebar (by group name); the
   // group of the open class starts expanded.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
@@ -59,12 +50,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
         case "selectoptions":
           setOptionLists(await listSelectOptions());
           break;
-        case "thumbnails":
-          setThumbnails(await apiJson<ThumbnailSummary[]>("/thumbnails"));
-          break;
-        case "video-thumbnails":
-          setVideoThumbnails(await apiJson<ThumbnailSummary[]>("/video-thumbnails"));
-          break;
       }
     } catch (err) {
       setError(messageOf(err));
@@ -76,19 +61,10 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   }, [load]);
 
   useEffect(() => {
-    let activeGroup: string | null = null;
-    if (kind === "class" || kind === "class-list") {
-      activeGroup = groupNameOfClass(classes, refValue);
-    } else if (kind === "thumbnails") {
-      activeGroup = (thumbnails.find((item) => String(item.id) === String(refValue))?.group_name
-        ?? thumbnails.find((item) => String(item.id) === String(refValue))?.group ?? "").trim();
-    } else if (kind === "video-thumbnails") {
-      activeGroup = (videoThumbnails.find((item) => String(item.id) === String(refValue))?.group_name
-        ?? videoThumbnails.find((item) => String(item.id) === String(refValue))?.group ?? "").trim();
-    }
-    if (activeGroup === null) {
+    if (kind !== "class" && kind !== "class-list") {
       return;
     }
+    const activeGroup = groupNameOfClass(classes, refValue);
     setCollapsedGroups((current) => {
       if (!current.has(activeGroup)) {
         return current;
@@ -97,7 +73,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       next.delete(activeGroup);
       return next;
     });
-  }, [kind, classes, thumbnails, videoThumbnails, refValue]);
+  }, [kind, classes, refValue]);
 
   useEffect(() => {
     const refresh = () => void load();
@@ -150,24 +126,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       target: { kind: "selectoptions", title: item.title || item.key, ref: item.key },
       active: String(refValue) === item.key,
     }));
-  } else if (kind === "thumbnails") {
-    title = t("thumbnails.title");
-    createTarget = { kind: "thumbnails", title: t("thumbnails.new"), ref: "new" };
-    items = thumbnails.map((item) => ({
-      label: item.name,
-      icon: "image",
-      target: { kind: "thumbnails", title: item.name, ref: item.id },
-      active: String(refValue) === String(item.id),
-    }));
-  } else if (kind === "video-thumbnails") {
-    title = t("video_thumbnails.title");
-    createTarget = { kind: "video-thumbnails", title: t("video_thumbnails.new"), ref: "new" };
-    items = videoThumbnails.map((item) => ({
-      label: item.name,
-      icon: "movie",
-      target: { kind: "video-thumbnails", title: item.name, ref: item.id },
-      active: String(refValue) === String(item.id),
-    }));
   }
 
   const toggleGroup = (name: string) => {
@@ -181,12 +139,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       return next;
     });
   };
-
-  const thumbnailGroups = kind === "thumbnails"
-    ? groupByGroupName(thumbnails, (item) => item.group_name ?? item.group ?? "", (item) => item.name)
-    : kind === "video-thumbnails"
-      ? groupByGroupName(videoThumbnails, (item) => item.group_name ?? item.group ?? "", (item) => item.name)
-      : [];
 
   if (!title) {
     return null;
@@ -242,39 +194,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
             </div>
           );
         })}
-        {(kind === "thumbnails" || kind === "video-thumbnails") && thumbnailGroups.map((group) => {
-          const collapsed = collapsedGroups.has(group.name);
-          const icon = kind === "thumbnails" ? "image" : "movie";
-          return (
-            <div key={group.name || "__ungrouped"} className="admin-module-group">
-              {group.name && (
-                <button
-                  type="button"
-                  className="tree-label admin-module-group-toggle"
-                  aria-expanded={!collapsed}
-                  onClick={() => toggleGroup(group.name)}
-                >
-                  <span className="material-symbol tree-toggle-icon" aria-hidden="true">{collapsed ? "chevron_right" : "expand_more"}</span>
-                  <span>{group.name}</span>
-                  <span className="hint">({group.items.length})</span>
-                </button>
-              )}
-              {!collapsed && group.items.map((item) => (
-                <button
-                  key={`${kind}:${item.id}`}
-                  type="button"
-                  className={`tree-label admin-module-item${String(refValue) === String(item.id) ? " admin-module-item-active" : ""}`}
-                  aria-current={String(refValue) === String(item.id) ? "page" : undefined}
-                  onClick={() => open({ kind, title: item.name, ref: item.id })}
-                >
-                  <span className="material-symbol" aria-hidden="true">{icon}</span>
-                  <span>{item.name}</span>
-                </button>
-              ))}
-            </div>
-          );
-        })}
-        {!(kind === "class" || kind === "class-list" || kind === "thumbnails" || kind === "video-thumbnails") && items.map((item) => (
+        {!(kind === "class" || kind === "class-list") && items.map((item) => (
           <button
             key={`${item.target.kind}:${item.target.ref}`}
             type="button"
@@ -287,8 +207,6 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
           </button>
         ))}
         {!error && !(kind === "class" || kind === "class-list" || kind === "thumbnails" || kind === "video-thumbnails") && items.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
-        {!error && kind === "thumbnails" && thumbnails.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
-        {!error && kind === "video-thumbnails" && videoThumbnails.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
         {!error && (kind === "class" || kind === "class-list") && classes.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
       </nav>
     </aside>
