@@ -1,9 +1,15 @@
-// Shared grouping of object classes by their group_name: one
-// implementation for the classes sidebar (collapsible groups) and
-// the "create object" context menus (group submenus), so both
-// present the same order — groups sorted by name (ungrouped last),
-// classes sorted by name inside each group.
+// Shared grouping by group name: one implementation for the
+// classes sidebar (collapsible groups), the thumbnail sidebars
+// and the "create object" context menus, so all of them present
+// the same order — groups sorted by name (ungrouped last),
+// entries sorted by label inside each group.
 import type { Class } from "../../../api/types";
+
+export interface NamedGroup<T> {
+  /** Group name; "" = ungrouped (rendered without a heading row). */
+  name: string;
+  items: T[];
+}
 
 export interface ClassGroup {
   /** Group name; "" = ungrouped (rendered without a heading row). */
@@ -11,21 +17,25 @@ export interface ClassGroup {
   classes: Class[];
 }
 
-export function groupClasses(classes: Class[]): ClassGroup[] {
-  const groups = new Map<string, Class[]>();
-  for (const classRow of classes) {
-    const name = (classRow.group_name ?? "").trim();
+export function groupByGroupName<T>(
+  items: T[],
+  nameOf: (item: T) => string,
+  labelOf: (item: T) => string,
+): NamedGroup<T>[] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const name = nameOf(item).trim();
     const bucket = groups.get(name);
     if (bucket) {
-      bucket.push(classRow);
+      bucket.push(item);
     } else {
-      groups.set(name, [classRow]);
+      groups.set(name, [item]);
     }
   }
-  const sorted = [...groups.entries()]
+  return [...groups.entries()]
     .map(([name, rows]) => ({
       name,
-      classes: [...rows].sort((a, b) => a.name.localeCompare(b.name)),
+      items: [...rows].sort((a, b) => labelOf(a).localeCompare(labelOf(b))),
     }))
     .sort((a, b) => {
       // Ungrouped always last (ReferenceCMS keeps it at the bottom too).
@@ -33,7 +43,14 @@ export function groupClasses(classes: Class[]): ClassGroup[] {
       if (b.name === "") return -1;
       return a.name.localeCompare(b.name);
     });
-  return sorted;
+}
+
+export function groupClasses(classes: Class[]): ClassGroup[] {
+  return groupByGroupName(
+    classes,
+    (classRow) => classRow.group_name ?? "",
+    (classRow) => classRow.name,
+  ).map((group) => ({ name: group.name, classes: group.items }));
 }
 
 /** Group name of the class with the given id ("" when unknown). */

@@ -11,13 +11,15 @@ import { messageOf } from "./shared/messages";
 import { FlagIcon } from "./ui/FlagIcon";
 import { Icon } from "./ui/Icon";
 import { languageFlagCode } from "./ui/LanguagePicker";
-import { groupClasses, groupNameOfClass } from "./features/schema/classGroups";
+import { groupByGroupName, groupClasses, groupNameOfClass } from "./features/schema/classGroups";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
 
 interface ThumbnailSummary {
   id: number;
   name: string;
+  group?: string;
+  group_name?: string;
 }
 
 interface Props {
@@ -74,10 +76,19 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
   }, [load]);
 
   useEffect(() => {
-    if (kind !== "class" && kind !== "class-list") {
+    let activeGroup: string | null = null;
+    if (kind === "class" || kind === "class-list") {
+      activeGroup = groupNameOfClass(classes, refValue);
+    } else if (kind === "thumbnails") {
+      activeGroup = (thumbnails.find((item) => String(item.id) === String(refValue))?.group_name
+        ?? thumbnails.find((item) => String(item.id) === String(refValue))?.group ?? "").trim();
+    } else if (kind === "video-thumbnails") {
+      activeGroup = (videoThumbnails.find((item) => String(item.id) === String(refValue))?.group_name
+        ?? videoThumbnails.find((item) => String(item.id) === String(refValue))?.group ?? "").trim();
+    }
+    if (activeGroup === null) {
       return;
     }
-    const activeGroup = groupNameOfClass(classes, refValue);
     setCollapsedGroups((current) => {
       if (!current.has(activeGroup)) {
         return current;
@@ -86,7 +97,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       next.delete(activeGroup);
       return next;
     });
-  }, [kind, classes, refValue]);
+  }, [kind, classes, thumbnails, videoThumbnails, refValue]);
 
   useEffect(() => {
     const refresh = () => void load();
@@ -159,6 +170,24 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
     }));
   }
 
+  const toggleGroup = (name: string) => {
+    setCollapsedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(name)) {
+        next.delete(name);
+      } else {
+        next.add(name);
+      }
+      return next;
+    });
+  };
+
+  const thumbnailGroups = kind === "thumbnails"
+    ? groupByGroupName(thumbnails, (item) => item.group_name ?? item.group ?? "", (item) => item.name)
+    : kind === "video-thumbnails"
+      ? groupByGroupName(videoThumbnails, (item) => item.group_name ?? item.group ?? "", (item) => item.name)
+      : [];
+
   if (!title) {
     return null;
   }
@@ -183,17 +212,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       <nav aria-label={title}>
         {(kind === "class" || kind === "class-list") && groupClasses(classes).map((group) => {
           const collapsed = collapsedGroups.has(group.name);
-          const toggleGroup = () => {
-            setCollapsedGroups((current) => {
-              const next = new Set(current);
-              if (next.has(group.name)) {
-                next.delete(group.name);
-              } else {
-                next.add(group.name);
-              }
-              return next;
-            });
-          };
+          const toggle = () => toggleGroup(group.name);
           return (
             <div key={group.name || "__ungrouped"} className="admin-module-group">
               {group.name && (
@@ -201,7 +220,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
                   type="button"
                   className="tree-label admin-module-group-toggle"
                   aria-expanded={!collapsed}
-                  onClick={toggleGroup}
+                  onClick={toggle}
                 >
                   <span className="material-symbol tree-toggle-icon" aria-hidden="true">{collapsed ? "chevron_right" : "expand_more"}</span>
                   <span>{group.name}</span>
@@ -223,7 +242,39 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
             </div>
           );
         })}
-        {!(kind === "class" || kind === "class-list") && items.map((item) => (
+        {(kind === "thumbnails" || kind === "video-thumbnails") && thumbnailGroups.map((group) => {
+          const collapsed = collapsedGroups.has(group.name);
+          const icon = kind === "thumbnails" ? "image" : "movie";
+          return (
+            <div key={group.name || "__ungrouped"} className="admin-module-group">
+              {group.name && (
+                <button
+                  type="button"
+                  className="tree-label admin-module-group-toggle"
+                  aria-expanded={!collapsed}
+                  onClick={() => toggleGroup(group.name)}
+                >
+                  <span className="material-symbol tree-toggle-icon" aria-hidden="true">{collapsed ? "chevron_right" : "expand_more"}</span>
+                  <span>{group.name}</span>
+                  <span className="hint">({group.items.length})</span>
+                </button>
+              )}
+              {!collapsed && group.items.map((item) => (
+                <button
+                  key={`${kind}:${item.id}`}
+                  type="button"
+                  className={`tree-label admin-module-item${String(refValue) === String(item.id) ? " admin-module-item-active" : ""}`}
+                  aria-current={String(refValue) === String(item.id) ? "page" : undefined}
+                  onClick={() => open({ kind, title: item.name, ref: item.id })}
+                >
+                  <span className="material-symbol" aria-hidden="true">{icon}</span>
+                  <span>{item.name}</span>
+                </button>
+              ))}
+            </div>
+          );
+        })}
+        {!(kind === "class" || kind === "class-list" || kind === "thumbnails" || kind === "video-thumbnails") && items.map((item) => (
           <button
             key={`${item.target.kind}:${item.target.ref}`}
             type="button"
@@ -235,7 +286,9 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
             <span>{item.label}</span>
           </button>
         ))}
-        {!error && !(kind === "class" || kind === "class-list") && items.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
+        {!error && !(kind === "class" || kind === "class-list" || kind === "thumbnails" || kind === "video-thumbnails") && items.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
+        {!error && kind === "thumbnails" && thumbnails.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
+        {!error && kind === "video-thumbnails" && videoThumbnails.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
         {!error && (kind === "class" || kind === "class-list") && classes.length === 0 && <p className="tree-empty">{t("layout.sidebar_empty")}</p>}
       </nav>
     </aside>
