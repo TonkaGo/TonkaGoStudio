@@ -116,6 +116,8 @@ export function SettingsWorkspace({
     return items.find((item) => String(item.id) === String(id))?.label ?? String(id);
   };
 
+  const iconOf = (id: SettingsTabId) => items.find((item) => String(item.id) === String(id))?.icon;
+
   const toggleGroup = (name: string) => {
     setCollapsedGroups((current) => {
       const next = new Set(current);
@@ -180,6 +182,7 @@ export function SettingsWorkspace({
             tabs={openIds.map((id) => ({
               key: String(id),
               label: labelOf(id),
+              icon: (() => { const iconName = iconOf(id); return iconName ? <Icon name={iconName} aria-hidden /> : undefined; })(),
               active: activeId !== null && String(activeId) === String(id),
             }))}
             onActivate={(key) => {
