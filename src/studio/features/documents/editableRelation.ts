@@ -72,6 +72,7 @@ export function attachRelationEditable(
   const doc = marker.ownerDocument;
   const data = JSON.parse(marker.getAttribute("data-tonkago-data") ?? "{}") as { value?: RelationTarget | null; values?: RelationTarget[] };
   let values = kind === "core/relation" ? (data.value ? [data.value] : []) : (data.values ?? []);
+  let dragFrom: number | null = null;
   const list = doc.createElement("div");
   list.className = "tonkago-relation-list";
   const add = doc.createElement("button");
@@ -108,6 +109,43 @@ export function attachRelationEditable(
       label.className = "tonkago-relation-label";
       label.textContent = `${value.type} #${value.id}`;
       row.append(icon, label);
+      if (kind === "core/relations") {
+        row.draggable = true;
+        row.addEventListener("dragstart", (event) => {
+          dragFrom = index;
+          row.classList.add("tonkago-relation-dragging");
+          if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", String(index));
+          }
+        });
+        row.addEventListener("dragover", (event) => {
+          if (dragFrom === null) return;
+          event.preventDefault();
+          if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+          row.classList.add("tonkago-relation-drop-before");
+        });
+        row.addEventListener("dragleave", () => {
+          row.classList.remove("tonkago-relation-drop-before");
+        });
+        row.addEventListener("drop", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          row.classList.remove("tonkago-relation-drop-before");
+          if (dragFrom === null || dragFrom === index) return;
+          const next = [...values];
+          const [moved] = next.splice(dragFrom, 1);
+          next.splice(index, 0, moved);
+          values = next;
+          dragFrom = null;
+          update();
+        });
+        row.addEventListener("dragend", () => {
+          dragFrom = null;
+          row.classList.remove("tonkago-relation-dragging");
+          row.classList.remove("tonkago-relation-drop-before");
+        });
+      }
       void resolveRelationLabel(value).then((resolved) => {
         if (!label.isConnected) return;
         label.textContent = resolved.label;
