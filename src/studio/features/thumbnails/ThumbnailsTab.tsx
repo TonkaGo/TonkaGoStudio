@@ -7,6 +7,7 @@ import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { Icon } from "../../ui/Icon";
 
@@ -135,8 +136,6 @@ export function ThumbnailsTab({ configRef }: Props) {
   const forceClose = useTabsStore((state) => state.forceClose);
   const [configs, setConfigs] = useState<ThumbnailConfigRow[]>([]);
   const [draft, setDraft] = useState<ThumbnailConfigRow>(emptyConfig);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const isNew = String(configRef) === "new";
@@ -145,7 +144,7 @@ export function ThumbnailsTab({ configRef }: Props) {
   const load = () => {
     void apiJson<ThumbnailConfigRow[]>("/thumbnails")
       .then((rows) => setConfigs(rows.map(prepareThumbnailConfig)))
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(load, []);
@@ -156,18 +155,16 @@ export function ThumbnailsTab({ configRef }: Props) {
 
   const create = async () => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const response = await apiFetch("/thumbnails", { method: "POST", body: JSON.stringify(draft) }, csrfToken ?? "");
       const createdConfig = (await response.json()) as { id: number };
-      setNotice(t("thumbnails.created", { name: draft.name }));
+      useToastStore.getState().push(t("thumbnails.created", { name: draft.name }), "success");
       load();
       notifyTreeChanged();
       openTab({ kind: "thumbnails", title: draft.name, ref: createdConfig.id });
       forceClose(activeKey);
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -178,8 +175,6 @@ export function ThumbnailsTab({ configRef }: Props) {
       return;
     }
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await apiFetch(`/thumbnails/${selected.id}`, {
         method: "PUT",
@@ -204,11 +199,11 @@ export function ThumbnailsTab({ configRef }: Props) {
           rasterize_svg: selected.rasterize_svg ?? false,
         }),
       }, csrfToken ?? "");
-      setNotice(t("thumbnails.saved", { name: selected.name }));
+      useToastStore.getState().push(t("thumbnails.saved", { name: selected.name }), "success");
       load();
       notifyTreeChanged();
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -219,14 +214,13 @@ export function ThumbnailsTab({ configRef }: Props) {
       return;
     }
     setBusy(true);
-    setError(null);
     try {
       await apiFetch(`/thumbnails/${selected.id}`, { method: "DELETE" }, csrfToken ?? "");
       notifyTreeChanged();
-      openTab({ kind: "thumbnails", title: "Thumbnails", ref: 0 });
+      openTab({ kind: "thumbnails", title: t("thumbnails.title"), ref: 0 });
       forceClose(activeKey);
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
       setBusy(false);
     }
   };
@@ -238,8 +232,6 @@ export function ThumbnailsTab({ configRef }: Props) {
   return (
     <div className="thumbnails-tab">
       <h2>{isNew ? t("thumbnails.new") : selected ? selected.name : "Thumbnail-Konfigurationen"}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
       {isNew ? (
         <ThumbnailConfigForm config={draft} busy={busy} onChange={patchDraft} onSave={() => void create()} />
       ) : selected ? (

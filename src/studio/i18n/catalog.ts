@@ -966,7 +966,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"thumbnails.step_remove": "Remove transformation",
 	"thumbnails.step_up": "Move transformation up",
 	"thumbnails.steps_hint": "Steps are applied from top to bottom. Without steps, the original size is kept at 1×.",
-	"thumbnails.title": "Thumbnails",
+	"thumbnails.title": "Image thumbnails",
 	"thumbnails.use_cropbox": "Use asset crop box",
 	"thumbnails.variant_down": "Move variant down",
 	"thumbnails.variant_number": "Variant {number}",
