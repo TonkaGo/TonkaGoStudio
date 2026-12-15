@@ -25,7 +25,7 @@ import {
   type DocumentSite,
 } from "../../api/documents";
 import { ApiError } from "../../api/client";
-import { listLanguages } from "../../api/languages";
+import { listLanguages, type Language } from "../../api/languages";
 import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboardActions";
 import { useClipboardEntry } from "./clipboardStore";
@@ -41,6 +41,7 @@ import { Icon } from "../ui/Icon";
 import { ElementSelector } from "../ui/ElementSelector";
 import { Modal } from "../ui/Modal";
 import { StudioSelect } from "../ui/StudioSelect";
+import { LanguagePicker } from "../ui/LanguagePicker";
 
 interface DocNodeProps {
   document: Document;
@@ -553,6 +554,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
         <CreateDocumentModal
           parentID={document.id}
           parentPath={document.path}
+          parentLanguage={document.language}
           siteID={document.site_id}
           initialKind={createKind}
           onClose={() => setCreateKind(null)}
@@ -800,20 +802,25 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
 // asks for the key (required), the title and the navigation name; it
 // can also seed the SEO title (feeds the template .Doc.Title and the
 // settings sidebar). For root nodes it also asks for the site.
-function CreateDocumentModal({ parentID, parentPath, siteID, initialKind, onClose }: { parentID: number | null; parentPath?: string; siteID: number; initialKind: string | null; onClose: () => void }) {
+function CreateDocumentModal({ parentID, parentPath, parentLanguage, siteID, initialKind, onClose }: { parentID: number | null; parentPath?: string; parentLanguage?: string; siteID: number; initialKind: string | null; onClose: () => void }) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
-  const [sites, setSites] = useState<{ id: number; name: string; key: string }[]>([]);
+  const [sites, setSites] = useState<{ id: number; name: string; key: string; default_language?: string }[]>([]);
   const [selectedSite, setSelectedSite] = useState(siteID || 1);
   const kind = initialKind ?? "page";
   const [key, setKey] = useState("");
   const [title, setTitle] = useState("");
   const [navName, setNavName] = useState("");
+  const [language, setLanguage] = useState(parentLanguage ?? "");
+  const [languages, setLanguages] = useState<Language[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    void listLanguages()
+      .then((loaded) => setLanguages(loaded.filter((entry) => entry.active)))
+      .catch(() => setLanguages([]));
     if (parentID === null) {
       void listSites()
         .then((rows) => {
@@ -827,6 +834,19 @@ function CreateDocumentModal({ parentID, parentPath, siteID, initialKind, onClos
         .catch(() => setSites([]));
     }
   }, [parentID, siteID]);
+
+  // Default the language: parent page first, then the selected
+  // site's default (root creation); the server inherits the same
+  // way when nothing is chosen.
+  useEffect(() => {
+    if (language) return;
+    if (parentLanguage) {
+      setLanguage(parentLanguage);
+      return;
+    }
+    const site = sites.find((row) => row.id === selectedSite);
+    if (site?.default_language) setLanguage(site.default_language);
+  }, [language, parentLanguage, selectedSite, sites]);
 
   const labels: Record<string, string> = {
     page: "Seite",
@@ -851,7 +871,7 @@ function CreateDocumentModal({ parentID, parentPath, siteID, initialKind, onClos
         parent_id: parentID,
         key: key.trim(),
         type: kind,
-        language: "de",
+        language,
         seo_title: title.trim(),
         nav_name: navName.trim() || title.trim(),
       });
@@ -884,6 +904,16 @@ function CreateDocumentModal({ parentID, parentPath, siteID, initialKind, onClos
             />
           </label>
         )}
+        <label className="field">
+          <span>{t("languages.pick_language")}</span>
+          <LanguagePicker
+            value={language}
+            onChange={setLanguage}
+            languages={languages}
+            presets={[]}
+            ariaLabel={t("languages.pick_language")}
+          />
+        </label>
         <label className="field">
           <span>{t("tree.name_key")} *</span>
           <input
