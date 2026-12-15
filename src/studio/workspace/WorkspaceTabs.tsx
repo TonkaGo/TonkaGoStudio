@@ -29,6 +29,7 @@ import { EmailLogTab } from "../features/administration/EmailLogTab";
 import { TranslationsTab } from "../features/translations/TranslationsTab";
 import { UsersTab } from "../features/administration/UsersTab";
 import { useTabsStore } from "./tabsStore";
+import { useOpenTab } from "./tabRoutes";
 import { useAuthStore } from "../auth/authStore";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
 import { uiAlert, uiConfirm } from "../ui/dialogs";
@@ -66,7 +67,7 @@ export function WorkspaceTabs() {
   const t = useT();
   const tabs = useTabsStore((state) => state.tabs);
   const activeKey = useTabsStore((state) => state.activeKey);
-  const setActive = useTabsStore((state) => state.setActive);
+  const openTab = useOpenTab();
   const reorderTab = useTabsStore((state) => state.reorderTab);
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ key: string; after: boolean } | null>(null);
@@ -173,7 +174,7 @@ export function WorkspaceTabs() {
             aria-selected={tab.key === activeKey}
             draggable
             className={`tab ${tab.key === activeKey ? "tab-active" : ""}${dropTarget?.key === tab.key ? (dropTarget.after ? " tab-drop-after" : " tab-drop-before") : ""}`}
-            onClick={() => setActive(tab.key)}
+            onClick={() => openTab({ kind: tab.kind, ref: tab.ref, title: tab.title })}
             onContextMenu={(event) => {
               event.preventDefault();
               setMenu({ x: event.clientX, y: event.clientY, key: tab.key });

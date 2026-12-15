@@ -42,3 +42,24 @@ test("plugin routes reopen in their own workspace with the original iframe route
   expect(html).toContain(`src="${route}"`);
   expect(html).toContain('sandbox="allow-same-origin allow-scripts allow-forms allow-downloads"');
 });
+
+test("video thumbnail tabs round-trip through their URLs", () => {
+  expect(pathForTab({ kind: "video-thumbnails", ref: "new" })).toBe("/admin/video-thumbnails/new");
+  expect(pathForTab({ kind: "video-thumbnails", ref: 7 })).toBe("/admin/video-thumbnails/7");
+  expect(pathForTab({ kind: "video-thumbnails", ref: 0 })).toBe("/admin/video-thumbnails");
+
+  const created = tabFromPath("/admin/video-thumbnails/new");
+  expect(created?.kind).toBe("video-thumbnails");
+  expect(created?.ref).toBe("new");
+
+  const existing = tabFromPath("/admin/video-thumbnails/7");
+  expect(existing?.kind).toBe("video-thumbnails");
+  expect(existing?.ref).toBe(7);
+
+  const list = tabFromPath("/admin/video-thumbnails");
+  expect(list?.kind).toBe("video-thumbnails");
+  expect(list?.ref).toBe(0);
+
+  // The router strips the /admin basename; parsing must match either way.
+  expect(tabFromPath("/video-thumbnails/7")).toEqual(existing);
+});
