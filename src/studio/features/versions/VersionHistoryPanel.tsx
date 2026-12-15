@@ -1,4 +1,4 @@
-// VersionHistoryPanel: one shared, Pimcore-style version-history
+// VersionHistoryPanel: one shared, editor-style version-history
 // shell (timeline left, preview stage right) for documents, assets
 // and objects. Each kind only supplies its loader, preview renderer
 // and actions: documents render the full page snapshot in an iframe,

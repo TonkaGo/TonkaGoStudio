@@ -1,5 +1,5 @@
 // DocumentMoreMenu: the footer "Mehr" cascade menu of the document
-// editor (Pimcore-style). Level 1 lives inside the footer popover;
+// editor (editor-style). Level 1 lives inside the footer popover;
 // deeper levels render as fixed-position portals on document.body
 // so no overflow:hidden ancestor can clip them or steal their
 // hover. Each level has its own anchor rect and the panels stack

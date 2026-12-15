@@ -1,4 +1,4 @@
-// Element selector modal (editor-style, Pimcore-style global element
+// Element selector modal (editor-style, editor-style global element
 // search): pages, assets and objects are all picked from the same
 // paginated table with preview thumbnails/icons, search and a type
 // filter (one window serves image, video, PDF, snippet, relation and
@@ -285,7 +285,7 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
   }, [open, kind, loadRoots]);
 
   // Global element search table: flat, paginated listing across all
-  // folders (Pimcore-style), driven by the active kind. The type
+ // folders (editor-style), driven by the active kind. The type
   // select narrows the picker filters; search matches name/path via
   // the kind's grid endpoint. Objects additionally honour the
   // configured class filter (first class, like the tree picker).

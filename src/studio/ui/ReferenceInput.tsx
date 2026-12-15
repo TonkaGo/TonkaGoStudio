@@ -1,5 +1,5 @@
 // ReferenceInput: the one global reference input of the studio
-// (editor-style, like Pimcore's element inputs). It looks like a
+// (editor-style, like element inputs). It looks like a
 // text input: resolved paths as chips inside a dashed drop field,
 // ID stored underneath. Dragging a tree node of an allowed kind
 // onto the field links it (validated, folders rejected); the

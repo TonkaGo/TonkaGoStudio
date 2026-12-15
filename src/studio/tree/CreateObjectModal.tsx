@@ -35,7 +35,7 @@ export function initialObjectClass(classes: Class[], initialClassId?: number): C
 
 // CreateObjectModal names the new object and creates it below the
 // parent, opening it right away. The class (or folder) comes from
-// the context-menu entry (Pimcore-style); the dialog only falls back
+// the context-menu entry (editor-style); the dialog only falls back
 // to a class picker when opened without a decision (root-level entry).
 export function CreateObjectModal({ parentID, parentPath, initialClassId, parentClassId, inheritParent = false, folder = false, onClose }: Props) {
   const t = useT();
@@ -77,7 +77,7 @@ export function CreateObjectModal({ parentID, parentPath, initialClassId, parent
     groups.get(group)!.push(classRow);
   }
 
-  // Pimcore-style tree inheritance: picking the parent object's class
+ // editor-style tree inheritance: picking the parent object's class
   // makes the new child inherit automatically.
   const inheritsFromParent = !folder && selected != null && parentClassId !== undefined &&
     selected.id === parentClassId && selected.definition.allow_inheritance === true;

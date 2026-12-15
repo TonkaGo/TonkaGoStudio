@@ -5,7 +5,7 @@ import { useT } from "../i18n";
 import { Icon } from "./Icon";
 
 // DateTimePicker: the one global date/datetime input of the studio
-// (Pimcore-style calendar popover like the schedule editor). Modes:
+// (editor-style calendar popover like the schedule editor). Modes:
 // "date" (YYYY-MM-DD) and "datetime" (YYYY-MM-DDTHH:mm), matching
 // the native input values the backend already accepts — swapping
 // native date inputs for this component needs no data changes.

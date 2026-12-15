@@ -1,6 +1,6 @@
 
 
-// ---- Tag configurator (Pimcore) ----
+// ---- Tag configurator ----
 // Header (title + Neu + search on one line) is the global
 // AdminPageHeader; only the panel inset lives here.
 .tags-configurator {
@@ -122,7 +122,7 @@
   font-weight: 600;
 }
 
-// ---- Tag assignment (global components, stacked like Pimcore) ----
+// ---- Tag assignment (global components, stacked like the editor) ----
 // Picker on top, assigned tags below, both across the full
 // panel width — but their content (tree rows, table) keeps
 // the compact widths from the two-pane layout instead of

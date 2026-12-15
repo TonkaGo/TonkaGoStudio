@@ -1,4 +1,4 @@
-// createMediaZone builds the one Pimcore-style media drop zone of
+// createMediaZone builds the one editor-style media drop zone of
 // the iframe editor (pale dashed panel, icon over one centered
 // line of text). Every media branch (image fallback, video, pdf,
 // snippet, renderlet, embed) uses it so the zone DOM and styling

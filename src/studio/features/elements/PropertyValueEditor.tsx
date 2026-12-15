@@ -50,7 +50,7 @@ export function PropertyValueEditor({ type, value, disabled, placeholder, ariaLa
     case "asset":
     case "object":
       // The global ReferenceInput: IDs stored, paths shown, tree
-      // drag & drop and picker in one Pimcore-style field.
+ // drag & drop and picker in one editor-style field.
       return <ReferenceInput fixedKind={type} multiple={false} value={value} disabled={disabled} ariaLabel={ariaLabel} onChange={onChange} />;
     default:
       return (

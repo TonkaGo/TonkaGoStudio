@@ -65,7 +65,7 @@ interface Props {
 }
 
 // VideoThumbnailsTab is the separate settings page for video
-// renditions (Pimcore-style): fewer options than image thumbnails —
+// renditions (editor-style): fewer options than image thumbnails —
 // size, mode, output format, poster format/frame time, quality,
 // high resolution and responsive variants per device width. The
 // transcoding itself runs in the background (jobs manager).

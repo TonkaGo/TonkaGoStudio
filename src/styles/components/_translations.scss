@@ -14,7 +14,7 @@
   background: var(--tonkago-color-surface);
 }
 
-// Header row (Pimcore-style, unified studio look): new-key form on
+// Header row (editor-style, unified studio look): new-key form on
 // the left, scope/search/language controls on the right.
 .translations-head {
   display: flex;
@@ -217,7 +217,7 @@ thead th.translations-column-active { box-shadow: inset 0 -3px 0 var(--tonkago-c
 }
 
 // Footer: import/export actions left, total + pager right
-// (Pimcore-style, unified studio action footer).
+// (editor-style, unified studio action footer).
 .translations-footer {
   display: flex;
   flex-wrap: wrap;

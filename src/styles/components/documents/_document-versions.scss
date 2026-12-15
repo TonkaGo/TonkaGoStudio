@@ -1,7 +1,7 @@
 @use "../../variables" as *;
 @use "../../mixins" as *;
 
-// Document versions: Pimcore-style timeline left, rendered preview
+// Document versions: editor-style timeline left, rendered preview
 // right. The panel fills the document panel area down to the action
 // footer: title row stays at the top, the split below stretches to
 // the full remaining height (timeline scrolls, stage iframe flexes).

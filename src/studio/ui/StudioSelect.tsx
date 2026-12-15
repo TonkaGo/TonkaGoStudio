@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { Icon } from "./Icon";
 
-// StudioSelect: the one global select of the studio (Pimcore-style
+// StudioSelect: the one global select of the studio (editor-style
 // dropdown with rich options). It preserves the full native-select
 // contract — value/onChange as strings, disabled, required, name
 // (hidden input for form submission), id, autoFocus — and adds:

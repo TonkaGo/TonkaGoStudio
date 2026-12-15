@@ -406,7 +406,7 @@ export function ObjectTab({ objectId }: Props) {
     openTab({ kind: "object", title: path, ref: id });
   };
 
-  // ID jumper + locate (Pimcore-style, same widget as the document
+ // ID jumper + locate (editor-style, same widget as the document
   // editor): editing the ID opens that object; the locate button
   // asks the object tree to expand and highlight this node.
   const jumpToID = (target: number) => {
@@ -1463,7 +1463,7 @@ export function CollectionEditor({
   );
 }
 
-// --- Pimcore-style field helpers (slider, daterange, quantityvalue,
+// --- editor-style field helpers (slider, daterange, quantityvalue,
 // color, link): parse helpers are defensive (empty/invalid stored
 // values render as empty inputs instead of throwing).
 

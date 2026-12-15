@@ -175,7 +175,7 @@ export function TranslationsTab() {
     setEditing({ key, column, values, original });
   };
 
-  // saveRow writes every changed cell of the row (Pimcore-style row
+ // saveRow writes every changed cell of the row (editor-style row
   // editing with one save action).
   const saveRow = async () => {
     if (!editing || loadedDomain !== domain) return;
@@ -204,7 +204,7 @@ export function TranslationsTab() {
     }
   };
 
-  // createRow is the Pimcore-style "+ Neu": a new key lands as an
+ // createRow is the editor-style "+ Neu": a new key lands as an
   // editable row (first language focused); nothing is persisted
   // until the row is saved. Duplicate keys are rejected here.
   const createRow = () => {
@@ -334,7 +334,7 @@ export function TranslationsTab() {
   };
 
   const cleanup = () => {
-    // Pimcore-style cleanup: drop keys without any text in any
+ // editor-style cleanup: drop keys without any text in any
     // visible language (including canceling an unsaved new row).
     if (editing !== null) {
       setEditing(null);

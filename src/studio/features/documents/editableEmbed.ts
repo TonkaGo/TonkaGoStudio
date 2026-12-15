@@ -8,10 +8,10 @@ export interface EmbedData {
 
 export type EmbedURLEditor = (current: string, onOk: (url: string) => void) => void;
 
-// parseEmbedURL recognizes the providers Pimcore's embed editable
+// parseEmbedURL recognizes the providers embed editable
 // supports (YouTube, Vimeo, Dailymotion) and extracts the video id.
 // Anything else returns null (the editor then shows a warning hint
-// instead of a preview, like Pimcore's unsupported-embed warning).
+// instead of a preview, like unsupported-embed warning).
 export function parseEmbedURL(raw: string): EmbedData | null {
   const url = raw.trim();
   if (!url) return null;
@@ -75,10 +75,10 @@ function readInitialData(marker: HTMLElement): EmbedData {
   }
 }
 
-// attachEmbedEditable mirrors the Pimcore embed editable: an empty
+// attachEmbedEditable mirrors the editor embed editable: an empty
 // drop zone opens the URL dialog; a set URL shows the provider
 // preview iframe with a ••• menu (edit URL / clear). Unsupported
-// URLs stay stored (like Pimcore) but show a warning hint instead
+// URLs stay stored (like the editor) but show a warning hint instead
 // of a preview.
 export function attachEmbedEditable(
   marker: HTMLElement,

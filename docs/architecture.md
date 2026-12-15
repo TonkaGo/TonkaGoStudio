@@ -323,7 +323,7 @@ Editier-Controls direkt in den DOM:
   siteabhängigen URL weiter; bestehende URLs bleiben unverändert.
 - AutoSave: debounced Draft-Write in den privaten Entwurf; explizites
   Speichern erzeugt die Version (Deduplizierung per Content-Hash) und
-  liest die Werte zum Save-Zeitpunkt aus dem Iframe-DOM (Pimcore-Prinzip:
+ liest die Werte zum Save-Zeitpunkt aus dem Iframe-DOM (Editor-Prinzip:
   Zustand im Iframe, Dirty-Flags im Studio).
 
 ## 8. Styling

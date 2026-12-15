@@ -1,4 +1,4 @@
-// Shared tree clipboard (Pimcore-style copy/cut/paste): one entry
+// Shared tree clipboard (editor-style copy/cut/paste): one entry
 // per element kind, kept in a module store so the trees and their
 // context menus all see the same state. Copy stores the source id;
 // paste calls the backend copy endpoint. Cut stores the source id

@@ -1,6 +1,6 @@
 // AssetMoreMenu: the footer "Mehr" popover of the asset editor —
 // a flat FooterMoreMenu (the shared component also used by the
-// class editor). Items mirror the Pimcore asset menu: rename,
+// class editor). Items mirror the editor asset menu: rename,
 // delete, upload new version, download, clear preview images,
 // share via notification.
 import { useT } from "../../i18n";

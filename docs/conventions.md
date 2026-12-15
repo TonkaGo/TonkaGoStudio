@@ -64,7 +64,7 @@ wird diese Datei bei neuen Konventionen mitgepflegt.
   `EditLockBanner` mit Takeover.
 - Direkte DOM-Manipulation nur im Iframe-Editor; sonst React-State.
 - Referenzen immer über die globale `ReferenceInput`
-  (`ui/ReferenceInput.tsx`) — ein Pimcore-artiges Drop-Feld (Baum-
+ (`ui/ReferenceInput.tsx`) — ein editor-typisches Drop-Feld (Baum-
   Drag-&-Drop mit `text/tonkago-{document,asset,object}`, Picker,
   Pfad-Chips, ID-Speicherung) für Objektfelder, Properties,
   Link-Ziele und Brick-Settings. Keine zweite Referenz-Komponente

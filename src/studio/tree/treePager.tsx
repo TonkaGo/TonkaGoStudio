@@ -1,4 +1,4 @@
-// Pimcore-style tree paging: the trees slice their lists client-side
+// editor-style tree paging: the trees slice their lists client-side
 // and keep the plain array endpoints. The page size comes from the
 // system setting tree.page_size (10-100, default 10).
 import { useEffect, useMemo, useState } from "react";

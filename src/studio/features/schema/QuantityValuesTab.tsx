@@ -1,8 +1,8 @@
-// Quantity values tab (Pimcore Mengenwerte): grid of unit
+// Quantity values tab (Mengenwerte): grid of unit
 // definitions (id, abbreviation, name, base unit, factor,
 // offset, converter) with search, sorting and pagination.
 // Row click edits in the shared Modal; create uses the same
-// dialog. CSV export/import lives in the footer like Pimcore.
+// dialog. CSV export/import lives in the footer like the editor.
 // All markup reuses the studio grid classes + Modal + ActionFooter.
 import { useT } from "../../i18n";
 import { StudioSearchInput } from "../../ui/StudioFormElements";

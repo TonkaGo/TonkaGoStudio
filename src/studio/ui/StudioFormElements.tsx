@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 // native attribute (name, required, disabled, min/max, step, …)
 // passes through unchanged, so migrating a field loses nothing.
 // Visual consistency comes from the shared classes in _forms.scss
-// (fields already styled globally); the switch adds the Pimcore
+// (fields already styled globally); the switch adds the editor
 // toggle look used by the schedule "Nur aktive" control.
 
 export function StudioInput(props: InputHTMLAttributes<HTMLInputElement>) {

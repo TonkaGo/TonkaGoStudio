@@ -1,4 +1,4 @@
-// Pimcore-style element header helpers shared by the document and
+// editor-style element header helpers shared by the document and
 // object editors: an ID field that jumps to another element of the
 // same kind (Enter/blur), a copy dropdown (ID, full path, deeplink)
 // and the locate button that asks the tree to expand and highlight

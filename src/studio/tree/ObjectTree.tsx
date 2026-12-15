@@ -54,7 +54,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
     setExpanded(!expanded);
   };
 
-  // Locate (Pimcore-style, mirrors DocumentTree): when the object
+ // Locate (editor-style, mirrors DocumentTree): when the object
   // header button asks for a node, expand only the ancestors on its
   // path (resolved by the tree root from the parent chain), clear
   // the child filter and jump the pager to the next level's page.
@@ -201,7 +201,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
     });
     rows.push({ label: "", separator: true });
     // Classes grouped by group_name as hover submenus (like
-    // Pimcore): named groups become submenus, ungrouped classes
+ // Editor): named groups become submenus, ungrouped classes
     // stay flat at the bottom.
     for (const group of groupClasses(classes)) {
       const entries: MenuItem[] = group.classes.map((classRow) => ({
@@ -396,7 +396,7 @@ export function ObjectTree() {
   const openTab = useOpenTab();
   const pageSize = useTreePageSize();
   const pagedHits = usePagedList(results?.objects ?? [], "", pageSize);
-  // Locate request from the object header (Pimcore-style): the
+ // Locate request from the object header (editor-style): the
   // ancestor chain is resolved here once, then threaded down.
   const [locateID, setLocateID] = useState<number | null>(null);
   const [locateAncestors, setLocateAncestors] = useState<ObjectNode[] | null>(null);

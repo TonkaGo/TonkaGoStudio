@@ -38,7 +38,7 @@ export function groupByGroupName<T>(
       items: [...rows].sort((a, b) => labelOf(a).localeCompare(labelOf(b))),
     }))
     .sort((a, b) => {
-      // Ungrouped always last (Pimcore keeps it at the bottom too).
+ // Ungrouped always last (Editor keeps it at the bottom too).
       if (a.name === "") return b.name === "" ? 0 : 1;
       if (b.name === "") return -1;
       return a.name.localeCompare(b.name);

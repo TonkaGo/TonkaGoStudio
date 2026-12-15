@@ -43,7 +43,7 @@ export function TabStrip({
   const [dropTarget, setDropTarget] = useState<{ key: string; after: boolean } | null>(null);
   const activeKey = tabs.find((tab) => tab.active)?.key;
 
-  // Pimcore-style strip scrolling: the scrollbar is hidden; the
+ // editor-style strip scrolling: the scrollbar is hidden; the
   // vertical mouse wheel scrolls the strip sideways when it
   // overflows. A native non-passive listener is required — React's
   // delegated wheel handler is passive in Chrome, where

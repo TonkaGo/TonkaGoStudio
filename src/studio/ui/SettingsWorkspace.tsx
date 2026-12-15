@@ -1,5 +1,5 @@
 // SettingsWorkspace: the shared layout of the settings areas
-// (image/video thumbnails, classes, ...), modeled on the Pimcore
+// (image/video thumbnails, classes, ...), modeled on the editor
 // settings pages: a searchable grouped list on the left, the
 // opened items as sub-tabs above the editor on the right, and a
 // bottom bar with reload (left) + create and the save actions

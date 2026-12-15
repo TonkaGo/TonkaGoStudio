@@ -43,7 +43,7 @@ export interface MenuItem {
   label: string;
   action?: () => void;
   danger?: boolean;
-  // icon renders a leading Material Symbol (Pimcore-style rows).
+ // icon renders a leading Material Symbol (editor-style rows).
   icon?: string;
   // disabled greys the row out; the click is ignored like a real
   // disabled button, but the row stays in the menu so the user sees

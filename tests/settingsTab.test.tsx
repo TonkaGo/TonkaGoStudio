@@ -1,4 +1,4 @@
-// System settings tab: the Pimcore-style sections render with their
+// System settings tab: the editor-style sections render with their
 // inputs; the effective source badge of the debug mail redirect shows
 // where the redirect comes from (ENV wins over the studio value).
 import { expect, test } from "bun:test";
