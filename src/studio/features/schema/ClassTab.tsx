@@ -17,6 +17,7 @@ import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
 import { uiConfirm } from "../../ui/dialogs";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { apiFetch, apiJson } from "../../../api/client";
+import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
@@ -72,8 +73,9 @@ export function ClassTab({ classId }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === activeKey && tab.dirty));
   const [dataLoss, setDataLoss] = useState<DataLossChange[] | null>(null);
 
   useEffect(() => {
@@ -115,10 +117,9 @@ export function ClassTab({ classId }: Props) {
         }
       })
       .catch((err) => setError(messageOf(err)));
-  }, [classId]);
+  }, [classId, reloadNonce]);
 
   const exportClass = async () => {
-    setMoreOpen(false);
     try {
       const response = await apiFetch(`/classes/${classId}/export`, {}, csrfToken ?? "");
       const blob = await response.blob();
@@ -134,7 +135,6 @@ export function ClassTab({ classId }: Props) {
   };
 
   const importClassFile = async (file: File) => {
-    setMoreOpen(false);
     try {
       const parsed = JSON.parse(await file.text()) as { kind?: string; key?: string; name?: string; group_name?: string; definition?: unknown };
       if (!parsed.definition || typeof parsed.definition !== "object") {
@@ -150,6 +150,13 @@ export function ClassTab({ classId }: Props) {
     } catch (err) {
       pushErrorToast(messageOf(err));
     }
+  };
+
+  const reloadClass = async () => {
+    if (isDirty && !(await uiConfirm(t("classes.reload_confirm"), { title: t("common.reload"), confirmLabel: t("common.reload"), danger: true }))) {
+      return;
+    }
+    setReloadNonce((current) => current + 1);
   };
 
   const patchField = (index: number, patch: Partial<EditableField>) => {
@@ -353,38 +360,38 @@ export function ClassTab({ classId }: Props) {
           </div>
         )}
       </div>
-      <ActionFooter label={t("classes.actions")} info={
+      <ActionFooter label={t("classes.actions")} info={<>
+          <button
+            type="button"
+            className="document-footer-reload"
+            aria-label={t("common.reload")}
+            title={t("common.reload")}
+            disabled={busy}
+            onClick={() => void reloadClass()}
+          >
+            <Icon name="refresh" aria-hidden />
+          </button>
           <strong>{classId === 0 ? name || t("classes.new") : name}</strong>
-        }>
-          <div className="class-more-wrap">
-            <button type="button" disabled={busy} onClick={() => setMoreOpen(!moreOpen)}>
-              {t("classes.more")} <Icon name="expand_more" aria-hidden />
-            </button>
-            {moreOpen && (
-              <>
-                <div className="class-more-backdrop" onClick={() => setMoreOpen(false)} />
-                <div className="class-more-menu">
-                  <button type="button" disabled={classId === 0} onClick={() => void exportClass()}>
-                    <Icon name="download" aria-hidden /> {t("classes.export")}
-                  </button>
-                  <button type="button" disabled={busy} onClick={() => importInputRef.current?.click()}>
-                    <Icon name="upload" aria-hidden /> {t("classes.import")}
-                  </button>
-                </div>
-              </>
-            )}
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                if (file) void importClassFile(file);
-              }}
-            />
-          </div>
+        </>}>
+          <FooterMoreMenu
+            label={t("classes.more")}
+            disabled={busy}
+            items={[
+              { label: t("classes.export"), icon: "download", disabled: classId === 0, onClick: () => void exportClass() },
+              { label: t("classes.import"), icon: "upload", disabled: busy, onClick: () => importInputRef.current?.click() },
+            ]}
+          />
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void importClassFile(file);
+            }}
+          />
           <button type="button" disabled={busy} onClick={() => void save()}>
             {t("common.save")}
           </button>
