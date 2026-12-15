@@ -1407,4 +1407,9 @@ export const EN_FALLBACK: Record<string, string> = {
 	"fields.invalid": "Invalid value",
 	"video_thumbnails.create": "Create",
 	"video_thumbnails.delete_confirm": "{name} will be permanently deleted. Continue?",
+	"classes.more": "More",
+	"classes.export": "Export",
+	"classes.import": "Import",
+	"classes.import_done": "Class {name} imported.",
+	"classes.import_invalid": "Invalid class file.",
 };
