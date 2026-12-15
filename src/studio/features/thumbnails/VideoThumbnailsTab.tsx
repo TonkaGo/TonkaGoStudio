@@ -100,11 +100,13 @@ export function VideoThumbnailsTab({ configRef }: Props) {
     setError(null);
     setNotice(null);
     try {
-      await apiFetch("/video-thumbnails", { method: "POST", body: JSON.stringify(draft) }, csrfToken ?? "");
+      const response = await apiFetch("/video-thumbnails", { method: "POST", body: JSON.stringify(draft) }, csrfToken ?? "");
+      const createdConfig = (await response.json()) as { id: number };
       setNotice(t("video_thumbnails.created", { name: draft.name }));
-      setDraft(emptyConfig());
       load();
       notifyTreeChanged();
+      openTab({ kind: "video-thumbnails", title: draft.name, ref: createdConfig.id });
+      forceClose(activeKey);
     } catch (err) {
       setError(messageOf(err));
       pushErrorToast(messageOf(err));
