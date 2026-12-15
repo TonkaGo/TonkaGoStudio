@@ -1329,4 +1329,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"objects.export_key": "Key",
 	"objects.export_class": "Class",
 	"objects.export_published": "Published",
+	"documents.relation_add": "Add element",
+	"documents.relation_move_up": "Move up",
+	"documents.relation_move_down": "Move down",
 };

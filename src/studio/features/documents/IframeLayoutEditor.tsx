@@ -1973,6 +1973,32 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           font: 12px/1.4 system-ui, sans-serif;
         }
         .tonkago-media-alt:focus { outline: 1px solid #b86828; outline-offset: 1px; color: #222; }
+        .tonkago-relation-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+        .tonkago-relation-chip {
+          display: flex; align-items: center; gap: 8px;
+          padding: 6px 10px; border: 1px solid #d8d3c8; border-radius: 6px;
+          background: #fff; color: #222; font: 13px/1.4 system-ui, sans-serif;
+        }
+        .tonkago-relation-chip .tonkago-editor-icon { color: #b86828; font-size: 18px; flex: 0 0 auto; }
+        .tonkago-relation-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .tonkago-relation-btn {
+          display: inline-flex; align-items: center; justify-content: center;
+          width: 28px; height: 28px; padding: 0; flex: 0 0 auto;
+          border: 1px solid #e5e0d8; border-radius: 5px; background: #fff;
+          color: #6b7280; cursor: pointer;
+          font-family: "TonkaGo Link Icons"; font-size: 17px; font-weight: 200; line-height: 1;
+        }
+        .tonkago-relation-btn:hover:not(:disabled) { border-color: #b86828; color: #b86828; background: #f8f0e7; }
+        .tonkago-relation-btn:disabled { opacity: .4; cursor: default; }
+        .tonkago-relation-add {
+          display: flex; align-items: center; justify-content: center; gap: 8px;
+          width: 100%; padding: 10px 12px; box-sizing: border-box;
+          border: 1px dashed #b9c0c7; border-radius: 4px; background: #f5f5f4;
+          color: #6b7280; font: 13px/1.4 system-ui, sans-serif; cursor: pointer;
+        }
+        .tonkago-relation-add:hover { border-color: #9aa3ab; background: #efefee; color: #222; }
+        .tonkago-relation-add .tonkago-editor-icon { font-size: 18px; }
+        .tonkago-relation-drag { outline: 2px dashed #b86828; outline-offset: 3px; }
       `;
       doc.head.appendChild(style);
     }

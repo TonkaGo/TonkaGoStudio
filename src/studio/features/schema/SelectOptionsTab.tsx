@@ -290,7 +290,7 @@ export function SelectOptionsTab({ listKey }: Props) {
             {t("common.delete")}
           </button>
         )}
-        <button type="button" className="primary" disabled={busy || (isNew && key.trim() === "")} onClick={() => void save()}>
+        <button type="button" className="primary" disabled={busy || (isNew && key.trim() === "") || !entries.some((entry) => entry.value.trim() !== "" && entry.label.trim() !== "")} onClick={() => void save()}>
           {t("common.save")}
         </button>
       </ActionFooter>
