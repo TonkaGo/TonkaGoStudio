@@ -9,6 +9,7 @@ import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
+import { Icon } from "../../ui/Icon";
 
 interface VideoVariantRow {
   media: string;
@@ -149,7 +150,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
 
   return (
     <SettingsWorkspace
-      items={configs.map((config) => ({ id: config.id, label: config.name, group: config.group_name ?? config.group ?? "", icon: "movie" }))}
+      items={configs.map((config) => ({ id: config.id, label: config.name, group: config.group_name ?? config.group ?? "", icon: <Icon name="movie" aria-hidden /> }))}
       activeId={activeId}
       openIds={openIds}
       onSelect={select}
