@@ -23,6 +23,8 @@ import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { uiConfirm } from "../../ui/dialogs";
+import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
 
@@ -46,8 +48,6 @@ export function SelectOptionsTab({ listKey }: Props) {
   const [entries, setEntries] = useState<SelectOptionEntry[]>([{ value: "", label: "" }]);
   const [editing, setEditing] = useState<number | null>(null);
   const [usage, setUsage] = useState<SelectOptionUsage[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const touch = () => setDirty(activeKey, true);
@@ -62,7 +62,6 @@ export function SelectOptionsTab({ listKey }: Props) {
       setUsage([]);
       return;
     }
-    setError(null);
     void listSelectOptions()
       .then((lists) => {
         const found = lists.find((candidate) => candidate.key === listKey);
@@ -74,7 +73,7 @@ export function SelectOptionsTab({ listKey }: Props) {
           setEntries(found.options.length > 0 ? found.options : [{ value: "", label: "" }]);
         }
       })
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
     void listSelectOptionUsage(listKey)
       .then(setUsage)
       .catch(() => setUsage([]));
@@ -92,8 +91,6 @@ export function SelectOptionsTab({ listKey }: Props) {
 
   const save = async () => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       const cleaned = entries
         .map((entry) => ({ value: entry.value.trim(), label: entry.label.trim() }))
@@ -102,7 +99,7 @@ export function SelectOptionsTab({ listKey }: Props) {
         const created = await createSelectOption(csrfToken ?? "", {
           key: key.trim(), title, group_name: groupName, admin_only: adminOnly, options: cleaned,
         });
-        setNotice(t("selectoptions.created", { name: created.title || created.key }));
+        useToastStore.getState().push(t("selectoptions.created", { name: created.title || created.key }), "success");
         setDirty(activeKey, false);
         openTab({ kind: "selectoptions", title: created.title || created.key, ref: created.key });
         notifyTreeChanged();
@@ -111,12 +108,12 @@ export function SelectOptionsTab({ listKey }: Props) {
         await updateSelectOption(csrfToken ?? "", listKey, {
           title, group_name: groupName, admin_only: adminOnly, options: cleaned,
         });
-        setNotice(t("selectoptions.saved"));
+        useToastStore.getState().push(t("selectoptions.saved"), "success");
         setDirty(activeKey, false);
         notifyTreeChanged();
       }
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -127,7 +124,6 @@ export function SelectOptionsTab({ listKey }: Props) {
       return;
     }
     setBusy(true);
-    setError(null);
     try {
       await deleteSelectOption(csrfToken ?? "", listKey);
       setDirty(activeKey, false);
@@ -135,7 +131,7 @@ export function SelectOptionsTab({ listKey }: Props) {
       notifyTreeChanged();
       forceClose(activeKey);
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
       setBusy(false);
     }
   };
@@ -149,25 +145,22 @@ export function SelectOptionsTab({ listKey }: Props) {
   return (
     <div className="select-options-tab">
       <h2>{isNew ? t("selectoptions.new") : t("selectoptions.edit_title", { target: title || listKey })}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok">{notice}</p>}
       <div className="modal-form">
         <h3>{t("selectoptions.general")}</h3>
         <label className="field">
           <span>{t("selectoptions.key")}</span>
-          <input value={key} disabled={!isNew} onChange={(event) => { setKey(event.target.value); touch(); }} />
+          <StudioInput value={key} disabled={!isNew} onChange={(event) => { setKey(event.target.value); touch(); }} />
         </label>
         <label className="field">
           <span>{t("common.name")}</span>
-          <input value={title} onChange={(event) => { setTitle(event.target.value); touch(); }} />
+          <StudioInput value={title} onChange={(event) => { setTitle(event.target.value); touch(); }} />
         </label>
         <label className="field">
           <span>{t("selectoptions.group")}</span>
-          <input value={groupName} onChange={(event) => { setGroupName(event.target.value); touch(); }} />
+          <StudioInput value={groupName} onChange={(event) => { setGroupName(event.target.value); touch(); }} />
         </label>
         <label className="settings-check">
-          <input
-            type="checkbox"
+          <StudioCheckbox
             checked={adminOnly}
             onChange={(event) => { setAdminOnly(event.target.checked); touch(); }}
           />
@@ -297,7 +290,7 @@ export function SelectOptionsTab({ listKey }: Props) {
             {t("common.delete")}
           </button>
         )}
-        <button type="button" className="primary" disabled={busy} onClick={() => void save()}>
+        <button type="button" className="primary" disabled={busy || (isNew && key.trim() === "")} onClick={() => void save()}>
           {t("common.save")}
         </button>
       </ActionFooter>
