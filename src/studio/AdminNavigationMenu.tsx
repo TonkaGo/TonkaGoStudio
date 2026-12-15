@@ -47,7 +47,6 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
       { label: t("collections.nav"), title: t("collections.nav"), kind: "fieldcollections", ref: "" },
       { label: t("selectoptions.nav"), title: t("selectoptions.nav"), kind: "selectoptions", ref: "" },
       { label: t("quantityvalues.nav"), title: t("quantityvalues.nav"), kind: "quantityvalues", ref: 0 },
-      { label: t("classifications.title"), title: t("classifications.title"), kind: "classifications", ref: 0 },
       { label: t("tags.nav"), title: t("tags.nav"), kind: "tags", ref: 0 },
       { label: t("properties.nav"), title: t("properties.nav"), kind: "predefined-properties", ref: 0 },
     ],
