@@ -178,6 +178,20 @@ export function SettingsTab() {
         <p className="hint">{t("settings.versions_retention_hint")}</p>
       </SettingsSection>
 
+      <SettingsSection title={t("settings.section_recyclebin")} icon="delete_sweep">
+        <label className="settings-check">
+          <input type="checkbox" checked={boolOf("recyclebin.cleanup_enabled")}
+            onChange={(event) => patch("recyclebin.cleanup_enabled", event.target.checked)} />
+          {entry("recyclebin.cleanup_enabled")?.label ?? t("settings.recyclebin_cleanup_enabled")}
+        </label>
+        <label>
+          {entry("recyclebin.keep_days")?.label ?? t("settings.recyclebin_keep_days")}
+          <input type="number" min={0} max={3650} value={valueOf("recyclebin.keep_days")}
+            onChange={(event) => patch("recyclebin.keep_days", numberOrNull(event.target.value) ?? "")} />
+        </label>
+        <p className="hint">{t("settings.recyclebin_hint")}</p>
+      </SettingsSection>
+
       <SettingsSection title={t("documents.navigation")} icon="format_list_numbered">
         <label>
           {entry("tree.page_size")?.label ?? t("settings.tree_page_size")}
