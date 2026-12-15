@@ -6,12 +6,17 @@ import { create } from "zustand";
 
 import * as api from "../../api/endpoints";
 import type { User } from "../../api/types";
+import type { PersistedTab } from "../workspace/tabsStore";
 
 interface AuthState {
   user: User | null;
   csrfToken: string | null;
   // Global permissions of the session user (drives rail/area visibility).
   permissions: string[];
+  // Persisted open studio tabs of the session user (profile).
+  openTabs: PersistedTab[];
+  activeTab: string | null;
+  persistTabs: boolean;
   ready: boolean; // false until the first auth/me resolved
   // Pending second factor after a verified first step (password or
   // OIDC): methods the user may still use, plus the masked email.
@@ -33,13 +38,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   csrfToken: null,
   permissions: [],
+  openTabs: [],
+  activeTab: null,
+  persistTabs: true,
   ready: false,
   pendingTwoFactor: null,
 
   login: async (username, password) => {
     try {
       const session = await api.login(username, password);
-      set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true, pendingTwoFactor: null });
+      set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], openTabs: (session.user.open_tabs ?? []) as PersistedTab[], activeTab: session.user.active_tab ?? null, persistTabs: session.user.persist_tabs ?? true, ready: true, pendingTwoFactor: null });
       return "ok";
     } catch (err) {
       const pending = (err as { payload?: unknown })?.payload;
@@ -53,7 +61,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   verifyEmailCode: async (code) => {
     const session = await api.verifyEmailCode(code);
-    set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true, pendingTwoFactor: null });
+    set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], openTabs: (session.user.open_tabs ?? []) as PersistedTab[], activeTab: session.user.active_tab ?? null, persistTabs: session.user.persist_tabs ?? true, ready: true, pendingTwoFactor: null });
   },
 
   loginWithPasskey: async (username) => {
@@ -63,7 +71,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       throw new Error("passkey_failed");
     }
     const session = (await response.json()) as { user: User; csrf_token: string; permissions?: string[] };
-    set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true, pendingTwoFactor: null });
+    set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], openTabs: (session.user.open_tabs ?? []) as PersistedTab[], activeTab: session.user.active_tab ?? null, persistTabs: session.user.persist_tabs ?? true, ready: true, pendingTwoFactor: null });
   },
 
   clearPendingTwoFactor: () => set({ pendingTwoFactor: null }),
@@ -74,15 +82,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       throw new Error(t("login.logout_csrf_missing"));
     }
     await api.logout(token);
-    set({ user: null, csrfToken: null, permissions: [], ready: true });
+    set({ user: null, csrfToken: null, permissions: [], openTabs: [], activeTab: null, persistTabs: true, ready: true });
   },
 
   refresh: async () => {
     try {
       const session = await api.me();
-      set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], ready: true });
+      set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], openTabs: (session.user.open_tabs ?? []) as PersistedTab[], activeTab: session.user.active_tab ?? null, persistTabs: session.user.persist_tabs ?? true, ready: true });
     } catch {
-      set({ user: null, csrfToken: null, permissions: [], ready: true });
+      set({ user: null, csrfToken: null, permissions: [], openTabs: [], activeTab: null, persistTabs: true, ready: true });
     }
   },
 
