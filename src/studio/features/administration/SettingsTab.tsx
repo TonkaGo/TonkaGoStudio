@@ -18,7 +18,8 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
-import { LANGUAGE_PRESETS, LanguagePicker } from "../../ui/LanguagePicker";
+import { LANGUAGE_PRESETS, LanguagePicker, languageFlagCode } from "../../ui/LanguagePicker";
+import { FlagIcon } from "../../ui/FlagIcon";
 import { languageName } from "../../ui/languageCodes";
 
 interface SettingEntry {
@@ -453,6 +454,7 @@ function LanguageManager({
         {languages.map((language) => (
           <div key={language.code} className="language-row">
             <div className="language-row-head">
+              <FlagIcon code={languageFlagCode(language.code)} />
               <strong>{language.name}</strong> <span className="hint">({language.code})</span>
               {language.is_default && <span className="settings-badge">{t("settings.default_badge")}</span>}
               <label className="settings-check">
