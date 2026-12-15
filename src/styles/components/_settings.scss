@@ -291,3 +291,13 @@
     max-width: none;
   }
 }
+
+/* Classification store + grid import report */
+.classification-groups { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.classification-group { display: flex; align-items: center; gap: 6px; }
+.classification-group.selected > button:first-child { font-weight: 600; }
+.classification-form { display: flex; flex-direction: column; gap: 8px; max-width: 480px; margin: 12px 0; }
+.classification-form label { display: flex; flex-direction: column; gap: 4px; }
+.classification-assign { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.grid-import-report { margin: 8px 0; }
+.grid-import-report ul { margin: 4px 0 0; padding-left: 18px; }

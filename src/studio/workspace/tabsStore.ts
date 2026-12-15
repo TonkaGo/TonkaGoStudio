@@ -23,6 +23,7 @@ export type TabKind =
   | "emails"
   | "settings"
   | "cronjobs"
+  | "classifications"
   | "translations"
   | "asset"
   | "document"
@@ -55,7 +56,7 @@ export interface PersistedTab {
 const VALID_TAB_KINDS = new Set<string>([
   "dashboard", "class-list", "class", "language-list", "object", "language",
   "users", "roles", "tags", "predefined-properties", "fieldcollections",
-  "selectoptions", "quantityvalues", "emails", "settings", "cronjobs",
+  "selectoptions", "quantityvalues", "emails", "settings", "cronjobs", "classifications",
   "translations", "asset", "document", "asset-grid", "object-grid",
   "thumbnails", "video-thumbnails", "recyclebin", "plugin", "module",
 ]);
