@@ -82,7 +82,10 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
   {
     title: t("layout.group_maintenance"),
     icon: "build",
-    links: [{ label: t("recyclebin.title"), title: t("recyclebin.title"), kind: "recyclebin", ref: 0 }],
+    links: [
+      { label: t("recyclebin.title"), title: t("recyclebin.title"), kind: "recyclebin", ref: 0 },
+      { label: t("settings.section_cronjobs"), title: t("settings.section_cronjobs"), kind: "cronjobs", ref: 0 },
+    ],
   },
 ];
 }
