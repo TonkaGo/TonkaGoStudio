@@ -193,12 +193,106 @@ export function SettingsTab() {
         <p className="hint">{t("settings.tree_page_size_hint")}</p>
       </SettingsSection>
 
+      <SettingsSection title={t("settings.section_cronjobs")} icon="schedule">
+        <CronJobsSection csrfToken={csrfToken ?? ""} onError={setError} onNotice={setNotice} />
+      </SettingsSection>
+
       <ActionFooter label={t("settings.title")} info={notice ?? ""}>
         <button type="button" disabled={busy} onClick={() => void saveSettings()}>
           {t("common.save")}
         </button>
       </ActionFooter>
     </div>
+  );
+}
+
+interface ScheduleRow {
+  name: string;
+  bundle?: string;
+  schedule: string;
+  running: boolean;
+  runs: number;
+  skipped: number;
+  next_run: string;
+  last?: { started_at: string; finished_at: string; duration_ms: number; error?: string; skipped?: boolean };
+}
+
+// CronJobsSection lists the registered cron jobs (core dispatchers,
+// bundles, project) with last-run state and a manual trigger.
+function CronJobsSection({
+  csrfToken,
+  onError,
+  onNotice,
+}: {
+  csrfToken: string;
+  onError: (message: string) => void;
+  onNotice: (message: string) => void;
+}) {
+  const t = useT();
+  const [rows, setRows] = useState<ScheduleRow[]>([]);
+  const [busyName, setBusyName] = useState("");
+  const load = () => {
+    void apiJson<ScheduleRow[]>("/jobs/schedules")
+      .then(setRows)
+      .catch((err) => onError(messageOf(err)));
+  };
+  useEffect(load, []);
+  const runNow = async (name: string) => {
+    setBusyName(name);
+    try {
+      await apiFetch(`/jobs/schedules/${encodeURIComponent(name)}/run`, { method: "POST" }, csrfToken);
+      onNotice(t("settings.cronjob_started"));
+      load();
+    } catch (err) {
+      onError(messageOf(err));
+    } finally {
+      setBusyName("");
+    }
+  };
+  if (!rows.length) {
+    return <p className="hint">{t("settings.cronjobs_empty")}</p>;
+  }
+  return (
+    <>
+      <table className="grid-table">
+        <thead>
+          <tr>
+            <th>{t("settings.cronjobs_name")}</th>
+            <th>{t("settings.cronjobs_bundle")}</th>
+            <th>{t("settings.cronjobs_schedule")}</th>
+            <th>{t("settings.cronjobs_next_run")}</th>
+            <th>{t("settings.cronjobs_last_run")}</th>
+            <th>{t("settings.cronjobs_runs")}</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.name}>
+              <td>{row.name}</td>
+              <td>{row.bundle || "core"}</td>
+              <td>{row.schedule}</td>
+              <td>{row.next_run ? new Date(row.next_run).toLocaleString() : "—"}</td>
+              <td>
+                {row.last
+                  ? row.last.error
+                    ? <span className="cron-error">{row.last.error}</span>
+                    : `${row.last.duration_ms} ms`
+                  : "—"}
+                {row.running ? ` (${t("settings.cronjobs_running")})` : ""}
+              </td>
+              <td>{row.runs}{row.skipped > 0 ? ` (+${row.skipped})` : ""}</td>
+              <td>
+                <button type="button" disabled={busyName === row.name || row.running} onClick={() => void runNow(row.name)}>
+                  {t("settings.cronjobs_run_now")}
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button type="button" onClick={load}>{t("settings.cronjobs_refresh")}</button>
+    </>
   );
 }
 
