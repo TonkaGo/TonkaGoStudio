@@ -21,6 +21,8 @@ import { Icon } from "../../ui/Icon";
 import { LANGUAGE_PRESETS, LanguagePicker, languageFlagCode } from "../../ui/LanguagePicker";
 import { FlagIcon } from "../../ui/FlagIcon";
 import { languageName } from "../../ui/languageCodes";
+import { pushErrorToast } from "../../ui/toastStore";
+import { useToastStore } from "../../ui/toastStore";
 
 interface SettingEntry {
   key: string;
@@ -46,20 +48,18 @@ export function SettingsTab() {
   const [entries, setEntries] = useState<SettingEntry[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [site, setSite] = useState<SiteRow | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = () => {
     void apiJson<SettingEntry[]>("/settings")
       .then(setEntries)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
     void listLanguages()
       .then(setLanguages)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
     void apiJson<SiteRow[]>("/documents/sites")
       .then((sites) => setSite(sites.find((candidate) => candidate.is_effective_default) ?? null))
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(() => {
@@ -72,8 +72,6 @@ export function SettingsTab() {
 
   const saveSettings = async () => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       for (const entry of entries) {
         await apiFetch(`/settings/${entry.key}`, {
@@ -84,9 +82,9 @@ export function SettingsTab() {
           window.dispatchEvent(new Event("tonkago:settings-changed"));
         }
       }
-      setNotice(t("settings.saved"));
+      useToastStore.getState().push(t("settings.saved"), "success");
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -103,14 +101,12 @@ export function SettingsTab() {
   return (
     <div className="settings-tab">
       <h2>{t("settings.title")}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok" role="status">{notice}</p>}
 
       <SettingsSection title={t("settings.section_localization")} icon="translate">
         <LanguageManager
           languages={languages}
           csrfToken={csrfToken ?? ""}
-          onError={setError}
+          onError={(message) => pushErrorToast(message)}
           onChanged={() => void listLanguages().then(setLanguages)}
         />
       </SettingsSection>
@@ -141,7 +137,7 @@ export function SettingsTab() {
 
       <SettingsSection title={t("settings.section_website")} icon="language">
         {site ? (
-          <SiteEditor site={site} csrfToken={csrfToken ?? ""} onError={setError} onSaved={(updated) => setSite(updated)} />
+          <SiteEditor site={site} csrfToken={csrfToken ?? ""} onError={(message) => pushErrorToast(message)} onSaved={(updated) => setSite(updated)} />
         ) : (
           <p className="hint">{t("settings.no_default_site")}</p>
         )}
@@ -196,7 +192,7 @@ export function SettingsTab() {
         <p className="hint">{t("settings.tree_page_size_hint")}</p>
       </SettingsSection>
 
-      <ActionFooter label={t("settings.title")} info={notice ?? ""}>
+      <ActionFooter label={t("settings.title")} info={""}>
         <button type="button" disabled={busy} onClick={() => void saveSettings()}>
           {t("common.save")}
         </button>
@@ -229,14 +225,10 @@ interface LogRow {
 export function CronJobsTab() {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   return (
     <div className="settings-tab">
       <h2>{t("settings.section_cronjobs")}</h2>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p className="ok" role="status">{notice}</p>}
-      <CronJobsSection csrfToken={csrfToken ?? ""} onError={setError} onNotice={setNotice} />
+      <CronJobsSection csrfToken={csrfToken ?? ""} onError={(message) => pushErrorToast(message)} onNotice={(message) => useToastStore.getState().push(message, "success")} />
     </div>
   );
 }

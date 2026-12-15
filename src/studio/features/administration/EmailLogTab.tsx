@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { apiJson } from "../../../api/client";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
+import { pushErrorToast } from "../../ui/toastStore";
 
 interface EmailLogRow {
   id: number;
@@ -21,12 +22,11 @@ interface EmailLogRow {
 export function EmailLogTab() {
   const t = useT();
   const [rows, setRows] = useState<EmailLogRow[]>([]);
-  const [error, setError] = useState<string | null>(null);
 
   const load = () => {
     void apiJson<EmailLogRow[]>("/emails")
       .then(setRows)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(load, []);
@@ -34,7 +34,6 @@ export function EmailLogTab() {
   return (
     <div className="email-log-tab">
       <h2>{t("emaillog.title")}</h2>
-      {error && <p role="alert">{error}</p>}
       <button type="button" className="sidebar-action" onClick={load}>
         {t("common.refresh")}
       </button>

@@ -21,19 +21,17 @@ export function DocumentFolderView({
   const t = useT();
   const openTab = useOpenTab();
   const [children, setChildren] = useState<Document[]>([]);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setChildren([]);
-    setError(null);
     void listDocumentChildren(folderId)
       .then((rows) => {
         if (!cancelled) setChildren(rows);
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(messageOf(err));
+          pushErrorToast(messageOf(err));
           pushErrorToast(messageOf(err));
         }
       });
@@ -60,7 +58,6 @@ export function DocumentFolderView({
         {t("documents.folder_children")}
       </p>
       <p className="hint">{t("documents.folder_hint")}</p>
-      {error && <p role="alert">{error}</p>}
       <table className="grid-table">
         <thead>
           <tr>
@@ -94,7 +91,7 @@ export function DocumentFolderView({
                 <td>{child.updated_at ? new Date(child.updated_at).toLocaleString() : ""}</td>
               </tr>
             ))}
-          {children.length === 0 && !error && (
+          {children.length === 0 && (
             <tr>
               <td colSpan={4} className="grid-empty">
                 {t("documents.folder_empty")}
