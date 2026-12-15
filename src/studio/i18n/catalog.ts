@@ -1420,4 +1420,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"objects.export_hint": "Exports all matching objects (current filters) with the selected columns.",
 	"objects.import_updated": "Updated",
 	"errors.network": "Connection failed. Please try again.",
+	"settings.section_recyclebin": "Recycle bin",
+	"settings.recyclebin_cleanup_enabled": "Automatically purge recycle bin",
+	"settings.recyclebin_keep_days": "Recycle bin: days to keep",
+	"settings.recyclebin_hint": "Deleted elements stay restorable in the recycle bin for this period, then the hourly cleanup deletes them for good. 0 = purge at the next run.",
 };
