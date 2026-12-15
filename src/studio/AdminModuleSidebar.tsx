@@ -151,7 +151,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
       active: String(refValue) === item.key,
     }));
   } else if (kind === "thumbnails") {
-    title = "Thumbnails";
+    title = t("thumbnails.title");
     createTarget = { kind: "thumbnails", title: t("thumbnails.new"), ref: "new" };
     items = thumbnails.map((item) => ({
       label: item.name,
