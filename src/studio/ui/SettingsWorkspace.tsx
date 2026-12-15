@@ -1,0 +1,211 @@
+// SettingsWorkspace: the shared layout of the settings areas
+// (image/video thumbnails, classes, ...), modeled on the Pimcore
+// settings pages: a searchable grouped list on the left, the
+// opened items as sub-tabs above the editor on the right, and a
+// bottom bar with reload (left) + create and the save actions
+// (right). Sub-tabs live INSIDE the page — opening an item never
+// creates a main workspace tab. Item state (drafts, form data)
+// stays in the hosting page; this component only owns layout,
+// search/filter and the open/close bookkeeping (useSettingsTabs).
+import { useMemo, useRef, useState, type ReactNode } from "react";
+
+import { useT } from "../i18n";
+import { Icon } from "./Icon";
+import { StudioSearchInput } from "./StudioFormElements";
+import { groupByGroupName } from "../features/schema/classGroups";
+
+export type SettingsTabId = string | number;
+
+export interface SettingsWorkspaceItem {
+  id: SettingsTabId;
+  label: string;
+  group?: string;
+  icon?: string;
+}
+
+/** Open/close bookkeeping for the sub-tabs of a SettingsWorkspace. */
+export function useSettingsTabs(initial: SettingsTabId | null) {
+  const [openIds, setOpenIds] = useState<SettingsTabId[]>(initial === null ? [] : [initial]);
+  const [activeId, setActiveId] = useState<SettingsTabId | null>(initial);
+  const openIdsRef = useRef<SettingsTabId[]>(openIds);
+  const activeRef = useRef<SettingsTabId | null>(activeId);
+
+  const applyOpen = (next: SettingsTabId[]) => {
+    openIdsRef.current = next;
+    setOpenIds(next);
+  };
+  const applyActive = (next: SettingsTabId | null) => {
+    activeRef.current = next;
+    setActiveId(next);
+  };
+
+  const select = (id: SettingsTabId) => {
+    if (!openIdsRef.current.some((candidate) => String(candidate) === String(id))) {
+      applyOpen([...openIdsRef.current, id]);
+    }
+    applyActive(id);
+  };
+
+  const close = (id: SettingsTabId) => {
+    const remaining = openIdsRef.current.filter((candidate) => String(candidate) !== String(id));
+    applyOpen(remaining);
+    if (activeRef.current !== null && String(activeRef.current) === String(id)) {
+      applyActive(remaining.length > 0 ? remaining[remaining.length - 1] : null);
+    }
+  };
+
+  return { openIds, activeId, select, close, setActiveId: applyActive };
+}
+
+export function SettingsWorkspace({
+  items,
+  activeId,
+  openIds,
+  onSelect,
+  onClose,
+  onCreate,
+  createLabel,
+  onReload,
+  reloadDisabled,
+  footerActions,
+  children,
+}: {
+  items: SettingsWorkspaceItem[];
+  activeId: SettingsTabId | null;
+  openIds: SettingsTabId[];
+  onSelect: (id: SettingsTabId) => void;
+  onClose: (id: SettingsTabId) => void;
+  onCreate: () => void;
+  createLabel: string;
+  onReload?: () => void;
+  reloadDisabled?: boolean;
+  footerActions?: ReactNode;
+  children: (activeId: SettingsTabId | null, openIds: SettingsTabId[]) => ReactNode;
+}) {
+  const t = useT();
+  const [query, setQuery] = useState("");
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return term ? items.filter((item) => item.label.toLowerCase().includes(term)) : items;
+  }, [items, query]);
+
+  const groups = useMemo(
+    () => groupByGroupName(filtered, (item) => item.group ?? "", (item) => item.label),
+    [filtered],
+  );
+
+  const labelOf = (id: SettingsTabId) => {
+    if (String(id) === "new") return createLabel;
+    return items.find((item) => String(item.id) === String(id))?.label ?? String(id);
+  };
+
+  const toggleGroup = (name: string) => {
+    setCollapsedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(name)) {
+        next.delete(name);
+      } else {
+        next.add(name);
+      }
+      return next;
+    });
+  };
+
+  return (
+    <div className="settings-workspace">
+      <div className="settings-workspace-main">
+        <aside className="settings-workspace-list">
+          <StudioSearchInput
+            value={query}
+            placeholder={t("common.search")}
+            aria-label={t("common.search")}
+            clearLabel={t("common.search")}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <nav aria-label={t("common.search")}>
+            {groups.map((group) => {
+              const collapsed = collapsedGroups.has(group.name);
+              return (
+                <div key={group.name || "__ungrouped"} className="admin-module-group">
+                  {group.name && (
+                    <button
+                      type="button"
+                      className="tree-label admin-module-group-toggle"
+                      aria-expanded={!collapsed}
+                      onClick={() => toggleGroup(group.name)}
+                    >
+                      <span className="material-symbol tree-toggle-icon" aria-hidden="true">{collapsed ? "chevron_right" : "expand_more"}</span>
+                      <span>{group.name}</span>
+                      <span className="hint">({group.items.length})</span>
+                    </button>
+                  )}
+                  {!collapsed && group.items.map((item) => (
+                    <button
+                      key={String(item.id)}
+                      type="button"
+                      className={`settings-workspace-item${activeId !== null && String(activeId) === String(item.id) ? " active" : ""}`}
+                      aria-current={activeId !== null && String(activeId) === String(item.id) ? "page" : undefined}
+                      onClick={() => onSelect(item.id)}
+                    >
+                      {item.icon && <Icon name={item.icon} aria-hidden />}
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
+            {filtered.length === 0 && <p className="hint">{t("layout.sidebar_empty")}</p>}
+          </nav>
+        </aside>
+        <section className="settings-workspace-content">
+          <div className="settings-workspace-subtabs" role="tablist">
+            {openIds.map((id) => (
+              <div
+                key={String(id)}
+                role="tab"
+                aria-selected={activeId !== null && String(activeId) === String(id)}
+                className={`settings-subtab${activeId !== null && String(activeId) === String(id) ? " active" : ""}`}
+                onClick={() => onSelect(id)}
+              >
+                <span>{labelOf(id)}</span>
+                <button
+                  type="button"
+                  aria-label={t("common.remove")}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onClose(id);
+                  }}
+                >
+                  <Icon name="close" aria-hidden />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="settings-workspace-body">{children(activeId, openIds)}</div>
+        </section>
+      </div>
+      <div className="settings-workspace-footer">
+        <div className="settings-workspace-footer-left">
+          {onReload && (
+            <button
+              type="button"
+              className="document-footer-reload"
+              aria-label={t("common.reload")}
+              title={t("common.reload")}
+              disabled={reloadDisabled}
+              onClick={onReload}
+            >
+              <Icon name="refresh" aria-hidden />
+            </button>
+          )}
+          <button type="button" onClick={onCreate}>
+            <Icon name="add" aria-hidden /> {createLabel}
+          </button>
+        </div>
+        <div className="settings-workspace-footer-actions">{footerActions}</div>
+      </div>
+    </div>
+  );
+}
