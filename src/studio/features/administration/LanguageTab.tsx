@@ -27,7 +27,8 @@ export function LanguageTab({ code }: Props) {
   const forceClose = useTabsStore((state) => state.forceClose);
 
   const isNew = code === "";
-  const [target, setTarget] = useState(code);
+  const [newCode, setNewCode] = useState("");
+  const target = isNew ? newCode : code;
   const [name, setName] = useState("");
   const [isDefault, setIsDefault] = useState(false);
   const [active, setActive] = useState(true);
@@ -123,7 +124,7 @@ export function LanguageTab({ code }: Props) {
           <LanguagePicker
             value={target}
             onChange={(code) => {
-              setTarget(code);
+              setNewCode(code);
               const preset = LANGUAGE_PRESETS.find((candidate) => candidate.code === code);
               setName(preset ? preset.label : languageName(code, locale));
             }}
