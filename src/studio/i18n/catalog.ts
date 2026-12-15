@@ -1434,4 +1434,11 @@ export const EN_FALLBACK: Record<string, string> = {
 	"selectoptions.select_hint": "Select a list from the list.",
 	"users.select_hint": "Select a user from the list.",
 	"quantityvalues.select_hint": "Select a unit from the list.",
+	"selectoptions.source": "Value source",
+	"selectoptions.source_fixed": "Fixed values",
+	"selectoptions.source_field": "Display field",
+	"selectoptions.source_field_default": "Object key",
+	"selectoptions.source_filter_field": "Filter field (optional)",
+	"selectoptions.source_filter_contains": "Filter contains (optional)",
+	"selectoptions.source_hint": "Values come from the selected class",
 };

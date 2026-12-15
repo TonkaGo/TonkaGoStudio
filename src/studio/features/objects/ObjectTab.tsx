@@ -7,6 +7,7 @@ import { buildWysiwygEditor } from "../../wysiwyg";
 
 import * as api from "../../../api/endpoints";
 import { listFieldCollections, type FieldCollection } from "../../../api/fieldcollections";
+import { resolvedSelectOptions } from "../../../api/selectoptions";
 import { listSelectOptions, type SelectOptionList } from "../../../api/selectoptions";
 import { listLanguages } from "../../../api/languages";
 import { listTranslations } from "../../../api/translations";
@@ -1016,6 +1017,19 @@ function FieldInput({
     ? optionLists.find((candidate) => candidate.key === field.options_provider)
     : undefined;
   const providerMissing = !!field.options_provider && !optionLists.some((candidate) => candidate.key === field.options_provider);
+  const [resolvedOptions, setResolvedOptions] = useState<Array<{ value: string; label: string }> | null>(null);
+  useEffect(() => {
+    if (!providerList?.source_class_key) {
+      setResolvedOptions(null);
+      return;
+    }
+    let active = true;
+    void resolvedSelectOptions(providerList.key)
+      .then((rows) => { if (active) setResolvedOptions(rows); })
+      .catch(() => { if (active) setResolvedOptions([]); });
+    return () => { active = false; };
+  }, [providerList?.key, providerList?.source_class_key]);
+  const effectiveOptions = resolvedOptions ?? providerList?.options ?? [];
   const kind = useEditorKind(field.type);
   // Native studio module widgets (bundle registrations via the SDK)
   // win over the generic kind widgets.
@@ -1073,7 +1087,7 @@ function FieldInput({
       ) : (
         <select id={id} value={value} onChange={(event) => onChange(field, event.target.value)}>
           <option value="">–</option>
-          {(providerList?.options ?? []).map((option) => (
+          {effectiveOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -1114,7 +1128,7 @@ function FieldInput({
       const msOptions = providerMissing
         ? []
         : providerList
-          ? providerList.options.map((option) => ({ value: option.value, label: option.label }))
+          ? effectiveOptions.map((option) => ({ value: option.value, label: option.label }))
           : (field.options ?? []).map((option) => ({ value: option, label: option }));
       input = providerMissing ? (
         <p role="alert">{t("objects.provider_missing", { key: field.options_provider ?? "" })}</p>
