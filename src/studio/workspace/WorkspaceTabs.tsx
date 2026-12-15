@@ -23,7 +23,7 @@ import { RecycleBinTab } from "../features/administration/RecycleBinTab";
 import { RolesTab } from "../features/administration/RolesTab";
 import { TagsTab } from "../features/administration/TagsTab";
 import { PredefinedPropertiesTab } from "../features/administration/PredefinedPropertiesTab";
-import { FieldCollectionsTab } from "../features/schema/FieldCollectionsTab";
+import { FieldCollectionsPage } from "../features/schema/FieldCollectionsPage";
 import { SelectOptionsTab } from "../features/schema/SelectOptionsTab";
 import { QuantityValuesTab } from "../features/schema/QuantityValuesTab";
 import { EmailLogTab } from "../features/administration/EmailLogTab";
@@ -202,7 +202,7 @@ export function WorkspaceTabs() {
         {active?.kind === "roles" && <RolesTab />}
         {active?.kind === "tags" && <TagsTab />}
         {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
-        {active?.kind === "fieldcollections" && <FieldCollectionsTab collectionKey={String(active.ref)} />}
+        {active?.kind === "fieldcollections" && <FieldCollectionsPage />}
         {active?.kind === "selectoptions" && <SelectOptionsTab listKey={String(active.ref)} />}
         {active?.kind === "quantityvalues" && <QuantityValuesTab />}
         {active?.kind === "emails" && <EmailLogTab />}
