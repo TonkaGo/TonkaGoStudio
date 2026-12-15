@@ -1358,4 +1358,12 @@ export const EN_FALLBACK: Record<string, string> = {
 	"profile.persist_tabs_on": "Tabs will be restored after reload.",
 	"profile.persist_tabs_off": "Tabs will not be restored after reload.",
 	"documents.save_and_publish": "Save & Publish",
+	"errors.unauthorized": "Session expired — please log in again.",
+	"errors.bad_json": "Invalid request data.",
+	"errors.forbidden": "Insufficient permissions.",
+	"errors.not_found": "Not found.",
+	"errors.conflict": "Conflict — please try again.",
+	"errors.unavailable": "Not available.",
+	"errors.invalid_credentials": "Invalid credentials.",
+	"errors.action_failed": "Action failed.",
 };
