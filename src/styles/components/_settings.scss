@@ -58,6 +58,48 @@
   }
 }
 
+.cron-error {
+  color: var(--tonkago-color-danger, #b3261e);
+}
+
+.cron-log-console {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: var(--tonkago-space-2, 0.5rem);
+  border: 1px solid var(--tonkago-color-border, #e2d6c6);
+  border-radius: var(--tonkago-radius-md, 8px);
+  background: var(--tonkago-color-surface-inverse, #2b2118);
+  color: var(--tonkago-color-text-inverse, #f7efe4);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+
+.cron-log-row {
+  display: flex;
+  gap: var(--tonkago-space-2, 0.5rem);
+}
+
+.cron-log-time {
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.cron-log-job {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cron-log-error .cron-log-message {
+  color: #ff9d94;
+}
+
+.cron-log-warn .cron-log-message {
+  color: #ffd28a;
+}
+
 .settings-source {
   margin-left: var(--tonkago-space-2, 0.5rem);
   padding: 0.1rem 0.4rem;

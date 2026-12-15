@@ -217,6 +217,14 @@ interface ScheduleRow {
   last?: { started_at: string; finished_at: string; duration_ms: number; error?: string; skipped?: boolean };
 }
 
+interface LogRow {
+  time: string;
+  job: string;
+  bundle?: string;
+  level: string;
+  message: string;
+}
+
 // CronJobsTab is the standalone cron jobs page (Administration nav,
 // group Wartung; the same section also lives in the system settings).
 export function CronJobsTab() {
@@ -248,6 +256,19 @@ export function CronJobsSection({
   const t = useT();
   const [rows, setRows] = useState<ScheduleRow[]>([]);
   const [busyName, setBusyName] = useState("");
+  const [logs, setLogs] = useState<LogRow[]>([]);
+  const [live, setLive] = useState(true);
+  const loadLogs = () => {
+    void apiJson<LogRow[]>("/jobs/schedules/logs?limit=100")
+      .then(setLogs)
+      .catch(() => undefined);
+  };
+  useEffect(() => {
+    if (!live) return;
+    loadLogs();
+    const timer = setInterval(loadLogs, 3000);
+    return () => clearInterval(timer);
+  }, [live]);
   const load = () => {
     void apiJson<ScheduleRow[]>("/jobs/schedules")
       .then(setRows)
@@ -309,6 +330,23 @@ export function CronJobsSection({
         </tbody>
       </table>
       <button type="button" onClick={load}>{t("settings.cronjobs_refresh")}</button>
+      <h3>{t("settings.cronjobs_logs")}</h3>
+      <button type="button" onClick={() => setLive((value) => !value)}>
+        {live ? t("settings.cronjobs_pause") : t("settings.cronjobs_resume")}
+      </button>
+      {logs.length === 0 ? (
+        <p className="hint">{t("settings.cronjobs_logs_empty")}</p>
+      ) : (
+        <div className="cron-log-console">
+          {logs.map((entry, index) => (
+            <div key={index} className={`cron-log-row cron-log-${entry.level}`}>
+              <span className="cron-log-time">{new Date(entry.time).toLocaleTimeString()}</span>
+              <span className="cron-log-job">{entry.job}</span>
+              <span className="cron-log-message">{entry.message}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

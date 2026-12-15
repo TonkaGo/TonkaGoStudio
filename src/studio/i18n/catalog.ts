@@ -1345,4 +1345,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"settings.cronjobs_refresh": "Refresh",
 	"settings.cronjobs_empty": "No cron jobs registered.",
 	"settings.cronjobs_running": "Running",
+	"settings.cronjobs_logs": "Log console",
+	"settings.cronjobs_logs_empty": "No log entries yet.",
+	"settings.cronjobs_pause": "Pause",
+	"settings.cronjobs_resume": "Resume",
 };
