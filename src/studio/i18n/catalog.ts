@@ -1417,4 +1417,12 @@ export const EN_FALLBACK: Record<string, string> = {
 	"thumbnails.delete_confirm": "{name} will be permanently deleted. Continue?",
 	"classes.icon": "Icon",
 	"classes.icon_none": "No icon",
+	"classes.delete_confirm": "{name} will be permanently deleted. Continue?",
+	"classes.deleted": "Class {name} deleted.",
+	"collections.export": "Export",
+	"collections.import": "Import",
+	"collections.import_done": "Collection {name} imported.",
+	"collections.import_invalid": "Invalid collection file.",
+	"collections.reload_confirm": "Unsaved changes will be lost. Reload anyway?",
+	"collections.deleted": "Collection {name} deleted.",
 };

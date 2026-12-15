@@ -287,7 +287,7 @@ export function StudioLayout() {
             </div>
           </aside>
         )}
-        {area === "admin" && activeTab && activeTab.kind !== "thumbnails" && activeTab.kind !== "video-thumbnails" && activeTab.kind !== "class-list" && (
+        {area === "admin" && activeTab && activeTab.kind !== "thumbnails" && activeTab.kind !== "video-thumbnails" && activeTab.kind !== "class-list" && activeTab.kind !== "fieldcollections" && (
           <AdminModuleSidebar kind={activeTab.kind} refValue={activeTab.ref} />
         )}
         <section className="studio-workspace">

@@ -14,6 +14,7 @@ import { Icon } from "./Icon";
 import { StudioSearchInput } from "./StudioFormElements";
 import { groupByGroupName } from "../features/schema/classGroups";
 import { TabStrip } from "./TabStrip";
+import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
 
 export type SettingsTabId = string | number;
 
@@ -77,6 +78,7 @@ export function SettingsWorkspace({
   onSelect,
   onClose,
   onReorder,
+  itemMenu,
   onCreate,
   createLabel,
   onReload,
@@ -90,6 +92,7 @@ export function SettingsWorkspace({
   onSelect: (id: SettingsTabId) => void;
   onClose: (id: SettingsTabId) => void;
   onReorder?: (fromId: SettingsTabId, toId: SettingsTabId, after: boolean) => void;
+  itemMenu?: (item: SettingsWorkspaceItem) => MenuItem[];
   onCreate: () => void;
   createLabel: string;
   onReload?: () => void;
@@ -100,6 +103,7 @@ export function SettingsWorkspace({
   const t = useT();
   const [query, setQuery] = useState("");
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; item: SettingsWorkspaceItem } | null>(null);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -165,6 +169,10 @@ export function SettingsWorkspace({
                       className={`settings-workspace-item${activeId !== null && String(activeId) === String(item.id) ? " active" : ""}`}
                       aria-current={activeId !== null && String(activeId) === String(item.id) ? "page" : undefined}
                       onClick={() => onSelect(item.id)}
+                      onContextMenu={itemMenu ? (event) => {
+                        event.preventDefault();
+                        setContextMenu({ x: event.clientX, y: event.clientY, item });
+                      } : undefined}
                     >
                       {item.icon && <Icon name={item.icon} aria-hidden />}
                       <span>{item.label}</span>
@@ -202,6 +210,9 @@ export function SettingsWorkspace({
           <div className="settings-workspace-body">{children(activeId, openIds)}</div>
         </section>
       </div>
+      {contextMenu && itemMenu && (
+        <TreeContextMenu x={contextMenu.x} y={contextMenu.y} items={itemMenu(contextMenu.item)} onClose={() => setContextMenu(null)} />
+      )}
       <div className="settings-workspace-footer">
         <div className="settings-workspace-footer-left">
           {onReload && (

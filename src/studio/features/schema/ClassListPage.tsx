@@ -6,10 +6,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useT } from "../../i18n";
-import { listClasses } from "../../../api/endpoints";
+import { deleteClass, listClasses } from "../../../api/endpoints";
+import { apiFetch } from "../../../api/client";
+import { useAuthStore } from "../../auth/authStore";
+import { uiConfirm } from "../../ui/dialogs";
 import type { Class } from "../../../api/types";
 import { messageOf } from "../../shared/messages";
-import { pushErrorToast } from "../../ui/toastStore";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
@@ -18,15 +21,53 @@ import { ClassTab, type ClassTabActions } from "./ClassTab";
 export function ClassListPage() {
   const t = useT();
   const [classes, setClasses] = useState<Class[]>([]);
+  const csrfToken = useAuthStore((state) => state.csrfToken);
   const { openIds, activeId, select, close, reorder } = useSettingsTabs(null);
   const actionsRef = useRef(new Map<string, ClassTabActions>());
   const [, setActionsTick] = useState(0);
+
+
+  const exportClassById = async (id: number, label: string) => {
+    try {
+      const response = await apiFetch(`/classes/${id}/export`, {}, csrfToken ?? "");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${label}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+  };
+
+  const deleteClassById = async (id: number, label: string) => {
+    if (!(await uiConfirm(t("classes.delete_confirm", { name: label }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+      return;
+    }
+    try {
+      await deleteClass(csrfToken ?? "", id);
+      useToastStore.getState().push(t("classes.deleted", { name: label }), "success");
+      close(id);
+      void load();
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+  };
 
   const registerActions = (id: string | number) => (actions: ClassTabActions | null) => {
     const key = String(id);
     const previous = actionsRef.current.get(key);
     if (actions) {
-      actionsRef.current.set(key, actions);
+      actionsRef.current.set(key, {
+        ...actions,
+        created: (newId) => {
+          select(newId);
+          close(key);
+          void load();
+        },
+      });
     } else {
       actionsRef.current.delete(key);
     }
@@ -65,6 +106,16 @@ export function ClassListPage() {
         close(id);
       }}
       onReorder={reorder}
+      itemMenu={(item) => [
+        {
+          label: t("classes.export"), icon: "download",
+          action: () => void exportClassById(Number(item.id), item.label),
+        },
+        {
+          label: t("common.delete"), icon: "delete", danger: true,
+          action: () => void deleteClassById(Number(item.id), item.label),
+        },
+      ]}
       onCreate={() => select("new")}
       createLabel={t("classes.new")}
       onReload={() => void load()}

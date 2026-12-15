@@ -24,7 +24,8 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 interface Props {
   classId: number;
   embedded?: boolean;
-  onActions?: (actions: ClassTabActions | null) => void; // 0 creates a new class
+  onActions?: (actions: ClassTabActions | null) => void;
+  onCreated?: (id: number) => void; // 0 creates a new class
 }
 
 interface DataLossChange {
@@ -39,10 +40,11 @@ export interface ClassTabActions {
   exportClass: () => void;
   importClass: () => void;
   reloadClass: () => void;
+  created?: (id: number) => void;
   busy: boolean;
 }
 
-export function ClassTab({ classId, embedded, onActions }: Props) {
+export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
@@ -182,6 +184,7 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
       exportClass: () => void exportClass(),
       importClass: () => importInputRef.current?.click(),
       reloadClass: () => void reloadClass(),
+      created: (id: number) => onCreated?.(id),
       busy,
     });
   });
@@ -277,7 +280,11 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
         setNotice(t("classes.created", { name: name }));
         setDirty(activeKey, false);
         notifyTreeChanged();
-        openTab({ kind: "class", title: name, ref: created.id });
+        if (embedded) {
+          onCreated?.(created.id);
+        } else {
+          openTab({ kind: "class", title: name, ref: created.id });
+        }
         return;
       }
       const result = await api.updateClassWithConfirmation(
@@ -319,6 +326,10 @@ export function ClassTab({ classId, embedded, onActions }: Props) {
       if (!confirmed) {
         return;
       }
+    }
+    if (embedded) {
+      setReloadNonce((current) => current + 1);
+      return;
     }
     useTabsStore.getState().forceClose(activeKey);
   };
