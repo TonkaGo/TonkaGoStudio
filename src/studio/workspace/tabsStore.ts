@@ -3,6 +3,9 @@
 // dirty flag blocks closing until the user confirms.
 import { create } from "zustand";
 
+import { apiFetch } from "../../api/client";
+import { useAuthStore } from "../auth/authStore";
+
 export type TabKind =
   | "dashboard"
   | "class-list"
@@ -42,6 +45,34 @@ export interface StudioTab {
   panel?: string;
 }
 
+// PersistedTab is the stored form of one open tab (profile sync).
+export interface PersistedTab {
+  kind: TabKind;
+  ref: number | string;
+  title: string;
+}
+
+const VALID_TAB_KINDS = new Set<string>([
+  "dashboard", "class-list", "class", "language-list", "object", "language",
+  "users", "roles", "tags", "predefined-properties", "fieldcollections",
+  "selectoptions", "quantityvalues", "emails", "settings", "cronjobs",
+  "translations", "asset", "document", "asset-grid", "object-grid",
+  "thumbnails", "video-thumbnails", "recyclebin", "plugin", "module",
+]);
+
+// moveTab relocates one tab next to the target (after = insert right
+// of the target). Pure: the tab strip's drag & drop calls this.
+export function moveTab(tabs: StudioTab[], fromKey: string, targetKey: string, after: boolean): StudioTab[] {
+  if (fromKey === targetKey) return tabs;
+  const from = tabs.findIndex((tab) => tab.key === fromKey);
+  const without = tabs.filter((tab) => tab.key !== fromKey);
+  let to = without.findIndex((tab) => tab.key === targetKey);
+  if (from < 0 || to < 0) return tabs;
+  if (after) to += 1;
+  without.splice(to, 0, tabs[from]);
+  return without;
+}
+
 interface TabsState {
   tabs: StudioTab[];
   activeKey: string | null;
@@ -54,11 +85,19 @@ interface TabsState {
   // keys that stay open because they have unsaved changes.
   closeTabs: (keys: string[]) => string[];
   forceClose: (key: string) => void;
+  persistEnabled: boolean;
+  hydrated: boolean;
+  restoreTabs: (tabs: PersistedTab[], activeKey: string | null) => void;
+  markHydrated: () => void;
+  setPersistEnabled: (enabled: boolean) => void;
+  reorderTab: (key: string, targetKey: string, after: boolean) => void;
 }
 
 export const useTabsStore = create<TabsState>((set, get) => ({
   tabs: [{ key: "dashboard:0", kind: "dashboard", title: "Dashboard", ref: 0, dirty: false }],
   activeKey: "dashboard:0",
+  persistEnabled: true,
+  hydrated: false,
 
   openTab: (tab) => {
     const key = `${tab.kind}:${tab.ref}`;
@@ -129,4 +168,59 @@ export const useTabsStore = create<TabsState>((set, get) => ({
           : state.activeKey;
       return { tabs, activeKey };
     }),
+
+  restoreTabs: (stored, active) => {
+    const seen = new Set<string>();
+    const tabs: StudioTab[] = [];
+    for (const entry of stored) {
+      if (!entry || !VALID_TAB_KINDS.has(entry.kind)) continue;
+      const ref = typeof entry.ref === "number" || typeof entry.ref === "string" ? entry.ref : 0;
+      const key = `${entry.kind}:${ref}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      tabs.push({
+        key,
+        kind: entry.kind,
+        ref,
+        title: typeof entry.title === "string" && entry.title ? entry.title : entry.kind,
+        dirty: false,
+      });
+    }
+    if (!tabs.some((tab) => tab.kind === "dashboard")) {
+      tabs.unshift({ key: "dashboard:0", kind: "dashboard", title: "Dashboard", ref: 0, dirty: false });
+    }
+    set({
+      tabs,
+      activeKey: active && tabs.some((tab) => tab.key === active) ? active : tabs[tabs.length - 1].key,
+      hydrated: true,
+    });
+  },
+
+  markHydrated: () => set({ hydrated: true }),
+
+  setPersistEnabled: (enabled) => set({ persistEnabled: enabled }),
+
+  reorderTab: (key, targetKey, after) =>
+    set((state) => ({ tabs: moveTab(state.tabs, key, targetKey, after) })),
 }));
+
+// Persist open tabs to the user profile (debounced). Restoring is
+// driven by the workspace once after login; saves only run for a
+// logged-in user with the profile switch on and hydration done.
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+useTabsStore.subscribe((state) => {
+  if (!state.persistEnabled || !state.hydrated) return;
+  const { user, csrfToken } = useAuthStore.getState();
+  if (!user || !csrfToken) return;
+  if (saveTimer) clearTimeout(saveTimer);
+  const snapshot = state.tabs
+    .filter((tab) => tab.kind !== "dashboard")
+    .map((tab) => ({ kind: tab.kind, ref: tab.ref, title: tab.title }));
+  const active = state.activeKey;
+  saveTimer = setTimeout(() => {
+    void apiFetch("/auth/me/tabs", {
+      method: "PUT",
+      body: JSON.stringify({ tabs: snapshot, active, persist_tabs: true }),
+    }, csrfToken).catch(() => undefined);
+  }, 400);
+});

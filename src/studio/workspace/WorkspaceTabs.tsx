@@ -28,6 +28,7 @@ import { EmailLogTab } from "../features/administration/EmailLogTab";
 import { TranslationsTab } from "../features/translations/TranslationsTab";
 import { UsersTab } from "../features/administration/UsersTab";
 import { useTabsStore } from "./tabsStore";
+import { useAuthStore } from "../auth/authStore";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
 import { uiAlert, uiConfirm } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
@@ -65,6 +66,28 @@ export function WorkspaceTabs() {
   const tabs = useTabsStore((state) => state.tabs);
   const activeKey = useTabsStore((state) => state.activeKey);
   const setActive = useTabsStore((state) => state.setActive);
+  const reorderTab = useTabsStore((state) => state.reorderTab);
+  const [dragKey, setDragKey] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ key: string; after: boolean } | null>(null);
+  // Restore the persisted tabs once after login (profile switch);
+  // with the switch off the workspace starts fresh on every reload.
+  const sessionUser = useAuthStore((state) => state.user);
+  const sessionTabs = useAuthStore((state) => state.openTabs);
+  const sessionActive = useAuthStore((state) => state.activeTab);
+  const sessionPersist = useAuthStore((state) => state.persistTabs);
+  const hydrated = useTabsStore((state) => state.hydrated);
+  const restoreTabs = useTabsStore((state) => state.restoreTabs);
+  const setPersistEnabled = useTabsStore((state) => state.setPersistEnabled);
+  const markHydrated = useTabsStore((state) => state.markHydrated);
+  useEffect(() => {
+    if (!sessionUser || hydrated) return;
+    setPersistEnabled(sessionPersist);
+    if (sessionPersist) {
+      restoreTabs(sessionTabs, sessionActive);
+    } else {
+      markHydrated();
+    }
+  }, [sessionUser, hydrated, sessionPersist, sessionTabs, sessionActive, restoreTabs, setPersistEnabled, markHydrated]);
   const [menu, setMenu] = useState<{ x: number; y: number; key: string } | null>(null);
   const tabstripRef = useRef<HTMLDivElement>(null);
 
@@ -147,11 +170,36 @@ export function WorkspaceTabs() {
             key={tab.key}
             role="tab"
             aria-selected={tab.key === activeKey}
-            className={`tab ${tab.key === activeKey ? "tab-active" : ""}`}
+            draggable
+            className={`tab ${tab.key === activeKey ? "tab-active" : ""}${dropTarget?.key === tab.key ? (dropTarget.after ? " tab-drop-after" : " tab-drop-before") : ""}`}
             onClick={() => setActive(tab.key)}
             onContextMenu={(event) => {
               event.preventDefault();
               setMenu({ x: event.clientX, y: event.clientY, key: tab.key });
+            }}
+            onDragStart={(event) => {
+              setDragKey(tab.key);
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("text/plain", tab.key);
+            }}
+            onDragOver={(event) => {
+              if (!dragKey || dragKey === tab.key) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+              const rect = event.currentTarget.getBoundingClientRect();
+              setDropTarget({ key: tab.key, after: event.clientX > rect.left + rect.width / 2 });
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              if (dragKey && dragKey !== tab.key) {
+                reorderTab(dragKey, tab.key, dropTarget?.key === tab.key ? dropTarget.after : false);
+              }
+              setDragKey(null);
+              setDropTarget(null);
+            }}
+            onDragEnd={() => {
+              setDragKey(null);
+              setDropTarget(null);
             }}
           >
             <span className="tab-title">{tab.kind === "dashboard" ? t("tabs.dashboard") : tab.title}</span>

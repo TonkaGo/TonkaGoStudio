@@ -1146,7 +1146,7 @@ export function DocumentTab({ documentId }: Props) {
             </>
           )}
           <button type="button" className="primary" disabled={busy} onClick={() => void publish()}>
-            <Icon name="publish" /> {t("documents.publish")}
+            <Icon name="publish" /> {t("documents.save_and_publish")}
           </button>
       </ActionFooter>
       {draftOffer && (

@@ -9,6 +9,7 @@ import { PasswordInput } from "../auth/PasswordInput";
 import { PasswordStrengthMeter } from "../auth/PasswordStrengthMeter";
 import { passkeysSupported, registerPasskey } from "../auth/passkey";
 import { useAuthStore } from "../auth/authStore";
+import { useTabsStore } from "../workspace/tabsStore";
 import { messageOf } from "../shared/messages";
 import { Modal } from "./Modal";
 import { useToastStore } from "./toastStore";
@@ -32,6 +33,7 @@ export function ProfileMenu({ user }: { user: User }) {
   const [busy, setBusy] = useState(false);
   const [passkeys, setPasskeys] = useState<PasskeyInfo[] | null>(null);
   const [twofaEmail, setTwofaEmail] = useState(user.twofa_email_enabled ?? false);
+  const [persistTabs, setPersistTabs] = useState(user.persist_tabs ?? true);
   const [passwordPolicy, setPasswordPolicy] = useState<import("../../api/types").LoginOptions["password_policy"] | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -59,6 +61,7 @@ export function ProfileMenu({ user }: { user: User }) {
     setError("");
     setNotice("");
     setTwofaEmail(user.twofa_email_enabled ?? false);
+    setPersistTabs(user.persist_tabs ?? true);
     setPasskeys(null);
     setOpen(false);
     setEditing(true);
@@ -116,6 +119,37 @@ export function ProfileMenu({ user }: { user: User }) {
       }));
       setNotice(next ? t("profile.twofa_on") : t("profile.twofa_off"));
     } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const togglePersistTabs = async () => {
+    const next = !persistTabs;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    // Stop debounced workspace saves first so they cannot flip the
+    // stored switch back on while the disabling request runs.
+    useTabsStore.getState().setPersistEnabled(next);
+    try {
+      const state = useTabsStore.getState();
+      const tabs = next
+        ? state.tabs.filter((tab) => tab.kind !== "dashboard").map((tab) => ({ kind: tab.kind, ref: tab.ref, title: tab.title }))
+        : [];
+      await apiJson("/auth/me/tabs", {
+        method: "PUT",
+        body: JSON.stringify({ tabs, active: next ? state.activeKey : null, persist_tabs: next }),
+      }, csrfToken ?? "");
+      setPersistTabs(next);
+      useAuthStore.setState((current) => ({
+        user: current.user ? { ...current.user, persist_tabs: next, open_tabs: tabs } : current.user,
+        persistTabs: next,
+      }));
+      setNotice(next ? t("profile.persist_tabs_on") : t("profile.persist_tabs_off"));
+    } catch (err) {
+      useTabsStore.getState().setPersistEnabled(!next);
       setError(messageOf(err));
     } finally {
       setBusy(false);
@@ -236,6 +270,11 @@ export function ProfileMenu({ user }: { user: User }) {
               <input type="checkbox" checked={twofaEmail} disabled={busy} onChange={() => void toggleTwofaEmail()} />
             </label>
             <p className="hint">{t("profile.twofa_email_hint")}</p>
+            <label className="field">
+              <span>{t("profile.persist_tabs")}</span>
+              <input type="checkbox" checked={persistTabs} disabled={busy} onChange={() => void togglePersistTabs()} />
+            </label>
+            <p className="hint">{t("profile.persist_tabs_hint")}</p>
             {passkeysSupported() && (
               <>
                 <h4>{t("profile.passkeys_title")}</h4>

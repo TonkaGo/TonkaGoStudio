@@ -52,3 +52,11 @@
 .tab-dirty {
   color: var(--tonkago-color-primary);
 }
+
+.tab-drop-before {
+  box-shadow: inset 2px 0 0 var(--tonkago-color-primary);
+}
+
+.tab-drop-after {
+  box-shadow: inset -2px 0 0 var(--tonkago-color-primary);
+}
