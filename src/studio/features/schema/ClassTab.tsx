@@ -87,8 +87,6 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
   const [classes, setClasses] = useState<Class[] | null>(null);
   const [collectionKeys, setCollectionKeys] = useState<string[]>([]);
   const [optionLists, setOptionLists] = useState<SelectOptionList[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -99,7 +97,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
     void api
       .listFieldTypes()
       .then(setFieldTypes)
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
     // Field collection keys feed the 'fieldcollection' suggestions.
     void listFieldCollections()
       .then((loaded) => setCollectionKeys(loaded.map((collection) => collection.key)))
@@ -135,7 +133,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
           setLayout(nextLayout);
         }
       })
-      .catch((err) => setError(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)));
   }, [classId, reloadNonce]);
 
   const exportClass = async () => {
@@ -272,15 +270,13 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
 
   const save = async (confirmDataLoss = false) => {
     setBusy(true);
-    setError(null);
-    setNotice(null);
     setDataLoss(null);
     try {
       const definition = buildDefinition();
       if (classId === 0) {
         const created = await api.createClass(csrfToken ?? "", name, group, definition);
         if (icon) await persistIcon(created.id);
-        setNotice(t("classes.created", { name: name }));
+        useToastStore.getState().push(t("classes.created", { name: name }), "success");
         setDirty(activeKey, false); setDirtyLocal(false);
         notifyTreeChanged();
         if (embedded) {
@@ -306,13 +302,13 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
         await persistIcon(classId);
         setInitialIcon(icon);
       }
-      setNotice(t("classes.saved"));
+      useToastStore.getState().push(t("classes.saved"), "success");
       setInheritanceLocked(allowInheritance);
       setDirty(activeKey, false); setDirtyLocal(false);
       notifyTreeChanged();
       openTab({ kind: "class", title: name, ref: classId });
     } catch (err) {
-      setError(messageOf(err));
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -340,8 +336,6 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
   return (
     <div className="class-tab">
       <div className="class-panel-content">
-        {error && <p role="alert">{error}</p>}
-        {notice && <p className="ok">{notice}</p>}
         <ClassLayoutEditor
           className={name}
           classKey={classKey}

@@ -53,7 +53,6 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, empty
   const language = useI18nStore((state) => state.language);
   const locale = language || undefined;
   const [versions, setVersions] = useState<VersionListItem[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [expandedNumber, setExpandedNumber] = useState<number | null>(null);
 
@@ -63,13 +62,12 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, empty
       .then((history) => {
         if (cancelled) return;
         setVersions(history);
-        setError(null);
         setSelected((current) => (current !== null && history.some((v) => v.number === current) ? current : history[0]?.number ?? null));
         setExpandedNumber((current) => (current !== null && history.some((v) => v.number === current) ? current : history[0]?.number ?? null));
       })
       .catch((err) => {
         if (!cancelled) {
-          setError(messageOf(err));
+          pushErrorToast(messageOf(err));
           pushErrorToast(messageOf(err));
         }
       });
@@ -94,7 +92,6 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, empty
   return (
     <div className="document-versions">
       <h3>{t("documents.version_history")}</h3>
-      {error && <p role="alert">{error}</p>}
       {versions.length === 0 ? (
         <p className="hint">{emptyText}</p>
       ) : (

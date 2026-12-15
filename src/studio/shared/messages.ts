@@ -60,6 +60,11 @@ export function messageOf(err: unknown): string {
     }
     return localize(err.code, err.message);
   }
+  if (err instanceof TypeError) {
+    // Browser network failures ("Failed to fetch" and friends)
+    // get one clear localized message instead of raw engine text.
+    return t("errors.network");
+  }
   if (err instanceof Error) {
     return localize(undefined, err.message);
   }
