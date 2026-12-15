@@ -4,12 +4,12 @@ import { useEffect, useId, useState } from "react";
 import { apiFetch, apiJson } from "../../../api/client";
 import { useAuthStore } from "../../auth/authStore";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
-import { useOpenTab } from "../../workspace/tabRoutes";
-import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { Icon } from "../../ui/Icon";
+import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
+import { uiConfirm } from "../../ui/dialogs";
 
 interface ThumbnailConfigRow {
   id: number;
@@ -131,15 +131,12 @@ const emptyConfig = (): ThumbnailConfigRow => ({
 export function ThumbnailsTab({ configRef }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
-  const openTab = useOpenTab();
-  const activeKey = useTabsStore((state) => state.activeKey) ?? "";
-  const forceClose = useTabsStore((state) => state.forceClose);
   const [configs, setConfigs] = useState<ThumbnailConfigRow[]>([]);
   const [draft, setDraft] = useState<ThumbnailConfigRow>(emptyConfig);
   const [busy, setBusy] = useState(false);
-
-  const isNew = String(configRef) === "new";
-  const selected = configs.find((config) => config.id === Number(configRef));
+  const initialId = String(configRef) === "new" ? "new" : Number(configRef) > 0 ? Number(configRef) : null;
+  const { openIds, activeId, select, close } = useSettingsTabs(initialId);
+  const selected = typeof activeId === "number" ? configs.find((config) => config.id === activeId) : undefined;
 
   const load = () => {
     void apiJson<ThumbnailConfigRow[]>("/thumbnails")
@@ -161,8 +158,9 @@ export function ThumbnailsTab({ configRef }: Props) {
       useToastStore.getState().push(t("thumbnails.created", { name: draft.name }), "success");
       load();
       notifyTreeChanged();
-      openTab({ kind: "thumbnails", title: draft.name, ref: createdConfig.id });
-      forceClose(activeKey);
+      select(createdConfig.id);
+      close("new");
+      setDraft(emptyConfig());
     } catch (err) {
       pushErrorToast(messageOf(err));
     } finally {
@@ -213,12 +211,15 @@ export function ThumbnailsTab({ configRef }: Props) {
     if (!selected) {
       return;
     }
+    if (!(await uiConfirm(t("thumbnails.delete_confirm", { name: selected.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+      return;
+    }
     setBusy(true);
     try {
       await apiFetch(`/thumbnails/${selected.id}`, { method: "DELETE" }, csrfToken ?? "");
       notifyTreeChanged();
-      openTab({ kind: "thumbnails", title: t("thumbnails.title"), ref: 0 });
-      forceClose(activeKey);
+      close(selected.id);
+      load();
     } catch (err) {
       pushErrorToast(messageOf(err));
       setBusy(false);
@@ -230,27 +231,54 @@ export function ThumbnailsTab({ configRef }: Props) {
   };
 
   return (
-    <div className="thumbnails-tab">
-      <h2>{isNew ? t("thumbnails.new") : selected ? selected.name : "Thumbnail-Konfigurationen"}</h2>
-      {isNew ? (
-        <ThumbnailConfigForm config={draft} busy={busy} onChange={patchDraft} onSave={() => void create()} />
-      ) : selected ? (
+    <SettingsWorkspace
+      items={configs.map((config) => ({ id: config.id, label: config.name, group: config.group ?? "", icon: "image" }))}
+      activeId={activeId}
+      openIds={openIds}
+      onSelect={select}
+      onClose={(id) => {
+        close(id);
+        load();
+      }}
+      onCreate={() => select("new")}
+      createLabel={t("thumbnails.new")}
+      onReload={() => load()}
+      reloadDisabled={busy}
+      footerActions={
         <>
+          {typeof activeId === "number" && selected && (
+            <button type="button" className="context-danger" disabled={busy} onClick={() => void remove()}>
+              {t("common.delete")}
+            </button>
+          )}
+          <button
+            type="button"
+            className="primary"
+            disabled={busy || (activeId === "new" && !draft.name) || (typeof activeId === "number" && !selected)}
+            onClick={() => void (activeId === "new" ? create() : update())}
+          >
+            {busy ? t("common.save_busy") : activeId === "new" ? t("common.create") : t("common.save")}
+          </button>
+        </>
+      }
+    >
+      {(active) =>
+        active === "new" ? (
+          <ThumbnailConfigForm config={draft} busy={busy} onChange={patchDraft} onSave={() => void create()} hideActions />
+        ) : typeof active === "number" && selected ? (
           <ThumbnailConfigForm
             config={selected}
             busy={busy}
             onChange={(patch) => patchRow(selected.id, patch)}
             onSave={() => void update()}
             saveLabel={t("common.save")}
+            hideActions
           />
-          <button type="button" disabled={busy} onClick={() => void remove()}>
-            {t("common.delete")}
-          </button>
-        </>
-      ) : (
-        <p>{t("thumbnails.select_hint")}</p>
-      )}
-    </div>
+        ) : (
+          <p>{t("thumbnails.select_hint")}</p>
+        )
+      }
+    </SettingsWorkspace>
   );
 }
 
@@ -259,13 +287,15 @@ function ThumbnailConfigForm({
   busy,
   onChange,
   onSave,
-  saveLabel = "Anlegen",
+  saveLabel,
+  hideActions,
 }: {
   config: ThumbnailConfigRow;
   busy: boolean;
   onChange: (patch: Partial<ThumbnailConfigRow>) => void;
   onSave: () => void;
   saveLabel?: string;
+  hideActions?: boolean;
 }) {
   const t = useT();
   const responsive = config.responsive ?? [];
@@ -413,11 +443,13 @@ function ThumbnailConfigForm({
           )}
         </div>
       </fieldset>
-      <div className="actions">
-        <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>
-          {busy ? t("common.save_busy") : saveLabel}
-        </button>
-      </div>
+      {!hideActions && (
+        <div className="actions">
+          <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>
+            {busy ? t("common.save_busy") : (saveLabel ?? t("common.create"))}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
