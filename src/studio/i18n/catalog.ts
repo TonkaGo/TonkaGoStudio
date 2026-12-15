@@ -1414,4 +1414,9 @@ export const EN_FALLBACK: Record<string, string> = {
 	"selectoptions.source_filter_field": "Filter field (optional)",
 	"selectoptions.source_filter_contains": "Filter contains (optional)",
 	"selectoptions.source_hint": "Values come from the selected class",
+	"objects.export_title": "Export objects (CSV)",
+	"objects.export_run": "Export",
+	"objects.export_done": "Export created.",
+	"objects.export_hint": "Exports all matching objects (current filters) with the selected columns.",
+	"objects.import_updated": "Updated",
 };

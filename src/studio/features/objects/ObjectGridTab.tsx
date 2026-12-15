@@ -12,13 +12,14 @@ import type { Class, ClassField } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
-import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
+import { deleteSequential, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
+import { Modal } from "../../ui/Modal";
 
 // gridColumns picks the dynamic columns of a class definition: text,
 // date, select and relation-ish fields render well in a table; blocks
@@ -246,18 +247,6 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     }
   };
 
-  // exportPageCSV downloads the current page.
-  const exportPageCSV = () => {
-    exportCSV(
-      `objekte-seite-${page}.csv`,
-      [t("objects.export_id"), t("objects.export_key"), t("assets.export_path"), t("objects.export_class"), t("objects.export_published"), ...visibleColumns.map((column) => column.key)],
-      rows.map((row) => [
-        String(row.id), row.key, row.path, row.class ?? "", row.published ? "1" : "0",
-        ...visibleColumns.map((column) => valueOf(row.data ?? {}, column.key)),
-      ]),
-    );
-  };
-
   // batchDelete removes the selected objects sequentially.
   const batchDelete = async () => {
     if (selected.size === 0) {
@@ -285,7 +274,10 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   // the validated backend path; per-row failures are listed.
   const importInputRef = useRef<HTMLInputElement>(null);
   const [importBusy, setImportBusy] = useState(false);
-  const [importReport, setImportReport] = useState<{ created: number; failed: number; failures: string[] } | null>(null);
+  const [importReport, setImportReport] = useState<{ created: number; updated: number; failed: number; failures: string[] } | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportColumns, setExportColumns] = useState<string[]>([]);
 
   const importCSV = async (file: File) => {
     if (!classKey) {
@@ -300,16 +292,49 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
       form.append("class", classKey);
       if (folderId > 0) form.append("parent_id", String(folderId));
       const response = await apiFetch("/objects/import", { method: "POST", body: form }, csrfToken ?? "");
-      const payload = await response.json() as { created: number; failed: number; results: Array<{ row: number; key: string; error?: string }> };
+      const payload = await response.json() as { created: number; updated: number; failed: number; results: Array<{ row: number; key: string; error?: string }> };
       const failures = (payload.results ?? [])
         .filter((row) => row.error)
         .map((row) => `${t("common.page")} ${row.row} (${row.key}): ${row.error}`);
-      setImportReport({ created: payload.created, failed: payload.failed, failures });
+      setImportReport({ created: payload.created, updated: payload.updated ?? 0, failed: payload.failed, failures });
       void load();
     } catch (err) {
       pushErrorToast(messageOf(err));
     } finally {
       setImportBusy(false);
+    }
+  };
+
+  const openExport = () => {
+    setExportColumns(["key", "path", "published", ...visibleColumns.map((column) => column.key)]);
+    setExportOpen(true);
+  };
+
+  const runMassExport = async () => {
+    setExportBusy(true);
+    try {
+      const response = await apiFetch("/objects/export", {
+        method: "POST",
+        body: JSON.stringify({
+          class: classKey || undefined,
+          q: query.trim() || undefined,
+          parent_id: folderId > 0 ? folderId : undefined,
+          columns: exportColumns,
+        }),
+      }, csrfToken ?? "");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "objekte-export.csv";
+      anchor.click();
+      URL.revokeObjectURL(url);
+      useToastStore.getState().push(t("objects.export_done"), "success");
+      setExportOpen(false);
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      setExportBusy(false);
     }
   };
 
@@ -353,8 +378,8 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
         <button type="button" onClick={() => setShowColumns(!showColumns)}>
           {t("objects.columns")} <Icon name="expand_more" aria-hidden />
         </button>
-        <button type="button" disabled={rows.length === 0} onClick={exportPageCSV}>
-          {t("common.export_csv_page")}
+        <button type="button" disabled={exportBusy} onClick={openExport}>
+          <Icon name="download" aria-hidden /> {t("common.export")}
         </button>
         <button type="button" disabled={!classKey || importBusy} onClick={() => importInputRef.current?.click()}>
           {importBusy ? t("objects.import_busy") : t("objects.import")} <Icon name="upload" aria-hidden />
@@ -374,9 +399,42 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
           {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
         </button>
       </div>
+      {exportOpen && (
+        <Modal
+          title={t("objects.export_title")}
+          onClose={() => setExportOpen(false)}
+          closeDisabled={exportBusy}
+          footer={(
+            <>
+              <button type="button" disabled={exportBusy} onClick={() => setExportOpen(false)}>{t("common.cancel")}</button>
+              <button type="button" className="primary" disabled={exportBusy || exportColumns.length === 0} onClick={() => void runMassExport()}>
+                {exportBusy ? t("common.save_busy") : t("objects.export_run")}
+              </button>
+            </>
+          )}
+        >
+          <div className="modal-form">
+            <p className="hint">{t("objects.export_hint")}</p>
+            <h4>{t("objects.export_columns")}</h4>
+            {["id", "key", "path", "class", "published", "created_at", "updated_at",
+              ...((classes.find((row) => (row.key || row.name) === classKey)?.definition.fields.map((field) => field.name) ?? []))]
+              .filter((column, index, all) => all.indexOf(column) === index)
+              .map((column) => (
+                <label key={column} className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={exportColumns.includes(column)}
+                    onChange={(event) => setExportColumns((current) => event.target.checked ? [...current, column] : current.filter((candidate) => candidate !== column))}
+                  />
+                  {column}
+                </label>
+              ))}
+          </div>
+        </Modal>
+      )}
       {importReport && (
         <div className="grid-import-report">
-          <strong>{t("objects.import_done")}: {t("objects.import_created")} {importReport.created}, {t("objects.import_failed")} {importReport.failed}</strong>
+          <strong>{t("objects.import_done")}: {t("objects.import_created")} {importReport.created}, {t("objects.import_updated")} {importReport.updated}, {t("objects.import_failed")} {importReport.failed}</strong>
           {importReport.failures.length > 0 && (
             <ul>
               {importReport.failures.map((line, index) => (
