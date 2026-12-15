@@ -18,7 +18,7 @@ import { ClassTab, type ClassTabActions } from "./ClassTab";
 export function ClassListPage() {
   const t = useT();
   const [classes, setClasses] = useState<Class[]>([]);
-  const { openIds, activeId, select, close } = useSettingsTabs(null);
+  const { openIds, activeId, select, close, reorder } = useSettingsTabs(null);
   const actionsRef = useRef(new Map<string, ClassTabActions>());
   const [, setActionsTick] = useState(0);
 
@@ -64,6 +64,7 @@ export function ClassListPage() {
         actionsRef.current.delete(String(id));
         close(id);
       }}
+      onReorder={reorder}
       onCreate={() => select("new")}
       createLabel={t("classes.new")}
       onReload={() => void load()}

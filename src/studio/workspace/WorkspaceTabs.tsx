@@ -3,7 +3,7 @@
 // keeps the tab open; a right-click menu closes tabs in bulk (clean
 // tabs only) and offers an explicit discard.
 import { t, useT } from "../i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AssetGridTab } from "../features/assets/AssetGridTab";
 import { AssetTab } from "../features/assets/AssetTab";
@@ -30,11 +30,12 @@ import { EmailLogTab } from "../features/administration/EmailLogTab";
 import { TranslationsTab } from "../features/translations/TranslationsTab";
 import { UsersTab } from "../features/administration/UsersTab";
 import { useTabsStore } from "./tabsStore";
+import { TabStrip } from "../ui/TabStrip";
 import { useOpenTab } from "./tabRoutes";
 import { useAuthStore } from "../auth/authStore";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
 import { uiAlert, uiConfirm } from "../ui/dialogs";
-import { Icon } from "../ui/Icon";
+
 import { PluginTab } from "./PluginTab";
 import { ModuleTab } from "./ModuleTab";
 import { ErrorBoundary } from "../ErrorBoundary";
@@ -70,8 +71,6 @@ export function WorkspaceTabs() {
   const activeKey = useTabsStore((state) => state.activeKey);
   const openTab = useOpenTab();
   const reorderTab = useTabsStore((state) => state.reorderTab);
-  const [dragKey, setDragKey] = useState<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<{ key: string; after: boolean } | null>(null);
   // Restore the persisted tabs once after login (profile switch);
   // with the switch off the workspace starts fresh on every reload.
   const sessionUser = useAuthStore((state) => state.user);
@@ -92,27 +91,9 @@ export function WorkspaceTabs() {
     }
   }, [sessionUser, hydrated, sessionPersist, sessionTabs, sessionActive, restoreTabs, setPersistEnabled, markHydrated]);
   const [menu, setMenu] = useState<{ x: number; y: number; key: string } | null>(null);
-  const tabstripRef = useRef<HTMLDivElement>(null);
 
   const active = tabs.find((tab) => tab.key === activeKey);
 
-  // Pimcore-style strip scrolling: the scrollbar is hidden; the
-  // vertical mouse wheel scrolls the strip sideways when it
-  // overflows. A native non-passive listener is required - React's
-  // delegated wheel handler is passive in Chrome, where
-  // preventDefault would silently no-op and the page scrolls instead.
-  useEffect(() => {
-    const el = tabstripRef.current;
-    if (!el) return;
-    const onWheel = (event: globalThis.WheelEvent) => {
-      if (el.scrollWidth <= el.clientWidth) return;
-      event.preventDefault();
-      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-      el.scrollLeft += delta;
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, []);
 
   useEffect(() => {
     if (!tabs.some((tab) => tab.dirty)) return;
@@ -167,64 +148,27 @@ export function WorkspaceTabs() {
       }${active?.kind === "plugin" || active?.kind === "module" ? " workspace-plugin" : ""
       }`}
     >
-      <div className="tabstrip" role="tablist" ref={tabstripRef}>
-        {tabs.map((tab) => (
-          <div
-            key={tab.key}
-            role="tab"
-            aria-selected={tab.key === activeKey}
-            draggable
-            className={`tab ${tab.key === activeKey ? "tab-active" : ""}${dropTarget?.key === tab.key ? (dropTarget.after ? " tab-drop-after" : " tab-drop-before") : ""}`}
-            onClick={() => openTab({ kind: tab.kind, ref: tab.ref, title: tab.title })}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              setMenu({ x: event.clientX, y: event.clientY, key: tab.key });
-            }}
-            onDragStart={(event) => {
-              setDragKey(tab.key);
-              event.dataTransfer.effectAllowed = "move";
-              event.dataTransfer.setData("text/plain", tab.key);
-            }}
-            onDragOver={(event) => {
-              if (!dragKey || dragKey === tab.key) return;
-              event.preventDefault();
-              event.dataTransfer.dropEffect = "move";
-              const rect = event.currentTarget.getBoundingClientRect();
-              setDropTarget({ key: tab.key, after: event.clientX > rect.left + rect.width / 2 });
-            }}
-            onDrop={(event) => {
-              event.preventDefault();
-              if (dragKey && dragKey !== tab.key) {
-                reorderTab(dragKey, tab.key, dropTarget?.key === tab.key ? dropTarget.after : false);
-              }
-              setDragKey(null);
-              setDropTarget(null);
-            }}
-            onDragEnd={() => {
-              setDragKey(null);
-              setDropTarget(null);
-            }}
-          >
-            <span className="tab-title">{tab.kind === "dashboard" ? t("tabs.dashboard") : tab.title}</span>
-            {tab.dirty && (
-              <span className="tab-dirty" title={t("common.unsaved")}>
-                ●
-              </span>
-            )}
-            <button
-              type="button"
-              className="tab-close"
-              aria-label={t("tabs.close_tab", { title: tab.title })}
-              onClick={(event) => {
-                event.stopPropagation();
-                void closeGuard(tab.title, tab.dirty, tab.key);
-              }}
-            >
-              <Icon name="close" aria-hidden />
-            </button>
-          </div>
-        ))}
-      </div>
+      <TabStrip
+        tabs={tabs.map((tab) => ({
+          key: tab.key,
+          label: tab.kind === "dashboard" ? t("tabs.dashboard") : tab.title,
+          active: tab.key === activeKey,
+          dirty: tab.dirty,
+        }))}
+        onActivate={(key) => {
+          const tab = tabs.find((candidate) => candidate.key === key);
+          if (tab) openTab({ kind: tab.kind, ref: tab.ref, title: tab.title });
+        }}
+        onClose={(key) => {
+          const tab = tabs.find((candidate) => candidate.key === key);
+          if (tab) void closeGuard(tab.title, tab.dirty, tab.key);
+        }}
+        onReorder={reorderTab}
+        onContextMenu={(key, event) => {
+          event.preventDefault();
+          setMenu({ x: event.clientX, y: event.clientY, key });
+        }}
+      />
       <div
         className={`tab-content${
           active?.kind === "document" ? " tab-content-document" : ""
