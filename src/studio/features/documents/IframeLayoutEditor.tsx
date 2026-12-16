@@ -95,6 +95,7 @@ export interface BrickField {
 }
 
 import { buildWysiwygEditor, parseWysiwygToolbar } from "../../wysiwyg";
+import { resolveDroppedLink } from "./linkDrop";
 import { assetAltText, assetTitleText, isBuiltInEditableKind, isImageDrag, parseInternalTarget } from "./iframeEditableHelpers";
 
 // BrickTypeView is one registered brick type as served by GET /bricks.
@@ -1729,7 +1730,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       buildWysiwygEditor(doc, editor, value, (html) => {
         marker.setAttribute("data-tonkago-value", html);
         patchEditable(marker, name, kind, { text: html });
-      }, placeholder, "80px", wysiwygStyles, selectInternalLink, { inline: true, toolbar });
+      }, placeholder, "80px", wysiwygStyles, selectInternalLink, { inline: true, toolbar }, resolveDroppedLink);
       return;
     }
 
@@ -1791,6 +1792,13 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           display: inline-flex; align-items: center; gap: 2px; margin: 0 0 6px;
           padding: 3px 5px; border-radius: 5px; background: #202124; color: #fff;
           box-shadow: 0 3px 12px rgb(0 0 0 / 22%); font: 12px/1.3 system-ui, sans-serif;
+        }
+        /* Brick controls stand on their own line ABOVE the brick
+           content (never inline next to it — inline links would be
+           pushed sideways). */
+        .tonkago-brick-controls {
+          display: flex;
+          width: fit-content;
         }
         .tonkago-brick-controls button, .tonkago-toolbar button {
           min-width: 27px; height: 27px; padding: 0 5px; border: 0; border-radius: 3px;

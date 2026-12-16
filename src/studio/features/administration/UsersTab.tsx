@@ -1,6 +1,6 @@
 // Users tab of the Verwaltungsbereich: list, create, edit (profile +
 // active flag) and password resets. Requires the users.manage permission.
-import { useT } from "../../i18n";
+import { useT, STUDIO_LANGUAGES } from "../../i18n";
 import { useEffect, useState } from "react";
 
 import { ApiError } from "../../../api/client";
@@ -14,6 +14,8 @@ import { assessPassword } from "../../auth/passwordStrength";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
+import { LanguagePicker } from "../../ui/LanguagePicker";
+import type { Language } from "../../../api/languages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
 interface StudioUser {
@@ -25,6 +27,17 @@ interface StudioUser {
   is_admin: boolean;
   active: boolean;
 }
+
+// Only the studio system languages are valid user interface languages
+// (translations for other codes are not shipped).
+const STUDIO_LANGUAGE_CHOICES: Language[] = STUDIO_LANGUAGES.map((language) => ({
+  code: language.code,
+  name: language.name,
+  is_default: false,
+  active: true,
+  fallbacks: [],
+  is_mandatory: false,
+}));
 
 export interface UserActions {
   save: () => void;
@@ -137,6 +150,10 @@ export function UsersTab({
 
 
   const create = async () => {
+    if (!newUser.username.trim()) {
+      pushErrorToast(t("users.username_required"));
+      return;
+    }
     try {
       const created = await apiJson<StudioUser>("/users", {
         method: "POST",
@@ -203,7 +220,12 @@ export function UsersTab({
         <div className="user-form">
           <label>
             {t("users.username")}
-            <input value={newUser.username} onChange={(event) => setNewUser({ ...newUser, username: event.target.value })} />
+            <input
+              value={newUser.username}
+              onChange={(event) => setNewUser({ ...newUser, username: event.target.value })}
+              required
+              aria-required="true"
+            />
           </label>
           <label>
             {t("users.email")}
@@ -277,7 +299,14 @@ export function UsersTab({
           </label>
           <label>
             {t("users.language")}
-            <input value={editing.language} onChange={(event) => setEditing({ ...editing, language: event.target.value })} />
+            <LanguagePicker
+              value={editing.language}
+              onChange={(code) => setEditing({ ...editing, language: code })}
+              languages={STUDIO_LANGUAGE_CHOICES}
+              presets={[]}
+              filterable={false}
+              ariaLabel={t("users.language")}
+            />
           </label>
           <label className="checkbox">
             <input
