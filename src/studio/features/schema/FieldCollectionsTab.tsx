@@ -386,11 +386,11 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
             {t("common.save")}
           </button>
           {!isNew && (
-            <button type="button" className="context-danger" disabled={busy} onClick={() => void remove()}>
+            <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>
               {t("common.delete")}
             </button>
           )}
-          <button type="button" className="context-danger" disabled={busy} onClick={() => void discard()}>
+          <button type="button" className="danger" disabled={busy} onClick={() => void discard()}>
             {t("common.discard")}
           </button>
       </ActionFooter>

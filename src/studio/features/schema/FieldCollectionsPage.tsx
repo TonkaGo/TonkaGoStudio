@@ -153,7 +153,7 @@ export function FieldCollectionsPage() {
                 { label: t("schema.bulk_import"), icon: "upload", onClick: () => useSchemaBulkStore.getState().open("import") },
                 ]}
               />
-              <button type="button" className="context-danger" disabled={activeActions.busy} onClick={activeActions.discard}>
+              <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
                 {t("common.discard")}
               </button>
               <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>

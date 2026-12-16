@@ -736,7 +736,7 @@ export function FieldInspector({
           <option value="third">{t("schema.width_third")}</option>
         </select>
       </label>
-      <button type="button" className="context-danger" onClick={onRemove}>{t("schema.delete_field")}</button>
+      <button type="button" className="danger" onClick={onRemove}>{t("schema.delete_field")}</button>
     </section>
   );
 }
@@ -957,7 +957,7 @@ function LayoutInspector({
       ) : (
         <p className="hint">{t("schema.no_extra_settings")}</p>
       )}
-      <button type="button" className="context-danger" onClick={onRemove}>{t("schema.remove_layout_element")}</button>
+      <button type="button" className="danger" onClick={onRemove}>{t("schema.remove_layout_element")}</button>
     </section>
   );
 }

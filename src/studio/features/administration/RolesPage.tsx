@@ -99,10 +99,10 @@ export function RolesPage() {
             >
               <Icon name="refresh" aria-hidden />
             </button>
-            <button type="button" className="context-danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteRole}>
+            <button type="button" className="danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteRole}>
               {t("common.delete")}
             </button>
-            <button type="button" className="context-danger" disabled={activeActions.busy} onClick={activeActions.discard}>
+            <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
               {t("common.discard")}
             </button>
             <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>
