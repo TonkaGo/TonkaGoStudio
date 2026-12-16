@@ -5,10 +5,12 @@ import { getAsset } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast } from "../../ui/toastStore";
+import { parseRef, refValue } from "../../linkRefs";
 
-// isValidLinkTarget mirrors the server-side render validation:
-// site-relative paths, http(s) absolute URLs and mailto/tel are
-// accepted; everything else (javascript:, data:, whitespace) is not.
+// isValidLinkTarget mirrors the server-side validation: internal
+// references (document:<id>, asset:<id>), site-relative paths, http(s)
+// absolute URLs and mailto/tel are accepted; everything else
+// (javascript:, data:, whitespace) is not.
 export function isValidLinkTarget(value: string): boolean {
   const text = value.trim();
   if (text === "") return true;
@@ -17,6 +19,7 @@ export function isValidLinkTarget(value: string): boolean {
     const code = text.charCodeAt(i);
     if (code <= 32 || code === 127) return false;
   }
+  if (parseRef(text)) return true;
   if (text.startsWith("/")) return true;
   try {
     const parsed = new URL(text);
@@ -37,9 +40,9 @@ interface Props {
 // LinkTargetField is the shared link-target input (link editable
 // modal and image marker/hotspot URL): type a URL, drag a document
 // or asset from the trees onto it, or pick one via the folder icon.
-// Internal targets are stored as site-relative paths
-// (/document/<id> and /asset/<id>), so they resolve on the
-// current site in the multisite system instead of hardcoding a host.
+// Internal targets are stored as references (document:<id>,
+// asset:<id>); the server resolves them to the current URL, so they
+// follow moves and resolve on the right site in the multisite system.
 export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }: Props) {
   const t = useT();
   const hintId = useId();
@@ -63,11 +66,11 @@ export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }
             if (Number.isSafeInteger(docID) && docID >= 1) {
               const document = await getDocument(docID);
               if (document.type !== "document" && document.type !== "link") throw new Error(t("bricks.pick_page_or_link"));
-              onChange(`/document/${docID}`);
+              onChange(refValue("document", docID));
             } else if (Number.isSafeInteger(assetID) && assetID >= 1) {
               const asset = await getAsset(assetID);
               if (asset.type === "folder") throw new Error(t("documents.asset_folder_link_denied"));
-              onChange(`/asset/${assetID}`);
+              onChange(refValue("asset", assetID));
             }
           } catch (reason) {
             pushErrorToast(reason instanceof Error ? reason.message : t("documents.link_drop_failed"));

@@ -293,7 +293,7 @@ export function DocumentTab({ documentId }: Props) {
     closeMore();
   };
   const openPreviewWindow = () => {
-    window.open(previewURL, "_blank", "noopener");
+    window.open(`${previewURL}?mode=view`, "_blank", "noopener");
     closeMore();
   };
   const openTranslationMember = (member: Document) => {

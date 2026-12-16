@@ -1,6 +1,29 @@
 import { t } from "./i18n";
 import type { WysiwygStyle } from "../api/documents";
 import { useSdkStore } from "./sdk/sdkStore";
+import { parseRef } from "./linkRefs";
+
+// setLinkTarget stores a link target on an anchor: an internal reference
+// keeps its canonical data-ref (the server writes the href on save), any
+// other target is the href itself.
+export function setLinkTarget(anchor: HTMLAnchorElement, target: string): void {
+  if (parseRef(target)) {
+    anchor.setAttribute("data-ref", target.trim());
+    anchor.setAttribute("href", "");
+    return;
+  }
+  anchor.removeAttribute("data-ref");
+  anchor.setAttribute("href", target);
+}
+
+// convertCreatedLinks fixes the anchors execCommand("createLink") made for
+// an internal reference: the browser wrote the reference as href.
+function convertCreatedLinks(editor: HTMLElement, target: string): void {
+  if (!parseRef(target)) return;
+  editor.querySelectorAll<HTMLAnchorElement>("a").forEach((anchor) => {
+    if (anchor.getAttribute("href") === target.trim()) setLinkTarget(anchor, target);
+  });
+}
 
 const iconFontURL = new URL("./ui/material-symbols-subset.woff2", import.meta.url).href;
 const blockTags = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre"]);
@@ -218,6 +241,9 @@ export function isValidLinkTarget(raw: string): boolean {
   if (target === "" || /[\s\\\u0000-\u001f]/.test(target)) {
     return false;
   }
+  if (parseRef(target)) {
+    return true;
+  }
   if (target.startsWith("#")) {
     return target.length > 1 ? /^#[A-Za-z][\w:.-]*$/.test(target) : true;
   }
@@ -374,6 +400,7 @@ export function buildWysiwygEditor(
         selection?.removeAllRanges();
         selection?.addRange(selectionRange.cloneRange());
         doc.execCommand("createLink", false, target.href);
+        convertCreatedLinks(editor, target.href);
         editor.focus();
         emitChange();
         return;
@@ -384,7 +411,7 @@ export function buildWysiwygEditor(
       const range = caret && editor.contains(caret.startContainer) ? caret : null;
       range?.deleteContents();
       const anchor = doc.createElement("a");
-      anchor.setAttribute("href", target.href);
+      setLinkTarget(anchor, target.href);
       anchor.textContent = target.label;
       if (range) {
         range.insertNode(anchor);
@@ -482,7 +509,7 @@ export function buildWysiwygEditor(
     const range = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
     const selectedText =
       range && !range.collapsed && editor.contains(range.commonAncestorContainer) ? range.toString() : "";
-    linkUrlInput.value = editingAnchor?.getAttribute("href") ?? "";
+    linkUrlInput.value = editingAnchor?.getAttribute("data-ref") || editingAnchor?.getAttribute("href") || "";
     linkTextInput.value = editingAnchor?.textContent ?? selectedText;
     linkTitleInput.value = editingAnchor?.getAttribute("title") ?? "";
     targetSelect.value = editingAnchor?.getAttribute("target") ?? "";
@@ -521,7 +548,7 @@ export function buildWysiwygEditor(
     const target = targetSelect.value;
     const text = linkTextInput.value;
     const applyAttrs = (anchor: HTMLAnchorElement) => {
-      anchor.setAttribute("href", url);
+      setLinkTarget(anchor, url);
       if (title) anchor.setAttribute("title", title);
       else anchor.removeAttribute("title");
       if (target) anchor.setAttribute("target", target);
@@ -728,6 +755,7 @@ export function buildWysiwygEditor(
           return;
         }
         run("createLink", url);
+        convertCreatedLinks(editor, url);
       });
     }, "internalLink");
   }

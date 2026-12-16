@@ -96,6 +96,7 @@ export interface BrickField {
 
 import { buildWysiwygEditor, parseWysiwygToolbar } from "../../wysiwyg";
 import { resolveDroppedLink } from "./linkDrop";
+import { refValue } from "../../linkRefs";
 import { assetAltText, assetTitleText, isBuiltInEditableKind, isImageDrag, parseInternalTarget } from "./iframeEditableHelpers";
 
 // BrickTypeView is one registered brick type as served by GET /bricks.
@@ -256,7 +257,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const asset = await getAsset(id);
         if (asset.type === "folder") throw new Error(t("documents.asset_folder_link_denied"));
       }
-      selection.onPick(kind === "document" ? `/document/${id}` : `/asset/${id}`);
+      selection.onPick(refValue(kind, id));
       setLinkSelectionError(null);
       setLinkSelection(null);
     } catch (error) {
@@ -1687,11 +1688,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
             if (droppedKind === "document") {
               const document = await getDocument(id);
               if (document.type !== "document" && document.type !== "link") throw new Error(t("bricks.pick_page_or_link"));
-              applyDroppedTarget(`/document/${id}`);
+              applyDroppedTarget(refValue("document", id));
             } else {
               const asset = await getAsset(id);
               if (asset.type === "folder") throw new Error(t("documents.asset_folder_link_denied"));
-              applyDroppedTarget(`/asset/${id}`);
+              applyDroppedTarget(refValue("asset", id));
             }
           } catch (error) {
             void uiAlert(error instanceof Error ? error.message : t("bricks.image_apply_failed"), { title: t("documents.link_drop_failed") });
