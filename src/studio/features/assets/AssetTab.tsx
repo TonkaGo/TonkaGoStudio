@@ -97,35 +97,53 @@ export function AssetTab({ assetId }: Props) {
   // Die eingepasste Breite bei 100 % — der Zoom skaliert relativ zu
   // ihr (nicht zur Originalgröße). Wird bei 100 % gemessen.
   const previewMediaRef = useRef<HTMLImageElement & HTMLVideoElement>(null);
-  const [previewFitWidth, setPreviewFitWidth] = useState(0);
+  // Breite der Vorschaufläche und die echte Breite des Mediums (Bild oder
+  // Video, beim Laden gelesen). 100 % = das Medium in Originalgröße, aber
+  // höchstens so breit wie die Fläche; der Zoom skaliert von dort aus.
+  const [previewStageWidth, setPreviewStageWidth] = useState(0);
+  const [previewNaturalWidth, setPreviewNaturalWidth] = useState(0);
 
   // Beim Asset-Wechsel zurück auf 100 %.
   useEffect(() => {
     setPreviewZoom(100);
-    setPreviewFitWidth(0);
+    setPreviewNaturalWidth(0);
   }, [assetId]);
 
-  // Fit-Breite messen, solange Zoom bei 100 % ist (auch bei Resize).
+  // Flächenbreite messen (auch bei Resize), sobald das Medium geladen ist.
   useEffect(() => {
-    if (previewZoom !== 100 || !previewLoaded) return;
-    const measure = () => {
-      const el = previewMediaRef.current;
-      if (el) setPreviewFitWidth(el.clientWidth);
-    };
+    if (!previewLoaded) return;
+    const stage = previewMediaRef.current?.parentElement;
+    if (!stage) return;
+    const measure = () => setPreviewStageWidth(stage.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
-    if (previewMediaRef.current?.parentElement) {
-      observer.observe(previewMediaRef.current.parentElement);
-    }
+    observer.observe(stage);
     return () => observer.disconnect();
-  }, [previewZoom, previewLoaded, assetId]);
+  }, [previewLoaded, assetId]);
 
-  const previewStyle = (loaded: boolean): CSSProperties =>
-    previewZoom === 100
-      ? { maxWidth: "100%", maxHeight: "calc(100vh - 14rem)", width: "auto", height: "auto", display: loaded ? undefined : "none" }
-      : previewFitWidth > 0
-        ? { width: `${(previewFitWidth * previewZoom) / 100}px`, height: "auto", maxWidth: "none", maxHeight: "none" }
-        : { width: `${previewZoom}%`, height: "auto", maxWidth: "none", maxHeight: "none" };
+  // Beim Laden die Originalbreite lesen (Bild: naturalWidth, Video: videoWidth).
+  const measurePreviewMedia = (element: HTMLImageElement | HTMLVideoElement) => {
+    const natural = element instanceof HTMLVideoElement ? element.videoWidth : element.naturalWidth;
+    setPreviewNaturalWidth(natural || asset?.width || 0);
+    setPreviewLoaded(true);
+  };
+
+  const previewBaseWidth =
+    previewStageWidth > 0
+      ? previewNaturalWidth > 0
+        ? Math.min(previewNaturalWidth, previewStageWidth)
+        : previewStageWidth
+      : 0;
+
+  const previewStyle = (loaded: boolean): CSSProperties => {
+    const display = loaded ? undefined : "none";
+    if (previewBaseWidth > 0) {
+      return { width: `${(previewBaseWidth * previewZoom) / 100}px`, height: "auto", maxWidth: "none", maxHeight: "none", display };
+    }
+    return { maxWidth: "100%", height: "auto", display };
+  };
+  // Zentriert: das Medium liegt mittig in der Fläche, bei Überlänge scrollt die Fläche.
+  const previewStageStyle: CSSProperties = { display: "flex", justifyContent: "center", alignItems: "center", overflow: "auto" };
   const [reloadNonce, setReloadNonce] = useState(0);
   useEffect(() => {
     setPreviewFailed(false);
@@ -423,7 +441,7 @@ export function AssetTab({ assetId }: Props) {
                 // Normale Ansicht: bei 100% passt das Bild komplett in
                 // die Vorschaufläche (contain), darüber skaliert der
                 // Zoom die Breite (scrollbar, nichts wird abgeschnitten).
-                <div className="asset-zoom-stage">
+                <div className="asset-zoom-stage" style={previewStageStyle}>
                   {!previewLoaded && <AssetTypePlaceholder icon="image" label={asset.filename} large loading />}
                   <img
                     key={reloadNonce}
@@ -431,19 +449,22 @@ export function AssetTab({ assetId }: Props) {
                     src={assetContentURL(assetId)}
                     alt={alt.de ?? asset.filename}
                     style={previewStyle(previewLoaded)}
-                    onLoad={() => setPreviewLoaded(true)}
+                    onLoad={(event) => measurePreviewMedia(event.currentTarget)}
                     onError={() => setPreviewFailed(true)}
                   />
                 </div>
               ) : isPDF ? (
                 <iframe title={asset.filename} src={assetContentURL(assetId)} className="asset-pdf-preview" />
               ) : isMedia ? (
-                <div className="asset-zoom-stage">
+                <div className="asset-zoom-stage" style={previewStageStyle}>
+                  {!previewLoaded && <AssetTypePlaceholder icon="movie" label={asset.filename} large loading />}
                   <video
                     ref={previewMediaRef}
                     controls
+                    preload="metadata"
                     src={assetContentURL(assetId)}
-                    style={previewStyle(true)}
+                    style={previewStyle(previewLoaded)}
+                    onLoadedMetadata={(event) => measurePreviewMedia(event.currentTarget)}
                   />
                 </div>
               ) : (
