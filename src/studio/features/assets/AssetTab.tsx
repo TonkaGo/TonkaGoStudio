@@ -10,7 +10,6 @@ import { apiFetch } from "../../../api/client";
 import {
   assetContentURL,
   getAsset,
-  listAssetChildren,
   listAssetVersions,
   renameAsset,
   updateAssetMetadata,
@@ -25,16 +24,13 @@ import { messageOf } from "../../shared/messages";
 import { deleteAssetWithForcePrompt } from "../../shared/deleteWithForce";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { apiJson } from "../../../api/client";
-import { AssetThumb, AssetTypePlaceholder } from "../../ui/AssetThumb";
+import { AssetTypePlaceholder } from "../../ui/AssetThumb";
 import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
-import { FolderPreview } from "../../ui/FolderPreview";
-import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
-import { formatSize, thumbnailURL } from "./AssetGridTab";
 import { ActionFooter } from "../../ui/ActionFooter";
-import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
+import { ElementExtras } from "../../ElementExtras";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
-import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
+import { SectionSubnav, } from "../../ui/SectionSubnav";
 import { AssetVersionsPanel } from "./AssetVersionsPanel";
 import { AssetMoreMenu } from "./AssetMoreMenu";
 import { uiAlert, uiPrompt } from "../../ui/dialogs";
@@ -43,13 +39,15 @@ import { SettingsSidebar } from "../../ui/SettingsSidebar";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
 import { ZoomBar } from "../../ui/ZoomBar";
+import { assetSections, type Section } from "./assetSections";
+import { FolderView } from "./AssetFolderView";
+import { ImageEditStage } from "./ImageEditStage";
 import { EditorShell } from "../../ui/EditorShell";
 
 interface Props {
   assetId: number;
 }
 
-type Section = "vorschau" | "metadaten" | "bearbeiten" | "versionen" | ExtrasSection;
 
 export function AssetTab({ assetId }: Props) {
   const t = useT();
@@ -738,241 +736,5 @@ export function AssetTab({ assetId }: Props) {
         </div>
       </div>
     </EditorShell>
-  );
-}
-
-function assetSections(isImage: boolean, t: (key: string) => string): SectionNavItem<Section>[] {
-  return [
-    { key: "vorschau", label: t("common.preview"), icon: "visibility" },
-    { key: "metadaten", label: t("assets.metadata_tab"), icon: "tune" },
-    ...(isImage ? [{ key: "bearbeiten" as const, label: t("assets.edit_image"), icon: "image" }] : []),
-    { key: "versionen", label: "Versionen", icon: "history" },
-    { key: "eigenschaften", label: t("extras.properties"), icon: "tune" },
-    { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
-    { key: "notizen", label: t("extras.notes"), icon: "notes" },
-    { key: "tags", label: t("extras.tags"), icon: "sell" },
-  ];
-}
-
-// FolderView lists the direct children of a folder; a row click opens
-// the asset or folder tab of that child.
-function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterConfig: string | null }) {
-  const t = useT();
-  const openTab = useOpenTab();
-  const [children, setChildren] = useState<Asset[]>([]);
-
-  useEffect(() => {
-    setChildren([]);
-    void listAssetChildren(asset.id)
-      .then(setChildren)
-      .catch((err) => pushErrorToast(messageOf(err)));
-  }, [asset.id]);
-
-  return (
-    <div className="grid-tab asset-tab">
-      <p className="hint">
-        {asset.path} · {children.length} {t("assets.linked_objects")}
-      </p>
-      
-      <table className="grid-table">
-        <thead>
-          <tr>
-            <th />
-            <th>{t("common.name")}</th>
-            <th>{t("common.type")}</th>
-            <th>{t("assets.size")}</th>
-            <th>{t("common.modified")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...children]
-            .sort((a, b) => {
-              const af = a.type === "folder" ? 0 : 1;
-              const bf = b.type === "folder" ? 0 : 1;
-              if (af !== bf) return af - bf;
-              return a.filename.localeCompare(b.filename);
-            })
-            .map((child) => (
-            <tr key={child.id} onClick={() => openTab({ kind: "asset", title: child.path || child.filename, ref: child.id })}>
-              <td className="grid-thumb">
-                {child.type === "folder" ? (
-                  <FolderPreview folderID={child.id} label={child.filename} videoPosterConfig={videoPosterConfig} />
-                ) : child.type === "video" && videoPosterConfig ? (
-                  <VideoAssetThumb assetID={child.id} configName={videoPosterConfig} label={child.filename} />
-                ) : (
-                  <AssetThumb src={thumbnailURL(child)} icon={child.type === "video" ? "movie" : child.type === "document" ? "description" : "image"} label={child.filename} />
-                )}
-              </td>
-              <td>{child.filename}</td>
-              <td>{child.type}</td>
-              <td>{child.type === "folder" ? "" : formatSize(child.size_bytes)}</td>
-              <td>{new Date(child.updated_at).toLocaleString()}</td>
-            </tr>
-          ))}
-          {children.length === 0 && (
-            <tr>
-              <td colSpan={5} className="grid-empty">
-                {t("assets.empty_folder_hint")}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-// ImageEditStage shows the asset rotated (CSS) with a draggable
-// crop rectangle drawn by mouse drag. The rectangle is reported
-// in pixels of the ROTATED image, matching the server pipeline
-// (rotate first, then crop). A full-image rectangle (crop 0)
-// means "no crop".
-function ImageEditStage({
-  assetId,
-  label,
-  rotate,
-  crop,
-  onCrop,
-}: {
-  assetId: number;
-  label: string;
-  rotate: number;
-  crop: { x: number; y: number; w: number; h: number };
-  onCrop: (c: { x: number; y: number; w: number; h: number }) => void;
-}) {
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => {
-    setFailed(false);
-    setLoaded(false);
-  }, [assetId]);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ startX: number; startY: number } | null>(null);
-
-  const point = (event: React.MouseEvent) => {
-    const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect) return { x: 0, y: 0, rect: null as DOMRect | null };
-    return {
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
-      rect,
-    };
-  };
-
-  const startDrag = (event: React.MouseEvent) => {
-    if (event.button !== 0) return;
-    dragRef.current = { startX: event.clientX, startY: event.clientY };
-  };
-
-  const moveDrag = (event: React.MouseEvent) => {
-    const drag = dragRef.current;
-    const { x, y, rect } = point(event);
-    if (!drag || !rect) return;
-    const start = {
-      x: drag.startX - rect.left,
-      y: drag.startY - rect.top,
-    };
-    const left = Math.min(start.x, x);
-    const top = Math.min(start.y, y);
-    const width = Math.abs(x - start.x);
-    const height = Math.abs(y - start.y);
-    // Map displayed pixels to natural image pixels.
-    const img = stageRef.current?.querySelector("img");
-    const naturalW = img?.naturalWidth ?? 0;
-    const naturalH = img?.naturalHeight ?? 0;
-    if (!naturalW || !naturalH) return;
-    const scaleX = naturalW / rect.width;
-    const scaleY = naturalH / rect.height;
-    onCrop({
-      x: Math.round(left * scaleX),
-      y: Math.round(top * scaleY),
-      w: Math.round(width * scaleX),
-      h: Math.round(height * scaleY),
-    });
-  };
-
-  const stopDrag = () => {
-    dragRef.current = null;
-  };
-
-  const quarterTurn = rotate % 180 !== 0;
-  return (
-    <div
-      ref={stageRef}
-      className="image-edit-stage"
-      onMouseDown={startDrag}
-      onMouseMove={moveDrag}
-      onMouseUp={stopDrag}
-      onMouseLeave={stopDrag}
-    >
-      {failed ? (
-        <AssetErrorPlaceholder label={label} large />
-      ) : (
-        <>
-          {!loaded && <AssetTypePlaceholder icon="image" label={label} large loading />}
-          <img
-            src={assetContentURL(assetId)}
-            alt=""
-            draggable={false}
-            onLoad={() => setLoaded(true)}
-            onError={() => setFailed(true)}
-            style={{
-              display: loaded ? undefined : "none",
-              transform: `rotate(${rotate}deg)`,
-              maxWidth: quarterTurn ? "none" : undefined,
-            }}
-          />
-        </>
-      )}
-      {!failed && crop.w > 0 && crop.h > 0 && <ImageEditCropBox crop={crop} rotate={rotate} stageRef={stageRef} />}
-    </div>
-  );
-}
-
-// ImageEditCropBox positions the crop rectangle. It renders in
-// stage coordinates by measuring the displayed image box.
-function ImageEditCropBox({
-  crop,
-  rotate,
-  stageRef,
-}: {
-  crop: { x: number; y: number; w: number; h: number };
-  rotate: number;
-  stageRef: React.RefObject<HTMLDivElement | null>;
-}) {
-  const [box, setBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
-  useEffect(() => {
-    const img = stageRef.current?.querySelector("img");
-    const stage = stageRef.current;
-    if (!img || !stage || !img.naturalWidth) {
-      setBox(null);
-      return;
-    }
-    const compute = () => {
-      const rect = img.getBoundingClientRect();
-      const stageRect = stage.getBoundingClientRect();
-      const rotated = rotate % 180 !== 0;
-      const dispW = rotated ? rect.height : rect.width;
-      const dispH = rotated ? rect.width : rect.height;
-      const scaleX = dispW / img.naturalWidth;
-      const scaleY = dispH / img.naturalHeight;
-      setBox({
-        left: rect.left - stageRect.left + (rotated ? (rect.width - dispW) / 2 : 0) + crop.x * scaleX,
-        top: rect.top - stageRect.top + (rotated ? (rect.height - dispH) / 2 : 0) + crop.y * scaleY,
-        width: crop.w * scaleX,
-        height: crop.h * scaleY,
-      });
-    };
-    compute();
-    const observer = new ResizeObserver(compute);
-    observer.observe(img);
-    return () => observer.disconnect();
-  }, [crop, rotate, stageRef]);
-  if (!box) return null;
-  return (
-    <span
-      className="image-edit-crop"
-      style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
-    />
   );
 }
