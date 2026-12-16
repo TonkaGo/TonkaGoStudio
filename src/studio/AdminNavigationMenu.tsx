@@ -6,6 +6,7 @@ import * as api from "../api/endpoints";
 import type { PluginRegistration } from "../api/endpoints";
 import { useAuthStore } from "./auth/authStore";
 import { messageOf } from "./shared/messages";
+import { pushErrorToast, useToastStore } from "./ui/toastStore";
 import { useSdkStore, type ModuleNavSpec } from "./sdk/sdkStore";
 import { useRailPins } from "./railPins";
 import { Icon } from "./ui/Icon";
@@ -137,7 +138,6 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
   const openTab = useOpenTab();
   const [plugins, setPlugins] = useState<PluginRegistration[]>([]);
   const [pluginError, setPluginError] = useState<string | null>(null);
-  const [cacheMessage, setCacheMessage] = useState<{ text: string; error: boolean } | null>(null);
   const moduleNav = useSdkStore((state) => state.nav);
   // Rail pinning: right-click a function to pin/unpin it (stored per
   // user in the profile; the rail only shows entries the user may open).
@@ -201,12 +201,11 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
   };
 
   const clearCache = async () => {
-    setCacheMessage(null);
     try {
       await apiFetch("/cache/clear", { method: "POST" }, csrfToken ?? "");
-      setCacheMessage({ text: t("layout.cache_cleared"), error: false });
+      useToastStore.getState().push(t("layout.cache_cleared"), "success");
     } catch (err) {
-      setCacheMessage({ text: messageOf(err), error: true });
+      pushErrorToast(messageOf(err));
     }
   };
 
@@ -294,11 +293,6 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
             </div>
           </section>
         </div>
-        {cacheMessage && (
-          <p className={cacheMessage.error ? "hint" : "ok"} role={cacheMessage.error ? "alert" : "status"}>
-            {cacheMessage.text}
-          </p>
-        )}
         {pinMenu && (
           <div ref={pinMenuRef} className="admin-pin-menu" role="menu" style={{ left: pinMenu.x, top: pinMenu.y }}>
             {pinned.includes(pinMenu.key) ? (
