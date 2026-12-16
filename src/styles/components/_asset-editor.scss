@@ -125,7 +125,7 @@
 // Collapsed download sidebar: only the 2.5rem rail remains,
 // the freed width goes to the asset content (like documents).
 .asset-edit-layout-collapsed {
-  grid-template-columns: minmax(0, 1fr) 2.5rem;
+  grid-template-columns: minmax(0, 1fr) calc(2.5rem + 1px);
 }
 
 .asset-edit-main {
