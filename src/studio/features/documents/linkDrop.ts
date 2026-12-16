@@ -3,7 +3,7 @@ import { getDocument } from "../../../api/documents";
 
 // resolveDroppedLink turns a tree drag (document/asset) into the
 // stored link target + visible label — the same site-relative
-// formats the link field stores (/_tonkago/document/<id>,
+// formats the link field stores (/document/<id>,
 // /asset/<id>), so dropped links resolve on the serving site and
 // survive moves/renames.
 export async function resolveDroppedLink(
@@ -16,7 +16,7 @@ export async function resolveDroppedLink(
       return null;
     }
     return {
-      href: `/_tonkago/document/${id}`,
+      href: `/document/${id}`,
       label: document.nav_name?.trim() ? document.nav_name.trim() : document.key,
     };
   }

@@ -1,4 +1,4 @@
-import { apiJson } from "./client";
+import { apiFetch, apiJson } from "./client";
 
 export interface SchemaBundleExportRequest {
   classes: string[];
@@ -21,16 +21,10 @@ export async function exportSchemaBundle(
   csrfToken: string,
   request: SchemaBundleExportRequest,
 ): Promise<Blob> {
-  const response = await fetch(`/admin/api/v1/schema/export`, {
+  const response = await apiFetch("/schema/export", {
     method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
     body: JSON.stringify(request),
-  });
-  if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || String(response.status));
-  }
+  }, csrfToken);
   return response.blob();
 }
 

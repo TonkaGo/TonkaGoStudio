@@ -38,7 +38,7 @@ interface Props {
 // modal and image marker/hotspot URL): type a URL, drag a document
 // or asset from the trees onto it, or pick one via the folder icon.
 // Internal targets are stored as site-relative paths
-// (/_tonkago/document/<id> and /asset/<id>), so they resolve on the
+// (/document/<id> and /asset/<id>), so they resolve on the
 // current site in the multisite system instead of hardcoding a host.
 export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }: Props) {
   const t = useT();
@@ -63,7 +63,7 @@ export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }
             if (Number.isSafeInteger(docID) && docID >= 1) {
               const document = await getDocument(docID);
               if (document.type !== "document" && document.type !== "link") throw new Error(t("bricks.pick_page_or_link"));
-              onChange(`/_tonkago/document/${docID}`);
+              onChange(`/document/${docID}`);
             } else if (Number.isSafeInteger(assetID) && assetID >= 1) {
               const asset = await getAsset(assetID);
               if (asset.type === "folder") throw new Error(t("documents.asset_folder_link_denied"));
