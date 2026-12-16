@@ -1,4 +1,5 @@
 import { createMediaZone } from "./mediaZone";
+import { t } from "../../i18n";
 
 export interface VideoEditableState {
   asset_id: string;
@@ -39,7 +40,7 @@ export function attachVideoEditable(
 
  // editor-style zone: pale dashed panel with icon + one line while
   // empty; the ••• menu (Suche/Leeren) appears once a video is set.
-  const zone = createMediaZone(doc, "movie", "Klicken, um ein Video hinzuzufügen", "Video hier ablegen");
+  const zone = createMediaZone(doc, "movie", t("editor.click_add_video"), t("editor.drop_video"));
 
   const menuBtn = doc.createElement("button");
   menuBtn.type = "button";

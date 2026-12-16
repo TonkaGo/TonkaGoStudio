@@ -1,4 +1,5 @@
 import { createMediaZone } from "./mediaZone";
+import { t } from "../../i18n";
 
 export interface EmbedData {
   url: string;
@@ -88,7 +89,7 @@ export function attachEmbedEditable(
   const doc = marker.ownerDocument;
   let current: EmbedData = readInitialData(marker);
 
-  const zone = createMediaZone(doc, "movie", "Video-URL hier einfügen");
+  const zone = createMediaZone(doc, "movie", t("editor.drop_video_url"));
 
   const preview = doc.createElement("iframe");
   preview.loading = "lazy";
