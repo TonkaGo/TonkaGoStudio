@@ -26,6 +26,7 @@ export interface StudioSelectProps {
   id?: string;
   ariaLabel?: string;
   placeholder?: string;
+  missingLabel?: string;
   searchable?: boolean;
   className?: string;
 }
@@ -40,6 +41,7 @@ export function StudioSelect({
   id,
   ariaLabel,
   placeholder,
+  missingLabel,
   searchable = false,
   className = "",
 }: StudioSelectProps) {
@@ -210,8 +212,8 @@ export function StudioSelect({
           setOpen((current) => !current);
         }}
       >
-        <span className="studio-select-value">
-          {selected ? selected.label : (placeholder ?? "—")}
+        <span className={selected || !value ? "studio-select-value" : "studio-select-value is-missing"}>
+          {selected ? selected.label : value && missingLabel ? `${value} (${missingLabel})` : (placeholder ?? "—")}
         </span>
         <Icon name={open ? "keyboard_arrow_up" : "keyboard_arrow_down"} aria-hidden />
       </button>
