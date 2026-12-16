@@ -903,7 +903,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.dataset.tonkagoRenderlet = "true";
       marker.style.position = "relative";
       marker.style.display = "block";
-      const zone = createMediaZone(doc, "widgets", "Element hier ablegen");
+      const zone = createMediaZone(doc, "widgets", t("editor.drop_element"));
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
       let elementID = value;
@@ -1030,17 +1030,25 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         imageData = {};
       }
       let menuOpen = false;
-      const menuBtn = editorMenuButton(doc, { title: "Bildoptionen", icon: "more_vert" });
+      const menuBtn = editorMenuButton(doc, { title: t("editor.image_options"), icon: "more_vert" });
       marker.style.position = "relative";
       marker.style.display = "block";
       const dropdownMenu = doc.createElement("div");
       dropdownMenu.className = "tonkago-media-menu";
+      // The studio writes the empty-image drop zone (translated); the server
+      // marker only says where it goes and may carry a stale asset id.
       let emptyPlaceholder = marker.querySelector<HTMLElement>(".tonkago-image-placeholder") ?? doc.createElement("div");
-      if (!emptyPlaceholder.isConnected || !emptyPlaceholder.classList.contains("tonkago-media-dropzone")) {
-        const fresh = createMediaZone(doc, "add_photo_alternate", "Hochladen, hinzufügen oder Bild direkt hier ablegen", "Bild hier ablegen");
-        if (emptyPlaceholder.isConnected) emptyPlaceholder.replaceWith(fresh);
-        emptyPlaceholder = fresh;
+      const missingAssetID = emptyPlaceholder.dataset.missingAsset;
+      const fresh = createMediaZone(doc, "add_photo_alternate", t("editor.drop_image"), t("editor.drop_image_short"));
+      if (missingAssetID) {
+        const hint = doc.createElement("span");
+        hint.className = "tonkago-missing-asset-hint";
+        hint.style.cssText = "display:block;font:12px/1.4 system-ui,sans-serif;color:#b00020;margin-top:4px;";
+        hint.textContent = t("editor.missing_asset", { id: missingAssetID });
+        fresh.append(hint);
       }
+      if (emptyPlaceholder.isConnected) emptyPlaceholder.replaceWith(fresh);
+      emptyPlaceholder = fresh;
       const closeMenu = () => {
         dropdownMenu.dataset.open = "false";
         menuOpen = false;
@@ -1297,7 +1305,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     if (kind === "core/pdf") {
       marker.style.position = "relative";
       marker.style.display = "block";
-      const zone = createMediaZone(doc, "upload_file", "Dokument-Asset hier ablegen");
+      const zone = createMediaZone(doc, "upload_file", t("editor.drop_document_asset"));
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
       const menuBtn = editorMenuButton(doc, { title: "PDF-Optionen", icon: "more_vert" });
@@ -1405,7 +1413,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     if (kind === "core/snippet") {
       marker.style.position = "relative";
       marker.style.display = "block";
-      const zone = createMediaZone(doc, "widgets", "Snippet hier ablegen");
+      const zone = createMediaZone(doc, "widgets", t("editor.drop_snippet"));
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
       const menuBtn = editorMenuButton(doc, { title: "Snippet-Optionen", icon: "more_vert" });
