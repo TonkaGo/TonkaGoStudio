@@ -257,7 +257,7 @@ export function StudioSelect({
                 onClick={() => choose(option)}
               >
                 <span className="studio-select-option-main">
-                  <span className="studio-select-option-label">{option.label}</span>
+                  <span className="studio-select-option-label" title={option.label}>{option.label}</span>
                   {option.description && (
                     <span className="studio-select-option-description">{option.description}</span>
                   )}
