@@ -39,8 +39,10 @@ describe("isBuiltInEditableKind", () => {
 
 describe("parseInternalTarget", () => {
   test("extracts document and asset ids, rejects external targets", () => {
-    expect(parseInternalTarget("/_tonkago/document/42")).toEqual({ kind: "document", id: 42 });
+    expect(parseInternalTarget("document:42")).toEqual({ kind: "document", id: 42 });
+    expect(parseInternalTarget("asset:7")).toEqual({ kind: "asset", id: 7 });
     expect(parseInternalTarget("/asset/7")).toEqual({ kind: "asset", id: 7 });
+    expect(parseInternalTarget("/_tonkago/document/42")).toBeNull();
     expect(parseInternalTarget("https://example.test/asset/7")).toBeNull();
     expect(parseInternalTarget("/other/7")).toBeNull();
   });

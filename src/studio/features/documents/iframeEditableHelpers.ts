@@ -2,6 +2,8 @@
 // asset metadata text, drag detection and internal-target
 // parsing. No DOM mounting — unit-tested.
 
+import { parseRef } from "../../linkRefs";
+
 /** Structural subset of the asset metadata the helpers read. */
 type AssetMetadataLike = { alt?: unknown; title?: unknown } | null | undefined;
 
@@ -43,10 +45,12 @@ export function isBuiltInEditableKind(kind: string): boolean {
   return ["input", "textarea", "wysiwyg", "image", "link", "select", "core/checkbox", "core/multiselect", "core/table", "core/numeric", "core/date", "core/pdf", "core/video", "core/snippet", "core/renderlet", "core/relation", "core/relations", "core/block", "core/embed"].includes(kind);
 }
 
-// parseInternalTarget extracts the element of an internal link target
-// (`/_tonkago/document/<id>` or `/asset/<id>`); other targets are external.
+// parseInternalTarget extracts the element of an internal link target: a
+// stored reference (document:<id>, asset:<id>) or the asset URL
+// (/asset/<id>) that rich text keeps. Other targets are external.
 export function parseInternalTarget(target: string): { kind: "document" | "asset"; id: number } | null {
-  const match = /^\/(?:_tonkago\/document|asset)\/(\d+)/.exec(target);
-  if (!match) return null;
-  return { kind: target.startsWith("/asset/") ? "asset" : "document", id: Number(match[1]) };
+  const ref = parseRef(target);
+  if (ref) return ref;
+  const match = /^\/asset\/(\d+)$/.exec(target.trim());
+  return match ? { kind: "asset", id: Number(match[1]) } : null;
 }

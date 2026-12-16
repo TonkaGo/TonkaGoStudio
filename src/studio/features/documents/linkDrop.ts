@@ -1,11 +1,11 @@
 import { getAsset } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
+import { refValue } from "../../linkRefs";
 
-// resolveDroppedLink turns a tree drag (document/asset) into the
-// stored link target + visible label — the same site-relative
-// formats the link field stores (/document/<id>,
-// /asset/<id>), so dropped links resolve on the serving site and
-// survive moves/renames.
+// resolveDroppedLink turns a tree drag (document/asset) into the stored
+// link reference (document:<id> / asset:<id>) and a visible label. The
+// server resolves the reference to the current URL, so dropped links
+// survive moves and renames.
 export async function resolveDroppedLink(
   kind: "document" | "asset",
   id: number,
@@ -16,7 +16,7 @@ export async function resolveDroppedLink(
       return null;
     }
     return {
-      href: `/document/${id}`,
+      href: refValue("document", id),
       label: document.nav_name?.trim() ? document.nav_name.trim() : document.key,
     };
   }
@@ -25,7 +25,7 @@ export async function resolveDroppedLink(
     return null;
   }
   return {
-    href: `/asset/${id}`,
+    href: refValue("asset", id),
     label: asset.filename,
   };
 }
