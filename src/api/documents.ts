@@ -7,7 +7,7 @@ export interface Document {
   parent_id: number | null;
   key: string;
   path: string;
-  type: "page" | "snippet" | "link" | "folder" | "email";
+  type: "document" | "snippet" | "link" | "folder" | "email";
   template: string;
   language: string;
   published: boolean;

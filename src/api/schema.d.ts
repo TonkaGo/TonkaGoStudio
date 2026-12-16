@@ -260,7 +260,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a home site for an existing page */
+        /** Create a home site for an existing document */
         post: operations["createSite"];
         delete?: never;
         options?: never;
@@ -597,6 +597,7 @@ export interface components {
             path: string;
             type: string;
             template?: string;
+            controller?: string;
             language?: string;
             /** Format: int64 */
             translation_group_id?: number | null;
@@ -725,7 +726,7 @@ export interface components {
             /** @description For relation fields, allowed element kinds; an empty list allows all kinds. */
             allowed?: string[];
             allowed_asset_types?: ("image" | "document" | "video" | "audio" | "other")[];
-            allowed_document_types?: ("page" | "snippet" | "link" | "email")[];
+            allowed_document_types?: ("document" | "snippet" | "link" | "email")[];
             title?: string;
             title_key?: string;
             tooltip?: string;
@@ -1462,7 +1463,7 @@ export interface operations {
             query?: {
                 /** @description Search term matched against key, path and nav name. */
                 q?: string;
-                type?: "page" | "snippet" | "link" | "folder" | "email";
+                type?: "document" | "snippet" | "link" | "folder" | "email";
                 page?: number;
                 per_page?: number;
             };

@@ -62,7 +62,7 @@ export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }
           try {
             if (Number.isSafeInteger(docID) && docID >= 1) {
               const document = await getDocument(docID);
-              if (document.type !== "page" && document.type !== "link") throw new Error(t("bricks.pick_page_or_link"));
+              if (document.type !== "document" && document.type !== "link") throw new Error(t("bricks.pick_page_or_link"));
               onChange(`/_tonkago/document/${docID}`);
             } else if (Number.isSafeInteger(assetID) && assetID >= 1) {
               const asset = await getAsset(assetID);

@@ -72,7 +72,7 @@ const KIND_LABELS: Record<ElementSelectorKind, string> = {
 const TYPE_OPTIONS: Record<ElementSelectorKind, { value: string; labelKey: string }[]> = {
   document: [
     { value: "", labelKey: "common.all" },
-    { value: "page", labelKey: "selector.type_page" },
+    { value: "document", labelKey: "selector.type_page" },
     { value: "snippet", labelKey: "selector.type_snippet" },
     { value: "link", labelKey: "selector.type_link" },
     { value: "email", labelKey: "selector.type_email" },
@@ -195,7 +195,7 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
         type: row.type,
         published: row.published,
         // Pages, links and folders can have children.
-        expandable: row.type === "folder" || row.type === "page" || row.type === "link",
+        expandable: row.type === "folder" || row.type === "document" || row.type === "link",
       }));
     }
     if (kind === "asset") {
@@ -235,7 +235,7 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
           path: row.path,
           type: row.type,
           published: row.published,
-          expandable: row.type === "folder" || row.type === "page" || row.type === "link",
+          expandable: row.type === "folder" || row.type === "document" || row.type === "link",
         }));
       }
       if (node.kind === "asset") {
@@ -329,7 +329,7 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
             rows: result.items.map((row: Document) => ({
               id: row.id, kind: "document" as const, key: row.key,
               path: row.path, type: row.type, published: row.published,
-              expandable: row.type === "folder" || row.type === "page" || row.type === "link",
+              expandable: row.type === "folder" || row.type === "document" || row.type === "link",
             })),
             total: result.total, pages: result.pages, page: result.page,
           };

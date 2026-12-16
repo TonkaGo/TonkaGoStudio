@@ -327,7 +327,7 @@ export function ReferenceInput({
   const filters = {
     types: {
       asset: assetTypes?.length ? [...new Set([...assetTypes, "folder"])] : ["image", "document", "video", "audio", "other", "folder"],
-      document: field?.allowed_document_types?.length ? [...new Set([...field.allowed_document_types, "folder"])] : ["page", "snippet", "link", "email", "folder"],
+      document: field?.allowed_document_types?.length ? [...new Set([...field.allowed_document_types, "folder"])] : ["document", "snippet", "link", "email", "folder"],
       object: ["object", "folder"],
     },
     classes: field?.allowed_classes,

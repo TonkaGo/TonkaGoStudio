@@ -813,7 +813,7 @@ function RelationRestrictions({ field, classes, onPatch }: {
                 {kind === "document" && (
                   <RestrictionSelector
                     title={t("schema.allowed_page_types")}
-                    options={[["page", t("schema.subtype_pages")], ["snippet", "Snippets"], ["link", "Links"], ["email", t("schema.subtype_emails")]]}
+                    options={[["document", t("schema.subtype_pages")], ["snippet", "Snippets"], ["link", "Links"], ["email", t("schema.subtype_emails")]]}
                     value={field.allowed_document_types}
                     onChange={(allowed_document_types) => onPatch({ allowed_document_types })}
                   />

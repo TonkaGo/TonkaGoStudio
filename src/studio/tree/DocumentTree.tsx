@@ -312,7 +312,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
         label: t("tree.new_page"),
         icon: "description",
         children: [
-          { label: t("tree.kind_page"), icon: "description", action: () => setCreateKind("page") },
+          { label: t("tree.kind_page"), icon: "description", action: () => setCreateKind("document") },
           { label: "Snippet", icon: "content_copy", action: () => setCreateKind("snippet") },
           { label: "E-Mail", icon: "mail", action: () => setCreateKind("email") },
         ],
@@ -322,7 +322,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     );
   }
   const canPasteHere = clipboard != null && document.type !== "link";
-  const convertTargets = (["snippet", "email", "link", "page"] as const).filter(
+  const convertTargets = (["snippet", "email", "link", "document"] as const).filter(
     (kind) => kind !== document.type,
   );
   // Mirror of the core Convert guards (service/documents.go):
@@ -378,7 +378,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
           label: t("tree.convert_to"),
           icon: "repeat",
           children: convertTargets.map((kind) => ({
-            label: kind === "page" ? t("tree.kind_page") : kind === "snippet" ? "Snippet" : kind === "email" ? t("tree.kind_email") : "Link",
+            label: kind === "document" ? t("tree.kind_page") : kind === "snippet" ? "Snippet" : kind === "email" ? t("tree.kind_email") : "Link",
             icon: docIcon(kind, false),
             action: () => void convertNow(kind),
           })),
@@ -611,7 +611,7 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
     setError(null);
     try {
       const page = await getDocument(id);
-      if (page.type !== "page") throw new Error(t("tree.errordoc_must_be_page"));
+      if (page.type !== "document") throw new Error(t("tree.errordoc_must_be_page"));
       if (request === sequence.current) onChange(page.id);
     } catch (err) {
       if (request === sequence.current) {
@@ -808,7 +808,7 @@ function CreateDocumentModal({ parentID, parentPath, parentLanguage, siteID, ini
   const openTab = useOpenTab();
   const [sites, setSites] = useState<{ id: number; name: string; key: string; default_language?: string }[]>([]);
   const [selectedSite, setSelectedSite] = useState(siteID || 1);
-  const kind = initialKind ?? "page";
+  const kind = initialKind ?? "document";
   const [key, setKey] = useState("");
   const [title, setTitle] = useState("");
   const [navName, setNavName] = useState("");
@@ -1179,9 +1179,9 @@ function MainNode({
           items={[
             {
               label: t("common.create"),
-              children: (["page", "snippet", "link", "folder", "email"] as const).map((kind) => ({
+              children: (["document", "snippet", "link", "folder", "email"] as const).map((kind) => ({
                 label:
-                  kind === "page"
+                  kind === "document"
                     ? "Seite"
                     : kind === "snippet"
                       ? "Snippet"
