@@ -1512,4 +1512,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"editor.click_add_video": "Click to add a video",
 	"editor.image_options": "Image options",
 	"editor.missing_asset": "File no longer exists (ID {id}) – please choose again",
+	"api_error.root_copy_forbidden": "The start page cannot be copied.",
+	"api_error.root_remove_forbidden": "The top start page cannot be removed.",
+	"api_error.root_move_forbidden": "The start page cannot be moved.",
 };
