@@ -10,6 +10,9 @@ export interface Document {
   type: "document" | "snippet" | "link" | "folder" | "email";
   template: string;
   controller?: string;
+  static_enabled?: boolean;
+  static_lifetime_minutes?: number;
+  static_generated_at?: string | null;
   language: string;
   published: boolean;
   locked: boolean;
@@ -118,6 +121,8 @@ export async function updateDocumentSettings(
   settings: {
     template: string;
     controller: string;
+    static_enabled: boolean;
+    static_lifetime_minutes: number;
     language: string;
     seo_title: string;
     seo_description: string;

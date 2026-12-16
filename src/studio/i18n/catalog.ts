@@ -1429,4 +1429,9 @@ export const EN_FALLBACK: Record<string, string> = {
 	"documents.controller_hint": "Optional: which registered controller handles this document. Empty uses the template's controller.",
 	"documents.configuration": "Document configuration",
 	"documents.template": "Template",
+	"documents.static_generator": "Static page generator",
+	"documents.static_enabled": "Enable server-side static rendering",
+	"documents.static_lifetime_minutes": "Lifetime for static page (in minutes)",
+	"documents.static_last_generated": "Last generated",
+	"documents.static_never": "never",
 };

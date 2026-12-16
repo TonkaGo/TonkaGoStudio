@@ -74,6 +74,9 @@ const previewDevices = (t: (text: string) => string): { key: PreviewDevice; labe
 interface DocumentSettings {
   template: string;
   controller: string;
+  static_enabled: boolean;
+  static_lifetime_minutes: number;
+  static_generated_at: string | null;
   language: string;
   seo_title: string;
   seo_description: string;
@@ -94,6 +97,9 @@ interface DocumentSettings {
 const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
   template,
   controller: "",
+  static_enabled: false,
+  static_lifetime_minutes: 0,
+  static_generated_at: null,
   language: "de",
   seo_title: "",
   seo_description: "",
@@ -540,6 +546,9 @@ export function DocumentTab({ documentId }: Props) {
     setSettings({
       ...emptySettings(loaded.template || DEFAULT_TEMPLATE),
       controller: loaded.controller || "",
+      static_enabled: loaded.static_enabled ?? false,
+      static_lifetime_minutes: loaded.static_lifetime_minutes ?? 0,
+      static_generated_at: loaded.static_generated_at ?? null,
       language: loaded.language || "de",
       seo_title: loaded.seo_title || "",
       seo_description: loaded.seo_description || "",
@@ -1287,6 +1296,32 @@ function DocumentSettingsSidebar({
                 onChange={(value) => onPatch({ template: value })}
               />
             </label>
+            {document.type === "document" && (
+              <>
+                <h3>{t("documents.static_generator")}</h3>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={settings.static_enabled}
+                    onChange={(event) => onPatch({ static_enabled: event.target.checked })}
+                  />
+                  {t("documents.static_enabled")}
+                </label>
+                <label>
+                  {t("documents.static_lifetime_minutes")}
+                  <input
+                    type="number"
+                    min={0}
+                    value={String(settings.static_lifetime_minutes)}
+                    onChange={(event) => onPatch({ static_lifetime_minutes: parseInt(event.target.value, 10) || 0 })}
+                  />
+                </label>
+                <p className="hint">
+                  {t("documents.static_last_generated")}:{" "}
+                  {settings.static_generated_at ? new Date(settings.static_generated_at).toLocaleString() : t("documents.static_never")}
+                </p>
+              </>
+            )}
           </section>
           <section className="document-settings-panel" hidden={section !== "language"}>
             <h3>{t("documents.language")}</h3>
