@@ -256,7 +256,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const asset = await getAsset(id);
         if (asset.type === "folder") throw new Error(t("documents.asset_folder_link_denied"));
       }
-      selection.onPick(kind === "document" ? `/_tonkago/document/${id}` : `/asset/${id}`);
+      selection.onPick(kind === "document" ? `/document/${id}` : `/asset/${id}`);
       setLinkSelectionError(null);
       setLinkSelection(null);
     } catch (error) {
@@ -1687,7 +1687,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
             if (droppedKind === "document") {
               const document = await getDocument(id);
               if (document.type !== "document" && document.type !== "link") throw new Error(t("bricks.pick_page_or_link"));
-              applyDroppedTarget(`/_tonkago/document/${id}`);
+              applyDroppedTarget(`/document/${id}`);
             } else {
               const asset = await getAsset(id);
               if (asset.type === "folder") throw new Error(t("documents.asset_folder_link_denied"));
