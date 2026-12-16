@@ -685,6 +685,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       patchBrickData(area, brickID, { [name]: kind === "image" || kind === "link" ? patch : { ...existing, ...patch } });
       return;
     }
+    if (marker.dataset.tonkagoBrickStorage === "flat") {
+      // Flat bricks keep the editable's keys in the brick data itself
+      // (asset_id = "20", not asset_id = { asset_id: "20" }).
+      patchBrickData(area, brickID, patch);
+      return;
+    }
     if (kind === "image") {
       if (name === "asset_id") {
         patchBrickData(area, brickID, patch);
