@@ -248,7 +248,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     try {
       if (kind === "document") {
         const document = await getDocument(id);
-        if (document.type !== "page" && document.type !== "link") {
+        if (document.type !== "document" && document.type !== "link") {
           throw new Error(t("bricks.pick_page_or_link"));
         }
       } else {
@@ -1685,7 +1685,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           try {
             if (droppedKind === "document") {
               const document = await getDocument(id);
-              if (document.type !== "page" && document.type !== "link") throw new Error(t("bricks.pick_page_or_link"));
+              if (document.type !== "document" && document.type !== "link") throw new Error(t("bricks.pick_page_or_link"));
               applyDroppedTarget(`/_tonkago/document/${id}`);
             } else {
               const asset = await getAsset(id);
@@ -2139,7 +2139,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       <ElementSelector
         open={linkSelection !== null}
         kinds={["document", "asset"]}
-        filters={{ types: { document: ["page", "link"], asset: ["image", "document", "video", "audio", "other"] } }}
+        filters={{ types: { document: ["document", "link"], asset: ["image", "document", "video", "audio", "other"] } }}
         title={t("link.pick_target")}
         selectionError={linkSelectionError}
         closeOnPick={false}
@@ -2204,7 +2204,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       />
       <ElementSelector
         open={relationSelection !== null}
-        filters={{ types: { document: ["page", "snippet", "link", "email"], asset: ["image", "document", "video", "audio", "other"], object: ["object"] } }}
+        filters={{ types: { document: ["document", "snippet", "link", "email"], asset: ["image", "document", "video", "audio", "other"], object: ["object"] } }}
         title={t("selector.pick_element")}
         selectionError={relationSelectionError}
         closeOnPick={false}
