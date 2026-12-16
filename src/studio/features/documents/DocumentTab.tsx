@@ -1254,23 +1254,13 @@ function DocumentSettingsSidebar({
       ) : (
         <>
           <section className="document-settings-panel" hidden={section !== "content"}>
-            <h3>{t("documents.content_settings")}</h3>
-            <label>
-              Template
-              <StudioSelect
-                value={settings.template}
-                options={[
-                  ...(documentTemplates.some((template) => template.name === settings.template) ? [] : [{ value: settings.template, label: settings.template || "—" }]),
-                  ...documentTemplates.map((template) => ({ value: template.name, label: template.label })),
-                ]}
-                onChange={(value) => onPatch({ template: value })}
-              />
-            </label>
+            <h3>{t("documents.configuration")}</h3>
             {document.type === "document" && (
               <>
                 <label>
                   {t("documents.controller")}
                   <StudioSelect
+                    searchable
                     value={settings.controller}
                     options={[
                       { value: "", label: t("documents.controller_default") },
@@ -1285,6 +1275,18 @@ function DocumentSettingsSidebar({
                 <p className="hint">{t("documents.controller_hint")}</p>
               </>
             )}
+            <label>
+              {t("documents.template")}
+              <StudioSelect
+                searchable
+                value={settings.template}
+                options={[
+                  ...(documentTemplates.some((template) => template.name === settings.template) ? [] : [{ value: settings.template, label: settings.template || "—" }]),
+                  ...documentTemplates.map((template) => ({ value: template.name, label: template.name })),
+                ]}
+                onChange={(value) => onPatch({ template: value })}
+              />
+            </label>
           </section>
           <section className="document-settings-panel" hidden={section !== "language"}>
             <h3>{t("documents.language")}</h3>

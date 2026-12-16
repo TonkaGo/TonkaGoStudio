@@ -1424,7 +1424,9 @@ export const EN_FALLBACK: Record<string, string> = {
 	"settings.recyclebin_cleanup_enabled": "Automatically purge recycle bin",
 	"settings.recyclebin_keep_days": "Recycle bin: days to keep",
 	"settings.recyclebin_hint": "Deleted elements stay restorable in the recycle bin for this period, then the hourly cleanup deletes them for good. 0 = purge at the next run.",
-	"documents.controller": "Template controller",
-	"documents.controller_default": "Standard (from template)",
+	"documents.controller": "Controller",
+	"documents.controller_default": "Clear selection",
 	"documents.controller_hint": "Optional: which registered controller handles this document. Empty uses the template's controller.",
+	"documents.configuration": "Document configuration",
+	"documents.template": "Template",
 };
