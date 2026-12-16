@@ -1230,7 +1230,7 @@ function MainNode({
       )}
       {siteModal && homeDoc && <SiteRootModal document={homeDoc} onClose={() => setSiteModal(false)} />}
       {createRoot && (
-        <CreateDocumentModal parentID={null} parentPath="/" siteID={1} initialKind={createRoot} onClose={() => setCreateRoot(null)} />
+        <CreateDocumentModal parentID={homeID} parentPath="/" siteID={1} initialKind={createRoot} onClose={() => setCreateRoot(null)} />
       )}
     </li>
   );
@@ -1369,7 +1369,12 @@ export function DocumentTree() {
                 onLocateHandled={clearLocate}
               />
             ))}
-            {roots.length === 0 && <li className="tree-empty">{t("tree.no_pages")}</li>}
+            {/* The MainNode carries the effective default site's home
+                with its children; the empty state only applies when
+                there is no home node at all (no site configured). */}
+            {roots.length === 0 && homeIDs.size === 0 && (
+              <li className="tree-empty">{t("tree.no_pages")}</li>
+            )}
           </ul>
         </SidebarSection>
       )}

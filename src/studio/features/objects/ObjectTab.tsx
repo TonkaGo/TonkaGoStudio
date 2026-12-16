@@ -4,6 +4,7 @@
 import { useT } from "../../i18n";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildWysiwygEditor } from "../../wysiwyg";
+import { resolveDroppedLink } from "../documents/linkDrop";
 
 import * as api from "../../../api/endpoints";
 import { listFieldCollections, type FieldCollection } from "../../../api/fieldcollections";
@@ -1318,7 +1319,7 @@ function WysiwygField({ value, onChange }: { value: string; onChange: (html: str
     const { setHTML, destroy } = buildWysiwygEditor(document, container, value, (html) => {
       emittedRef.current = html;
       onChangeRef.current(html);
-    }, "", "120px");
+    }, "", "120px", [], undefined, undefined, resolveDroppedLink);
     setHTMLRef.current = setHTML;
     return destroy;
     // The editor builds once per field instance; value flows through

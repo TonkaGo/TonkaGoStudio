@@ -4,12 +4,66 @@
 // --- assets ---
 
 
+// In der Vorschau scrollt die Vorschaufläche selbst (beide Achsen):
+// der Zoom skaliert die Bühne über die Fläche hinaus, die Scrollbars
+// bleiben erreichbar — nichts wird abgeschnitten.
+.asset-content:has(> .asset-preview) {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+// In der Vorschau füllt die Vorschaufläche den Panelrand (kein
+// asset-content-Padding um das Bild), der Zoom scrollt innerhalb.
+.asset-content:has(> .asset-preview-viewport) {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.asset-preview-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .asset-preview {
-  img {
-    max-width: 24rem;
-    max-height: 18rem;
-    border: 1px solid var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+
+  // Die Bühne füllt die Vorschaufläche; der Zoom skaliert die Breite,
+  // die Fläche scrollt (nichts wird abgeschnitten).
+  .asset-zoom-stage {
+    width: 100%;
+    margin: 0 auto;
+    transition: width 120ms ease;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: none;
+      max-height: none;
+      border: 1px solid var(--tonkago-color-border);
+      border-radius: var(--tonkago-radius-md);
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      max-width: none;
+      border: 1px solid var(--tonkago-color-border);
+      border-radius: var(--tonkago-radius-md);
+    }
   }
 
   iframe.asset-pdf-preview {
@@ -20,15 +74,46 @@
     background: var(--tonkago-color-surface, #fff);
   }
 
-  video {
-    max-width: 32rem;
-    border: 1px solid var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-md);
-  }
-
   .hint {
     font-size: 0.85rem;
     color: var(--tonkago-color-text-muted);
+  }
+}
+
+// Fixe Zoomleiste in der unteren rechten Ecke des Viewports — sie
+// scrollt nicht mit dem Inhalt (weder vertikal noch horizontal).
+.asset-preview-zoombar-fixed {
+  position: absolute;
+  right: var(--tonkago-space-3);
+  bottom: var(--tonkago-space-3);
+  z-index: 6;
+}
+
+// Zoom control (− 100% +) under large previews.
+.zoom-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: 8px;
+  background: var(--tonkago-color-surface);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .zoom-bar-value {
+    min-width: 3.5rem;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
   }
 }
 
