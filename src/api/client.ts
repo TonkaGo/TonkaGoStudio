@@ -2,6 +2,8 @@
 // here: base URL, session cookie, CSRF header and error handling live in
 // one place (ARCHITECTURE.md §14).
 
+import { t } from "../studio/i18n";
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL as string | undefined;
 
 const API_ROOT = `${BASE_URL ?? ""}/admin/api/v1`;
@@ -66,6 +68,10 @@ async function toApiError(response: Response): Promise<ApiError> {
       code = envelope.error.code ?? code;
       message = envelope.error.message ?? message;
       fields = envelope.error.fields ?? {};
+      // Coded failures are localized by code; the server text is the fallback.
+      const key = `api_error.${code}`;
+      const localized = t(key);
+      if (localized !== key) message = localized;
     }
   } catch {
     // Body was not the error envelope; fall back to status text.
