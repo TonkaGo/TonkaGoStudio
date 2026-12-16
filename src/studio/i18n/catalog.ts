@@ -1434,4 +1434,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"documents.static_lifetime_minutes": "Lifetime for static page (in minutes)",
 	"documents.static_last_generated": "Last generated",
 	"documents.static_never": "never",
+	"documents.template_missing": "missing",
 };

@@ -93,7 +93,16 @@
   &.is-disabled {
     cursor: not-allowed;
     opacity: 0.5;
+
+    .studio-select-option-label {
+      text-decoration: line-through;
+    }
   }
+}
+
+.studio-select-value.is-missing {
+  text-decoration: line-through;
+  opacity: 0.65;
 }
 
 .studio-select-option-main {
