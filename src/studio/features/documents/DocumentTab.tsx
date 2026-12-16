@@ -358,18 +358,18 @@ export function DocumentTab({ documentId }: Props) {
       .then((body: { name: string; label: string }[]) => setEmailTemplates(body))
       .catch((err) => pushErrorToast(messageOf(err)));
   }, [templateScope]);
-  // Registered template controllers applicable to this document's
-  // template + site (document-level selection in the settings).
+  // Registered template controllers of this document's site
+  // (document-level selection in the settings, independent of the
+  // template — like assigning a controller action to a document).
   useEffect(() => {
     const params = new URLSearchParams();
-    if (settings.template) params.set("template", settings.template);
     if (document?.site_id) params.set("site_id", String(document.site_id));
     const qs = params.toString();
     apiFetch(`/controllers${qs ? `?${qs}` : ""}`)
       .then((response) => response.json())
       .then((body: { key: string; template: string; site_key?: string; has_page: boolean; has_form: boolean; default: boolean }[]) => setDocumentControllers(body ?? []))
       .catch((err) => pushErrorToast(messageOf(err)));
-  }, [settings.template, document?.site_id]);
+  }, [document?.site_id]);
   // The brick registry lives on disk server-side; the studio reads it
   // through the API (extension labels drive the toolbars).
   useEffect(() => {
@@ -1263,7 +1263,7 @@ function DocumentSettingsSidebar({
                   ...(documentTemplates.some((template) => template.name === settings.template) ? [] : [{ value: settings.template, label: settings.template || "—" }]),
                   ...documentTemplates.map((template) => ({ value: template.name, label: template.label })),
                 ]}
-                onChange={(value) => onPatch({ template: value, controller: "" })}
+                onChange={(value) => onPatch({ template: value })}
               />
             </label>
             {document.type === "document" && (
@@ -1277,7 +1277,7 @@ function DocumentSettingsSidebar({
                       ...(settings.controller && !documentControllers.some((c) => c.key === settings.controller)
                         ? [{ value: settings.controller, label: settings.controller }]
                         : []),
-                      ...documentControllers.filter((c) => !c.default).map((c) => ({ value: c.key, label: c.key })),
+                      ...documentControllers.filter((c) => c.key !== settings.template).map((c) => ({ value: c.key, label: c.key })),
                     ]}
                     onChange={(value) => onPatch({ controller: value })}
                   />
