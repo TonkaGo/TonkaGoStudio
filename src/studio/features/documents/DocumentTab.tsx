@@ -1132,7 +1132,7 @@ export function DocumentTab({ documentId }: Props) {
           <div className="document-preview-stage" data-device={previewDevice}>
             <PreviewFrame
               key={`${reloadKey}:${editablesVisible ? 1 : 0}`}
-              src={`${previewURL}?r=${reloadKey}`}
+              src={`${previewURL}?mode=view&r=${reloadKey}`}
               title={t("documents.preview_title", { path: document.path })}
               editablesVisible={editablesVisible}
             />
