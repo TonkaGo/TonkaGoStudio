@@ -13,6 +13,7 @@ import { Icon } from "./ui/Icon";
 import { ADMIN_RAIL_SPECS } from "./PluginRail";
 import { useOpenTab } from "./workspace/tabRoutes";
 import type { TabKind } from "./workspace/tabsStore";
+import { useSchemaBulkStore } from "./features/schema/schemaBulkStore";
 
 interface AdminLink {
   label: string;
@@ -38,7 +39,12 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
   {
     title: t("layout.group_configuration"),
     icon: "settings",
-    links: [{ label: t("settings.title"), title: t("settings.title"), kind: "settings", ref: 0 }],
+    links: [
+      { label: t("settings.title"), title: t("settings.title"), kind: "settings", ref: 0 },
+      { label: t("website.title"), title: t("website.title"), kind: "website-settings", ref: 0 },
+      { label: t("schema.bulk_export"), title: t("schema.bulk_export"), kind: "settings", ref: "schema-export" },
+      { label: t("schema.bulk_import"), title: t("schema.bulk_import"), kind: "settings", ref: "schema-import" },
+    ],
   },
   {
     title: t("layout.group_structure"),
@@ -86,6 +92,7 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
     icon: "build",
     links: [
       { label: t("recyclebin.title"), title: t("recyclebin.title"), kind: "recyclebin", ref: 0 },
+      { label: t("redirects.title"), title: t("redirects.title"), kind: "redirects", ref: 0 },
       { label: t("settings.section_cronjobs"), title: t("settings.section_cronjobs"), kind: "cronjobs", ref: 0 },
     ],
   },
@@ -200,6 +207,14 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
     onClose();
   };
 
+  // The mass export/import entries open the modal over the current
+  // view instead of navigating to a tab.
+  const openBulkTransfer = (link: AdminLink) => {
+    useSchemaBulkStore.getState().open(link.ref === "schema-import" ? "import" : "export");
+    onNavigate("settings");
+    onClose();
+  };
+
   const clearCache = async () => {
     try {
       await apiFetch("/cache/clear", { method: "POST" }, csrfToken ?? "");
@@ -237,13 +252,13 @@ export function AdminNavigationMenu({ open, onClose, onNavigate }: Props) {
                     type="button"
                     className="admin-navigation-link"
                     key={`${link.kind}:${link.title}`}
-                    onClick={() => navigate(link)}
+                    onClick={() => (link.ref === "schema-export" || link.ref === "schema-import" ? openBulkTransfer(link) : navigate(link))}
                     onContextMenu={(event) => openPinMenu(event, `admin:${link.kind}`, link.label)}
                   >
                     {link.label}
                   </button>
                 ))}
-                {group.title === "Wartung" && (
+                {group.title === t("layout.group_maintenance") && (
                   <button type="button" className="admin-navigation-link" onClick={() => void clearCache()}>
                     {t("layout.clear_cache")}
                   </button>

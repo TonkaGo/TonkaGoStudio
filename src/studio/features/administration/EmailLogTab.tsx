@@ -8,6 +8,7 @@ import { apiJson } from "../../../api/client";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast } from "../../ui/toastStore";
+import { AdminWorkspace } from "../../ui/AdminWorkspace";
 
 interface EmailLogRow {
   id: number;
@@ -32,11 +33,14 @@ export function EmailLogTab() {
   useEffect(load, []);
 
   return (
-    <div className="email-log-tab">
-      <h2>{t("emaillog.title")}</h2>
-      <button type="button" className="sidebar-action" onClick={load}>
-        {t("common.refresh")}
-      </button>
+    <AdminWorkspace
+      title={t("emaillog.title")}
+      actions={
+        <button type="button" className="sidebar-action" onClick={load}>
+          {t("common.refresh")}
+        </button>
+      }
+    >
       <table className="predefined-table">
         <thead>
           <tr>
@@ -74,6 +78,6 @@ export function EmailLogTab() {
           )}
         </tbody>
       </table>
-    </div>
+    </AdminWorkspace>
   );
 }
