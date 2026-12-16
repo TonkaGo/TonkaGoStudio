@@ -11,6 +11,8 @@ import { Icon } from "../../ui/Icon";
 import { SiteSelect } from "../../ui/SiteSelect";
 import { StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
+import { LanguagePicker } from "../../ui/LanguagePicker";
+import { listLanguages, type Language } from "../../../api/languages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
 interface WebsiteSetting {
@@ -47,6 +49,9 @@ export function WebsiteSettingsPage() {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [rows, setRows] = useState<WebsiteSetting[]>([]);
   const [sites, setSites] = useState<DocumentSite[]>([]);
+  // Only installed (active) languages can be chosen for a setting.
+  const [languages, setLanguages] = useState<Language[]>([]);
+  const installedLanguages = languages.filter((language) => language.active);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,6 +63,9 @@ export function WebsiteSettingsPage() {
     void listSites()
       .then(setSites)
       .catch(() => setSites([]));
+    void listLanguages()
+      .then(setLanguages)
+      .catch(() => setLanguages([]));
   }, []);
 
   useEffect(load, [load]);
@@ -132,11 +140,24 @@ export function WebsiteSettingsPage() {
         </td>
         <td>
           {isEditing ? (
-            <StudioInput
-              value={draft.language ?? ""}
-              placeholder="de/en/fr/…"
-              onChange={(event) => change({ language: event.target.value === "" ? null : event.target.value })}
-            />
+            <div className="website-language-field">
+              {installedLanguages.length === 0 ? (
+                <p className="hint">{t("website.language_none")}</p>
+              ) : (
+                <LanguagePicker
+                  value={draft.language ?? ""}
+                  onChange={(code) => change({ language: code === "" ? null : code })}
+                  languages={installedLanguages}
+                  presets={[]}
+                  ariaLabel={t("website.language")}
+                />
+              )}
+              {draft.language && (
+                <button type="button" className="linklike" onClick={() => change({ language: null })}>
+                  {t("website.language_all")}
+                </button>
+              )}
+            </div>
           ) : (
             view!.language ?? ""
           )}
