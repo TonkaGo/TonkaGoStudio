@@ -1237,6 +1237,20 @@ function DocumentSettingsSidebar({
               onChange={(value) => onPatch({ template: value })}
             />
           </label>
+          <label>
+            {t("documents.controller")}
+            <StudioSelect
+              searchable
+              missingLabel={t("documents.template_missing")}
+              value={settings.controller}
+              options={[
+                { value: "", label: t("documents.controller_default") },
+                ...documentControllers.filter((c) => c.key !== settings.template).map((c) => ({ value: c.key, label: c.key })),
+              ]}
+              onChange={(value) => onPatch({ controller: value })}
+            />
+          </label>
+          <p className="hint">{t("documents.controller_hint")}</p>
           <p className="hint">{t("documents.template_save_hint")}</p>
           {settings.template.startsWith("site/emails/") && (
             <p className="hint">{t("documents.absolute_urls_hint")}</p>
