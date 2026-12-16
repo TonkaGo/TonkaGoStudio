@@ -340,7 +340,7 @@
 }
 
 .document-edit-layout-collapsed {
-  grid-template-columns: minmax(0, 1fr) 2.5rem;
+  grid-template-columns: minmax(0, 1fr) calc(2.5rem + 1px);
 }
 
 // Shared collapsible settings sidebar (SettingsSidebar.tsx): the
@@ -369,7 +369,7 @@
   button {
     display: grid;
     place-items: center;
-    width: 2.5rem;
+    width: 100%;
     height: 2.5rem;
     padding: 0;
     border: 0;
@@ -434,7 +434,7 @@
   button {
     display: grid;
     place-items: center;
-    width: 2.5rem;
+    width: 100%;
     height: 2.5rem;
     padding: 0;
     border: 0;
@@ -672,7 +672,7 @@
   }
 
   .document-edit-layout-collapsed {
-    grid-template-columns: minmax(0, 1fr) 2.5rem;
+    grid-template-columns: minmax(0, 1fr) calc(2.5rem + 1px);
   }
 
   // (object footer now shares .studio-action-footer responsive rules)
