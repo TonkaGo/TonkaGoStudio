@@ -1227,12 +1227,11 @@ function DocumentSettingsSidebar({
           <label>
             {t("documents.email_template")}
             <StudioSelect
+              searchable
+              missingLabel={t("documents.template_missing")}
               value={settings.template.startsWith("site/emails/") ? settings.template : ""}
               options={[
                 { value: "", label: t("documents.keep_current_body") },
-                ...(settings.template.startsWith("site/emails/") && !emailTemplates.some((template) => template.name === settings.template)
-                  ? [{ value: settings.template, label: settings.template }]
-                  : []),
                 ...emailTemplates.map((template) => ({ value: template.name, label: template.label })),
               ]}
               onChange={(value) => onPatch({ template: value })}
@@ -1270,12 +1269,10 @@ function DocumentSettingsSidebar({
                   {t("documents.controller")}
                   <StudioSelect
                     searchable
+                    missingLabel={t("documents.template_missing")}
                     value={settings.controller}
                     options={[
                       { value: "", label: t("documents.controller_default") },
-                      ...(settings.controller && !documentControllers.some((c) => c.key === settings.controller)
-                        ? [{ value: settings.controller, label: settings.controller }]
-                        : []),
                       ...documentControllers.filter((c) => c.key !== settings.template).map((c) => ({ value: c.key, label: c.key })),
                     ]}
                     onChange={(value) => onPatch({ controller: value })}
@@ -1288,9 +1285,9 @@ function DocumentSettingsSidebar({
               {t("documents.template")}
               <StudioSelect
                 searchable
+                missingLabel={t("documents.template_missing")}
                 value={settings.template}
                 options={[
-                  ...(documentTemplates.some((template) => template.name === settings.template) ? [] : [{ value: settings.template, label: settings.template || "—" }]),
                   ...documentTemplates.map((template) => ({ value: template.name, label: template.name })),
                 ]}
                 onChange={(value) => onPatch({ template: value })}
