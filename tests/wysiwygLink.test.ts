@@ -11,6 +11,12 @@ describe("link target validation", () => {
 
   it("accepts site-relative paths and internal references", () => {
     expect(isValidLinkTarget("/impressum")).toBe(true);
+    expect(isValidLinkTarget("document:42")).toBe(true);
+    expect(isValidLinkTarget("asset:7")).toBe(true);
+    expect(isValidLinkTarget("document:0")).toBe(false);
+    expect(isValidLinkTarget("tel:+41441234567")).toBe(true);
+    expect(isValidLinkTarget("mailto:info@example.com")).toBe(true);
+    expect(isValidLinkTarget("fax:+41441234567")).toBe(false);
     expect(isValidLinkTarget("/_tonkago/document/42")).toBe(true);
     expect(isValidLinkTarget("/asset/7")).toBe(true);
     expect(isValidLinkTarget("//evil.example/x")).toBe(false);

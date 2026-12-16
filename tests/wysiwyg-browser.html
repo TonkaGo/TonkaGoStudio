@@ -77,8 +77,8 @@
     doc.dispatchEvent(new Event("selectionchange"));
     toolbars[0].querySelector('[aria-label="Internen Link auswählen"]').click();
     assert(typeof chooseLink === "function", "Internal link selector did not open");
-    chooseLink("/_tonkago/document/7");
-    const link = first.querySelector('a[href="/_tonkago/document/7"]');
+    chooseLink("document:7");
+    const link = first.querySelector('a[data-ref="document:7"]');
     assert(link?.textContent === "Welt", "Internal link did not preserve the selection");
     const click = new frame.contentWindow.MouseEvent("click", { bubbles: true, cancelable: true });
     link.dispatchEvent(click);
