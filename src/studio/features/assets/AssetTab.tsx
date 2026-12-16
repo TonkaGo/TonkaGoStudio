@@ -97,53 +97,62 @@ export function AssetTab({ assetId }: Props) {
   // Die eingepasste Breite bei 100 % — der Zoom skaliert relativ zu
   // ihr (nicht zur Originalgröße). Wird bei 100 % gemessen.
   const previewMediaRef = useRef<HTMLImageElement & HTMLVideoElement>(null);
-  // Breite der Vorschaufläche und die echte Breite des Mediums (Bild oder
-  // Video, beim Laden gelesen). 100 % = das Medium in Originalgröße, aber
-  // höchstens so breit wie die Fläche; der Zoom skaliert von dort aus.
-  const [previewStageWidth, setPreviewStageWidth] = useState(0);
-  const [previewNaturalWidth, setPreviewNaturalWidth] = useState(0);
+  // Größe der Vorschaufläche und die echte Größe des Mediums (Bild oder Video,
+  // beim Laden gelesen; Hoch- und Querformat). 100 % = das ganze Medium passt
+  // in die Fläche (an beiden Achsen, nie vergrößert); der Zoom skaliert von dort.
+  const [previewStage, setPreviewStage] = useState({ w: 0, h: 0 });
+  const [previewNatural, setPreviewNatural] = useState({ w: 0, h: 0 });
 
   // Beim Asset-Wechsel zurück auf 100 %.
   useEffect(() => {
     setPreviewZoom(100);
-    setPreviewNaturalWidth(0);
+    setPreviewNatural({ w: 0, h: 0 });
   }, [assetId]);
 
-  // Flächenbreite messen (auch bei Resize), sobald das Medium geladen ist.
+  // Flächengröße messen (auch bei Resize), sobald das Medium geladen ist.
   useEffect(() => {
     if (!previewLoaded) return;
     const stage = previewMediaRef.current?.parentElement;
     if (!stage) return;
-    const measure = () => setPreviewStageWidth(stage.clientWidth);
+    const measure = () => setPreviewStage({ w: stage.clientWidth, h: stage.clientHeight });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(stage);
     return () => observer.disconnect();
   }, [previewLoaded, assetId]);
 
-  // Beim Laden die Originalbreite lesen (Bild: naturalWidth, Video: videoWidth).
+  // Beim Laden die Originalgröße lesen (Bild: natural*, Video: video*).
   const measurePreviewMedia = (element: HTMLImageElement | HTMLVideoElement) => {
-    const natural = element instanceof HTMLVideoElement ? element.videoWidth : element.naturalWidth;
-    setPreviewNaturalWidth(natural || asset?.width || 0);
+    const isVideo = element instanceof HTMLVideoElement;
+    const w = isVideo ? element.videoWidth : element.naturalWidth;
+    const h = isVideo ? element.videoHeight : element.naturalHeight;
+    setPreviewNatural({ w: w || asset?.width || 0, h: h || asset?.height || 0 });
     setPreviewLoaded(true);
   };
 
-  const previewBaseWidth =
-    previewStageWidth > 0
-      ? previewNaturalWidth > 0
-        ? Math.min(previewNaturalWidth, previewStageWidth)
-        : previewStageWidth
+  // Basisskala: das Medium passt ganz in die Fläche, nie vergrößert.
+  const previewScale =
+    previewNatural.w > 0 && previewNatural.h > 0 && previewStage.w > 0 && previewStage.h > 0
+      ? Math.min(1, previewStage.w / previewNatural.w, previewStage.h / previewNatural.h)
       : 0;
 
   const previewStyle = (loaded: boolean): CSSProperties => {
     const display = loaded ? undefined : "none";
-    if (previewBaseWidth > 0) {
-      return { width: `${(previewBaseWidth * previewZoom) / 100}px`, height: "auto", maxWidth: "none", maxHeight: "none", display };
+    if (previewScale > 0) {
+      const width = (previewNatural.w * previewScale * previewZoom) / 100;
+      return { width: `${width}px`, height: "auto", maxWidth: "none", maxHeight: "none", display };
     }
-    return { maxWidth: "100%", height: "auto", display };
+    return { maxWidth: "100%", maxHeight: "100%", width: "auto", height: "auto", display };
   };
-  // Zentriert: das Medium liegt mittig in der Fläche, bei Überlänge scrollt die Fläche.
-  const previewStageStyle: CSSProperties = { display: "flex", justifyContent: "center", alignItems: "center", overflow: "auto" };
+  // Zentriert: das Medium liegt mittig in der Fläche; ist es größer, scrollt die Fläche.
+  const previewStageStyle: CSSProperties = {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "auto",
+    height: "calc(100vh - 14rem)",
+    minHeight: "240px",
+  };
   const [reloadNonce, setReloadNonce] = useState(0);
   useEffect(() => {
     setPreviewFailed(false);
