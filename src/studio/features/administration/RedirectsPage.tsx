@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { apiFetch } from "../../../api/client";
 import { listSites, type DocumentSite } from "../../../api/documents";
 import {
   cleanupRedirects,
@@ -335,7 +336,7 @@ export function RedirectsPage() {
 
   const exportCsv = async () => {
     try {
-      const response = await fetch(`/admin/api/v1/redirects/export`, { credentials: "include" });
+      const response = await apiFetch("/redirects/export");
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
