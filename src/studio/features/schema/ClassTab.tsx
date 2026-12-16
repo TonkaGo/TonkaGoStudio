@@ -455,7 +455,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
           <button type="button" disabled={busy} onClick={() => void save()}>
             {t("common.save")}
           </button>
-          <button type="button" className="context-danger" disabled={busy} onClick={() => void discard()}>
+          <button type="button" className="danger" disabled={busy} onClick={() => void discard()}>
             {t("common.discard")}
           </button>
       </ActionFooter>

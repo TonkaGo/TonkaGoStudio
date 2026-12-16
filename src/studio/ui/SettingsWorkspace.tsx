@@ -157,7 +157,7 @@ export function SettingsWorkspace({
                       aria-expanded={!collapsed}
                       onClick={() => toggleGroup(group.name)}
                     >
-                      <span className="material-symbol tree-toggle-icon" aria-hidden="true">{collapsed ? "chevron_right" : "expand_more"}</span>
+                      <Icon name={collapsed ? "chevron_right" : "expand_more"} className="tree-toggle-icon" aria-hidden />
                       <span>{group.name}</span>
                       <span className="hint">({group.items.length})</span>
                     </button>
