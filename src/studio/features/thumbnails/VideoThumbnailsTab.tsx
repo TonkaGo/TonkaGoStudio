@@ -166,7 +166,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
       footerActions={
         <>
           {typeof activeId === "number" && selected && (
-            <button type="button" className="context-danger" disabled={busy} onClick={() => void remove()}>
+            <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>
               {t("common.delete")}
             </button>
           )}

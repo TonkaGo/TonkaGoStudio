@@ -190,7 +190,7 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
     <button
       type="button"
       role="menuitem"
-      className={item.danger ? "context-danger" : ""}
+      className={item.danger ? "danger" : ""}
       disabled={item.disabled}
       onClick={() => {
         if (item.action) {

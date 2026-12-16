@@ -109,10 +109,10 @@ export function QuantityValuesPage() {
                 { label: t("common.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importQuantity },
               ]}
             />
-            <button type="button" className="context-danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteUnit}>
+            <button type="button" className="danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteUnit}>
               {t("common.delete")}
             </button>
-            <button type="button" className="context-danger" disabled={activeActions.busy} onClick={activeActions.discard}>
+            <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
               {t("common.discard")}
             </button>
             <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>

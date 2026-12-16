@@ -22,40 +22,20 @@ import { getObject } from "../../../api/endpoints";
 import type { WysiwygStyle } from "../../../api/documents";
 import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { BrickSettingsModal } from "./BrickSettingsModal";
-import { LinkEditModal, readLinkValues, type LinkValues } from "./LinkEditModal";
+import { editorIcon, editorMenuButton, iconFontURL } from "./editorChrome";
+import type {
+  BrickField,
+  BrickInstance,
+  BrickTypeView,
+  ImageEditState,
+  IframeLayoutEditorHandle,
+  LinkEditState,
+} from "./iframeLayoutTypes";
+import { LinkEditModal, readLinkValues } from "./LinkEditModal";
 import { ImageEditableModal } from "./ImageEditableModal";
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
-import { getTonkaIcon } from "../../ui/tonka-icons";
 
-const iconFontURL = new URL("../../ui/material-symbols-subset.woff2", import.meta.url).href;
-
-function editorIcon(doc: Document, name: string): HTMLSpanElement {
-  const icon = doc.createElement("span");
-  icon.className = "tonkago-editor-icon";
-  icon.setAttribute("aria-hidden", "true");
-  icon.textContent = getTonkaIcon(name);
-  return icon;
-}
-
-// The single editor-style field menu button: every media
-// field (image/video/pdf/...) gets this same element in its
-// top-right corner — filled or empty — opening its own menu.
-// Styling lives in the injected editor stylesheet under
-// .tonkago-editor-icon-btn (studio UI purple).
-function editorMenuButton(doc: Document, opts: { title: string; icon?: string; glyph?: string }): HTMLButtonElement {
-  const btn = doc.createElement("button");
-  btn.type = "button";
-  btn.className = "tonkago-media-menu-btn tonkago-editor-icon-btn";
-  if (opts.glyph) {
-    btn.textContent = opts.glyph;
-  } else {
-    btn.appendChild(editorIcon(doc, opts.icon ?? "more_horiz"));
-  }
-  btn.title = opts.title;
-  btn.setAttribute("aria-label", opts.title);
-  return btn;
-}
 
 
 import { attachInlineEditable } from "./inlineEditable";
@@ -71,50 +51,14 @@ import { localDateTimeValue, scheduledBlockInterval } from "./scheduledBlock";
 import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { pushErrorToast } from "../../ui/toastStore";
 
-interface BrickInstance {
-  id: string;
-  type: string;
-  data: Record<string, unknown>;
-  visible_from?: string;
-  visible_until?: string;
-}
 
-// BrickField mirrors the manifest field of a brick extension.
-export interface BrickField {
-  name: string;
-  label?: string;
-  type: string;
-  options?: { value: string; label: string }[];
-  toolbar?: unknown;
-  allowed?: ElementSelectorKind[];
-  allowed_asset_types?: string[];
-  allowed_document_types?: string[];
-  allowed_object_types?: string[];
-  allowed_classes?: string[];
-  max_items?: number;
-}
 
 import { buildWysiwygEditor, parseWysiwygToolbar } from "../../wysiwyg";
 import { resolveDroppedLink } from "./linkDrop";
 import { refValue } from "../../linkRefs";
 import { assetAltText, assetTitleText, isBuiltInEditableKind, isImageDrag, parseInternalTarget } from "./iframeEditableHelpers";
 
-// BrickTypeView is one registered brick type as served by GET /bricks.
-export interface BrickTypeView {
-  key: string;
-  label: string;
-  description?: string;
-  fields: BrickField[];
-  settings?: BrickField[];
-}
 
-export interface IframeLayoutEditorHandle {
-  addBrick: (area: string, type: string) => boolean;
-  validateEditables: (publish: boolean) => string | null;
-  numericDefaults: () => { name: string; type: NumericDateKind; data: { value: number | string | null } }[];
-  setEditablesVisible: (visible: boolean) => void;
-  refreshEditable: (name: string, brickId?: string) => Promise<void>;
-}
 
 interface Props {
   documentId: number;
@@ -133,17 +77,8 @@ interface Props {
 
 
 
-interface LinkEditState {
-  values: LinkValues;
-  apply: (next: LinkValues) => void;
-}
 
-interface ImageEditState {
-  assetId: number;
-  mode: "crop" | "hotspots";
-  data: Record<string, unknown>;
-  apply: (patch: Record<string, unknown>) => void;
-}
+export type { BrickField, BrickTypeView, IframeLayoutEditorHandle } from "./iframeLayoutTypes";
 
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
   { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, onPreviewRefresh, previewURL, reloadKey, brickTypes, editablesVisible }, ref,

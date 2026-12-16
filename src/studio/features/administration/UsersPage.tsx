@@ -74,7 +74,7 @@ export function UsersPage() {
       footerActions={
         activeActions ? (
           <>
-            <button type="button" className="context-danger" disabled={activeActions.busy} onClick={activeActions.discard}>
+            <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
               {t("common.discard")}
             </button>
             <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>

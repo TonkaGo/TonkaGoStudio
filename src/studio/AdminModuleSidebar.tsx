@@ -133,7 +133,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
                   aria-expanded={!collapsed}
                   onClick={toggle}
                 >
-                  <span className="material-symbol tree-toggle-icon" aria-hidden="true">{collapsed ? "chevron_right" : "expand_more"}</span>
+                  <Icon name={collapsed ? "chevron_right" : "expand_more"} className="tree-toggle-icon" aria-hidden />
                   <span>{group.name}</span>
                   <span className="hint">({group.classes.length})</span>
                 </button>
@@ -146,7 +146,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
                   aria-current={kind === "class" && String(refValue) === String(item.id) ? "page" : undefined}
                   onClick={() => open({ kind: "class", title: item.name, ref: item.id })}
                 >
-                  <span className="material-symbol" aria-hidden="true">{item.icon || "category"}</span>
+                  <Icon name={item.icon || "category"} aria-hidden />
                   <span>{item.name}</span>
                 </button>
               ))}
@@ -161,7 +161,7 @@ export function AdminModuleSidebar({ kind, refValue }: Props) {
             aria-current={item.active ? "page" : undefined}
             onClick={() => open(item.target)}
           >
-            {item.flagCode ? <FlagIcon code={item.flagCode} /> : <span className="material-symbol" aria-hidden="true">{item.icon}</span>}
+            {item.flagCode ? <FlagIcon code={item.flagCode} /> : <Icon name={item.icon} aria-hidden />}
             <span>{item.label}</span>
           </button>
         ))}

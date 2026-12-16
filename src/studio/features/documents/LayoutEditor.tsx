@@ -168,7 +168,7 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
                     <button type="button" onClick={() => moveBrick(area, index, 1)} aria-label={t("bricks.move_down")}><Icon name="arrow_downward" aria-hidden /></button>
                     <button type="button" onClick={() => copyBrick(area, brick.id)}>{t("common.copy")}</button>
                     <button type="button" onClick={() => cutBrick(area, brick.id)}>{t("common.cut")}</button>
-                    <button type="button" onClick={() => removeBrick(area, brick.id)} className="context-danger">{t("common.remove")}</button>
+                    <button type="button" onClick={() => removeBrick(area, brick.id)} className="danger">{t("common.remove")}</button>
                   </span>
                 </div>
                 {selectedBrick === brick.id &&

@@ -1,0 +1,5 @@
+// Shared button colour variants (one name per meaning).
+// .primary is the default action, .danger marks destructive actions.
+.danger {
+  color: var(--tonkago-color-danger);
+}

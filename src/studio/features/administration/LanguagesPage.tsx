@@ -135,10 +135,10 @@ export function LanguagesPage() {
                 { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importLanguage },
               ]}
             />
-            <button type="button" className="context-danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteLanguage}>
+            <button type="button" className="danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteLanguage}>
               {t("common.delete")}
             </button>
-            <button type="button" className="context-danger" disabled={activeActions.busy} onClick={activeActions.discard}>
+            <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
               {t("common.discard")}
             </button>
             <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>

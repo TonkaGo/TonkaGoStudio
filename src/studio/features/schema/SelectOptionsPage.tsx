@@ -137,10 +137,10 @@ export function SelectOptionsPage() {
                 { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importList },
               ]}
             />
-            <button type="button" className="context-danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteList}>
+            <button type="button" className="danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteList}>
               {t("common.delete")}
             </button>
-            <button type="button" className="context-danger" disabled={activeActions.busy} onClick={activeActions.discard}>
+            <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
               {t("common.discard")}
             </button>
             <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>
