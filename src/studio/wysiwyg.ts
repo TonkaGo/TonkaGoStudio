@@ -82,6 +82,15 @@ function installEditorStyles(doc: Document): void {
       outline: none;
       background: #e8f3f1;
     }
+    .tonkago-wysiwyg-toolbar button.is-active {
+      color: #0a6665;
+      border-color: #0e7c7b;
+      background: #d9ecea;
+    }
+    .tonkago-wysiwyg-toolbar button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
     .tonkago-wysiwyg-toolbar select {
       max-width: 190px;
       height: 30px;
@@ -138,6 +147,39 @@ function installEditorStyles(doc: Document): void {
       font-size: 11px;
     }
     .tonkago-wysiwyg-status:empty { display: none; }
+    .tonkago-wysiwyg-link-dialog {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 6px 0 2px;
+      padding: 8px 10px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 12px;
+    }
+    .tonkago-wysiwyg-link-dialog[hidden] { display: none; }
+    .tonkago-wysiwyg-link-dialog label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tonkago-wysiwyg-link-dialog label > span { min-width: 3.5em; color: #52636c; }
+    .tonkago-wysiwyg-link-dialog input, .tonkago-wysiwyg-link-dialog select {
+      flex: 1;
+      min-width: 0;
+      padding: 3px 6px;
+      border: 1px solid #c3ccd4;
+      border-radius: 4px;
+      font: inherit;
+    }
+    .tonkago-wysiwyg-link-error { color: #9a3e25; margin: 0; }
+    .tonkago-wysiwyg-link-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tonkago-wysiwyg-link-spacer { flex: 1; }
     .tonkago-wysiwyg-inline-toolbar.tonkago-wysiwyg-no-toolbar {
       border: 0;
       box-shadow: none;
@@ -164,6 +206,50 @@ function installEditorStyles(doc: Document): void {
     }
   `;
   doc.head.appendChild(style);
+}
+
+// isValidLinkTarget mirrors the core's link-field rules: absolute
+// http(s) URLs, mailto/tel, site-relative paths, internal references
+// (/_tonkago/...), bare relative paths and #anchors pass; scripts
+// (javascript:, data:, vbscript:), protocol-relative URLs, spaces and
+// control characters never do.
+export function isValidLinkTarget(raw: string): boolean {
+  const target = raw.trim();
+  if (target === "" || /[\s\\\u0000-\u001f]/.test(target)) {
+    return false;
+  }
+  if (target.startsWith("#")) {
+    return target.length > 1 ? /^#[A-Za-z][\w:.-]*$/.test(target) : true;
+  }
+  if (target.startsWith("/")) {
+    return !target.startsWith("//");
+  }
+  if (/^(mailto|tel):/i.test(target)) {
+    const rest = target.slice(target.indexOf(":") + 1);
+    return rest.length > 0 && !/\s/.test(rest);
+  }
+  if (/^https?:\/\//i.test(target)) {
+    try {
+      const parsed = new URL(target);
+      return parsed.hostname !== "";
+    } catch {
+      return false;
+    }
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(target)) {
+    return false;
+  }
+  // Bare relative path (no scheme): first segment must not look like
+  // a protocol-relative host and the target must parse against a base.
+  if (target.startsWith("//")) {
+    return false;
+  }
+  try {
+    new URL(target, "https://example.invalid/");
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function buildWysiwygEditor(
@@ -253,7 +339,15 @@ export function buildWysiwygEditor(
   const onDragOver = (event: DragEvent) => {
     if (!onDropLinkTarget || !dropTypes(event)) return;
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
+    // Tree drags run with effectAllowed "copyMove" — "link" would be
+    // incompatible and the browser would refuse the drop outright.
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    editor.style.outline = "2px dashed #b86828";
+    editor.style.outlineOffset = "3px";
+  };
+  const onDragLeave = () => {
+    editor.style.outline = "";
+    editor.style.outlineOffset = "";
   };
   const onDrop = (event: DragEvent) => {
     if (!onDropLinkTarget) return;
@@ -262,6 +356,8 @@ export function buildWysiwygEditor(
     const id = Number(event.dataTransfer?.getData(hit.type));
     if (!Number.isSafeInteger(id) || id < 1) return;
     event.preventDefault();
+    editor.style.outline = "";
+    editor.style.outlineOffset = "";
     void onDropLinkTarget(hit.kind, id).then((target) => {
       if (!target) return;
       const selection = doc.getSelection();
@@ -306,8 +402,184 @@ export function buildWysiwygEditor(
   };
   if (onDropLinkTarget) {
     editor.addEventListener("dragover", onDragOver);
+    editor.addEventListener("dragleave", onDragLeave);
     editor.addEventListener("drop", onDrop);
   }
+
+  // Link dialog (editor-style): with the caret inside an existing
+  // link it edits/removes that link; otherwise it creates one for
+  // the selection (or at the caret with the typed text). Targets
+  // validate strictly — invalid URLs never reach the document.
+  const anchorAtSelection = (): HTMLAnchorElement | null => {
+    const selection = doc.getSelection();
+    const node = selection?.anchorNode ?? savedRange?.startContainer ?? null;
+    let element = node?.nodeType === 1 ? (node as HTMLElement) : node?.parentElement ?? null;
+    while (element && element !== editor) {
+      if (element.tagName.toLowerCase() === "a") {
+        return element as HTMLAnchorElement;
+      }
+      element = element.parentElement;
+    }
+    return null;
+  };
+
+  let editingAnchor: HTMLAnchorElement | null = null;
+  const linkDialog = doc.createElement("div");
+  linkDialog.className = "tonkago-wysiwyg-link-dialog";
+  linkDialog.hidden = true;
+  const linkField = (label: string) => {
+    const row = doc.createElement("label");
+    const caption = doc.createElement("span");
+    caption.textContent = label;
+    const input = doc.createElement("input");
+    input.type = "text";
+    row.append(caption, input);
+    linkDialog.appendChild(row);
+    return input;
+  };
+  const linkUrlInput = linkField("URL");
+  const linkTextInput = linkField("Text");
+  const linkTitleInput = linkField("Titel");
+  const targetRow = doc.createElement("label");
+  const targetCaption = doc.createElement("span");
+  targetCaption.textContent = "Ziel";
+  const targetSelect = doc.createElement("select");
+  for (const [value, label] of [["", "—"], ["_blank", "Neuer Tab (_blank)"], ["_self", "Gleicher Tab (_self)"]] as const) {
+    const option = doc.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    targetSelect.appendChild(option);
+  }
+  targetRow.append(targetCaption, targetSelect);
+  linkDialog.appendChild(targetRow);
+  const linkError = doc.createElement("p");
+  linkError.className = "tonkago-wysiwyg-link-error";
+  linkError.setAttribute("role", "alert");
+  linkError.hidden = true;
+  linkDialog.appendChild(linkError);
+  const linkActions = doc.createElement("div");
+  linkActions.className = "tonkago-wysiwyg-link-actions";
+  const linkCancel = doc.createElement("button");
+  linkCancel.type = "button";
+  linkCancel.textContent = "Abbrechen";
+  const linkRemove = doc.createElement("button");
+  linkRemove.type = "button";
+  linkRemove.textContent = "Link entfernen";
+  const linkSpacer = doc.createElement("span");
+  linkSpacer.className = "tonkago-wysiwyg-link-spacer";
+  const linkApply = doc.createElement("button");
+  linkApply.type = "button";
+  linkApply.className = "tonkago-wysiwyg-command-primary";
+  linkApply.textContent = "Einfügen";
+  linkActions.append(linkCancel, linkRemove, linkSpacer, linkApply);
+  linkDialog.appendChild(linkActions);
+  wrapper.appendChild(linkDialog);
+
+  const openLinkDialog = () => {
+    saveSelection();
+    editingAnchor = anchorAtSelection();
+    const selection = doc.getSelection();
+    const range = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
+    const selectedText =
+      range && !range.collapsed && editor.contains(range.commonAncestorContainer) ? range.toString() : "";
+    linkUrlInput.value = editingAnchor?.getAttribute("href") ?? "";
+    linkTextInput.value = editingAnchor?.textContent ?? selectedText;
+    linkTitleInput.value = editingAnchor?.getAttribute("title") ?? "";
+    targetSelect.value = editingAnchor?.getAttribute("target") ?? "";
+    linkRemove.hidden = editingAnchor === null;
+    linkApply.textContent = editingAnchor ? "Übernehmen" : "Einfügen";
+    linkError.hidden = true;
+    linkDialog.hidden = false;
+    linkUrlInput.focus();
+    linkUrlInput.select();
+  };
+  const closeLinkDialog = () => {
+    linkDialog.hidden = true;
+    editingAnchor = null;
+    editor.focus();
+  };
+  linkCancel.addEventListener("click", closeLinkDialog);
+  linkRemove.addEventListener("click", () => {
+    if (!editingAnchor) return;
+    const parent = editingAnchor.parentNode;
+    while (editingAnchor.firstChild) {
+      parent?.insertBefore(editingAnchor.firstChild, editingAnchor);
+    }
+    parent?.removeChild(editingAnchor);
+    closeLinkDialog();
+    emitChange();
+  });
+  linkApply.addEventListener("click", () => {
+    const url = linkUrlInput.value.trim();
+    if (!isValidLinkTarget(url)) {
+      linkError.hidden = false;
+      linkError.textContent = "Ungültige Ziel-URL (erlaubt: https://…, /pfad, #anker, mailto:, tel:…).";
+      linkUrlInput.focus();
+      return;
+    }
+    const title = linkTitleInput.value.trim();
+    const target = targetSelect.value;
+    const text = linkTextInput.value;
+    const applyAttrs = (anchor: HTMLAnchorElement) => {
+      anchor.setAttribute("href", url);
+      if (title) anchor.setAttribute("title", title);
+      else anchor.removeAttribute("title");
+      if (target) anchor.setAttribute("target", target);
+      else anchor.removeAttribute("target");
+    };
+    if (editingAnchor) {
+      applyAttrs(editingAnchor);
+      if (text && text !== editingAnchor.textContent) {
+        editingAnchor.textContent = text;
+      }
+    } else {
+      restoreSelection();
+      const live = doc.getSelection();
+      const current = live && live.rangeCount ? live.getRangeAt(0) : null;
+      const selectionRange =
+        current && !current.collapsed && editor.contains(current.commonAncestorContainer)
+          ? current
+          : savedRange && !savedRange.collapsed && editor.contains(savedRange.commonAncestorContainer)
+            ? savedRange
+            : null;
+      if (selectionRange) {
+        if (text && text !== selectionRange.toString()) {
+          const textNode = doc.createTextNode(text);
+          const at = selectionRange.cloneRange();
+          at.deleteContents();
+          at.insertNode(textNode);
+          const replaced = doc.createRange();
+          replaced.setStart(textNode, 0);
+          replaced.setEnd(textNode, text.length);
+          live?.removeAllRanges();
+          live?.addRange(replaced);
+        }
+        doc.execCommand("createLink", false, url);
+        const created = anchorAtSelection();
+        if (created) applyAttrs(created);
+      } else {
+        const anchor = doc.createElement("a");
+        anchor.setAttribute("href", url);
+        anchor.textContent = text || url;
+        if (title) anchor.setAttribute("title", title);
+        if (target) anchor.setAttribute("target", target);
+        const caret =
+          savedRange && editor.contains(savedRange.startContainer) ? savedRange.cloneRange() : null;
+        if (caret) {
+          caret.insertNode(anchor);
+          const after = doc.createRange();
+          after.setStartAfter(anchor);
+          after.collapse(true);
+          live?.removeAllRanges();
+          live?.addRange(after);
+        } else {
+          editor.appendChild(anchor);
+        }
+      }
+    }
+    closeLinkDialog();
+    emitChange();
+  });
   const selectedBlock = (): HTMLElement | null => {
     const selection = doc.getSelection();
     let node = selection?.anchorNode ?? null;
@@ -441,12 +713,7 @@ export function buildWysiwygEditor(
   separator();
 
   const linkGroup = createGroup();
-  addButton(linkGroup, "link", "Link einfügen", () => {
-    const url = doc.defaultView?.prompt("Link-Ziel (https:// …):", "https://");
-    if (url && url !== "https://") {
-      run("createLink", url);
-    }
-  });
+  addButton(linkGroup, "link", "Link einfügen oder bearbeiten", () => openLinkDialog(), "link");
   if (selectInternalLink) {
     addButton(linkGroup, "link", "Internen Link auswählen", () => {
       saveSelection();
@@ -455,7 +722,13 @@ export function buildWysiwygEditor(
         return;
       }
       status.textContent = "";
-      selectInternalLink((url) => run("createLink", url));
+      selectInternalLink((url) => {
+        if (!isValidLinkTarget(url)) {
+          status.textContent = "Ungültige Ziel-URL.";
+          return;
+        }
+        run("createLink", url);
+      });
     }, "internalLink");
   }
   addButton(linkGroup, "link_off", "Link entfernen", () => run("unlink"), "unlink");
@@ -583,7 +856,20 @@ export function buildWysiwygEditor(
     }
   }
 
-  const onSelectionChange = () => saveSelection();
+  const onSelectionChange = () => {
+    saveSelection();
+    // Link buttons reflect the caret: while inside a link the dialog
+    // edits it (highlighted) and unlink is enabled; otherwise they
+    // create a new link.
+    const inLink = anchorAtSelection() !== null;
+    toolbar.querySelectorAll<HTMLElement>("[data-wysiwyg-action='link']").forEach((button) => {
+      button.classList.toggle("is-active", inLink);
+      button.setAttribute("aria-pressed", String(inLink));
+    });
+    toolbar.querySelectorAll<HTMLButtonElement>("[data-wysiwyg-action='unlink']").forEach((button) => {
+      button.disabled = !inLink;
+    });
+  };
   doc.addEventListener("selectionchange", onSelectionChange);
   editor.addEventListener("input", emitChange);
 
@@ -675,6 +961,7 @@ export function buildWysiwygEditor(
       doc.removeEventListener("selectionchange", onSelectionChange);
       if (onDropLinkTarget) {
         editor.removeEventListener("dragover", onDragOver);
+        editor.removeEventListener("dragleave", onDragLeave);
         editor.removeEventListener("drop", onDrop);
       }
     },
