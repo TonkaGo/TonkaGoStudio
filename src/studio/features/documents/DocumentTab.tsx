@@ -60,7 +60,7 @@ type PreviewDevice = "mobile-landscape" | "mobile-portrait" | "tablet" | "deskto
 
 class EditableValidationError extends Error {}
 
-const DEFAULT_TEMPLATE = "site/pages/default.html";
+const DEFAULT_TEMPLATE = "site/documents/default.html";
 const previewDevices = (t: (text: string) => string): { key: PreviewDevice; label: string; title: string }[] => [
   { key: "mobile-landscape", label: t("documents.device_mobile_landscape"), title: t("documents.device_mobile_landscape_title") },
   { key: "mobile-portrait", label: t("documents.device_mobile_portrait"), title: t("documents.device_mobile_portrait_title") },
@@ -336,7 +336,7 @@ export function DocumentTab({ documentId }: Props) {
   // Resume offer for an autosave draft with work the plain working
   // chain lacks (rule 3, §5.7); the value is the draft's updated_at.
   const [draftOffer, setDraftOffer] = useState<string | null>(null);
-  const [pageTemplates, setPageTemplates] = useState<{ name: string; label: string }[]>([]);
+  const [documentTemplates, setDocumentTemplates] = useState<{ name: string; label: string }[]>([]);
   const [emailTemplates, setEmailTemplates] = useState<{ name: string; label: string }[]>([]);
 
   // Selectable page templates come from the active theme (editor
@@ -345,8 +345,8 @@ export function DocumentTab({ documentId }: Props) {
   useEffect(() => {
     apiFetch("/document-templates")
       .then((response) => response.json())
-      .then((body: { name: string; label: string }[]) => setPageTemplates(body ?? []))
-      .catch(() => setPageTemplates([]));
+      .then((body: { name: string; label: string }[]) => setDocumentTemplates(body ?? []))
+      .catch(() => setDocumentTemplates([]));
   }, []);
   useEffect(() => {
     apiFetch("/email-templates")
@@ -416,7 +416,7 @@ export function DocumentTab({ documentId }: Props) {
   }, []);
 
   useEffect(() => {
-    if (document?.type !== "page" && document?.type !== "snippet") return;
+    if (document?.type !== "document" && document?.type !== "snippet") return;
     const refresh = () => { void refreshAutoSaveSetting(); };
     refresh();
     window.addEventListener("tonkago:settings-changed", refresh);
@@ -595,8 +595,8 @@ export function DocumentTab({ documentId }: Props) {
 
   // AutoSave effect: debounced draft write for pages and snippets.
   useEffect(() => {
-    const isPageType = document !== null && (document.type === "page" || document.type === "snippet");
-    if (!isPageType) {
+    const isDocumentType = document !== null && (document.type === "document" || document.type === "snippet");
+    if (!isDocumentType) {
       return;
     }
     if (loadedForRef.current !== documentId) {
@@ -619,7 +619,7 @@ export function DocumentTab({ documentId }: Props) {
   // the plain working chain; the detail response already carries it, so
   // resuming only dismisses the dialog and discarding deletes the draft.
   useEffect(() => {
-    if (document?.type !== "page" && document?.type !== "snippet") return;
+    if (document?.type !== "document" && document?.type !== "snippet") return;
     let active = true;
     void getDocumentDraft(documentId)
       .then((draft) => {
@@ -644,9 +644,9 @@ export function DocumentTab({ documentId }: Props) {
     setDirty(tabKey, true);
   };
 
-  const isPage = document.type === "page" || document.type === "snippet";
+  const isDocument = document.type === "document" || document.type === "snippet";
   const isEmailTemplate = document.type === "email" && document.template.startsWith("site/emails/");
-  const isEditable = isPage || isEmailTemplate;
+  const isEditable = isDocument || isEmailTemplate;
   const previewURL = `${import.meta.env.VITE_API_BASE_URL ?? ""}/admin/api/v1/documents/${documentId}/preview`;
 
   const saveDocument = async () => {
@@ -845,9 +845,9 @@ export function DocumentTab({ documentId }: Props) {
   const isFolder = document.type === "folder";
   const panelTabs: { key: DocumentPanel; label: string; icon: string }[] = [
     ...(isFolder ? [] : [{ key: "edit" as const, label: t("common.edit"), icon: "edit" }]),
-    ...(isPage ? [{ key: "preview" as const, label: t("common.preview"), icon: "visibility" }] : []),
+    ...(isDocument ? [{ key: "preview" as const, label: t("common.preview"), icon: "visibility" }] : []),
     { key: "eigenschaften", label: t("extras.properties"), icon: "tune" },
-    ...(isPage ? [{ key: "versionen" as const, label: "Versionen", icon: "history" }] : []),
+    ...(isDocument ? [{ key: "versionen" as const, label: "Versionen", icon: "history" }] : []),
     ...(isFolder ? [] : [{ key: "zeitplan" as const, label: t("extras.schedule"), icon: "schedule" }]),
     { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
     { key: "notizen", label: t("extras.notes"), icon: "notes" },
@@ -857,7 +857,7 @@ export function DocumentTab({ documentId }: Props) {
   const settingsSections = document.type === "email"
     ? [{ key: "email", icon: "mail", label: t("documents.email_settings") }]
     : [
-        ...(isPage ? [{ key: "blocks", icon: "add", label: t("documents.add_areas") }] : []),
+        ...(isDocument ? [{ key: "blocks", icon: "add", label: t("documents.add_areas") }] : []),
         { key: "content", icon: "tune", label: t("documents.content_settings") },
         { key: "language", icon: "language", label: t("documents.language") },
         { key: "seo", icon: "search", label: t("documents.seo") },
@@ -964,7 +964,7 @@ export function DocumentTab({ documentId }: Props) {
           <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`} style={activePanel === "edit" ? undefined : { display: "none" }}>
             <div className="document-edit-main">
               <div ref={toastHostRef} className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
-              {isPage && (
+              {isDocument && (
                 <IframeLayoutEditor
                   ref={editorRef}
                   documentId={document.id}
@@ -1028,7 +1028,7 @@ export function DocumentTab({ documentId }: Props) {
                 <p className="hint">{t("documents.internal_link_hint")}</p>
               )}
             </div>
-            {(isPage || document.type === "link" || document.type === "email") && (
+            {(isDocument || document.type === "link" || document.type === "email") && (
               <SettingsSidebar
                 label={t("documents.settings_aria")}
                 open={settingsOpen}
@@ -1090,7 +1090,7 @@ export function DocumentTab({ documentId }: Props) {
                     <DocumentSettingsSidebar
                       document={document}
                       settings={settings}
-                      pageTemplates={pageTemplates}
+                      documentTemplates={documentTemplates}
                       emailTemplates={emailTemplates}
                       languages={allLanguages}
                       onPatch={patchSettings}
@@ -1101,7 +1101,7 @@ export function DocumentTab({ documentId }: Props) {
               />
             )}
           </div>
-        {activePanel === "preview" && isPage && (
+        {activePanel === "preview" && isDocument && (
           <div className="document-preview-stage" data-device={previewDevice}>
             <PreviewFrame
               key={`${reloadKey}:${editablesVisible ? 1 : 0}`}
@@ -1114,7 +1114,7 @@ export function DocumentTab({ documentId }: Props) {
         {activePanel === "eigenschaften" && (
           <ElementExtras kind="document" id={documentId} section="eigenschaften" onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
         )}
-        {activePanel === "versionen" && isPage && (
+        {activePanel === "versionen" && isDocument && (
           <DocumentVersionsPanel
             documentId={documentId}
             title={t("documents.preview_title", { path: document.path })}
@@ -1136,7 +1136,7 @@ export function DocumentTab({ documentId }: Props) {
           <ElementExtras kind="document" id={documentId} section="tags" />
         )}
       </div>
-      {activePanel === "preview" && isPage && (
+      {activePanel === "preview" && isDocument && (
         <div className="document-preview-toolbar" role="group" aria-label={t("documents.preview_size")}>
           {previewDevices(t).map((device) => (
             <button
@@ -1175,7 +1175,7 @@ export function DocumentTab({ documentId }: Props) {
 function DocumentSettingsSidebar({
   document,
   settings,
-  pageTemplates,
+  documentTemplates,
   emailTemplates,
   languages,
   onPatch,
@@ -1183,7 +1183,7 @@ function DocumentSettingsSidebar({
 }: {
   document: Document;
   settings: DocumentSettings;
-  pageTemplates: { name: string; label: string }[];
+  documentTemplates: { name: string; label: string }[];
   emailTemplates: { name: string; label: string }[];
   languages: Language[];
   onPatch: (patch: Partial<DocumentSettings>) => void;
@@ -1240,8 +1240,8 @@ function DocumentSettingsSidebar({
               <StudioSelect
                 value={settings.template}
                 options={[
-                  ...(pageTemplates.some((template) => template.name === settings.template) ? [] : [{ value: settings.template, label: settings.template || "—" }]),
-                  ...pageTemplates.map((template) => ({ value: template.name, label: template.label })),
+                  ...(documentTemplates.some((template) => template.name === settings.template) ? [] : [{ value: settings.template, label: settings.template || "—" }]),
+                  ...documentTemplates.map((template) => ({ value: template.name, label: template.label })),
                 ]}
                 onChange={(value) => onPatch({ template: value })}
               />
@@ -1259,7 +1259,7 @@ function DocumentSettingsSidebar({
                 ariaLabel={t("documents.language")}
               />
             </label>
-            {document.type === "page" || document.type === "snippet" ? (
+            {document.type === "document" || document.type === "snippet" ? (
               <DocumentTranslationsPanel documentId={document.id} />
             ) : null}
           </section>
