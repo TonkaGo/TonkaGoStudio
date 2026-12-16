@@ -16,6 +16,7 @@ import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { FieldCollectionsTab, type FieldCollectionActions } from "./FieldCollectionsTab";
 import { useTabsStore } from "../../workspace/tabsStore";
+import { useSchemaBulkStore } from "./schemaBulkStore";
 
 type CollectionRow = Awaited<ReturnType<typeof listFieldCollections>>[number];
 
@@ -131,33 +132,35 @@ export function FieldCollectionsPage() {
       onReload={() => void load()}
       footerActions={
         activeActions ? (
-          <>
-            <button
-              type="button"
-              className="document-footer-reload"
-              aria-label={t("common.reload")}
-              title={t("common.reload")}
-              disabled={activeActions.busy}
-              onClick={activeActions.reloadCollection}
-            >
-              <Icon name="refresh" aria-hidden />
-            </button>
-            <FooterMoreMenu
-              label={t("classes.more")}
-              disabled={activeActions.busy}
-              items={[
+            <>
+              <button
+                type="button"
+                className="document-footer-reload"
+                aria-label={t("common.reload")}
+                title={t("common.reload")}
+                disabled={activeActions.busy}
+                onClick={activeActions.reloadCollection}
+              >
+                <Icon name="refresh" aria-hidden />
+              </button>
+              <FooterMoreMenu
+                label={t("classes.more")}
+                disabled={activeActions.busy}
+                items={[
                 { label: t("collections.export"), icon: "download", disabled: String(activeId) === "new", onClick: activeActions.exportCollection },
                 { label: t("collections.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importCollection },
-              ]}
-            />
-            <button type="button" className="context-danger" disabled={activeActions.busy} onClick={activeActions.discard}>
-              {t("common.discard")}
-            </button>
-            <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>
-              {t("common.save")}
-            </button>
-          </>
-        ) : null
+                { label: t("schema.bulk_export"), icon: "download", onClick: () => useSchemaBulkStore.getState().open("export") },
+                { label: t("schema.bulk_import"), icon: "upload", onClick: () => useSchemaBulkStore.getState().open("import") },
+                ]}
+              />
+              <button type="button" className="context-danger" disabled={activeActions.busy} onClick={activeActions.discard}>
+                {t("common.discard")}
+              </button>
+              <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>
+                {t("common.save")}
+              </button>
+            </>
+          ) : null
       }
     >
       {(active, open) =>

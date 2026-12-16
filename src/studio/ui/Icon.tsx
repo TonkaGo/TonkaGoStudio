@@ -10,6 +10,9 @@
 const ICON_ALIASES: Record<string, string> = {
   push_pin_off: "push_pin",
   spark: "auto_awesome",
+  // "rotate_180" has no Material Symbols glyph; the refresh arrow
+  // (proven subset glyph) conveys the 180° turn.
+  rotate_180: "refresh",
   // "more_horiz" (horizontal ellipsis) is not in the bundled subset
   // font; the vertical variant conveys the same "more" meaning and
   // is already proven in the studio menus.

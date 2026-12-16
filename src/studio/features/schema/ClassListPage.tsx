@@ -18,6 +18,7 @@ import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
 import { ClassTab, type ClassTabActions } from "./ClassTab";
 import { useTabsStore } from "../../workspace/tabsStore";
+import { useSchemaBulkStore } from "./schemaBulkStore";
 
 export function ClassListPage() {
   const t = useT();
@@ -26,6 +27,7 @@ export function ClassListPage() {
   const { openIds, activeId, select, close, reorder } = useSettingsTabs(null);
   const actionsRef = useRef(new Map<string, ClassTabActions>());
   const [, setActionsTick] = useState(0);
+  const openBulk = (mode: "export" | "import") => useSchemaBulkStore.getState().open(mode);
 
 
   const exportClassById = async (id: number, label: string) => {
@@ -145,6 +147,8 @@ export function ClassListPage() {
               items={[
                 { label: t("classes.export"), icon: "download", disabled: String(activeId) === "new", onClick: activeActions.exportClass },
                 { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importClass },
+                { label: t("schema.bulk_export"), icon: "download", onClick: () => openBulk("export") },
+                { label: t("schema.bulk_import"), icon: "upload", onClick: () => openBulk("import") },
               ]}
             />
             <button type="button" className="context-danger" disabled={activeActions.busy} onClick={activeActions.discard}>

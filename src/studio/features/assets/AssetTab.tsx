@@ -4,7 +4,7 @@
 // creates a new version.
 
 import { useT } from "../../i18n";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { apiFetch } from "../../../api/client";
 import {
@@ -42,6 +42,7 @@ import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { SettingsSidebar } from "../../ui/SettingsSidebar";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
+import { ZoomBar } from "../../ui/ZoomBar";
 import { EditorShell } from "../../ui/EditorShell";
 
 interface Props {
@@ -92,6 +93,39 @@ export function AssetTab({ assetId }: Props) {
   // the error placeholder instead of a broken image.
   const [previewFailed, setPreviewFailed] = useState(false);
   const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [previewZoom, setPreviewZoom] = useState(100);
+  // Die eingepasste Breite bei 100 % — der Zoom skaliert relativ zu
+  // ihr (nicht zur Originalgröße). Wird bei 100 % gemessen.
+  const previewMediaRef = useRef<HTMLImageElement & HTMLVideoElement>(null);
+  const [previewFitWidth, setPreviewFitWidth] = useState(0);
+
+  // Beim Asset-Wechsel zurück auf 100 %.
+  useEffect(() => {
+    setPreviewZoom(100);
+    setPreviewFitWidth(0);
+  }, [assetId]);
+
+  // Fit-Breite messen, solange Zoom bei 100 % ist (auch bei Resize).
+  useEffect(() => {
+    if (previewZoom !== 100 || !previewLoaded) return;
+    const measure = () => {
+      const el = previewMediaRef.current;
+      if (el) setPreviewFitWidth(el.clientWidth);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (previewMediaRef.current?.parentElement) {
+      observer.observe(previewMediaRef.current.parentElement);
+    }
+    return () => observer.disconnect();
+  }, [previewZoom, previewLoaded, assetId]);
+
+  const previewStyle = (loaded: boolean): CSSProperties =>
+    previewZoom === 100
+      ? { maxWidth: "100%", maxHeight: "calc(100vh - 14rem)", width: "auto", height: "auto", display: loaded ? undefined : "none" }
+      : previewFitWidth > 0
+        ? { width: `${(previewFitWidth * previewZoom) / 100}px`, height: "auto", maxWidth: "none", maxHeight: "none" }
+        : { width: `${previewZoom}%`, height: "auto", maxWidth: "none", maxHeight: "none" };
   const [reloadNonce, setReloadNonce] = useState(0);
   useEffect(() => {
     setPreviewFailed(false);
@@ -358,14 +392,15 @@ export function AssetTab({ assetId }: Props) {
             <div className="asset-edit-main">
         <div className="asset-content">
           {section === "vorschau" && (
-            <div className="asset-preview">
+            <div className="asset-preview-viewport">
+              <div className="asset-preview">
               {isImage && previewFailed ? (
                 <AssetErrorPlaceholder label={asset.filename} large />
-              ) : isImage ? (
+              ) : isImage && focusMode ? (
+                // Fokus-Modus: die kompakte Bühne mit klickbarem Fokuspunkt.
                 <div
-                  className={`focus-stage${focusMode ? " focus-stage-active" : ""}`}
+                  className="focus-stage focus-stage-active"
                   onClick={(event) => {
-                    if (!focusMode) return;
                     const rect = event.currentTarget.getBoundingClientRect();
                     const x = ((event.clientX - rect.left) / rect.width) * 100;
                     const y = ((event.clientY - rect.top) / rect.height) * 100;
@@ -374,7 +409,7 @@ export function AssetTab({ assetId }: Props) {
                 >
                   {!previewLoaded && <AssetTypePlaceholder icon="image" label={asset.filename} large loading />}
                   <img key={reloadNonce} src={assetContentURL(assetId)} alt={alt.de ?? asset.filename} style={previewLoaded ? undefined : { display: "none" }} onLoad={() => setPreviewLoaded(true)} onError={() => setPreviewFailed(true)} />
-                  {previewLoaded && (focusMode || (metadata.focus_x != null && metadata.focus_y != null)) && (
+                  {previewLoaded && (
                     <span
                       className="focus-crosshair"
                       style={{
@@ -384,19 +419,44 @@ export function AssetTab({ assetId }: Props) {
                     />
                   )}
                 </div>
+              ) : isImage ? (
+                // Normale Ansicht: bei 100% passt das Bild komplett in
+                // die Vorschaufläche (contain), darüber skaliert der
+                // Zoom die Breite (scrollbar, nichts wird abgeschnitten).
+                <div className="asset-zoom-stage">
+                  {!previewLoaded && <AssetTypePlaceholder icon="image" label={asset.filename} large loading />}
+                  <img
+                    key={reloadNonce}
+                    ref={previewMediaRef}
+                    src={assetContentURL(assetId)}
+                    alt={alt.de ?? asset.filename}
+                    style={previewStyle(previewLoaded)}
+                    onLoad={() => setPreviewLoaded(true)}
+                    onError={() => setPreviewFailed(true)}
+                  />
+                </div>
               ) : isPDF ? (
                 <iframe title={asset.filename} src={assetContentURL(assetId)} className="asset-pdf-preview" />
               ) : isMedia ? (
-                <video controls src={assetContentURL(assetId)} />
+                <div className="asset-zoom-stage">
+                  <video
+                    ref={previewMediaRef}
+                    controls
+                    src={assetContentURL(assetId)}
+                    style={previewStyle(true)}
+                  />
+                </div>
               ) : (
                 <p className="hint">{asset.mime_type}</p>
               )}
-              <p className="hint">
-                {asset.path} · {asset.size_bytes} Bytes
-                {asset.width && asset.height ? ` · ${asset.width}×${asset.height}` : ""}
-              </p>
               {isImage && focusMode && (
                 <p className="hint">{t("assets.focus_hint_short")}</p>
+              )}
+              </div>
+              {(isImage || isMedia) && (
+                <div className="asset-preview-zoombar-fixed">
+                  <ZoomBar value={previewZoom} onChange={setPreviewZoom} aria-label={t("assets.preview_zoom")} />
+                </div>
               )}
             </div>
           )}

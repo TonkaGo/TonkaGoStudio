@@ -14,6 +14,19 @@ body,
   height: 100%;
 }
 
+// Visually hidden but accessible (screen-reader-only labels).
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 // Studio density (rem only): the rem basis stays at the browser
 // default 16px; body text is 0.9375rem (15px) and icons 1rem (16px).
 // Component sizes in rem scale centrally with the root basis. Site

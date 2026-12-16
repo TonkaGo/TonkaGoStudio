@@ -176,6 +176,7 @@ export function buildWysiwygEditor(
   styleTemplates: WysiwygStyle[] = [],
   selectInternalLink?: (onPick: (url: string) => void) => void,
   editorOptions?: { inline: boolean; toolbar?: string[] },
+  onDropLinkTarget?: (kind: "document" | "asset", id: number) => Promise<{ href: string; label: string } | null>,
 ): { editor: HTMLElement; setHTML: (html: string) => void; destroy: () => void } {
   installEditorStyles(doc);
   const inline = editorOptions?.inline === true;
@@ -239,6 +240,74 @@ export function buildWysiwygEditor(
     editor.focus();
     emitChange();
   };
+
+  // Drop a document/asset from the tree onto the text: a selection
+  // becomes the link text, without a selection the element's
+  // name/key becomes the link text at the drop point.
+  const dropTypes = (event: DragEvent) => {
+    const types = event.dataTransfer?.types ?? [];
+    if (types.includes("text/tonkago-document")) return { kind: "document" as const, type: "text/tonkago-document" };
+    if (types.includes("text/tonkago-asset")) return { kind: "asset" as const, type: "text/tonkago-asset" };
+    return null;
+  };
+  const onDragOver = (event: DragEvent) => {
+    if (!onDropLinkTarget || !dropTypes(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "link";
+  };
+  const onDrop = (event: DragEvent) => {
+    if (!onDropLinkTarget) return;
+    const hit = dropTypes(event);
+    if (!hit) return;
+    const id = Number(event.dataTransfer?.getData(hit.type));
+    if (!Number.isSafeInteger(id) || id < 1) return;
+    event.preventDefault();
+    void onDropLinkTarget(hit.kind, id).then((target) => {
+      if (!target) return;
+      const selection = doc.getSelection();
+      const live = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
+      const selectionRange =
+        live && !live.collapsed && editor.contains(live.commonAncestorContainer)
+          ? live
+          : savedRange && !savedRange.collapsed && editor.contains(savedRange.commonAncestorContainer)
+            ? savedRange
+            : null;
+      if (selectionRange) {
+        // Markierter Text wird der Linktext (wie createLink im Toolbar-Pfad)
+        doc.defaultView?.focus();
+        selection?.removeAllRanges();
+        selection?.addRange(selectionRange.cloneRange());
+        doc.execCommand("createLink", false, target.href);
+        editor.focus();
+        emitChange();
+        return;
+      }
+      const caret = event.clientX !== undefined && "caretRangeFromPoint" in doc
+        ? (doc as Document & { caretRangeFromPoint: (x: number, y: number) => Range | null }).caretRangeFromPoint(event.clientX, event.clientY)
+        : null;
+      const range = caret && editor.contains(caret.startContainer) ? caret : null;
+      range?.deleteContents();
+      const anchor = doc.createElement("a");
+      anchor.setAttribute("href", target.href);
+      anchor.textContent = target.label;
+      if (range) {
+        range.insertNode(anchor);
+        const after = doc.createRange();
+        after.setStartAfter(anchor);
+        after.collapse(true);
+        selection?.removeAllRanges();
+        selection?.addRange(after);
+      } else {
+        editor.appendChild(anchor);
+      }
+      editor.focus();
+      emitChange();
+    });
+  };
+  if (onDropLinkTarget) {
+    editor.addEventListener("dragover", onDragOver);
+    editor.addEventListener("drop", onDrop);
+  }
   const selectedBlock = (): HTMLElement | null => {
     const selection = doc.getSelection();
     let node = selection?.anchorNode ?? null;
@@ -604,6 +673,10 @@ export function buildWysiwygEditor(
     },
     destroy: () => {
       doc.removeEventListener("selectionchange", onSelectionChange);
+      if (onDropLinkTarget) {
+        editor.removeEventListener("dragover", onDragOver);
+        editor.removeEventListener("drop", onDrop);
+      }
     },
   };
 }
