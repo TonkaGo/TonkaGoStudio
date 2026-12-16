@@ -73,6 +73,7 @@ const previewDevices = (t: (text: string) => string): { key: PreviewDevice; labe
 // envelope of email documents).
 interface DocumentSettings {
   template: string;
+  controller: string;
   language: string;
   seo_title: string;
   seo_description: string;
@@ -92,6 +93,7 @@ interface DocumentSettings {
 
 const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
   template,
+  controller: "",
   language: "de",
   seo_title: "",
   seo_description: "",
@@ -338,22 +340,36 @@ export function DocumentTab({ documentId }: Props) {
   const [draftOffer, setDraftOffer] = useState<string | null>(null);
   const [documentTemplates, setDocumentTemplates] = useState<{ name: string; label: string }[]>([]);
   const [emailTemplates, setEmailTemplates] = useState<{ name: string; label: string }[]>([]);
+  const [documentControllers, setDocumentControllers] = useState<{ key: string; template: string; site_key?: string; has_page: boolean; has_form: boolean; default: boolean }[]>([]);
 
-  // Selectable page templates come from the active theme (editor
-  // style); the current value stays selectable even when the theme
-  // no longer provides it.
+  // Selectable document templates come from the active theme (editor
+  // style, site-scoped when the document has a site); the current
+  // value stays selectable even when the theme no longer provides it.
+  const templateScope = document?.site_id ? `?site_id=${document.site_id}` : "";
   useEffect(() => {
-    apiFetch("/document-templates")
+    apiFetch(`/document-templates${templateScope}`)
       .then((response) => response.json())
       .then((body: { name: string; label: string }[]) => setDocumentTemplates(body ?? []))
       .catch(() => setDocumentTemplates([]));
-  }, []);
+  }, [templateScope]);
   useEffect(() => {
-    apiFetch("/email-templates")
+    apiFetch(`/email-templates${templateScope}`)
       .then((response) => response.json())
       .then((body: { name: string; label: string }[]) => setEmailTemplates(body))
       .catch((err) => pushErrorToast(messageOf(err)));
-  }, []);
+  }, [templateScope]);
+  // Registered template controllers applicable to this document's
+  // template + site (document-level selection in the settings).
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (settings.template) params.set("template", settings.template);
+    if (document?.site_id) params.set("site_id", String(document.site_id));
+    const qs = params.toString();
+    apiFetch(`/controllers${qs ? `?${qs}` : ""}`)
+      .then((response) => response.json())
+      .then((body: { key: string; template: string; site_key?: string; has_page: boolean; has_form: boolean; default: boolean }[]) => setDocumentControllers(body ?? []))
+      .catch((err) => pushErrorToast(messageOf(err)));
+  }, [settings.template, document?.site_id]);
   // The brick registry lives on disk server-side; the studio reads it
   // through the API (extension labels drive the toolbars).
   useEffect(() => {
@@ -523,6 +539,7 @@ export function DocumentTab({ documentId }: Props) {
     setDocument(loaded);
     setSettings({
       ...emptySettings(loaded.template || DEFAULT_TEMPLATE),
+      controller: loaded.controller || "",
       language: loaded.language || "de",
       seo_title: loaded.seo_title || "",
       seo_description: loaded.seo_description || "",
@@ -1092,6 +1109,7 @@ export function DocumentTab({ documentId }: Props) {
                       settings={settings}
                       documentTemplates={documentTemplates}
                       emailTemplates={emailTemplates}
+                      documentControllers={documentControllers}
                       languages={allLanguages}
                       onPatch={patchSettings}
                       section={item.key}
@@ -1177,6 +1195,7 @@ function DocumentSettingsSidebar({
   settings,
   documentTemplates,
   emailTemplates,
+  documentControllers,
   languages,
   onPatch,
   section,
@@ -1185,6 +1204,7 @@ function DocumentSettingsSidebar({
   settings: DocumentSettings;
   documentTemplates: { name: string; label: string }[];
   emailTemplates: { name: string; label: string }[];
+  documentControllers: { key: string; template: string; site_key?: string; has_page: boolean; has_form: boolean; default: boolean }[];
   languages: Language[];
   onPatch: (patch: Partial<DocumentSettings>) => void;
   section: string;
@@ -1243,9 +1263,28 @@ function DocumentSettingsSidebar({
                   ...(documentTemplates.some((template) => template.name === settings.template) ? [] : [{ value: settings.template, label: settings.template || "—" }]),
                   ...documentTemplates.map((template) => ({ value: template.name, label: template.label })),
                 ]}
-                onChange={(value) => onPatch({ template: value })}
+                onChange={(value) => onPatch({ template: value, controller: "" })}
               />
             </label>
+            {document.type === "document" && (
+              <>
+                <label>
+                  {t("documents.controller")}
+                  <StudioSelect
+                    value={settings.controller}
+                    options={[
+                      { value: "", label: t("documents.controller_default") },
+                      ...(settings.controller && !documentControllers.some((c) => c.key === settings.controller)
+                        ? [{ value: settings.controller, label: settings.controller }]
+                        : []),
+                      ...documentControllers.filter((c) => !c.default).map((c) => ({ value: c.key, label: c.key })),
+                    ]}
+                    onChange={(value) => onPatch({ controller: value })}
+                  />
+                </label>
+                <p className="hint">{t("documents.controller_hint")}</p>
+              </>
+            )}
           </section>
           <section className="document-settings-panel" hidden={section !== "language"}>
             <h3>{t("documents.language")}</h3>
