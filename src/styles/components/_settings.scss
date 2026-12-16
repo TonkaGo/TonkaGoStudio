@@ -297,6 +297,7 @@
 .grid-import-report ul { margin: 4px 0 0; padding-left: 18px; }
 
 /* SettingsWorkspace layout (list + sub-tabs + bottom bar) */
+.tab-content:has(> .settings-workspace) { padding: 0; overflow: hidden; }
 .settings-workspace { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .settings-workspace-main { display: flex; flex: 1; min-height: 0; }
 .settings-workspace-list { width: 280px; flex: none; border-right: 1px solid var(--tonkago-border, #e5e0da); padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
@@ -332,3 +333,53 @@
 .settings-workspace-body .thumbnails-tab,
 .settings-workspace-body .fieldcollections-tab,
 .settings-workspace-body .modal-form { padding: 0; }
+
+/* AdminWorkspace: the shared panel for the flat administration
+   pages (redirects, website settings, recycle bin, tags, predefined
+   properties, email log, cronjobs, translations) — flush with the
+   tab surface like the document editor: subnav-style head, studio
+   action footer pinned at the bottom, no outer spacing. */
+.tab-content:has(> .admin-workspace) {
+  padding: 0;
+  overflow: hidden;
+}
+.admin-workspace { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--tonkago-color-surface); overflow: hidden; }
+.admin-workspace-head { display: flex; align-items: center; gap: var(--tonkago-space-3); padding: var(--tonkago-space-2) var(--tonkago-space-3); border-bottom: 1px solid var(--tonkago-color-border); flex: none; }
+.admin-workspace-title { margin: 0; font-size: 1rem; }
+.admin-workspace-actions { display: flex; align-items: center; gap: var(--tonkago-space-2); }
+.admin-workspace-search { margin-left: auto; display: flex; align-items: center; }
+.admin-workspace-head-custom { border-bottom: 0; }
+.admin-workspace-head-custom .translations-head { padding: var(--tonkago-space-2) var(--tonkago-space-3); }
+/* The subnav clips vertical overflow (overflow-x auto) — custom
+   heads with dropdowns (translations language filter) must escape. */
+.document-subnav.admin-workspace-head-custom { overflow: visible; }
+.admin-workspace-foot .translations-footer { padding: 0; border-top: 0; }
+.admin-workspace-body { flex: 1; min-height: 0; overflow: auto; padding: var(--tonkago-space-3); }
+.admin-workspace-body-flush { padding: 0; }
+.admin-workspace-foot { display: flex; align-items: center; gap: var(--tonkago-space-3); padding: var(--tonkago-space-2) var(--tonkago-space-3); border-top: 1px solid var(--tonkago-color-border); flex: none; }
+.redirects-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.redirects-table th, .redirects-table td { border-bottom: 1px solid var(--tonkago-color-border); padding: var(--tonkago-space-1) var(--tonkago-space-2); text-align: left; white-space: nowrap; }
+.redirects-table td input[type='checkbox'] { width: auto; margin: 0; }
+.redirects-table td input[type='date'], .redirects-table td input[type='number'] { width: auto; }
+.redirects-row-new td { background: var(--tonkago-accent-soft, #f6eae2); }
+.redirects-row-actions { display: inline-flex; gap: 4px; }
+.redirects-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--tonkago-space-3); padding: var(--tonkago-space-2) var(--tonkago-space-4); border-top: 1px solid var(--tonkago-color-border); }
+.redirects-footer-links { display: flex; align-items: center; gap: var(--tonkago-space-3); }
+.redirects-import-label { position: relative; overflow: hidden; cursor: pointer; }
+.redirects-import-label input[type='file'] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* URL chip (redirect targets, reusable for other internal targets) */
+.url-chip { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--tonkago-accent-soft, #f6eae2); color: var(--tonkago-color-primary); text-decoration: none; }
+.url-chip:hover { text-decoration: underline; }
+
+/* Schema bulk dialogs (Klassen/Feldsammlungen) */
+.schema-bulk-section { border: 1px solid var(--tonkago-color-border); border-radius: 8px; padding: 10px; margin: 0 0 10px; }
+.schema-bulk-section legend { font-weight: 600; padding: 0 4px; }
+.schema-bulk-actions { display: flex; flex-wrap: wrap; gap: var(--tonkago-space-2); margin-bottom: 8px; }
+.schema-bulk-entry { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.schema-bulk-entry input[type='checkbox'] { width: auto; margin: 0; }
+.schema-bulk-key { color: var(--tonkago-color-muted); font-size: 0.85em; }
+.schema-bulk-footer { display: flex; justify-content: flex-end; gap: var(--tonkago-space-2); margin-top: 12px; }
+.schema-bulk-drop { display: block; border: 2px dashed var(--tonkago-color-border); border-radius: 10px; padding: 24px; text-align: center; cursor: pointer; color: var(--tonkago-color-muted); }
+.schema-bulk-drop input[type='file'] { display: none; }
+.footer-spacer { flex: 1; }

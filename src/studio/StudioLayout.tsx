@@ -24,6 +24,7 @@ import { SearchModal } from "./ui/SearchModal";
 import { UploadProgressModal } from "./UploadProgressModal";
 import { PluginBridgeHost } from "./PluginBridgeHost";
 import { ToastStack } from "./ui/ToastStack";
+import { SchemaBulkModals } from "./features/schema/SchemaBulkModals";
 import { ErrorLogPanel } from "./ui/ErrorLogPanel";
 import { useErrorLogStore } from "./ui/errorLogStore";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
@@ -172,6 +173,18 @@ export function StudioLayout() {
           <div className="studio-rail-group">
             <img className="studio-brand" src={`${import.meta.env.BASE_URL}favicon-96x96.png`} alt="TonkaGo Studio" />
             <ProfileMenu user={user} />
+            <button
+              type="button"
+              className={`studio-rail-button ${area === "admin" || adminMenuOpen ? "rail-button-active" : ""}`}
+              aria-label={t("settings.title")}
+              title={t("layout.administration")}
+              aria-pressed={area === "admin"}
+              aria-expanded={adminMenuOpen}
+              aria-controls="admin-navigation-menu"
+              onClick={() => setAdminMenuOpen((open) => !open)}
+            >
+              <Icon name="settings" />
+            </button>
             <NotificationBell />
             {errorCount > 0 && (
               <button
@@ -193,18 +206,6 @@ export function StudioLayout() {
               onClick={() => setSearchOpen(true)}
             >
               <Icon name="search" />
-            </button>
-            <button
-              type="button"
-              className={`studio-rail-button ${area === "admin" || adminMenuOpen ? "rail-button-active" : ""}`}
-              aria-label={t("settings.title")}
-              title={t("layout.administration")}
-              aria-pressed={area === "admin"}
-              aria-expanded={adminMenuOpen}
-              aria-controls="admin-navigation-menu"
-              onClick={() => setAdminMenuOpen((open) => !open)}
-            >
-              <Icon name="settings" />
             </button>
           </div>
           <PluginRail
@@ -303,6 +304,7 @@ export function StudioLayout() {
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <PluginBridgeHost />
       <ToastStack />
+      <SchemaBulkModals />
       <ErrorLogPanel open={errorLogOpen} onClose={() => setErrorLogOpen(false)} />
     </div>
   );

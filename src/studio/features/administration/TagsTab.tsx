@@ -8,7 +8,7 @@ import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { StudioField, StudioInput } from "../../ui/StudioFormElements";
 import { TagSearchField, TagTree } from "../../ui/TagTree";
-import { AdminPageHeader } from "../../ui/AdminPageHeader";
+import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { TreeContextMenu } from "../../tree/SidebarSection";
 
@@ -98,8 +98,7 @@ export function TagsTab() {
   };
 
   return (
-    <div className="tags-tab tags-configurator">
-      <AdminPageHeader
+    <AdminWorkspace
         title={t("tags.title")}
         actions={
           <button type="button" disabled={busy} onClick={() => startCreate(null)}>
@@ -107,7 +106,7 @@ export function TagsTab() {
           </button>
         }
         search={<TagSearchField value={query} onChange={setQuery} />}
-      />
+      >
       <TagTree
         tags={tags}
         query={query}
@@ -162,6 +161,6 @@ export function TagsTab() {
           ]}
         />
       )}
-    </div>
+    </AdminWorkspace>
   );
 }

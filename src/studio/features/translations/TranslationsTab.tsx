@@ -9,6 +9,8 @@ import { listLanguages, type Language } from "../../../api/languages";
 import { listTranslationDomains, listTranslations, type TranslationRow } from "../../../api/translations";
 import { useAuthStore } from "../../auth/authStore";
 import { Icon } from "../../ui/Icon";
+import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { FlagIcon, languageRegionCode } from "../../ui/FlagIcon";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import { uiConfirm } from "../../ui/dialogs";
@@ -87,8 +89,6 @@ export function TranslationsTab() {
   const [loadedDomain, setLoadedDomain] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(20);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLSpanElement | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = async () => {
@@ -101,7 +101,6 @@ export function TranslationsTab() {
     setTranslations([]);
     setEditing(null);
     setPage(1);
-    setMoreOpen(false);
     void Promise.all([listTranslations(undefined, domain), domain === "studio" ? Promise.resolve([]) : listLanguages()])
       .then(([rows, availableLanguages]) => {
         if (!active) return;
@@ -135,22 +134,7 @@ export function TranslationsTab() {
     return () => { active = false; };
   }, [domain]);
 
-  // "More actions" overflow menu closes on outside click / Escape.
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (!moreRef.current?.contains(event.target as Node)) setMoreOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMoreOpen(false);
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [moreOpen]);
+
 
   const grouped = useMemo(() => groupTranslations(translations), [translations]);
   const languageCodes = [...new Set([...languages.map((language) => language.code), ...translations.map((row) => row.language)])];
@@ -344,66 +328,154 @@ export function TranslationsTab() {
   };
 
   return (
-    <div className="translations-tab">
-      <div className="translations-head">
-        <form className="translations-new" onSubmit={submitNew}>
-          <label className="translations-new-label" htmlFor="translations-new-key">
-            {t("translations.new_entry")}
-          </label>
-          <input
-            id="translations-new-key"
-            aria-label={t("translations.new_key_aria")}
-            placeholder={t("translations.key")}
-            value={draft.key}
-            required
-            disabled={editing !== null}
-            onChange={(event) => setDraft({ ...draft, key: event.target.value })}
+    <AdminWorkspace
+      flushBody
+      footerLabel={t("translations.title")}
+      head={
+        <div className="translations-head">
+                <form className="translations-new" onSubmit={submitNew}>
+                  <label className="translations-new-label" htmlFor="translations-new-key">
+                    {t("translations.new_entry")}
+                  </label>
+                  <input
+                    id="translations-new-key"
+                    aria-label={t("translations.new_key_aria")}
+                    placeholder={t("translations.key")}
+                    value={draft.key}
+                    required
+                    disabled={editing !== null}
+                    onChange={(event) => setDraft({ ...draft, key: event.target.value })}
+                  />
+                  <button type="submit" disabled={busy || loadedDomain !== domain || editing !== null || !draft.key.trim()}>
+                    <Icon name="add" aria-hidden /> {t("translations.add_button")}
+                  </button>
+                </form>
+                <div className="translations-head-controls">
+                  <label className="translations-domain">
+                    <span className="sr-only">{t("translations.domain")}</span>
+                    <select aria-label={t("translations.domain_select")} value={domain}
+                      disabled={busy || editing !== null}
+                      onChange={(event) => setDomain(event.target.value)}>
+                      {domains.map((item) => <option key={item} value={item}>{item}</option>)}
+                    </select>
+                  </label>
+                  <span className="translations-domain-new">
+                    <input aria-label={t("translations.domain_new")} placeholder={t("translations.domain_bundle")} value={newDomain}
+                      disabled={busy || editing !== null} onChange={(event) => setNewDomain(event.target.value)} />
+                    <button type="button" disabled={busy || editing !== null || !/^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/.test(newDomain)}
+                      onClick={() => {
+                        setDomains((current) => current.includes(newDomain) ? current : [...current, newDomain]);
+                        setDomain(newDomain);
+                        setNewDomain("");
+                      }}>{t("translations.choose_domain")}</button>
+                  </span>
+                  <span className="translations-search">
+                    <StudioSearchInput aria-label={t("translations.search_aria")} placeholder={t("translations.search_key")} value={search} disabled={editing !== null}
+                      clearLabel={t("translations.search_aria")}
+                      onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+                  </span>
+                  <details className="translations-language-filter">
+                    <summary>{t("translations.toggle_languages")} <Icon name="expand_more" aria-hidden /></summary>
+                    <div>
+                      {languageCodes.map((code) => (
+                        <label key={code}>
+                          <input type="checkbox" checked={!hiddenLanguages.includes(code)} disabled={editing !== null} onChange={(event) => {
+                            setHiddenLanguages((current) => event.target.checked
+                              ? current.filter((item) => item !== code)
+                              : [...current, code]);
+                          }} />
+                          <FlagIcon code={languageRegionCode(code)} size={16} /> {languageName(code)} ({code})
+                        </label>
+                      ))}
+                    </div>
+                  </details>
+                </div>
+              </div>
+      }
+      footerInfo={
+        <div className="translations-io">
+          <FooterMoreMenu
+            label={t("translations.more_actions")}
+            disabled={busy || editing !== null}
+            items={[
+              {
+                label: t("translations.cleanup"),
+                icon: "delete",
+                disabled: busy || loadedDomain !== domain || editing !== null,
+                onClick: cleanup,
+              },
+              {
+                label: t("translations.export_csv"),
+                icon: "download",
+                disabled: busy || loadedDomain !== domain || editing !== null,
+                onClick: () => void exportFile("csv"),
+              },
+              {
+                label: t("translations.import_csv_xliff"),
+                icon: "upload",
+                disabled: busy || loadedDomain !== domain || editing !== null,
+                onClick: () => fileInput.current?.click(),
+              },
+              {
+                label: t("translations.export_xliff", { language: draft.language || t("translations.pick_language") }),
+                icon: "download",
+                disabled: busy || loadedDomain !== domain || !draft.language || editing !== null,
+                onClick: () => void exportFile("xliff"),
+              },
+              {
+                label: t("translations.catalogs_update"),
+                icon: "refresh",
+                disabled: busy || editing !== null,
+                onClick: () => void reinstallCatalogs(),
+              },
+            ]}
           />
-          <button type="submit" disabled={busy || loadedDomain !== domain || editing !== null || !draft.key.trim()}>
-            <Icon name="add" aria-hidden /> {t("translations.add_button")}
-          </button>
-        </form>
-        <div className="translations-head-controls">
-          <label className="translations-domain">
-            <span className="sr-only">{t("translations.domain")}</span>
-            <select aria-label={t("translations.domain_select")} value={domain}
-              disabled={busy || editing !== null}
-              onChange={(event) => setDomain(event.target.value)}>
-              {domains.map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-          </label>
-          <span className="translations-domain-new">
-            <input aria-label={t("translations.domain_new")} placeholder={t("translations.domain_bundle")} value={newDomain}
-              disabled={busy || editing !== null} onChange={(event) => setNewDomain(event.target.value)} />
-            <button type="button" disabled={busy || editing !== null || !/^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/.test(newDomain)}
-              onClick={() => {
-                setDomains((current) => current.includes(newDomain) ? current : [...current, newDomain]);
-                setDomain(newDomain);
-                setNewDomain("");
-              }}>{t("translations.choose_domain")}</button>
-          </span>
-          <span className="translations-search">
-            <StudioSearchInput aria-label={t("translations.search_aria")} placeholder={t("translations.search_key")} value={search} disabled={editing !== null}
-              clearLabel={t("translations.search_aria")}
-              onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
-          </span>
-          <details className="translations-language-filter">
-            <summary>{t("translations.toggle_languages")} <Icon name="expand_more" aria-hidden /></summary>
-            <div>
-              {languageCodes.map((code) => (
-                <label key={code}>
-                  <input type="checkbox" checked={!hiddenLanguages.includes(code)} disabled={editing !== null} onChange={(event) => {
-                    setHiddenLanguages((current) => event.target.checked
-                      ? current.filter((item) => item !== code)
-                      : [...current, code]);
-                  }} />
-                  <FlagIcon code={languageRegionCode(code)} size={16} /> {languageName(code)} ({code})
-                </label>
-              ))}
-            </div>
-          </details>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".csv,.xlf,.xliff,text/csv,application/x-xliff+xml"
+            disabled={busy || loadedDomain !== domain || editing !== null}
+            style={{ display: "none" }}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void importFile(file);
+              event.target.value = "";
+            }}
+          />
+          <LanguagePicker
+            ariaLabel={t("translations.language_aria")}
+            value={draft.language}
+            onChange={(code) => setDraft({ ...draft, language: code })}
+            languages={languages}
+            presets={[]}
+            filterable={false}
+            disabled={editing !== null}
+            placeholder={t("translations.pick_language")}
+          />
         </div>
-      </div>
+      }
+      footerActions={
+        <div className="translations-pager">
+                  <span>{t("translations.entries_total", { count: allKeys.length })}</span>
+                  <StudioPager
+                    flush
+                    page={currentPage}
+                    pages={pages}
+                    disabled={editing !== null}
+                    onPage={setPage}
+                    text={`${currentPage} / ${pages}`}
+                  />
+                  <StudioSelect
+                    ariaLabel={t("translations.per_page")}
+                    value={String(pageSize)}
+                    disabled={editing !== null}
+                    options={PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} ${t("translations.per_page")}` }))}
+                    onChange={(value) => { setPageSize(Number(value)); setPage(1); }}
+                  />
+                </div>
+      }
+    >
+      <div className="translations-tab">
       <div className="translations-grid">
         <table className="translations-table">
           <thead><tr>
@@ -468,71 +540,8 @@ export function TranslationsTab() {
           </tbody>
         </table>
       </div>
-      <footer className="translations-footer">
-        <div className="translations-io">
-          <button type="button" disabled={busy || loadedDomain !== domain || editing !== null} onClick={cleanup}>
-            <Icon name="delete" aria-hidden /> {t("translations.cleanup")}
-          </button>
-          <button type="button" disabled={busy || loadedDomain !== domain || editing !== null} onClick={() => void exportFile("csv")}>
-            <Icon name="download" aria-hidden /> {t("translations.export_csv")}
-          </button>
-          <label className="translations-import">
-            <Icon name="upload" aria-hidden />
-            <input ref={fileInput} type="file" accept=".csv,.xlf,.xliff,text/csv,application/x-xliff+xml"
-              disabled={busy || loadedDomain !== domain || editing !== null} onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void importFile(file);
-              }} />
-            {t("translations.import_csv_xliff")}
-          </label>
-          <span className="translations-more" ref={moreRef}>
-            <button type="button" disabled={busy || editing !== null} aria-haspopup="menu" aria-expanded={moreOpen}
-              onClick={() => setMoreOpen((open) => !open)}>
-              {t("translations.more_actions")} <Icon name="expand_more" aria-hidden />
-            </button>
-            {moreOpen && (
-              <span className="translations-more-menu" role="menu">
-                <button type="button" role="menuitem" disabled={busy || loadedDomain !== domain || !draft.language || editing !== null}
-                  onClick={() => { setMoreOpen(false); void exportFile("xliff"); }}>
-                  {t("translations.export_xliff", { language: draft.language || t("translations.pick_language") })}
-                </button>
-                <button type="button" role="menuitem" disabled={busy || editing !== null}
-                  onClick={() => { setMoreOpen(false); void reinstallCatalogs(); }}>
-                  {t("translations.catalogs_update")}
-                </button>
-              </span>
-            )}
-          </span>
-          <LanguagePicker
-            ariaLabel={t("translations.language_aria")}
-            value={draft.language}
-            onChange={(code) => setDraft({ ...draft, language: code })}
-            languages={languages}
-            presets={[]}
-            filterable={false}
-            disabled={editing !== null}
-            placeholder={t("translations.pick_language")}
-          />
-        </div>
-        <div className="translations-pager">
-          <span>{t("translations.entries_total", { count: allKeys.length })}</span>
-          <StudioPager
-            flush
-            page={currentPage}
-            pages={pages}
-            disabled={editing !== null}
-            onPage={setPage}
-            text={`${currentPage} / ${pages}`}
-          />
-          <StudioSelect
-            ariaLabel={t("translations.per_page")}
-            value={String(pageSize)}
-            disabled={editing !== null}
-            options={PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} ${t("translations.per_page")}` }))}
-            onChange={(value) => { setPageSize(Number(value)); setPage(1); }}
-          />
-        </div>
-      </footer>
+
     </div>
+    </AdminWorkspace>
   );
 }

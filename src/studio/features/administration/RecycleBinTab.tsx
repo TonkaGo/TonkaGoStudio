@@ -8,6 +8,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast } from "../../ui/toastStore";
+import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { useToastStore } from "../../ui/toastStore";
 
 interface RecycleBinRow {
@@ -69,8 +70,7 @@ export function RecycleBinTab() {
   };
 
   return (
-    <div className="recyclebin-tab">
-      <h2>{t("recyclebin.title")}</h2>
+    <AdminWorkspace title={t("recyclebin.title")}>
       <p className="hint">{t("recyclebin.hint")}</p>
       <table>
         <thead>
@@ -114,6 +114,6 @@ export function RecycleBinTab() {
         </tbody>
       </table>
       {entries.length === 0 && <Icon name="delete" />}
-    </div>
+    </AdminWorkspace>
   );
 }
