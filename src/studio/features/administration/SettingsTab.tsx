@@ -18,6 +18,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
+import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { LANGUAGE_PRESETS, LanguagePicker, languageFlagCode } from "../../ui/LanguagePicker";
 import { FlagIcon } from "../../ui/FlagIcon";
 import { languageName } from "../../ui/languageCodes";
@@ -99,6 +100,7 @@ export function SettingsTab() {
   };
 
   return (
+    <AdminWorkspace flushBody>
     <div className="settings-tab">
       <h2>{t("settings.title")}</h2>
 
@@ -212,6 +214,7 @@ export function SettingsTab() {
         </button>
       </ActionFooter>
     </div>
+    </AdminWorkspace>
   );
 }
 
@@ -240,10 +243,9 @@ export function CronJobsTab() {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   return (
-    <div className="settings-tab">
-      <h2>{t("settings.section_cronjobs")}</h2>
+    <AdminWorkspace title={t("settings.section_cronjobs")}>
       <CronJobsSection csrfToken={csrfToken ?? ""} onError={(message) => pushErrorToast(message)} onNotice={(message) => useToastStore.getState().push(message, "success")} />
-    </div>
+    </AdminWorkspace>
   );
 }
 

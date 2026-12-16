@@ -19,6 +19,8 @@ import { CronJobsTab, SettingsTab } from "../features/administration/SettingsTab
 import { ThumbnailsTab } from "../features/thumbnails/ThumbnailsTab";
 import { VideoThumbnailsTab } from "../features/thumbnails/VideoThumbnailsTab";
 import { RecycleBinTab } from "../features/administration/RecycleBinTab";
+import { RedirectsPage } from "../features/administration/RedirectsPage";
+import { WebsiteSettingsPage } from "../features/administration/WebsiteSettingsPage";
 import { RolesPage } from "../features/administration/RolesPage";
 import { TagsTab } from "../features/administration/TagsTab";
 import { PredefinedPropertiesTab } from "../features/administration/PredefinedPropertiesTab";
@@ -206,6 +208,8 @@ export function WorkspaceTabs() {
         {active?.kind === "thumbnails" && <ThumbnailsTab configRef={active.ref} />}
         {active?.kind === "video-thumbnails" && <VideoThumbnailsTab configRef={active.ref} />}
         {active?.kind === "recyclebin" && <RecycleBinTab />}
+        {active?.kind === "redirects" && <RedirectsPage />}
+        {active?.kind === "website-settings" && <WebsiteSettingsPage />}
         {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
         {active?.kind === "asset-grid" && <AssetGridTab />}
         {active?.kind === "object-grid" && <ObjectGridTab />}

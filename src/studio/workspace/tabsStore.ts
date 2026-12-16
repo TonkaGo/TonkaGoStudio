@@ -31,6 +31,8 @@ export type TabKind =
   | "thumbnails"
   | "video-thumbnails"
   | "recyclebin"
+  | "redirects"
+  | "website-settings"
   | "plugin"
   | "module";
 

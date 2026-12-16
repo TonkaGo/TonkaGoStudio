@@ -52,6 +52,8 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/select-options";
     case "quantityvalues":
       return "/admin/quantity-values";
+    case "emails":
+      return "/admin/emails";
     case "settings":
       return "/admin/settings";
     case "cronjobs":
@@ -68,6 +70,10 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/video-thumbnails";
     case "recyclebin":
       return "/admin/recyclebin";
+    case "redirects":
+      return "/admin/redirects";
+    case "website-settings":
+      return "/admin/website-settings";
     case "plugin":
       return `/admin/plugin-view/${encodeURIComponent(String(tab.ref))}`;
     case "module":
@@ -114,6 +120,8 @@ export function tabFromPath(pathname: string): TabTarget | null {
       if (second === "new") return { kind: "language", ref: "", title: t("languages.new") };
       if (second) return { kind: "language", ref: second, title: t("languages.tab_title", { second: second }) };
       return { kind: "language-list", ref: 0, title: t("languages.title") };
+    case "emails":
+      return { kind: "emails", ref: 0, title: t("emaillog.title") };
     case "users":
       return { kind: "users", ref: 0, title: t("users.title") };
     case "roles":
@@ -148,6 +156,10 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "video-thumbnails", ref: 0, title: t("video_thumbnails.title") };
     case "recyclebin":
       return { kind: "recyclebin", ref: 0, title: "Papierkorb" };
+    case "redirects":
+      return { kind: "redirects", ref: 0, title: t("redirects.title") };
+    case "website-settings":
+      return { kind: "website-settings", ref: 0, title: t("website.title") };
     case "plugins":
       if (second) {
         const route = `/admin/${rest.join("/")}`;

@@ -3,6 +3,7 @@
 // PropertiesTable (same grid as the element properties panel) —
 // every cell saves on blur/toggle, no separate form.
 import { useT } from "../../i18n";
+import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -127,8 +128,7 @@ export function PredefinedPropertiesTab() {
   };
 
   return (
-    <div className="predefined-properties-tab">
-      <h2>{t("properties.nav")}</h2>
+    <AdminWorkspace title={t("properties.nav")}>
       <p className="hint">{t("properties.inline_hint")}</p>
       <PropertiesTable
         mode="definitions"
@@ -229,6 +229,6 @@ export function PredefinedPropertiesTab() {
           </tr>
         }
       />
-    </div>
+    </AdminWorkspace>
   );
 }
