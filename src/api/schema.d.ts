@@ -131,6 +131,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/controllers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List template controllers applicable to a template and site */
+        get: operations["listControllers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -626,6 +643,14 @@ export interface components {
             child_count?: number;
             /** Format: date-time */
             updated_at?: string;
+        };
+        ControllerInfo: {
+            key: string;
+            template: string;
+            site_key?: string;
+            has_page?: boolean;
+            has_form?: boolean;
+            default?: boolean;
         };
         Translation: {
             /** @default messages */
@@ -1264,6 +1289,36 @@ export interface operations {
                         name: string;
                         label: string;
                     }[];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listControllers: {
+        parameters: {
+            query?: {
+                template?: string;
+                site_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Applicable controller registrations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControllerInfo"][];
                 };
             };
             /** @description Authentication required */

@@ -9,6 +9,7 @@ export interface Document {
   path: string;
   type: "document" | "snippet" | "link" | "folder" | "email";
   template: string;
+  controller?: string;
   language: string;
   published: boolean;
   locked: boolean;
@@ -116,6 +117,7 @@ export async function updateDocumentSettings(
   id: number,
   settings: {
     template: string;
+    controller: string;
     language: string;
     seo_title: string;
     seo_description: string;
