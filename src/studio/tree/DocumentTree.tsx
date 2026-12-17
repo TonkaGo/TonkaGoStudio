@@ -976,11 +976,15 @@ function MainNode({
   homeIDs,
   homeSites,
   locateID,
+  locateAncestors,
+  onLocateHandled,
 }: {
   onReload: () => void;
   homeIDs: Set<number>;
   homeSites: Map<number, { id: number; isDefault: boolean; isEffectiveDefault: boolean }>;
   locateID?: number | null;
+  locateAncestors?: Document[] | null;
+  onLocateHandled?: () => void;
 }) {
   const t = useT();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -1167,7 +1171,8 @@ function MainNode({
                 homeSites={homeSites}
                 onReload={onReload}
                 locateID={locateID ?? null}
-                locateAncestors={null}
+                locateAncestors={locateAncestors ?? null}
+                onLocateHandled={onLocateHandled}
               />
             ))}
           </ul>
@@ -1355,7 +1360,7 @@ export function DocumentTree() {
       ) : (
         <SidebarSection title={t("tree.pages_section")} dirty={pagesDirty}>
           <ul>
-            <MainNode onReload={load} homeIDs={homeIDs} homeSites={homeSites} locateID={locateID} />
+            <MainNode onReload={load} homeIDs={homeIDs} homeSites={homeSites} locateID={locateID} locateAncestors={locateAncestors} onLocateHandled={clearLocate} />
             {roots.map((document) => (
               <DocNode
                 key={document.id}
