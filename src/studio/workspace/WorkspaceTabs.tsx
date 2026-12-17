@@ -18,6 +18,7 @@ import { ThumbnailsTab } from "../features/thumbnails/ThumbnailsTab";
 import { VideoThumbnailsTab } from "../features/thumbnails/VideoThumbnailsTab";
 import { RecycleBinTab } from "../features/administration/RecycleBinTab";
 import { RedirectsPage } from "../features/administration/RedirectsPage";
+import { RoutesPage } from "../features/administration/RoutesPage";
 import { WebsiteSettingsPage } from "../features/administration/WebsiteSettingsPage";
 import { RobotsPage } from "../features/seo/RobotsPage";
 import { RolesPage } from "../features/administration/RolesPage";
@@ -212,6 +213,7 @@ export function WorkspaceTabs() {
         {active?.kind === "video-thumbnails" && <VideoThumbnailsTab configRef={active.ref} />}
         {active?.kind === "recyclebin" && <RecycleBinTab />}
         {active?.kind === "redirects" && <RedirectsPage />}
+        {active?.kind === "routes" && <RoutesPage />}
         {active?.kind === "website-settings" && <WebsiteSettingsPage />}
         {active?.kind === "profile" && <ProfilePage />}
         {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
