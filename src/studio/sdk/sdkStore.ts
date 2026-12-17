@@ -88,6 +88,35 @@ export interface ModuleWysiwygActionSpec {
   run: (input: WysiwygActionInput) => Promise<string>;
 }
 
+// DocumentPanelRequest is what a page-editor prompt panel sends to its
+// bundle endpoint for one area: the prompt plus the page structure the
+// editor knows (areas, allowed bricks and their fields).
+export interface DocumentPanelRequest {
+  id: number;
+  prompt: string;
+  area: string;
+  language: string;
+  areas: { name: string; allowed: string[] | null; limit: number }[];
+  bricks: { key: string; label: string; description?: string; fields: { name: string; type: string; label?: string; options?: string[] }[] }[];
+  history: { role: "user" | "assistant"; text: string }[];
+}
+
+export interface DocumentPanelResponse {
+  message?: string;
+  changed?: boolean;
+}
+
+// ModuleDocumentPanelSpec is one prompt panel in the settings sidebar
+// of the page editor (declarative: Integration.DocumentPanels).
+export interface ModuleDocumentPanelSpec {
+  key: string;
+  label: string;
+  icon?: string;
+  description?: string;
+  placeholder?: string;
+  send: (payload: DocumentPanelRequest) => Promise<DocumentPanelResponse>;
+}
+
 interface SdkState {
   tabs: Record<string, ModuleTabSpec>;
   nav: ModuleNavSpec[];
@@ -95,12 +124,14 @@ interface SdkState {
   widgets: Record<string, ModuleFieldWidget>;
   editorActions: ModuleEditorActionSpec[];
   wysiwygActions: ModuleWysiwygActionSpec[];
+  documentPanels: ModuleDocumentPanelSpec[];
   registerTab: (spec: ModuleTabSpec) => void;
   registerNav: (spec: ModuleNavSpec) => void;
   registerContextMenu: (spec: ModuleMenuSpec) => void;
   registerFieldWidget: (kind: string, widget: ModuleFieldWidget) => void;
   registerEditorAction: (spec: ModuleEditorActionSpec) => void;
   registerWysiwygAction: (spec: ModuleWysiwygActionSpec) => void;
+  registerDocumentPanel: (spec: ModuleDocumentPanelSpec) => void;
   // reset clears every registry before a module reload.
   reset: () => void;
 }
@@ -112,6 +143,7 @@ export const useSdkStore = create<SdkState>((set) => ({
   widgets: {},
   editorActions: [],
   wysiwygActions: [],
+  documentPanels: [],
 
   registerTab: (spec) => {
     if (!spec.kind || !spec.title || typeof spec.render !== "function") {
@@ -167,5 +199,14 @@ export const useSdkStore = create<SdkState>((set) => ({
     }));
   },
 
-  reset: () => set({ tabs: {}, nav: [], menus: [], widgets: {}, editorActions: [], wysiwygActions: [] }),
+  registerDocumentPanel: (spec) => {
+    if (!spec.key || !spec.label || typeof spec.send !== "function") {
+      return;
+    }
+    set((state) => ({
+      documentPanels: [...state.documentPanels.filter((entry) => entry.key !== spec.key), spec],
+    }));
+  },
+
+  reset: () => set({ tabs: {}, nav: [], menus: [], widgets: {}, editorActions: [], wysiwygActions: [], documentPanels: [] }),
 }));

@@ -241,3 +241,111 @@
   border-left: 2px solid var(--studio-border, rgba(128, 128, 128, 0.3));
   margin-left: 0.6rem;
 }
+
+// Prompt panel of bundle integrations in the page editor sidebar
+// (spacing comes from .sidebar-group like every other section).
+.document-prompt-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-2);
+  max-height: 24rem;
+  overflow-y: auto;
+}
+
+.document-prompt-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-4) var(--tonkago-space-3);
+  border: 1px dashed var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-sm, 0.85rem);
+  text-align: center;
+
+  .material-symbol {
+    font-size: 1.6rem;
+    color: var(--tonkago-color-primary);
+  }
+}
+
+.document-prompt-message,
+.document-prompt-status {
+  display: flex;
+  gap: var(--tonkago-space-2);
+  align-items: flex-start;
+  max-width: 92%;
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  border-radius: var(--tonkago-radius-md);
+  font-size: var(--tonkago-font-size-sm, 0.85rem);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  .material-symbol {
+    flex: none;
+    font-size: 1rem;
+    margin-top: 0.1rem;
+  }
+}
+
+.document-prompt-message {
+  &.is-user {
+    align-self: flex-end;
+    background: var(--tonkago-color-primary-soft);
+    color: var(--tonkago-color-text);
+  }
+
+  &.is-assistant {
+    align-self: flex-start;
+    background: var(--tonkago-color-surface-muted);
+    border: 1px solid var(--tonkago-color-border);
+
+    .material-symbol {
+      color: var(--tonkago-color-primary);
+    }
+  }
+
+  &.is-error {
+    align-self: flex-start;
+    background: var(--tonkago-color-danger-soft);
+    color: var(--tonkago-color-danger);
+  }
+}
+
+.document-prompt-status {
+  align-self: flex-start;
+  align-items: center;
+  color: var(--tonkago-color-text-muted);
+}
+
+.document-prompt-spinner {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid var(--tonkago-color-border);
+  border-top-color: var(--tonkago-color-primary);
+  border-radius: 50%;
+  animation: document-prompt-spin 0.8s linear infinite;
+}
+
+@keyframes document-prompt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.document-prompt-input {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.document-prompt-send {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  width: 100%;
+}

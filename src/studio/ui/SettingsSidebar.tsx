@@ -101,11 +101,16 @@ export function SettingsSidebar({
     setInternalKey(key);
     onSectionChange?.(key);
   };
+  // A section with the toggle's own icon ("tune") gets no second rail
+  // button: the toggle opens that section and closes the sidebar, so
+  // the rail never shows the same icon twice.
+  const toggleSection = sections.find((section) => section.icon === "tune");
+  const railSections = sections.filter((section) => section !== toggleSection);
 
   return (
     <div className="settings-sidebar-container">
       <div className="settings-sidebar-rail" aria-label={label}>
-        {sections.map((section) => (
+        {railSections.map((section) => (
           <button
             key={section.key}
             type="button"
@@ -125,10 +130,14 @@ export function SettingsSidebar({
         {footerButton}
         <button
           type="button"
-          aria-label={open ? collapseLabel : expandLabel}
+          aria-label={open ? collapseLabel : toggleSection?.label ?? expandLabel}
           aria-expanded={open}
-          title={open ? collapseLabel : expandLabel}
-          onClick={() => setOpenBoth(!open)}
+          aria-pressed={toggleSection ? open && activeKey === toggleSection.key : undefined}
+          title={open ? collapseLabel : toggleSection?.label ?? expandLabel}
+          onClick={() => {
+            if (!open && toggleSection) selectSection(toggleSection.key);
+            setOpenBoth(!open);
+          }}
         >
           <Icon name="tune" />
         </button>
