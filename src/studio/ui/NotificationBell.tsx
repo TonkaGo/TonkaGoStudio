@@ -74,6 +74,9 @@ export function NotificationBell() {
     }
   };
 
+  // Without unread messages the bell stays hidden (unless its panel is open).
+  if (unread === 0 && !open) return null;
+
   return (
     <div className="notification-bell" ref={panelRef}>
       <button
