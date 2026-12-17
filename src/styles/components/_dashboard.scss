@@ -187,6 +187,17 @@
   }
 }
 
+.dashboard-widget-open {
+  margin-left: auto;
+}
+
+.dashboard-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: 0.45rem 0.25rem;
+}
+
 .dashboard-more {
   margin-top: var(--tonkago-space-2);
 }

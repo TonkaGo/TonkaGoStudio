@@ -226,6 +226,51 @@ export function DashboardTab() {
         </div>
       </div>
 
+      {(overview?.widgets ?? []).map((widget) => (
+        <section className="dashboard-panel" key={widget.key}>
+          <h3>
+            <Icon name={widget.icon || "widgets"} aria-hidden /> {widget.title}
+            {widget.link && (
+              <button
+                type="button"
+                className="ghost dashboard-widget-open"
+                onClick={() => openTab({ kind: "plugin", ref: widget.link ?? "", title: widget.title })}
+              >
+                {t("common.open")}
+              </button>
+            )}
+          </h3>
+          {(widget.stats ?? []).length > 0 && (
+            <div className="dashboard-stats">
+              {(widget.stats ?? []).map((stat) => (
+                <div className="dashboard-stat" key={stat.label}>
+                  <span className="dashboard-stat-body">
+                    <span className="dashboard-stat-label">{stat.label}</span>
+                    <strong className="dashboard-stat-value">{stat.value}</strong>
+                    {stat.sub && <span className="dashboard-stat-sub">{stat.sub}</span>}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {(widget.items ?? []).length > 0 && (
+            <ul className="dashboard-list">
+              {(widget.items ?? []).map((item, index) => (
+                <li key={`${item.title}-${index}`}>
+                  <div className="dashboard-list-row">
+                    <span className="dashboard-list-text">
+                      <strong>{item.title}</strong>
+                      {item.subtitle && <small>{item.subtitle}</small>}
+                    </span>
+                    {item.value && <time>{item.value}</time>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+
       {overview?.assets && assetBytes > 0 && (
         <section className="dashboard-panel">
           <h3><Icon name="storage" aria-hidden /> {t("dashboard.storage")}</h3>
