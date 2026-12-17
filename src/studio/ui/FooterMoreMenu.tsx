@@ -15,6 +15,9 @@ export interface FooterMoreMenuItem {
   icon?: string;
   onClick: () => void;
   disabled?: boolean;
+  // Entries of a sub menu: the item becomes a group that folds open
+  // below itself (its own onClick is ignored).
+  children?: FooterMoreMenuItem[];
 }
 
 export function FooterMoreMenu({
@@ -27,6 +30,7 @@ export function FooterMoreMenu({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,17 +74,48 @@ export function FooterMoreMenu({
 
       {open && (
         <div className="document-more-popover" role="menu">
-          {items.map((item, index) => (
-            <button
-              key={index}
-              type="button"
-              className="document-more-item"
-              disabled={item.disabled}
-              onClick={run(item)}
-            >
-              {item.icon && <Icon name={item.icon} aria-hidden />} {item.label}
-            </button>
-          ))}
+          {items.map((item, index) =>
+            item.children ? (
+              <div key={index} className="document-more-group">
+                <button
+                  type="button"
+                  className="document-more-item"
+                  aria-haspopup="menu"
+                  aria-expanded={openGroup === index}
+                  disabled={item.disabled}
+                  onClick={() => setOpenGroup(openGroup === index ? null : index)}
+                >
+                  {item.icon && <Icon name={item.icon} aria-hidden />} {item.label}{" "}
+                  <Icon name={openGroup === index ? "expand_less" : "chevron_right"} aria-hidden />
+                </button>
+                {openGroup === index && (
+                  <div className="document-more-sub" role="menu">
+                    {item.children.map((child, childIndex) => (
+                      <button
+                        key={childIndex}
+                        type="button"
+                        className="document-more-item"
+                        disabled={child.disabled}
+                        onClick={run(child)}
+                      >
+                        {child.icon && <Icon name={child.icon} aria-hidden />} {child.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                key={index}
+                type="button"
+                className="document-more-item"
+                disabled={item.disabled}
+                onClick={run(item)}
+              >
+                {item.icon && <Icon name={item.icon} aria-hidden />} {item.label}
+              </button>
+            ),
+          )}
         </div>
       )}
     </div>

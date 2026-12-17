@@ -232,3 +232,12 @@
   height: 100%;
   min-height: 0;
 }
+
+// Folding sub menu inside the flat "Mehr" popover (e.g. KI).
+.document-more-sub {
+  display: flex;
+  flex-direction: column;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--studio-border, rgba(128, 128, 128, 0.3));
+  margin-left: 0.6rem;
+}
