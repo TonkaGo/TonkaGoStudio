@@ -550,17 +550,6 @@ export function ObjectTab({ objectId }: Props) {
           </button>
           {!isCreate && (
             <>
-              {editorActions.map((spec) => (
-                <button
-                  key={spec.key}
-                  type="button"
-                  disabled={busy}
-                  title={spec.label}
-                  onClick={() => void runEditorAction(spec)}
-                >
-                  <Icon name={spec.icon ?? "extension"} aria-hidden /> {spec.label}
-                </button>
-              ))}
               <button type="button" disabled={busy} onClick={() => void publish("publish")}>
                 {t("objects.publish")}
               </button>
@@ -571,14 +560,31 @@ export function ObjectTab({ objectId }: Props) {
               )}
             </>
           )}
-          {canAdminMode && (
+          {((!isCreate && editorActions.length > 0) || canAdminMode) && (
             <FooterMoreMenu
               label={t("documents.more")}
-              items={[{
-                label: adminMode ? t("objects.admin_mode_off") : t("objects.admin_mode_on"),
-                icon: adminMode ? "lock" : "admin_panel_settings",
-                onClick: () => setAdminMode(!adminMode),
-              }]}
+              disabled={busy}
+              items={[
+                ...(!isCreate && editorActions.length > 0
+                  ? [{
+                      label: t("documents.ai_menu"),
+                      icon: "auto_awesome",
+                      onClick: () => undefined,
+                      children: editorActions.map((spec) => ({
+                        label: spec.label,
+                        icon: spec.icon ?? "extension",
+                        onClick: () => void runEditorAction(spec),
+                      })),
+                    }]
+                  : []),
+                ...(canAdminMode
+                  ? [{
+                      label: adminMode ? t("objects.admin_mode_off") : t("objects.admin_mode_on"),
+                      icon: adminMode ? "lock" : "admin_panel_settings",
+                      onClick: () => setAdminMode(!adminMode),
+                    }]
+                  : []),
+              ]}
             />
           )}
       </ActionFooter>

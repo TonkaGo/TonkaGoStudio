@@ -1880,4 +1880,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"objects.admin_mode_off": "Leave admin mode",
 	"objects.admin_mode_banner": "Admin mode: locked fields are editable.",
 	"objects.field_locked": "Locked: change via code or in admin mode",
+	"documents.ai_menu": "AI",
 };

@@ -33,8 +33,8 @@ interface Props {
   currentDocument?: Document;
 }
 
-type CascadeLevel = "translation" | "open" | "unlink" | "new" | "inherit";
-type DeepLevel = Exclude<CascadeLevel, "translation">;
+type CascadeLevel = "translation" | "ai" | "open" | "unlink" | "new" | "inherit";
+type DeepLevel = Exclude<CascadeLevel, "translation" | "ai">;
 
 const PANEL_WIDTH = 272; // matches width 17rem
 const PANEL_GAP = 2; // touching, tiny overlap keeps hover continuous
@@ -83,6 +83,7 @@ export function DocumentMoreMenu({
   };
   const t = useT();
   const [translationOpen, setTranslationOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [deep, setDeep] = useState<DeepLevel | null>(null);
   const [anchors, setAnchors] = useState<Partial<Record<CascadeLevel, PanelRect>>>({});
   const closeTimerRef = useRef<number | null>(null);
@@ -99,6 +100,7 @@ export function DocumentMoreMenu({
     closeTimerRef.current = window.setTimeout(() => {
       setDeep(null);
       setTranslationOpen(false);
+      setAiOpen(false);
     }, 450);
   }, [cancelClose]);
 
@@ -106,6 +108,7 @@ export function DocumentMoreMenu({
     cancelClose();
     setDeep(null);
     setTranslationOpen(false);
+    setAiOpen(false);
   }, [cancelClose]);
 
   const openLevel = useCallback(
@@ -121,7 +124,12 @@ export function DocumentMoreMenu({
         dropDown,
       };
       setAnchors((prev) => ({ ...prev, [next]: anchor }));
-      if (next === "translation") {
+      if (next === "ai") {
+        setAiOpen(true);
+        setTranslationOpen(false);
+        setDeep(null);
+      } else if (next === "translation") {
+        setAiOpen(false);
         setTranslationOpen(true);
         setDeep(null);
       } else {
@@ -136,6 +144,7 @@ export function DocumentMoreMenu({
     if (!open) {
       setDeep(null);
       setTranslationOpen(false);
+      setAiOpen(false);
       cancelClose();
     }
   }, [open, cancelClose]);
@@ -250,19 +259,38 @@ export function DocumentMoreMenu({
           >
             <Icon name="visibility" aria-hidden /> {t("documents.preview_new_window")}
           </button>
-          {editorActions.map((spec) => (
+          {editorActions.length > 0 && (
+            <div className={`document-more-item-host${aiOpen ? " is-open" : ""}`}>
+              <button
+                type="button"
+                className="document-more-item"
+                aria-haspopup="menu"
+                onMouseEnter={(event) => openLevel("ai", event)}
+                onClick={(event) => openLevel("ai", event)}
+              >
+                <Icon name="auto_awesome" aria-hidden /> {t("documents.ai_menu")}{" "}
+                <Icon name="chevron_right" aria-hidden />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {open &&
+        aiOpen &&
+        portalPanel(
+          anchors.ai,
+          editorActions.map((spec) => (
             <button
               key={spec.key}
               type="button"
               className="document-more-item"
-              onMouseEnter={closeCascade}
               onClick={() => runEditorAction(spec)}
             >
               <Icon name={spec.icon ?? "extension"} aria-hidden /> {spec.label}
             </button>
-          ))}
-        </div>
-      )}
+          )),
+        )}
 
       {open &&
         translationOpen &&
