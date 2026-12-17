@@ -44,6 +44,11 @@ export function studioLanguages(rows: TranslationRow[]): Language[] {
   }));
 }
 
+/** Brick manifest texts live in the studio domain under brick.<key>.… */
+export function isBrickTranslationKey(key: string): boolean {
+  return key.startsWith("brick.");
+}
+
 // Shipped catalog rows of one domain: texts per key and language.
 export function catalogIndex(rows: { domain: string; key: string; language: string; text: string }[], domain: string) {
   const byKey = new Map<string, Map<string, string>>();
@@ -89,6 +94,9 @@ export function TranslationsTab() {
   const [catalogs, setCatalogs] = useState<Map<string, Map<string, string>>>(new Map());
   const [hiddenLanguages, setHiddenLanguages] = useState<string[]>([]);
   const [search, setSearch] = useState("");
+  // Studio domain only: brick manifest texts (keys brick.…) apart from
+  // the studio UI texts.
+  const [scope, setScope] = useState<"all" | "ui" | "bricks">("all");
   const [busy, setBusy] = useState(false);
   const [loadedDomain, setLoadedDomain] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -147,6 +155,7 @@ export function TranslationsTab() {
     const needle = search.toLocaleLowerCase();
     const stored = [...grouped.keys()]
       .filter((key) => !newKeys.includes(key))
+      .filter((key) => domain !== "studio" || scope === "all" || (scope === "bricks") === isBrickTranslationKey(key))
       .filter((key) => {
         if (!needle) return true;
         if (key.toLocaleLowerCase().includes(needle)) return true;
@@ -156,7 +165,7 @@ export function TranslationsTab() {
       .map((key) => ({ key, texts: grouped.get(key) ?? new Map(), catalog: catalogs.has(key), isNew: false }));
     const pending = newKeys.map((key) => ({ key, texts: grouped.get(key) ?? new Map<string, string>(), catalog: false, isNew: true }));
     return [...pending, ...stored];
-  }, [grouped, search, catalogs, newKeys]);
+  }, [grouped, search, catalogs, newKeys, domain, scope]);
 
   const pages = Math.max(1, Math.ceil(allRows.length / pageSize));
   const currentPage = Math.min(page, pages);
@@ -373,6 +382,17 @@ export function TranslationsTab() {
               <option value={NEW_DOMAIN}>＋ {t("translations.domain_add")}</option>
             </select>
           </span>
+          {domain === "studio" && (
+            <span className="page-head-field" title={t("translations.scope")}>
+              <Icon name="filter_list" aria-hidden />
+              <select aria-label={t("translations.scope")} value={scope}
+                onChange={(event) => { setScope(event.target.value as "all" | "ui" | "bricks"); setPage(1); }}>
+                <option value="all">{t("translations.scope_all")}</option>
+                <option value="ui">{t("translations.scope_ui")}</option>
+                <option value="bricks">{t("translations.scope_bricks")}</option>
+              </select>
+            </span>
+          )}
           <details className="translations-language-filter" title={t("translations.toggle_languages")}>
             <summary>
               <Icon name="translate" aria-hidden /> {t("languages.title")}
