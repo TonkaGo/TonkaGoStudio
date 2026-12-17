@@ -48,6 +48,7 @@ const adminKinds: TabKind[] = [
   "selectoptions",
   "quantityvalues",
   "emails",
+  "notes",
   "recyclebin",
   "settings",
   "translations",

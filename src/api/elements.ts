@@ -107,6 +107,16 @@ export function unassignElementTag(csrfToken: string, kind: ElementKind, id: num
   return apiFetch(`${base}/${kind}/${id}/tags/${tagId}`, { method: "DELETE" }, csrfToken).then(() => undefined);
 }
 
+/** A note of the cross-element overview: the note plus its element path. */
+export interface ElementNoteEntry extends ElementNote {
+  path: string;
+}
+
+/** Newest notes of all elements the user may view. */
+export function listNotesOverview(): Promise<ElementNoteEntry[]> {
+  return apiJson<ElementNoteEntry[]>("/notes");
+}
+
 export function addElementNote(
   csrfToken: string,
   kind: ElementKind,
