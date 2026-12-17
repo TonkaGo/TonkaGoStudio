@@ -355,3 +355,29 @@
     color: var(--tonkago-color-danger);
   }
 }
+
+// Routes page: the editor dialog
+.routes-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.routes-target-row {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr;
+  gap: 0.75rem;
+}
+
+.routes-document {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+
+  input {
+    flex: 1;
+  }
+}
+
+.routes-example code {
+  word-break: break-all;
+}

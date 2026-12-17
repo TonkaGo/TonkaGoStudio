@@ -76,6 +76,8 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/recyclebin";
     case "redirects":
       return "/admin/redirects";
+    case "routes":
+      return "/admin/routes";
     case "website-settings":
       return "/admin/website-settings";
     case "profile":
@@ -173,6 +175,8 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "recyclebin", ref: 0, title: "Papierkorb" };
     case "redirects":
       return { kind: "redirects", ref: 0, title: t("redirects.title") };
+    case "routes":
+      return { kind: "routes", ref: 0, title: t("routes.title") };
     case "website-settings":
       return { kind: "website-settings", ref: 0, title: t("website.title") };
     case "profile":

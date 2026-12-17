@@ -34,6 +34,7 @@ describe("tab URLs round-trip", () => {
     { kind: "video-thumbnails", ref: 0 },
     { kind: "recyclebin", ref: 0 },
     { kind: "redirects", ref: 0 },
+    { kind: "routes", ref: 0 },
     { kind: "website-settings", ref: 0 },
     { kind: "profile", ref: 0 },
   ];
