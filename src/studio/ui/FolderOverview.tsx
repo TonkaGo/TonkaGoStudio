@@ -3,7 +3,7 @@
 // tiles/list switch (remembered per kind), then the children as
 // cards with a preview tile or as a compact list. Hosts map their
 // rows to FolderOverviewItem; opening a child stays with the host.
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
 import { useT } from "../i18n";
 import { Icon } from "./Icon";
@@ -36,6 +36,7 @@ export function FolderOverview({
   loading,
   emptyText,
   onOpen,
+  onItemContextMenu,
 }: {
   kind: "document" | "asset";
   name: string;
@@ -44,6 +45,8 @@ export function FolderOverview({
   loading: boolean;
   emptyText: string;
   onOpen: (item: FolderOverviewItem) => void;
+  /** Right click on a tile or list row. */
+  onItemContextMenu?: (item: FolderOverviewItem, event: ReactMouseEvent) => void;
 }) {
   const t = useT();
   const storageKey = `tonkago.folderView.${kind}`;
@@ -118,7 +121,7 @@ export function FolderOverview({
         <ul className="folder-overview-tiles">
           {visible.map((item) => (
             <li key={item.id}>
-              <button type="button" className={`folder-tile${item.isFolder ? " is-folder" : ""}`} title={item.sub ?? item.name} onClick={() => onOpen(item)}>
+              <button type="button" className={`folder-tile${item.isFolder ? " is-folder" : ""}`} title={item.sub ?? item.name} onClick={() => onOpen(item)} onContextMenu={onItemContextMenu ? (event) => { event.preventDefault(); onItemContextMenu(item, event); } : undefined}>
                 <span className="folder-tile-preview">{item.preview}</span>
                 <span className="folder-tile-body">
                   <strong>{item.name}</strong>
@@ -144,7 +147,7 @@ export function FolderOverview({
           </thead>
           <tbody>
             {visible.map((item) => (
-              <tr key={item.id} tabIndex={0} onClick={() => onOpen(item)} onKeyDown={(event) => { if (event.key === "Enter") onOpen(item); }}>
+              <tr key={item.id} tabIndex={0} onClick={() => onOpen(item)} onContextMenu={onItemContextMenu ? (event) => { event.preventDefault(); onItemContextMenu(item, event); } : undefined} onKeyDown={(event) => { if (event.key === "Enter") onOpen(item); }}>
                 <td className="folder-list-preview"><span>{item.preview}</span></td>
                 <td>
                   <strong>{item.name}</strong>

@@ -35,7 +35,7 @@ import { takePendingLocate } from "./locate";
 
 // pickUploadFiles opens a native file picker (multiple files) and
 // resolves with the selected files.
-function pickUploadFiles(): Promise<File[]> {
+export function pickUploadFiles(): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -108,7 +108,7 @@ async function filesFromDataTransfer(dataTransfer: DataTransfer): Promise<Array<
 // pickUploadFolder opens a native folder picker (webkitdirectory); the
 // selected folder arrives as individual files with their relative path
 // in webkitRelativePath.
-function pickUploadFolder(): Promise<File[]> {
+export function pickUploadFolder(): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -135,7 +135,7 @@ function pickUploadFolder(): Promise<File[]> {
 // folder (webkitRelativePath) recreate their subfolders on the server
 // like the file manager on the PC does. Oversized files are rejected
 // client-side with a clear message.
-async function uploadFilesTo(
+export async function uploadFilesTo(
   files: FileList | File[] | null,
   parentId: number | null,
   done: () => void,

@@ -30,13 +30,15 @@ import { deleteSequential, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
-import { DataGrid, type GridCellType, type GridColumn, type SortState } from "../../ui/DataGrid";import { useGridProfileStore } from "../../ui/gridProfile";
+import { DataGrid, type GridCellType, type GridColumn, type SortState } from "../../ui/DataGrid";
+import { useGridProfileStore } from "../../ui/gridProfile";
 
 import { Icon } from "../../ui/Icon";
 import { PageHead } from "../../ui/PageHead";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { Modal } from "../../ui/Modal";
+import { useObjectMenu } from "./useObjectMenu";
 
 // Field types that render well in a table; blocks and structured
 // fields are skipped.
@@ -337,6 +339,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
 
   const fieldByKey = useMemo(() => new Map(visibleFields.map((field) => [`${FIELD_PREFIX}${field.name}`, field])), [visibleFields]);
 
+  const objectMenu = useObjectMenu(() => void load());
   const openObject = (row: ObjectGridRow) => openTab({ kind: "object", title: row.path, ref: row.id });
 
   // batchDelete removes the selected objects sequentially.
@@ -595,6 +598,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           ))}
         </div>
       )}
+      {objectMenu.element}
       <DataGrid<ObjectGridRow>
         rows={rows}
         columns={columns}
@@ -609,6 +613,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           setSort(next);
         }}
         onRowOpen={openObject}
+        onRowContextMenu={(row, event) => objectMenu.open(row, event.clientX, event.clientY)}
         onCellCommit={(row, key, value) => {
           const field = fieldByKey.get(key);
           return field ? commitField(row, field, value) : undefined;

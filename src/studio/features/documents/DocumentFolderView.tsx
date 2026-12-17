@@ -7,6 +7,7 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { FolderOverview, type FolderOverviewItem } from "../../ui/FolderOverview";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast } from "../../ui/toastStore";
+import { useDocumentMenu } from "./useDocumentMenu";
 
 const DOCUMENT_ICONS: Record<string, string> = {
   folder: "folder",
@@ -25,10 +26,11 @@ export function DocumentFolderView({ folderId, folderPath }: { folderId: number;
   const openTab = useOpenTab();
   const [children, setChildren] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reloadTick, setReloadTick] = useState(0);
+  const menu = useDocumentMenu(() => setReloadTick((tick) => tick + 1));
 
   useEffect(() => {
     let cancelled = false;
-    setChildren([]);
     setLoading(true);
     void listDocumentChildren(folderId)
       .then((rows) => {
@@ -43,7 +45,7 @@ export function DocumentFolderView({ folderId, folderPath }: { folderId: number;
     return () => {
       cancelled = true;
     };
-  }, [folderId]);
+  }, [folderId, reloadTick]);
 
   const typeLabel = (type: string) => {
     const key = `folder.document_type_${type}`;
@@ -73,6 +75,7 @@ export function DocumentFolderView({ folderId, folderPath }: { folderId: number;
 
   const name = folderPath.split("/").filter(Boolean).pop() ?? "/";
   return (
+    <>
     <FolderOverview
       kind="document"
       name={name}
@@ -81,6 +84,12 @@ export function DocumentFolderView({ folderId, folderPath }: { folderId: number;
       loading={loading}
       emptyText={t("documents.folder_empty")}
       onOpen={(item) => openTab({ kind: "document", title: item.sub ?? item.name, ref: item.id })}
+      onItemContextMenu={(item, event) => {
+        const child = children.find((candidate) => candidate.id === item.id);
+        if (child) menu.open(child, event.clientX, event.clientY);
+      }}
     />
+    {menu.element}
+    </>
   );
 }
