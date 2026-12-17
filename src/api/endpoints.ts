@@ -102,6 +102,8 @@ export interface PluginNavigationItem {
   parent?: string;
   route: string;
   sidebar?: boolean;
+  /** Studio navigation group key (e.g. "seo"); unknown or empty → Extensions. */
+  group?: string;
 }
 
 export interface PluginRegistration {
