@@ -27,6 +27,8 @@ import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "../../tree/
 import { useClipboardEntry } from "../../tree/clipboardStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
+import { ColumnChooserDialog } from "../../ui/ColumnChooserDialog";
+import { resolveColumnKeys, useGridProfileStore, type ColumnDef } from "../../ui/gridProfile";
 import { locateInTree as locateElement } from "../../tree/locate";
 
 // thumbnailURL serves the small thumbnail of an image asset via the
@@ -75,7 +77,7 @@ const SERVER_SORT: Record<string, string> = {
   usage_storage: "storage",
 };
 
-const STORAGE_COLUMNS_KEY = "tonkago.assets.storageColumns";
+const GRID_KEY = "assets";
 
 export function AssetGridTab() {
   const t = useT();
@@ -113,13 +115,46 @@ export function AssetGridTab() {
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [sort, setSort] = useState<SortState>(null);
-  // Optional version/storage columns, remembered per browser.
-  const [showStorage, setShowStorage] = useState(() => localStorage.getItem(STORAGE_COLUMNS_KEY) === "1");
-  const toggleStorage = () => {
-    setShowStorage((current) => {
-      localStorage.setItem(STORAGE_COLUMNS_KEY, current ? "0" : "1");
-      return !current;
-    });
+  // Visible columns and their order come from the user's profile.
+  const savedColumns = useGridProfileStore((state) => state.layouts[GRID_KEY]);
+  const loadProfile = useGridProfileStore((state) => state.load);
+  useEffect(() => {
+    void loadProfile();
+  }, [loadProfile]);
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [chooserBusy, setChooserBusy] = useState(false);
+  const columnDefs: ColumnDef[] = [
+    { key: "thumb", label: t("assets.col_preview"), byDefault: true },
+    { key: "id", label: "ID", byDefault: true },
+    { key: "filename", label: t("common.name"), required: true, byDefault: true },
+    { key: "path", label: t("objects.path_column"), byDefault: true },
+    { key: "type", label: t("common.type"), byDefault: true },
+    { key: "size_bytes", label: t("assets.size"), byDefault: true },
+    { key: "usage_versions", label: t("assets.versions") },
+    { key: "usage_storage", label: t("assets.storage_total") },
+    { key: "updated_at", label: t("common.modified"), byDefault: true },
+  ];
+  const saveColumns = async (keys: string[]) => {
+    setChooserBusy(true);
+    try {
+      await useGridProfileStore.getState().save(csrfToken ?? "", GRID_KEY, keys);
+      setChooserOpen(false);
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      setChooserBusy(false);
+    }
+  };
+  const resetColumns = async () => {
+    setChooserBusy(true);
+    try {
+      await useGridProfileStore.getState().reset(csrfToken ?? "", GRID_KEY);
+      setChooserOpen(false);
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      setChooserBusy(false);
+    }
   };
   const [loading, setLoading] = useState(true);
 
@@ -326,7 +361,7 @@ export function AssetGridTab() {
 
   const typeLabels = useMemo(() => new Map(typeFilters.map((filter) => [filter.value, filter.label])), [typeFilters]);
 
-  const columns: GridColumn<Asset>[] = [
+  const allColumns: GridColumn<Asset>[] = [
     {
       key: "thumb",
       header: "",
@@ -373,26 +408,24 @@ export function AssetGridTab() {
       align: "end",
       render: (asset) => formatSize(asset.type === "folder" ? asset.usage?.size_bytes ?? 0 : asset.size_bytes),
     },
-    ...(showStorage
-      ? [
-          {
-            key: "usage_versions",
-            header: t("assets.versions"),
-            width: 100,
-            align: "end" as const,
-            render: (asset: Asset) => String(asset.usage?.version_count ?? ""),
-          },
-          {
-            key: "usage_storage",
-            header: t("assets.storage_total"),
-            width: 140,
-            align: "end" as const,
-            render: (asset: Asset) => (asset.usage ? formatSize(asset.usage.storage_bytes) : ""),
-          },
-        ]
-      : []),
+    {
+      key: "usage_versions",
+      header: t("assets.versions"),
+      width: 100,
+      align: "end",
+      render: (asset) => String(asset.usage?.version_count ?? ""),
+    },
+    {
+      key: "usage_storage",
+      header: t("assets.storage_total"),
+      width: 140,
+      align: "end",
+      render: (asset) => (asset.usage ? formatSize(asset.usage.storage_bytes) : ""),
+    },
     { key: "updated_at", header: t("common.modified"), width: 170, render: (asset) => new Date(asset.updated_at).toLocaleString() },
   ];
+  const visibleKeys = resolveColumnKeys(columnDefs, savedColumns);
+  const columns = visibleKeys.flatMap((key) => allColumns.filter((column) => column.key === key));
 
   return (
     <div className="grid-tab asset-grid">
@@ -423,14 +456,8 @@ export function AssetGridTab() {
           }}
         />
         <span className="grid-spacer" />
-        <button
-          type="button"
-          className={`ghost${showStorage ? " is-active" : ""}`}
-          aria-pressed={showStorage}
-          title={t("assets.storage_hint")}
-          onClick={toggleStorage}
-        >
-          <Icon name="storage" aria-hidden /> {t("assets.storage_columns")}
+        <button type="button" className="ghost" title={t("assets.storage_hint")} onClick={() => setChooserOpen(true)}>
+          <Icon name="view_column" aria-hidden /> {t("grid.columns")}
         </button>
         <button type="button" className="ghost" disabled={items.length === 0} onClick={exportPageCSV}>
           <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
@@ -493,6 +520,16 @@ export function AssetGridTab() {
         <TreeContextMenu x={menu.x} y={menu.y} items={menuItems(menu.asset)} onClose={() => setMenu(null)} />
       )}
       {shareAsset && <ShareAssetDialog asset={shareAsset} onClose={() => setShareAsset(null)} />}
+      {chooserOpen && (
+        <ColumnChooserDialog
+          defs={columnDefs}
+          visible={visibleKeys}
+          busy={chooserBusy}
+          onSave={(keys) => void saveColumns(keys)}
+          onReset={() => void resetColumns()}
+          onClose={() => setChooserOpen(false)}
+        />
+      )}
     </div>
   );
 }

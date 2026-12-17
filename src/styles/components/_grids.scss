@@ -782,3 +782,41 @@
     white-space: nowrap;
   }
 }
+
+// Column chooser (per-profile grid layout).
+.column-chooser-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.column-chooser-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    cursor: pointer;
+  }
+
+  &.is-hidden {
+    color: var(--tonkago-color-text-muted);
+    background: transparent;
+  }
+}
+
+.column-chooser-move {
+  display: inline-flex;
+  gap: 0.15rem;
+}
