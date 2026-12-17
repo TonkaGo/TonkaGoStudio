@@ -94,6 +94,63 @@ export async function loadStudioTranslations(language: string): Promise<void> {
   }
 }
 
+// Sign-in language: chosen on the login page before a session exists.
+// After login the profile language of the user takes over again.
+const LOGIN_LANGUAGE_KEY = "tonkago.loginLanguage";
+
+export function storedLoginLanguage(): string {
+  try {
+    return localStorage.getItem(LOGIN_LANGUAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function storeLoginLanguage(language: string): void {
+  try {
+    localStorage.setItem(LOGIN_LANGUAGE_KEY, language);
+  } catch {
+    // storage unavailable (private mode): the choice lasts for this page only
+  }
+}
+
+// pickLoginLanguage prefers the stored choice, then the browser
+// languages (exact tag, then base language), then English, then the
+// first available language.
+export function pickLoginLanguage(available: string[], stored: string, browser: readonly string[]): string {
+  if (stored && available.includes(stored)) return stored;
+  for (const tag of browser) {
+    const lower = tag.toLowerCase();
+    if (available.includes(lower)) return lower;
+    const base = lower.split("-")[0];
+    if (available.includes(base)) return base;
+  }
+  if (available.includes(FALLBACK_LANGUAGE)) return FALLBACK_LANGUAGE;
+  return available[0] ?? FALLBACK_LANGUAGE;
+}
+
+// languageName shows a language in its own name ("Deutsch", "Français").
+export function languageName(code: string): string {
+  const known = STUDIO_LANGUAGES.find((entry) => entry.code === code);
+  if (known) return known.name;
+  try {
+    const name = new Intl.DisplayNames([code], { type: "language" }).of(code);
+    if (name) return name.charAt(0).toUpperCase() + name.slice(1);
+  } catch {
+    // invalid tag: show the code
+  }
+  return code;
+}
+
+// applyLoginTranslations activates the login texts of one language. It
+// is ignored once a user is signed in so the profile language wins.
+export function applyLoginTranslations(language: string, rows: { key: string; language: string; text: string }[]): void {
+  if (useAuthStore.getState().user) return;
+  loadToken++;
+  useI18nStore.setState({ language, messages: messagesFor(language, rows) });
+  if (typeof document !== "undefined") document.documentElement.lang = language;
+}
+
 let started = false;
 
 // startStudioI18n follows the user language of the auth store.
