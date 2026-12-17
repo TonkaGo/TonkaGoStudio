@@ -27,8 +27,7 @@ import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "../../tree/
 import { useClipboardEntry } from "../../tree/clipboardStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
-import { ColumnChooserDialog } from "../../ui/ColumnChooserDialog";
-import { resolveColumnKeys, useGridProfileStore, type ColumnDef } from "../../ui/gridProfile";
+import { useColumnProfile } from "../../ui/useColumnProfile";
 import { locateInTree as locateElement } from "../../tree/locate";
 
 // thumbnailURL serves the small thumbnail of an image asset via the
@@ -77,8 +76,6 @@ const SERVER_SORT: Record<string, string> = {
   usage_storage: "storage",
 };
 
-const GRID_KEY = "assets";
-
 export function AssetGridTab() {
   const t = useT();
   const typeFilters: { value: string; label: string }[] = [
@@ -115,47 +112,6 @@ export function AssetGridTab() {
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [sort, setSort] = useState<SortState>(null);
-  // Visible columns and their order come from the user's profile.
-  const savedColumns = useGridProfileStore((state) => state.layouts[GRID_KEY]);
-  const loadProfile = useGridProfileStore((state) => state.load);
-  useEffect(() => {
-    void loadProfile();
-  }, [loadProfile]);
-  const [chooserOpen, setChooserOpen] = useState(false);
-  const [chooserBusy, setChooserBusy] = useState(false);
-  const columnDefs: ColumnDef[] = [
-    { key: "thumb", label: t("assets.col_preview"), byDefault: true },
-    { key: "id", label: "ID", byDefault: true },
-    { key: "filename", label: t("common.name"), required: true, byDefault: true },
-    { key: "path", label: t("objects.path_column"), byDefault: true },
-    { key: "type", label: t("common.type"), byDefault: true },
-    { key: "size_bytes", label: t("assets.size"), byDefault: true },
-    { key: "usage_versions", label: t("assets.versions") },
-    { key: "usage_storage", label: t("assets.storage_total") },
-    { key: "updated_at", label: t("common.modified"), byDefault: true },
-  ];
-  const saveColumns = async (keys: string[]) => {
-    setChooserBusy(true);
-    try {
-      await useGridProfileStore.getState().save(csrfToken ?? "", GRID_KEY, keys);
-      setChooserOpen(false);
-    } catch (err) {
-      pushErrorToast(messageOf(err));
-    } finally {
-      setChooserBusy(false);
-    }
-  };
-  const resetColumns = async () => {
-    setChooserBusy(true);
-    try {
-      await useGridProfileStore.getState().reset(csrfToken ?? "", GRID_KEY);
-      setChooserOpen(false);
-    } catch (err) {
-      pushErrorToast(messageOf(err));
-    } finally {
-      setChooserBusy(false);
-    }
-  };
   const [loading, setLoading] = useState(true);
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -365,6 +321,7 @@ export function AssetGridTab() {
     {
       key: "thumb",
       header: "",
+      label: t("assets.col_preview"),
       width: 72,
       sortable: false,
       render: (asset) => (
@@ -383,6 +340,7 @@ export function AssetGridTab() {
     {
       key: "filename",
       header: t("common.name"),
+      required: true,
       width: 260,
       type: "text",
       editable: (asset) => !asset.locked,
@@ -411,6 +369,7 @@ export function AssetGridTab() {
     {
       key: "usage_versions",
       header: t("assets.versions"),
+      hidden: true,
       width: 100,
       align: "end",
       render: (asset) => String(asset.usage?.version_count ?? ""),
@@ -418,14 +377,15 @@ export function AssetGridTab() {
     {
       key: "usage_storage",
       header: t("assets.storage_total"),
+      hidden: true,
       width: 140,
       align: "end",
       render: (asset) => (asset.usage ? formatSize(asset.usage.storage_bytes) : ""),
     },
     { key: "updated_at", header: t("common.modified"), width: 170, render: (asset) => new Date(asset.updated_at).toLocaleString() },
   ];
-  const visibleKeys = resolveColumnKeys(columnDefs, savedColumns);
-  const columns = visibleKeys.flatMap((key) => allColumns.filter((column) => column.key === key));
+  const profile = useColumnProfile("assets", allColumns);
+  const columns = profile.columns;
 
   return (
     <div className="grid-tab asset-grid">
@@ -456,9 +416,7 @@ export function AssetGridTab() {
           }}
         />
         <span className="grid-spacer" />
-        <button type="button" className="ghost" title={t("assets.storage_hint")} onClick={() => setChooserOpen(true)}>
-          <Icon name="view_column" aria-hidden /> {t("grid.columns")}
-        </button>
+        {profile.control}
         <button type="button" className="ghost" disabled={items.length === 0} onClick={exportPageCSV}>
           <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
         </button>
@@ -520,16 +478,6 @@ export function AssetGridTab() {
         <TreeContextMenu x={menu.x} y={menu.y} items={menuItems(menu.asset)} onClose={() => setMenu(null)} />
       )}
       {shareAsset && <ShareAssetDialog asset={shareAsset} onClose={() => setShareAsset(null)} />}
-      {chooserOpen && (
-        <ColumnChooserDialog
-          defs={columnDefs}
-          visible={visibleKeys}
-          busy={chooserBusy}
-          onSave={(keys) => void saveColumns(keys)}
-          onReset={() => void resetColumns()}
-          onClose={() => setChooserOpen(false)}
-        />
-      )}
     </div>
   );
 }

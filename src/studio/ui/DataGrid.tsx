@@ -41,6 +41,12 @@ export interface GridEditorProps<R = unknown> {
 export interface GridColumn<R> {
   key: string;
   header: ReactNode;
+  /** Name in the column chooser when the header is not plain text. */
+  label?: string;
+  /** Off until the user picks the column (column chooser). */
+  hidden?: boolean;
+  /** Always shown; the chooser cannot hide it. */
+  required?: boolean;
   /** Initial width in px (the user can resize). */
   width?: number;
   type?: GridCellType;

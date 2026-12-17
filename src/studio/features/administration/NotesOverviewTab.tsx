@@ -8,6 +8,7 @@ import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { ReloadButton } from "../../ui/ReloadButton";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
@@ -65,7 +66,7 @@ export function NotesOverviewTab() {
   const open = (row: ElementNoteEntry) =>
     openTab({ kind: row.element_kind, ref: row.element_id, title: row.path.split("/").filter(Boolean).pop() || row.path, panel: "notizen" });
 
-  const columns: GridColumn<ElementNoteEntry>[] = [
+  const allColumns: GridColumn<ElementNoteEntry>[] = [
     {
       key: "type",
       header: t("notes.type"),
@@ -73,7 +74,7 @@ export function NotesOverviewTab() {
       value: (row) => typeLabel(row.type),
       render: (row) => <span className={`studio-pill ${TYPE_PILLS[row.type] ?? ""}`}>{typeLabel(row.type)}</span>,
     },
-    { key: "title", header: t("notes.note_title"), width: 240 },
+    { key: "title", required: true, header: t("notes.note_title"), width: 240 },
     {
       key: "description",
       header: t("notes.description"),
@@ -109,8 +110,11 @@ export function NotesOverviewTab() {
     },
   ];
 
+  const profile = useColumnProfile("notes-overview", allColumns);
+
   return (
     <AdminWorkspace
+      extraActions={profile.control}
       meta={t("common.entries_count", { count: rows.length })}
       actions={
         <span className="page-head-field" title={t("notes.type")}>
@@ -137,7 +141,7 @@ export function NotesOverviewTab() {
       <DataGrid
         ariaLabel={t("notes.overview_title")}
         rows={filtered}
-        columns={columns}
+        columns={profile.columns}
         rowKey={(row) => String(row.id)}
         storageKey="notes-overview"
         loading={loading}

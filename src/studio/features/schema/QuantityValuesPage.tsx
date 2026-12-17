@@ -12,6 +12,7 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { useColumnProfile } from "../../ui/useColumnProfile";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
@@ -169,8 +170,8 @@ export function QuantityValuesPage() {
     input.click();
   };
 
-  const columns: GridColumn<Row>[] = [
-    { key: "id", header: t("quantityvalues.id"), width: 140, mono: true, editable: (row) => !!row.draft, placeholder: "kg" },
+  const allColumns: GridColumn<Row>[] = [
+    { key: "id", required: true, header: t("quantityvalues.id"), width: 140, mono: true, editable: (row) => !!row.draft, placeholder: "kg" },
     { key: "abbreviation", header: t("quantityvalues.abbreviation"), width: 120, editable: true },
     { key: "name", header: t("quantityvalues.name"), width: 200, editable: true },
     {
@@ -189,8 +190,11 @@ export function QuantityValuesPage() {
 
   const selectedUnits = units.filter((unit) => selected.has(unit.id));
 
+  const profile = useColumnProfile("quantity-values", allColumns);
+
   return (
     <AdminWorkspace
+      extraActions={profile.control}
       meta={t("common.entries_count", { count: units.length })}
       actions={
         <>
@@ -236,7 +240,7 @@ export function QuantityValuesPage() {
       <DataGrid
         ariaLabel={t("quantityvalues.title")}
         rows={gridRows}
-        columns={columns}
+        columns={profile.columns}
         rowKey={rowKey}
         storageKey="quantity-values"
         loading={loading}
