@@ -258,14 +258,7 @@ export function SettingsWorkspace({
         title={title}
         icon={icon}
         meta={t("common.entries_count", { count: items.length })}
-        actions={
-          <>
-            <button type="button" className="primary" onClick={onCreate}>
-              <Icon name="add" aria-hidden /> {createLabel}
-            </button>
-            {headActions}
-          </>
-        }
+        actions={headActions}
       />
       <div className="settings-workspace-main">
         <aside className="settings-workspace-list">
@@ -276,6 +269,9 @@ export function SettingsWorkspace({
             clearLabel={t("common.search")}
             onChange={(event) => setQuery(event.target.value)}
           />
+          <button type="button" className="settings-workspace-create" onClick={onCreate}>
+            <Icon name="add" aria-hidden /> {createLabel}
+          </button>
           <nav aria-label={t("common.search")}>
             {groups.map((group) => {
               const collapsed = collapsedGroups.has(group.name);

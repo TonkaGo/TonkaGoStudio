@@ -286,6 +286,34 @@
   }
 }
 
+// "New" row above the list: quiet dashed add action instead of a big
+// primary button in the page head.
+.settings-workspace-create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tonkago-space-1);
+  width: 100%;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px dashed var(--tonkago-color-border-strong);
+  border-radius: var(--tonkago-radius-md);
+  background: transparent;
+  color: var(--tonkago-color-primary);
+  font-weight: 600;
+  cursor: pointer;
+
+  .material-symbol {
+    font-size: 1.1rem;
+  }
+
+  &:hover {
+    border-style: solid;
+    border-color: var(--tonkago-color-primary);
+    background: color-mix(in srgb, var(--tonkago-color-primary) 7%, transparent);
+  }
+}
+
 .settings-workspace-item {
   position: relative;
   display: flex;
