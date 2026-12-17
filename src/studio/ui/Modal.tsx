@@ -20,12 +20,20 @@ interface ModalProps {
    * (pickers). Optional per dialog; small screens cover everything.
    */
   keepSidebar?: boolean;
+  /** Width: sm (confirmations), md (default), lg, xl (pickers, editors). */
+  size?: "sm" | "md" | "lg" | "xl";
+  /** Material symbol shown in a tinted chip before the title. */
+  icon?: string;
+  /** Tone of the icon chip (danger for destructive confirmations). */
+  iconTone?: "default" | "danger";
+  /** Short line below the title (context, element path, count). */
+  subtitle?: ReactNode;
 }
 
 const focusableSelector = "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), iframe, [contenteditable='true'], [tabindex]:not([tabindex='-1'])";
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function Modal({ title, onClose, children, footer, className = "", backdropClassName = "", descriptionId, closeDisabled = false, dismissOnBackdrop = true, blockDragEvents = false, keepSidebar = false }: ModalProps) {
+export function Modal({ title, onClose, children, footer, className = "", backdropClassName = "", descriptionId, closeDisabled = false, dismissOnBackdrop = true, blockDragEvents = false, keepSidebar = false, size = "md", icon, iconTone = "default", subtitle }: ModalProps) {
   const t = useT();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -102,10 +110,18 @@ export function Modal({ title, onClose, children, footer, className = "", backdr
       if (event.target === event.currentTarget && dismissOnBackdrop && !closeDisabled) onClose();
     }} onDragOver={blockDragEvents ? (event) => event.stopPropagation() : undefined}
       onDrop={blockDragEvents ? (event) => event.stopPropagation() : undefined}>
-      <div className={`studio-modal ${className}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
+      <div className={`studio-modal studio-modal-${size} ${className}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
         tabIndex={-1} ref={dialogRef} data-studio-modal="">
         <header className="studio-modal-header">
-          <h2 id={titleId}>{title}</h2>
+          {icon && (
+            <span className={`studio-modal-icon${iconTone === "danger" ? " is-danger" : ""}`} aria-hidden>
+              <Icon name={icon} aria-hidden />
+            </span>
+          )}
+          <div className="studio-modal-heading">
+            <h2 id={titleId}>{title}</h2>
+            {subtitle && <span className="studio-modal-subtitle">{subtitle}</span>}
+          </div>
           <button type="button" className="studio-modal-close" aria-label={t("common.close")} disabled={closeDisabled} onClick={onClose}>
             <Icon name="close" aria-hidden />
           </button>
