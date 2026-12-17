@@ -2,7 +2,14 @@
 // factor (email code / passkey), passkey sign-in and OIDC SSO. Talks
 // to the /admin/api/v1/auth endpoints and forwards successful logins
 // to the studio workspace.
-import { useT } from "../i18n";
+import {
+  applyLoginTranslations,
+  languageName,
+  pickLoginLanguage,
+  storedLoginLanguage,
+  storeLoginLanguage,
+  useT,
+} from "../i18n";
 import { FormEvent, useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
@@ -29,6 +36,8 @@ export function LoginView() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [options, setOptions] = useState<LoginOptions | null>(null);
+  const [loginTexts, setLoginTexts] = useState<api.LoginTranslations | null>(null);
+  const [language, setLanguage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -37,6 +46,28 @@ export function LoginView() {
       .catch(() => { if (active) setOptions(null); });
     return () => { active = false; };
   }, []);
+
+  // Sign-in language: stored choice → browser language → English.
+  useEffect(() => {
+    let active = true;
+    void api.loginTranslations()
+      .then((value) => {
+        if (!active) return;
+        setLoginTexts(value);
+        const browser = typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : [];
+        const picked = pickLoginLanguage(value.languages, storedLoginLanguage(), browser);
+        setLanguage(picked);
+        applyLoginTranslations(picked, value.translations);
+      })
+      .catch(() => { if (active) setLoginTexts(null); });
+    return () => { active = false; };
+  }, []);
+
+  const chooseLanguage = (next: string) => {
+    setLanguage(next);
+    storeLoginLanguage(next);
+    if (loginTexts) applyLoginTranslations(next, loginTexts.translations);
+  };
 
   if (user) {
     return <Navigate to="/" replace />;
@@ -97,89 +128,125 @@ export function LoginView() {
   const showPasskeyStep = (pendingTwoFactor?.methods.includes("webauthn") ?? false)
     || (!pendingTwoFactor && options?.passkeys_enabled && options.passkey_passwordless);
 
+  // Passkeys and FIDO2 security keys both sign in through WebAuthn.
+  const securityKeyButton = (
+    <button type="button" className="login-alt" disabled={busy} onClick={() => void usePasskey()}>
+      <span>{t("login.with_security_key")}</span>
+      <small>{t("login.security_key_hint")}</small>
+    </button>
+  );
+
   return (
-    <main className="login">
-      <h1 className="login-brand">
-        <img src={logoUrl} alt="TonkaGo" width={44} height={44} />
-      </h1>
-      {error && (
-        <p role="alert" className="login-error">
-          {error}
-        </p>
+    <div className="login-screen">
+      <div className="login-backdrop" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+      {loginTexts && loginTexts.languages.length > 1 && (
+        <select
+          className="login-language"
+          aria-label={t("login.language")}
+          value={language}
+          onChange={(event) => chooseLanguage(event.target.value)}
+        >
+          {loginTexts.languages.map((code) => (
+            <option key={code} value={code}>{languageName(code)}</option>
+          ))}
+        </select>
       )}
-      {pendingTwoFactor ? (
-        <div className="login-two-factor">
-          <p>{t("login.two_factor_hint")}</p>
-          {showEmailStep && (
-            <form onSubmit={(event) => void submitCode(event)}>
+      <main className="login">
+        <h1 className="login-brand">
+          <img src={logoUrl} alt="TonkaGo" width={44} height={44} />
+        </h1>
+        {error && (
+          <p role="alert" className="login-error">
+            {error}
+          </p>
+        )}
+        {pendingTwoFactor ? (
+          <div className="login-two-factor">
+            <p>{t("login.two_factor_hint")}</p>
+            {showEmailStep && (
+              <form onSubmit={(event) => void submitCode(event)}>
+                <label>
+                  {t("login.email_code")}
+                  {pendingTwoFactor.emailHint ? ` (${pendingTwoFactor.emailHint})` : ""}
+                  <input
+                    name="code"
+                    value={code}
+                    onChange={(event) => setCode(event.target.value)}
+                    autoComplete="one-time-code"
+                    required
+                  />
+                </label>
+                <button type="submit" className="login-primary" disabled={busy || !code}>
+                  {busy ? "…" : t("login.verify")}
+                </button>
+              </form>
+            )}
+            {showPasskeyStep && passkeysSupported() && (
+              <div className="login-alternatives">
+                {showEmailStep && <p className="login-divider"><span>{t("login.or")}</span></p>}
+                {securityKeyButton}
+              </div>
+            )}
+            <button type="button" className="login-back" disabled={busy} onClick={backToPassword}>
+              {t("login.back")}
+            </button>
+          </div>
+        ) : (
+          <>
+            <form onSubmit={(event) => void submit(event)}>
               <label>
-                {t("login.email_code")}
-                {pendingTwoFactor.emailHint ? ` (${pendingTwoFactor.emailHint})` : ""}
+                {t("login.username")}
                 <input
-                  name="code"
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  autoComplete="one-time-code"
+                  name="username"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  autoComplete="username"
                   required
                 />
               </label>
-              <button type="submit" disabled={busy || !code}>
-                {busy ? "…" : t("login.verify")}
-              </button>
+              {options?.password_enabled !== false && (
+                <label>
+                  {t("login.password")}
+                  <PasswordInput
+                    name="password"
+                    value={password}
+                    onChange={setPassword}
+                    autoComplete="current-password"
+                    required
+                  />
+                </label>
+              )}
+              {options?.password_enabled !== false && (
+                <button type="submit" className="login-primary" disabled={busy}>
+                  {busy ? t("login.submitting") : t("login.submit")}
+                </button>
+              )}
             </form>
-          )}
-          {showPasskeyStep && passkeysSupported() && (
-            <button type="button" disabled={busy} onClick={() => void usePasskey()}>
-              {t("login.with_passkey")}
-            </button>
-          )}
-          <button type="button" disabled={busy} onClick={backToPassword}>
-            {t("login.back")}
-          </button>
-        </div>
-      ) : (
-        <>
-          <form onSubmit={(event) => void submit(event)}>
-            <label>
-              {t("login.username")}
-              <input
-                name="username"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                autoComplete="username"
-                required
-              />
-            </label>
-            {options?.password_enabled !== false && (
-              <label>
-                {t("login.password")}
-                <PasswordInput
-                  name="password"
-                  value={password}
-                  onChange={setPassword}
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
+            {(options?.oidc_enabled || (showPasskeyStep && passkeysSupported())) && (
+              <div className="login-alternatives">
+                {options?.password_enabled !== false && <p className="login-divider"><span>{t("login.or")}</span></p>}
+                {options?.oidc_enabled && (
+                  <button
+                    type="button"
+                    className="login-alt"
+                    disabled={busy}
+                    onClick={() => { window.location.href = api.oidcLoginURL(); }}
+                  >
+                    <span>{t("login.with_sso")}{options.oidc_provider ? ` (${options.oidc_provider})` : ""}</span>
+                    <small>{t("login.sso_hint")}</small>
+                  </button>
+                )}
+                {showPasskeyStep && passkeysSupported() && securityKeyButton}
+              </div>
             )}
-            {options?.password_enabled !== false && (
-              <button type="submit" disabled={busy}>
-                {busy ? t("login.submitting") : t("login.submit")}
-              </button>
-            )}
-          </form>
-          {options?.oidc_enabled && (
-            <button type="button" disabled={busy} onClick={() => { window.location.href = api.oidcLoginURL(); }}>
-              {t("login.with_sso")}{options.oidc_provider ? ` (${options.oidc_provider})` : ""}
-            </button>
-          )}
-          {showPasskeyStep && passkeysSupported() && (
-            <button type="button" disabled={busy} onClick={() => void usePasskey()}>
-              {t("login.with_passkey")}
-            </button>
-          )}
-        </>
-      )}
-    </main>
+          </>
+        )}
+      </main>
+    </div>
   );
 }

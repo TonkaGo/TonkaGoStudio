@@ -35,6 +35,17 @@ export async function loginOptions(): Promise<LoginOptions> {
   return apiJson<LoginOptions>("/auth/login-options");
 }
 
+export interface LoginTranslations {
+  languages: string[];
+  translations: { key: string; language: string; text: string }[];
+}
+
+// loginTranslations is public: the `login.*` texts and the languages
+// with studio translations, for the sign-in page before a session exists.
+export async function loginTranslations(): Promise<LoginTranslations> {
+  return apiJson<LoginTranslations>("/auth/login-translations");
+}
+
 export async function verifyEmailCode(code: string): Promise<SessionResponse> {
   return apiJson<SessionResponse>("/auth/verify-email-code", {
     method: "POST",
