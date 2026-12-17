@@ -80,5 +80,10 @@ export function languageRegionCode(code: string): string {
   if (language === "en") {
     return "GB";
   }
-  return (LANGUAGE_COUNTRY[language] ?? language).toUpperCase();
+  // Own properties only: "constructor" or "__proto__" must not resolve
+  // to Object.prototype members.
+  const country = Object.prototype.hasOwnProperty.call(LANGUAGE_COUNTRY, language)
+    ? LANGUAGE_COUNTRY[language]
+    : language;
+  return country.toUpperCase();
 }

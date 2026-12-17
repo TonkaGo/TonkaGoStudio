@@ -1,6 +1,7 @@
 // Document tab of the TonkaGo-Studio with section navigation, inline
 // preview, editable layout, and collapsible document settings.
 import { useT } from "../../i18n";
+import { openDocumentPage } from "../../documentPath";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch, apiJson } from "../../../api/client";
@@ -301,7 +302,7 @@ export function DocumentTab({ documentId }: Props) {
     setMoreOpen(false);
   };
   const openLivePage = () => {
-    window.open(document?.path || "/", "_blank", "noopener");
+    openDocumentPage(document?.path || "/");
     closeMore();
   };
   const openPreviewWindow = () => {

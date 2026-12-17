@@ -6,7 +6,13 @@ import { ApiError } from "../../api/client";
 // csvCell escapes one CSV value (semicolon delimiter, Excel-friendly
 // UTF-8 BOM so Umlaute survive).
 function csvCell(value: string): string {
-  if (/[";\n]/.test(value)) {
+  // A leading =, +, -, @, tab or CR would run as a spreadsheet formula
+  // (CSV injection): prefix such values with an apostrophe, like the
+  // server-side export does.
+  if (/^[=+\-@\t\r]/.test(value)) {
+    value = "'" + value;
+  }
+  if (/[";\n\r]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }
   return value;
