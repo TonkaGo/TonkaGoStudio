@@ -119,8 +119,25 @@ export function useEditorRegistry<A extends EditorActionsBase>(activeId: Setting
     setTick((current) => current + 1);
   }, []);
 
-  const get = (id: SettingsTabId) => actionsRef.current.get(String(id));
-  const active = activeId !== null ? actionsRef.current.get(String(activeId)) : undefined;
+  // The registry re-renders its host only when busy/dirty change, so
+  // a stored action may hold an outdated closure (e.g. save with the
+  // draft of the first keystrokes). Handed-out actions therefore call
+  // the latest registered version at invocation time.
+  const live = (id: SettingsTabId): A | undefined => {
+    const key = String(id);
+    const current = actionsRef.current.get(key);
+    if (!current) return undefined;
+    const wrapped: Record<string, unknown> = { ...(current as object) };
+    for (const [name, value] of Object.entries(current as object)) {
+      if (typeof value === "function") {
+        wrapped[name] = (...args: unknown[]) =>
+          (actionsRef.current.get(key) as unknown as Record<string, (...a: unknown[]) => unknown> | undefined)?.[name]?.(...args);
+      }
+    }
+    return wrapped as unknown as A;
+  };
+  const get = (id: SettingsTabId) => live(id);
+  const active = activeId !== null ? live(activeId) : undefined;
   const dirtyIds = [...actionsRef.current.entries()].filter(([, actions]) => actions.dirty).map(([key]) => key);
 
   const setMainDirty = useTabsStore((state) => state.setDirty);
