@@ -2,6 +2,7 @@ import { t } from "./i18n";
 import type { WysiwygStyle } from "../api/documents";
 import { useSdkStore } from "./sdk/sdkStore";
 import { parseRef } from "./linkRefs";
+import { uiPrompt } from "./ui/dialogs";
 
 // setLinkTarget stores a link target on an anchor: an internal reference
 // keeps its canonical data-ref (the server writes the href on save), any
@@ -287,7 +288,7 @@ export function buildWysiwygEditor(
   minHeight = "64px",
   styleTemplates: WysiwygStyle[] = [],
   selectInternalLink?: (onPick: (url: string) => void) => void,
-  editorOptions?: { inline: boolean; toolbar?: string[] },
+  editorOptions?: { inline: boolean; toolbar?: string[]; placeholders?: boolean },
   onDropLinkTarget?: (kind: "document" | "asset", id: number) => Promise<{ href: string; label: string } | null>,
 ): { editor: HTMLElement; setHTML: (html: string) => void; destroy: () => void } {
   installEditorStyles(doc);
@@ -848,6 +849,26 @@ export function buildWysiwygEditor(
     }
   }
 
+  // E-mail documents: insert {{ name }} placeholders that form and
+  // bundle mails fill when sending (form fields, all_fields, date, …).
+  if (editorOptions?.placeholders) {
+    separator();
+    const placeholderGroup = createGroup();
+    addButton(placeholderGroup, "data_object", t("wysiwyg.placeholder_insert"), async () => {
+      const name = (await uiPrompt(t("wysiwyg.placeholder_prompt"), "all_fields"))?.trim();
+      if (!name) return;
+      if (!/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(name)) {
+        status.textContent = t("wysiwyg.placeholder_invalid");
+        return;
+      }
+      restoreSelection();
+      run("insertText", `{{ ${name} }}`);
+      editor.focus();
+      emitChange();
+      status.textContent = "";
+    }, "placeholder");
+  }
+
   addButton(clipboardGroup, "format_clear", "Formatierung entfernen", () => {
     restoreSelection();
     doc.execCommand("removeFormat");
@@ -865,7 +886,8 @@ export function buildWysiwygEditor(
   if (editorOptions?.toolbar !== undefined) {
     const enabled = new Set(editorOptions.toolbar);
     toolbar.querySelectorAll<HTMLElement>("[data-wysiwyg-action]").forEach((control) => {
-      if (!enabled.has(control.dataset.wysiwygAction ?? "")) control.remove();
+      const action = control.dataset.wysiwygAction ?? "";
+      if (action !== "placeholder" && !enabled.has(action)) control.remove();
     });
     toolbar.querySelectorAll<HTMLElement>(".tonkago-wysiwyg-group").forEach((group) => {
       if (!group.hasChildNodes()) group.remove();

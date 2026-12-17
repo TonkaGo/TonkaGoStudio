@@ -42,6 +42,7 @@ import { ElementSelector } from "../ui/ElementSelector";
 import { Modal } from "../ui/Modal";
 import { StudioSelect } from "../ui/StudioSelect";
 import { LanguagePicker } from "../ui/LanguagePicker";
+import { takePendingLocate } from "./locate";
 
 interface DocNodeProps {
   document: Document;
@@ -313,8 +314,8 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
         icon: "description",
         children: [
           { label: t("tree.kind_page"), icon: "description", action: () => setCreateKind("document") },
-          { label: "Snippet", icon: "content_copy", action: () => setCreateKind("snippet") },
-          { label: "E-Mail", icon: "mail", action: () => setCreateKind("email") },
+          { label: t("tree.kind_snippet"), icon: "content_copy", action: () => setCreateKind("snippet") },
+          { label: t("tree.kind_email"), icon: "mail", action: () => setCreateKind("email") },
         ],
       },
       { label: t("tree.new_link"), icon: "link", action: () => setCreateKind("link") },
@@ -378,7 +379,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
           label: t("tree.convert_to"),
           icon: "repeat",
           children: convertTargets.map((kind) => ({
-            label: kind === "document" ? t("tree.kind_page") : kind === "snippet" ? "Snippet" : kind === "email" ? t("tree.kind_email") : "Link",
+            label: kind === "document" ? t("tree.kind_page") : kind === "snippet" ? t("tree.kind_snippet") : kind === "email" ? t("tree.kind_email") : t("tree.kind_link"),
             icon: docIcon(kind, false),
             action: () => void convertNow(kind),
           })),
@@ -849,11 +850,12 @@ function CreateDocumentModal({ parentID, parentPath, parentLanguage, siteID, ini
   }, [language, parentLanguage, selectedSite, sites]);
 
   const labels: Record<string, string> = {
-    page: "Seite",
-    snippet: "Snippet",
-    link: "Link",
-    folder: "Ordner",
-    email: "E-Mail",
+    page: t("tree.kind_page"),
+    document: t("tree.kind_page"),
+    snippet: t("tree.kind_snippet"),
+    link: t("tree.kind_link"),
+    folder: t("tree.kind_folder"),
+    email: t("tree.kind_email"),
   };
 
   const create = async () => {
@@ -1180,16 +1182,8 @@ function MainNode({
             {
               label: t("common.create"),
               children: (["document", "snippet", "link", "folder", "email"] as const).map((kind) => ({
-                label:
-                  kind === "document"
-                    ? "Seite"
-                    : kind === "snippet"
-                      ? "Snippet"
-                      : kind === "link"
-                        ? "Link"
-                        : kind === "email"
-                          ? "E-Mail"
-                          : "Ordner",
+                label: t(kind === "document" ? "tree.kind_page" : `tree.kind_${kind}`),
+                icon: kind === "document" ? "description" : kind === "snippet" ? "content_copy" : kind === "link" ? "link" : kind === "email" ? "mail" : "create_new_folder",
                 action: () => setCreateRoot(kind),
               })),
             },
@@ -1252,6 +1246,7 @@ export function DocumentTree() {
   const [locateAncestors, setLocateAncestors] = useState<Document[] | null>(null);
   useEffect(() => {
     const onLocate = (event: Event) => {
+      takePendingLocate("document");
       const id = Number((event as CustomEvent<{ id?: number }>).detail?.id);
       if (!Number.isInteger(id) || id <= 0) {
         return;
@@ -1272,6 +1267,10 @@ export function DocumentTree() {
       })();
     };
     window.addEventListener("tonkago:tree-locate-document", onLocate);
+    // A request made while this tree was not mounted (other section
+    // open) waits in tree/locate and is handled now.
+    const waiting = takePendingLocate("document");
+    if (waiting !== null) onLocate(new CustomEvent("tonkago:tree-locate-document", { detail: { id: waiting } }));
     return () => window.removeEventListener("tonkago:tree-locate-document", onLocate);
   }, []);
   const clearLocate = useCallback(() => {

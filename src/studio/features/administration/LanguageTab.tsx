@@ -17,6 +17,7 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { uiConfirm } from "../../ui/dialogs";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
+import { StudioSwitch } from "../../ui/StudioFormElements";
 
 interface Props {
   code: string; // empty string creates a new language
@@ -202,84 +203,108 @@ export function LanguageTab({ code, embedded, onActions, onCreated, onDeleted }:
 
   return (
     <div className="language-tab">
-      <h2>{!isNew && <FlagIcon code={languageFlagCode(target)} />} {isNew ? t("languages.new") : t("languages.edit_title", { target: target })}</h2>
-      {isNew && (
-        <label>
-          {t("languages.pick_language")}
-          <LanguagePicker
-            value={target}
-            onChange={(code) => {
-              setNewCode(code);
-              const preset = LANGUAGE_PRESETS.find((candidate) => candidate.code === code);
-              setName(preset ? preset.label : languageName(code, locale));
-            }}
-            languages={[]}
-            presets={LANGUAGE_PRESETS}
-            allLanguages
-            filterable={false}
-            placeholder={t("common.select_placeholder")}
-            ariaLabel={t("languages.pick_language")}
-          />
-        </label>
-      )}
-      {!isNew && (
-        <label>
-          {/* The code itself is the page identity and stays fixed;
-              picking a language only resets the display name to that
-              language's canonical name (custom names stay editable
-              in the field below). */}
-          {t("languages.pick_language")}
-          <LanguagePicker
-            value={target}
-            disabled
-            languages={allLanguages}
-            presets={[]}
-            ariaLabel={t("languages.pick_language")}
-            onChange={(code) => {
-              const preset = LANGUAGE_PRESETS.find((candidate) => candidate.code === code);
-              setName(preset ? preset.label : languageName(code, locale));
-            }}
-          />
-        </label>
-      )}
-      <label>
-        {t("common.name")}
-        <input value={name} onChange={(event) => setName(event.target.value)} required placeholder={isNew ? undefined : languageName(target, locale)} />
-      </label>
-      <label className="checkbox">
-        <input type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
-        {t("languages.default")}
-      </label>
-      <label className="checkbox">
-        <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
-        {t("languages.active")}
-      </label>
-      <label className="checkbox">
-        <input type="checkbox" checked={isMandatory} onChange={(event) => setIsMandatory(event.target.checked)} />
-        {t("settings.mandatory_language")}
-      </label>
-      {!isNew && (
-        <label>
-          {t("settings.fallbacks_label")}
-          <LanguagePicker
-            multiple
-            presets={[]}
-            languages={allLanguages.filter(
-              (candidate) => candidate.code !== target && (candidate.active || fallbacks.includes(candidate.code)),
-            )}
-            value={JSON.stringify(fallbacks)}
-            ariaLabel={t("settings.fallbacks_label")}
-            onChange={(serialized) => {
-              try {
-                const parsed: unknown = JSON.parse(serialized);
-                setFallbacks(Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === "string") : []);
-              } catch {
-                setFallbacks([]);
-              }
-            }}
-          />
-        </label>
-      )}
+      <div className="studio-cards">
+        <section className="studio-card">
+          <header>
+            {target ? <FlagIcon code={languageFlagCode(target)} /> : <Icon name="translate" aria-hidden />}
+            <h4>{isNew ? t("languages.new") : languageName(target, locale)}</h4>
+            {!isNew && <span className="studio-pill">{target}</span>}
+            {isDefault && <span className="studio-pill is-primary">{t("settings.default_badge")}</span>}
+          </header>
+          <div className="studio-card-fields">
+            <label className="studio-field is-wide">
+              <span className="studio-field-label">{t("languages.pick_language")}</span>
+              {isNew ? (
+                <LanguagePicker
+                  value={target}
+                  onChange={(next) => {
+                    setNewCode(next);
+                    const preset = LANGUAGE_PRESETS.find((candidate) => candidate.code === next);
+                    setName(preset ? preset.label : languageName(next, locale));
+                  }}
+                  languages={[]}
+                  presets={LANGUAGE_PRESETS}
+                  allLanguages
+                  filterable={false}
+                  placeholder={t("common.select_placeholder")}
+                  ariaLabel={t("languages.pick_language")}
+                />
+              ) : (
+                // The code is the page identity and stays fixed.
+                <LanguagePicker
+                  value={target}
+                  disabled
+                  languages={allLanguages}
+                  presets={[]}
+                  ariaLabel={t("languages.pick_language")}
+                  onChange={() => undefined}
+                />
+              )}
+            </label>
+            <label className="studio-field is-wide">
+              <span className="studio-field-label">{t("common.name")}</span>
+              <input value={name} onChange={(event) => setName(event.target.value)} required placeholder={isNew ? undefined : languageName(target, locale)} />
+              <span className="studio-field-hint">{t("languages.name_hint")}</span>
+            </label>
+          </div>
+        </section>
+
+        <section className="studio-card">
+          <header>
+            <Icon name="toggle_on" aria-hidden />
+            <h4>{t("languages.status_title")}</h4>
+          </header>
+          <div className="studio-setting">
+            <div>
+              <strong>{t("languages.active")}</strong>
+              <p className="hint">{t("languages.active_hint")}</p>
+            </div>
+            <StudioSwitch checked={active} ariaLabel={t("languages.active")} onChange={setActive} />
+          </div>
+          <div className="studio-setting">
+            <div>
+              <strong>{t("languages.default")}</strong>
+              <p className="hint">{isDefault ? t("languages.default_delete_denied") : t("languages.default_hint")}</p>
+            </div>
+            <StudioSwitch checked={isDefault} ariaLabel={t("languages.default")} onChange={setIsDefault} />
+          </div>
+          <div className="studio-setting">
+            <div>
+              <strong>{t("settings.mandatory_language")}</strong>
+              <p className="hint">{t("languages.mandatory_hint")}</p>
+            </div>
+            <StudioSwitch checked={isMandatory} ariaLabel={t("settings.mandatory_language")} onChange={setIsMandatory} />
+          </div>
+        </section>
+
+        {!isNew && (
+          <section className="studio-card is-wide">
+            <header>
+              <Icon name="alt_route" aria-hidden />
+              <h4>{t("settings.fallbacks_label").replace(/:\s*$/, "")}</h4>
+              <span className="studio-pill">{fallbacks.length}</span>
+            </header>
+            <LanguagePicker
+              multiple
+              presets={[]}
+              languages={allLanguages.filter(
+                (candidate) => candidate.code !== target && (candidate.active || fallbacks.includes(candidate.code)),
+              )}
+              value={JSON.stringify(fallbacks)}
+              ariaLabel={t("settings.fallbacks_label")}
+              onChange={(serialized) => {
+                try {
+                  const parsed: unknown = JSON.parse(serialized);
+                  setFallbacks(Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === "string") : []);
+                } catch {
+                  setFallbacks([]);
+                }
+              }}
+            />
+            <p className="hint">{t("settings.fallbacks_hint")}</p>
+          </section>
+        )}
+      </div>
       {embedded && (
         <input
           ref={importInputRef}
@@ -327,7 +352,6 @@ export function LanguageTab({ code, embedded, onActions, onCreated, onDeleted }:
           )}
         </div>
       )}
-      {isDefault && <p className="hint">{t("languages.default_delete_denied")}</p>}
     </div>
   );
 }

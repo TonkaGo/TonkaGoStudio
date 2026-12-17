@@ -12,11 +12,20 @@ import { PasswordInput } from "../../auth/PasswordInput";
 import { PasswordStrengthMeter } from "../../auth/PasswordStrengthMeter";
 import { assessPassword } from "../../auth/passwordStrength";
 import { useAuthStore } from "../../auth/authStore";
+import { ReauthCancelled, withReauth } from "../../auth/reauth";
+import { uiConfirm } from "../../ui/dialogs";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import type { Language } from "../../../api/languages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+
+// Second factors of a user as the admin sees them (GET /users/{id}/twofa).
+interface TwoFactorStatus {
+  email_code: boolean;
+  passkeys: number;
+  enabled: boolean;
+}
 
 interface StudioUser {
   id: number;
@@ -63,6 +72,9 @@ export function UsersTab({
 } = {}) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const currentUser = useAuthStore((state) => state.user);
+  const isAdmin = Boolean(currentUser?.is_admin);
+  const [twoFactor, setTwoFactor] = useState<TwoFactorStatus | null>(null);
   const [users, setUsers] = useState<StudioUser[]>([]);
   const [newUser, setNewUser] = useState({ username: "", email: "", display_name: "", password: "", is_admin: false });
   const [showCreate, setShowCreate] = useState(false);
@@ -98,6 +110,42 @@ export function UsersTab({
       .then((assigned) => setUserRoles(assigned.map((role) => role.id)))
       .catch(() => setUserRoles([]));
   }, [editing]);
+
+  // Second-factor status of the opened user (admins only; the own
+  // account is managed in the profile).
+  const editingId = editing?.id ?? null;
+  useEffect(() => {
+    setTwoFactor(null);
+    if (editingId === null || !isAdmin) {
+      return;
+    }
+    void apiJson<TwoFactorStatus>(`/users/${editingId}/twofa`)
+      .then(setTwoFactor)
+      .catch(() => setTwoFactor(null));
+  }, [editingId, isAdmin]);
+
+  const resetTwoFactor = async (user: StudioUser) => {
+    const confirmed = await uiConfirm(t("users.twofa_reset_confirm", { username: user.username }), {
+      title: t("users.twofa_reset"),
+      confirmLabel: t("users.twofa_reset"),
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    try {
+      await withReauth(() =>
+        apiFetch(`/users/${user.id}/twofa/reset`, { method: "POST", body: "{}" }, useAuthStore.getState().csrfToken ?? ""),
+      );
+      setTwoFactor({ email_code: false, passkeys: 0, enabled: false });
+      useToastStore.getState().push(t("users.twofa_reset_done", { username: user.username }), "success");
+    } catch (err) {
+      if (err instanceof ReauthCancelled) {
+        return;
+      }
+      pushErrorToast(messageOf(err));
+    }
+  };
 
   const toggleRole = async (role: RoleView) => {
     if (!editing) {
@@ -358,6 +406,31 @@ export function UsersTab({
           <button type="button" onClick={() => void resetPassword(editing)}>
             {t("users.set_password")}
           </button>
+          {isAdmin && editing.id !== currentUser?.id && (
+            <>
+              <h4>{t("users.twofa")}</h4>
+              {twoFactor === null ? (
+                <p className="hint">{t("users.twofa_loading")}</p>
+              ) : twoFactor.enabled ? (
+                <>
+                  <p className="hint">
+                    {[
+                      twoFactor.email_code ? t("users.twofa_email_on") : null,
+                      twoFactor.passkeys > 0 ? t("users.twofa_passkeys", { count: twoFactor.passkeys }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <p className="hint">{t("users.twofa_reset_hint")}</p>
+                  <button type="button" className="danger" onClick={() => void resetTwoFactor(editing)}>
+                    <Icon name="lock_reset" aria-hidden /> {t("users.twofa_reset")}
+                  </button>
+                </>
+              ) : (
+                <p className="hint">{t("users.twofa_off")}</p>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>

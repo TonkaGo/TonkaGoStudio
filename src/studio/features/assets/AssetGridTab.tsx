@@ -27,6 +27,7 @@ import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "../../tree/
 import { useClipboardEntry } from "../../tree/clipboardStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
+import { locateInTree as locateElement } from "../../tree/locate";
 
 // thumbnailURL serves the small thumbnail of an image asset via the
 // admin API (requires authentication, no public reference check).
@@ -223,10 +224,7 @@ export function AssetGridTab() {
   };
 
   const locateInTree = (asset: Asset) => {
-    document.dispatchEvent(new CustomEvent("tonkago:show-section", { detail: { section: "assets" } }));
-    window.setTimeout(() => {
-      document.dispatchEvent(new CustomEvent("tonkago:locate-asset", { detail: { id: asset.id } }));
-    }, 60);
+    locateElement("asset", asset.id);
   };
 
   const menuItems = (asset: Asset): MenuItem[] => [

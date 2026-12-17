@@ -24,6 +24,7 @@ import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelec
 import { BrickSettingsModal } from "./BrickSettingsModal";
 import { editorIcon, editorMenuButton, iconFontURL } from "./editorChrome";
 import type {
+  AreaRule,
   BrickField,
   BrickInstance,
   BrickTypeView,
@@ -57,6 +58,7 @@ import { buildWysiwygEditor, parseWysiwygToolbar } from "../../wysiwyg";
 import { resolveDroppedLink } from "./linkDrop";
 import { refValue } from "../../linkRefs";
 import { assetAltText, assetTitleText, isBuiltInEditableKind, isImageDrag, parseInternalTarget } from "./iframeEditableHelpers";
+import { locateInTree } from "../../tree/locate";
 
 
 
@@ -72,20 +74,28 @@ interface Props {
   reloadKey: number;
   brickTypes: BrickTypeView[];
   editablesVisible?: boolean;
+  /** Reports the template rules of the areas after each frame load. */
+  onAreaRules?: (rules: Record<string, AreaRule>) => void;
+  // E-mail documents: WYSIWYG button for {{ name }} placeholders.
+  emailPlaceholders?: boolean;
 }
 
 
 
 
 
-export type { BrickField, BrickTypeView, IframeLayoutEditorHandle } from "./iframeLayoutTypes";
+export type { AreaRule, BrickField, BrickTypeView, IframeLayoutEditorHandle } from "./iframeLayoutTypes";
 
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
-  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, onPreviewRefresh, previewURL, reloadKey, brickTypes, editablesVisible }, ref,
+  { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, onPreviewRefresh, previewURL, reloadKey, brickTypes, editablesVisible, onAreaRules, emailPlaceholders }, ref,
 ) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const frameLoadedRef = useRef(false);
+  const onAreaRulesRef = useRef(onAreaRules);
+  onAreaRulesRef.current = onAreaRules;
+  const emailPlaceholdersRef = useRef(emailPlaceholders === true);
+  emailPlaceholdersRef.current = emailPlaceholders === true;
   const numericFieldsRef = useRef(new Map<string, { kind: NumericDateKind; read: () => NumericDateState; hasDefault: boolean }>());
   const areaDataRef = useRef(areaData);
   const brickTypesRef = useRef(brickTypes);
@@ -174,10 +184,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
  // Editor "show in tree": switch the sidebar to the asset tree
     // first (it may be hidden behind the document tree), then let
     // the tree expand the path and highlight the asset.
-    window.dispatchEvent(new CustomEvent("tonkago:show-section", { detail: { section: "assets" } }));
-    window.setTimeout(() => {
-      window.dispatchEvent(new CustomEvent("tonkago:locate-asset", { detail: { id } }));
-    }, 60);
+    locateInTree("asset", id);
   };
   const chooseInternalLink = async (kind: ElementSelectorKind, id: number) => {
     const selection = linkSelection;
@@ -325,6 +332,26 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const areaElOf = (area: string): HTMLElement | null =>
     frameRef.current?.contentDocument?.querySelector<HTMLElement>(`.tonkago-area[data-area="${area}"]`) ?? null;
 
+  // Template rules of an area (allowed bricks, limit, label).
+  const areaRuleOfEl = (areaEl: HTMLElement | null): AreaRule => {
+    const allowed = areaEl?.dataset.areaAllowed?.split(",").map((key) => key.trim()).filter(Boolean) ?? null;
+    const limit = Number(areaEl?.dataset.areaLimit ?? 0);
+    return { allowed: allowed && allowed.length > 0 ? allowed : null, limit: Number.isFinite(limit) && limit > 0 ? limit : 0, label: areaEl?.dataset.areaLabel ?? "" };
+  };
+  // addRefusal explains why a brick cannot be added (null = allowed).
+  const addRefusal = (area: string, type: string): string | null => {
+    const rule = areaRuleOfEl(areaElOf(area));
+    if (rule.allowed && !rule.allowed.includes(type)) {
+      const label = brickTypesRef.current.find((brick) => brick.key === type)?.label ?? type;
+      return t("documents.area_brick_not_allowed", { brick: label, area: rule.label || area });
+    }
+    if (rule.limit > 0) {
+      const placed = bricksOf(area).filter((brick) => !rule.allowed || rule.allowed.includes(brick.type)).length;
+      if (placed >= rule.limit) return t("documents.area_limit_reached", { area: rule.label || area, limit: String(rule.limit) });
+    }
+    return null;
+  };
+
   // --- structural operations (state + iframe DOM, brick-id based) ---
 
   const renderInsertedBrick = async (area: string, instance: BrickInstance, brickEl: HTMLElement, placeholder: HTMLElement) => {
@@ -424,6 +451,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   };
 
   const addBrick = (area: string, type: string, afterID?: string) => {
+    const refusal = addRefusal(area, type);
+    if (refusal) {
+      pushErrorToast(refusal);
+      return;
+    }
     const instance: BrickInstance = { id: newBrickID(), type, data: {} };
     const bricks = [...bricksOf(area)];
     const index = afterID ? bricks.findIndex((brick) => brick.id === afterID) : -1;
@@ -437,6 +469,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       if (!frameLoadedRef.current || !wysiwygStylesLoaded || !areas.includes(area) || !areaElOf(area) || !brickTypesRef.current.some((brick) => brick.key === type)) {
         return false;
       }
+      // A rule refusal is reported by addBrick itself (toast).
       addBrick(area, type);
       return true;
     },
@@ -498,6 +531,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const pasteBrick = (area: string) => {
     const brick = clipboardRef.current;
     if (!brick) {
+      return;
+    }
+    const refusal = addRefusal(area, brick.type);
+    if (refusal) {
+      pushErrorToast(refusal);
       return;
     }
     const instance: BrickInstance = { ...brick, id: newBrickID() };
@@ -784,7 +822,17 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       closeBrickMenuRef.current = null;
     };
     closeBrickMenuRef.current = close;
-    for (const brickType of brickTypesRef.current) {
+    const menuArea = areaEl.getAttribute("data-area") ?? "";
+    const rule = areaRuleOfEl(areaEl);
+    const offered = brickTypesRef.current.filter((brickType) => !rule.allowed || rule.allowed.includes(brickType.key));
+    const limitNote = offered.length > 0 ? addRefusal(menuArea, offered[0].key) : null;
+    if (limitNote) {
+      const note = doc.createElement("small");
+      note.className = "tonkago-brick-menu-note";
+      note.textContent = limitNote;
+      menu.appendChild(note);
+    }
+    for (const brickType of limitNote ? [] : offered) {
       const item = doc.createElement("button");
       item.type = "button";
       const label = doc.createElement("strong");
@@ -1684,7 +1732,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       buildWysiwygEditor(doc, editor, value, (html) => {
         marker.setAttribute("data-tonkago-value", html);
         patchEditable(marker, name, kind, { text: html });
-      }, placeholder, "80px", wysiwygStyles, selectInternalLink, { inline: true, toolbar }, resolveDroppedLink);
+      }, placeholder, "80px", wysiwygStyles, selectInternalLink, { inline: true, toolbar, placeholders: emailPlaceholdersRef.current }, resolveDroppedLink);
       return;
     }
 
@@ -1817,6 +1865,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         html.tonkago-editables-visible [data-tonkago-editable].tonkago-editable-self:focus-within {
           outline-color: #b86828 !important;
         }
+        .tonkago-brick-rejected { outline: 2px dashed #c0392b; outline-offset: 2px; opacity: .55; }
+        .tonkago-brick-menu-note { display: block; padding: 6px 10px; color: #8a2a1f; max-width: 260px; }
         html.tonkago-editables-visible .tonkago-brick {
           outline: 1px dashed #9aa3ab !important; outline-offset: 1px;
         }
@@ -1928,11 +1978,13 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       `;
       doc.head.appendChild(style);
     }
+    const collectedRules: Record<string, AreaRule> = {};
     doc.querySelectorAll<HTMLElement>(".tonkago-area").forEach((areaEl) => {
       const area = areaEl.getAttribute("data-area") ?? "";
       if (!areas.includes(area)) {
         return;
       }
+      collectedRules[area] = areaRuleOfEl(areaEl);
       if (areaEl.dataset.tonkagoPaletteInjected !== "1") {
         areaEl.dataset.tonkagoPaletteInjected = "1";
         areaEl.addEventListener("dragover", (event) => {
@@ -1996,6 +2048,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
       });
     });
+    onAreaRulesRef.current?.(collectedRules);
 
     // Template placed editables: attach widgets to every marker.
     doc.querySelectorAll<HTMLElement>("[data-tonkago-editable]").forEach((marker) => {

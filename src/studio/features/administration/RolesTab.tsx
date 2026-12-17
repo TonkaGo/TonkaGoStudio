@@ -61,6 +61,7 @@ export function RolesTab({
   creatingRole,
   onActions,
   onCreated,
+  onSaved,
   onDeleted,
 }: {
   embedded?: boolean;
@@ -68,6 +69,9 @@ export function RolesTab({
   creatingRole?: boolean;
   onActions?: (actions: RoleActions | null) => void;
   onCreated?: (id: number) => void;
+  // onSaved lets the page refresh its role list (names in the sidebar
+  // and the tab titles) after a rename.
+  onSaved?: () => void;
   onDeleted?: () => void;
 } = {}) {
   const t = useT();
@@ -209,8 +213,10 @@ export function RolesTab({
           }),
         );
       } else if (selectedId !== null) {
-        await updateRole(selectedId, payload, csrfToken ?? "");
-        setBaseline(JSON.stringify(draft));
+        const updated = await updateRole(selectedId, payload, csrfToken ?? "");
+        // Keep the draft in step with what the server stored (trimmed name).
+        applyDraft({ ...draft, name: updated?.name ?? payload.name });
+        if (embedded) onSaved?.();
         useToastStore.getState().push(t("roles.saved"), "success");
         load();
       }

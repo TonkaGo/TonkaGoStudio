@@ -412,3 +412,373 @@
   border-radius: var(--tonkago-radius-md);
   margin-bottom: var(--tonkago-space-2);
 }
+
+// Full-bleed element grids: head and toolbar span the whole width and
+// stay fixed while the rows scroll below them.
+.tab-content:has(> .asset-grid:not(.is-embedded)),
+.tab-content:has(> .object-grid:not(.is-embedded)) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.object-grid:not(.is-embedded),
+.asset-grid:not(.is-embedded) {
+  flex: 1;
+  gap: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: auto;
+
+  > .page-head {
+    position: sticky;
+    top: 0;
+    margin: 0;
+  }
+
+  > .page-toolbar {
+    position: sticky;
+    top: 3.5rem;
+  }
+
+  > :not(.page-head):not(.page-toolbar) {
+    margin-inline: var(--tonkago-space-4);
+  }
+
+  > .page-toolbar + * {
+    margin-top: var(--tonkago-space-3);
+  }
+
+  > :last-child {
+    margin-bottom: var(--tonkago-space-3);
+  }
+
+  > .grid-pagination {
+    margin-top: var(--tonkago-space-2);
+  }
+}
+
+// --- folder overview (documents and assets) ---
+.tab-content-asset:has(> .folder-overview) {
+  padding: 0;
+}
+
+.folder-overview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--tonkago-space-4);
+  min-height: 0;
+  padding: var(--tonkago-space-4);
+  overflow: auto;
+}
+
+.folder-overview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-3);
+
+  .folder-overview-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--tonkago-radius-lg);
+    background: var(--tonkago-color-primary-soft);
+    color: var(--tonkago-color-primary);
+
+    .material-symbol {
+      font-size: 1.6rem;
+    }
+  }
+
+  .folder-overview-titles {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    h3 {
+      margin: 0;
+      font-size: var(--tonkago-font-size-lg);
+      font-weight: 650;
+    }
+  }
+
+  .folder-overview-path {
+    overflow: hidden;
+    color: var(--tonkago-color-text-muted);
+    font-family: var(--tonkago-font-mono);
+    font-size: var(--tonkago-font-size-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .folder-overview-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tonkago-space-1);
+    margin-left: auto;
+  }
+}
+
+.folder-overview-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+
+  .studio-search-input {
+    flex: 0 1 22rem;
+  }
+}
+
+.folder-overview-views {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface-muted);
+
+  button {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--tonkago-radius-md) - 2px);
+    background: transparent;
+    color: var(--tonkago-color-text-muted);
+
+    &.is-active {
+      background: var(--tonkago-color-surface);
+      color: var(--tonkago-color-primary);
+      box-shadow: var(--tonkago-shadow-sm);
+    }
+  }
+}
+
+.folder-overview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  margin: 0;
+  padding: 3rem var(--tonkago-space-4);
+  border: 1px dashed var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-lg);
+  color: var(--tonkago-color-text-muted);
+  text-align: center;
+
+  .material-symbol {
+    font-size: 2.25rem;
+    opacity: 0.55;
+  }
+}
+
+.folder-overview-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: var(--tonkago-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folder-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-lg);
+  background: var(--tonkago-color-surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--tonkago-color-primary);
+    box-shadow: var(--tonkago-shadow-md);
+    transform: translateY(-1px);
+  }
+
+  .folder-tile-preview {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-bottom: 1px solid var(--tonkago-color-border);
+    background:
+      repeating-conic-gradient(var(--tonkago-color-surface-muted) 0% 25%, var(--tonkago-color-surface) 0% 50%) 50% / 16px 16px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .asset-thumb-placeholder {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+    }
+  }
+
+  &.is-folder .folder-tile-preview {
+    background: color-mix(in srgb, var(--tonkago-color-primary) 6%, var(--tonkago-color-surface));
+  }
+
+  .folder-tile-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    padding: var(--tonkago-space-2) var(--tonkago-space-3) var(--tonkago-space-3);
+
+    strong {
+      overflow: hidden;
+      font-size: var(--tonkago-font-size-sm);
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .folder-tile-meta {
+    overflow: hidden;
+    color: var(--tonkago-color-text-muted);
+    font-size: var(--tonkago-font-size-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .folder-tile-status {
+    position: absolute;
+    top: var(--tonkago-space-2);
+    right: var(--tonkago-space-2);
+
+    .studio-pill {
+      box-shadow: var(--tonkago-shadow-sm);
+    }
+  }
+}
+
+// Type tiles for documents (no thumbnails): big coloured icon.
+.folder-type-tile {
+  --type-color: var(--tonkago-color-primary);
+
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--tonkago-radius-lg);
+  background: color-mix(in srgb, var(--type-color) 14%, var(--tonkago-color-surface));
+  color: var(--type-color);
+
+  .material-symbol {
+    font-size: 1.9rem;
+  }
+
+  &.is-folder { --type-color: #b7791f; }
+  &.is-link { --type-color: #0e7490; }
+  &.is-email { --type-color: #7c3aed; }
+  &.is-snippet { --type-color: #64748b; }
+}
+
+.folder-overview.is-document .folder-tile-preview {
+  aspect-ratio: 16 / 9;
+  background: var(--tonkago-color-surface-muted);
+}
+
+.folder-overview-list {
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-lg);
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--tonkago-color-surface);
+
+  tbody tr {
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      background: var(--tonkago-color-surface-muted);
+    }
+  }
+
+  .folder-list-preview {
+    width: 3.5rem;
+
+    > span {
+      display: grid;
+      place-items: center;
+      width: 3rem;
+      height: 2.25rem;
+      overflow: hidden;
+      border-radius: var(--tonkago-radius-sm);
+      background: var(--tonkago-color-surface-muted);
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .folder-type-tile {
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: var(--tonkago-radius-sm);
+
+      .material-symbol {
+        font-size: 1.2rem;
+      }
+    }
+
+    .asset-thumb-placeholder {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  }
+
+  strong {
+    display: block;
+    font-weight: 600;
+  }
+
+  .folder-list-sub {
+    display: block;
+    color: var(--tonkago-color-text-muted);
+    font-family: var(--tonkago-font-mono);
+    font-size: var(--tonkago-font-size-xs);
+  }
+
+  .folder-list-details {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    color: var(--tonkago-color-text-muted);
+    font-size: var(--tonkago-font-size-xs);
+  }
+
+  .folder-list-date {
+    color: var(--tonkago-color-text-muted);
+    white-space: nowrap;
+  }
+}

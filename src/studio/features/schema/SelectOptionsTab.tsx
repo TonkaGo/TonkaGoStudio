@@ -24,7 +24,7 @@ import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { uiConfirm } from "../../ui/dialogs";
-import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
+import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { ActionFooter } from "../../ui/ActionFooter";
@@ -261,184 +261,220 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
     });
   });
 
+  const sourceClass = allClasses.find((row) => (row.key || row.name) === sourceClassKey);
+  const filledEntries = entries.filter((entry) => entry.value.trim() !== "" || entry.label.trim() !== "").length;
+  const valueCounts = entries.reduce<Record<string, number>>((counts, entry) => {
+    const value = entry.value.trim();
+    if (value) counts[value] = (counts[value] ?? 0) + 1;
+    return counts;
+  }, {});
+  const addEntry = () => {
+    setEntries((current) => [...current, { value: "", label: "" }]);
+    setEditing(entries.length);
+    touch();
+  };
+  const moveEntry = (index: number, delta: number) => {
+    setEntries((current) => {
+      const target = index + delta;
+      if (target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+    touch();
+  };
+
   return (
     <div className="select-options-tab">
-      <h2>{isNew ? t("selectoptions.new") : t("selectoptions.edit_title", { target: title || listKey })}</h2>
-      <div className="modal-form">
-        <h3>{t("selectoptions.general")}</h3>
-        <label className="field">
-          <span>{t("selectoptions.key")}</span>
-          <StudioInput value={key} disabled={!isNew} onChange={(event) => { setKey(event.target.value); touch(); }} />
-          <span className="hint">{t("selectoptions.key_hint")}</span>
-        </label>
-        <label className="field">
-          <span>{t("common.name")}</span>
-          <StudioInput value={title} onChange={(event) => { setTitle(event.target.value); touch(); }} />
-        </label>
-        <label className="field">
-          <span>{t("selectoptions.group")}</span>
-          <StudioInput value={groupName} onChange={(event) => { setGroupName(event.target.value); touch(); }} />
-        </label>
-        <div className="settings-check">
-          <StudioCheckbox
-            checked={adminOnly}
-            onChange={(event) => { setAdminOnly(event.target.checked); touch(); }}
-          />
-          <span>{t("selectoptions.admin_only")}</span>
-        </div>
-        <label className="field">
-          <span>{t("selectoptions.source")}</span>
-          <StudioSelect
-            value={sourceClassKey}
-            options={[
-              { value: "", label: t("selectoptions.source_fixed") },
-              ...allClasses.map((row) => ({ value: row.key || row.name, label: row.name })),
-            ]}
-            onChange={(value) => { setSourceClassKey(value); setSourceField(""); touch(); }}
-          />
-        </label>
-        {sourceClassKey && (
-          <>
-            <label className="field">
-              <span>{t("selectoptions.source_field")}</span>
-              <StudioSelect
-                value={sourceField}
-                options={[
-                  { value: "", label: t("selectoptions.source_field_default") },
-                  ...((allClasses.find((row) => (row.key || row.name) === sourceClassKey)?.definition.fields ?? []).map((field) => ({ value: field.name, label: field.name }))),
-                ]}
-                onChange={(value) => { setSourceField(value); touch(); }}
-              />
+      <div className="studio-cards select-options-cards">
+        <section className="studio-card">
+          <header>
+            <Icon name="tune" aria-hidden />
+            <h4>{t("selectoptions.general")}</h4>
+          </header>
+          <div className="studio-card-fields">
+            <label className="studio-field">
+              <span className="studio-field-label">{t("selectoptions.key")}</span>
+              <StudioInput value={key} disabled={!isNew} onChange={(event) => { setKey(event.target.value); touch(); }} />
+              <span className="studio-field-hint">{t("selectoptions.key_hint")}</span>
             </label>
-            <label className="field">
-              <span>{t("selectoptions.source_filter_field")}</span>
-              <StudioInput value={sourceFilterField} onChange={(event) => { setSourceFilterField(event.target.value); touch(); }} />
+            <label className="studio-field">
+              <span className="studio-field-label">{t("common.name")}</span>
+              <StudioInput value={title} onChange={(event) => { setTitle(event.target.value); touch(); }} />
             </label>
-            <label className="field">
-              <span>{t("selectoptions.source_filter_contains")}</span>
-              <StudioInput value={sourceFilterContains} onChange={(event) => { setSourceFilterContains(event.target.value); touch(); }} />
+            <label className="studio-field is-wide">
+              <span className="studio-field-label">{t("selectoptions.group")}</span>
+              <StudioInput value={groupName} onChange={(event) => { setGroupName(event.target.value); touch(); }} />
             </label>
-            <p className="hint">{t("selectoptions.source_hint")}</p>
-          </>
-        )}
+          </div>
+          <div className="studio-setting">
+            <div><strong>{t("selectoptions.admin_only")}</strong></div>
+            <StudioSwitch checked={adminOnly} ariaLabel={t("selectoptions.admin_only")} onChange={(checked) => { setAdminOnly(checked); touch(); }} />
+          </div>
+        </section>
+
+        <section className="studio-card">
+          <header>
+            <Icon name="database" aria-hidden />
+            <h4>{t("selectoptions.source")}</h4>
+          </header>
+          <label className="studio-field">
+            <span className="studio-field-label">{t("selectoptions.source")}</span>
+            <StudioSelect
+              value={sourceClassKey}
+              options={[
+                { value: "", label: t("selectoptions.source_fixed") },
+                ...allClasses.map((row) => ({ value: row.key || row.name, label: row.name })),
+              ]}
+              onChange={(value) => { setSourceClassKey(value); setSourceField(""); touch(); }}
+            />
+          </label>
+          {sourceClassKey ? (
+            <>
+              <div className="studio-card-fields">
+                <label className="studio-field is-wide">
+                  <span className="studio-field-label">{t("selectoptions.source_field")}</span>
+                  <StudioSelect
+                    value={sourceField}
+                    options={[
+                      { value: "", label: t("selectoptions.source_field_default") },
+                      ...((sourceClass?.definition.fields ?? []).map((field) => ({ value: field.name, label: field.name }))),
+                    ]}
+                    onChange={(value) => { setSourceField(value); touch(); }}
+                  />
+                </label>
+                <label className="studio-field">
+                  <span className="studio-field-label">{t("selectoptions.source_filter_field")}</span>
+                  <StudioInput value={sourceFilterField} onChange={(event) => { setSourceFilterField(event.target.value); touch(); }} />
+                </label>
+                <label className="studio-field">
+                  <span className="studio-field-label">{t("selectoptions.source_filter_contains")}</span>
+                  <StudioInput value={sourceFilterContains} onChange={(event) => { setSourceFilterContains(event.target.value); touch(); }} />
+                </label>
+              </div>
+              <p className="hint">{t("selectoptions.source_hint")}</p>
+            </>
+          ) : (
+            <p className="hint">{t("selectoptions.entries_hint")}</p>
+          )}
+        </section>
 
         {!sourceClassKey && (
-          <>
-<h3>{t("selectoptions.entries")}</h3>
-        <table className="grid-table select-options-table">
-          <thead>
-            <tr>
-              <th>{t("selectoptions.entry_label")}</th>
-              <th>{t("selectoptions.entry_value")}</th>
-              <th>{t("common.actions")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry, index) => (
-              <tr key={index}>
-                <td>
-                  {editing === index ? (
-                    <input
-                      autoFocus
-                      aria-label={t("selectoptions.entry_label")}
-                      value={entry.label}
-                      onChange={(event) => patchEntry(index, { label: event.target.value })}
-                      onBlur={(event) => {
-                          const row = event.currentTarget.closest("tr");
-                          if (!row?.contains(event.relatedTarget as Node | null)) setEditing(null);
-                        }}
-                      onKeyDown={(event) => { if (event.key === "Enter") setEditing(null); }}
-                    />
-                  ) : (
-                    <button type="button" className="select-option-cell" onMouseDown={(event) => event.preventDefault()} onClick={() => setEditing(index)}>
-                      {entry.label || "–"}
-                    </button>
-                  )}
-                </td>
-                <td>
-                  {editing === index ? (
-                    <input
-                      aria-label={t("selectoptions.entry_value")}
-                      value={entry.value}
-                      onChange={(event) => patchEntry(index, { value: event.target.value })}
-                      onBlur={(event) => {
-                          const row = event.currentTarget.closest("tr");
-                          if (!row?.contains(event.relatedTarget as Node | null)) setEditing(null);
-                        }}
-                      onKeyDown={(event) => { if (event.key === "Enter") setEditing(null); }}
-                    />
-                  ) : (
-                    <button type="button" className="select-option-cell" onMouseDown={(event) => event.preventDefault()} onClick={() => setEditing(index)}>
-                      {entry.value || "–"}
-                    </button>
-                  )}
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="tree-row-action"
-                    aria-label={t("common.edit")}
-                    onClick={() => setEditing(index)}
-                  >
-                    <Icon name="edit" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className="tree-row-action"
-                    aria-label={t("common.delete")}
-                    disabled={entries.length <= 1}
-                    onClick={() => { setEntries((current) => current.filter((_, i) => i !== index)); touch(); }}
-                  >
-                    <Icon name="close" aria-hidden />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {entries.length === 0 && (
-              <tr><td colSpan={3} className="grid-empty">{t("objects.none_found")}</td></tr>
-            )}
-          </tbody>
-        </table>
-        <div className="select-options-entry-actions">
-          <button
-            type="button"
-            onClick={() => { setEntries((current) => [...current, { value: "", label: "" }]); setEditing(entries.length); touch(); }}
-          >
-            <Icon name="add" aria-hidden /> {t("selectoptions.entry_add")}
-          </button>
-          <span className="hint">{t("selectoptions.entries_hint")}</span>
-        </div>
-
-                  </>
+          <section className="studio-card is-wide">
+            <header>
+              <Icon name="list" aria-hidden />
+              <h4>{t("selectoptions.entries")}</h4>
+              <span className="studio-pill">{filledEntries}</span>
+              <button type="button" className="studio-card-head-action" onClick={addEntry}>
+                <Icon name="add" aria-hidden /> {t("selectoptions.entry_add")}
+              </button>
+            </header>
+            <table className="studio-card-table select-options-table">
+              <thead>
+                <tr>
+                  <th className="select-options-index">#</th>
+                  <th>{t("selectoptions.entry_label")}</th>
+                  <th>{t("selectoptions.entry_value")}</th>
+                  <th className="select-options-actions-col" aria-label={t("common.actions")} />
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((entry, index) => {
+                  const duplicate = entry.value.trim() !== "" && valueCounts[entry.value.trim()] > 1;
+                  return (
+                    <tr key={index}>
+                      <td className="select-options-index">{index + 1}</td>
+                      <td>
+                        <input
+                          autoFocus={editing === index}
+                          aria-label={t("selectoptions.entry_label")}
+                          placeholder={t("selectoptions.entry_label")}
+                          value={entry.label}
+                          onFocus={() => setEditing(index)}
+                          onChange={(event) => patchEntry(index, { label: event.target.value })}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" && index === entries.length - 1) {
+                              event.preventDefault();
+                              addEntry();
+                            }
+                          }}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          aria-label={t("selectoptions.entry_value")}
+                          placeholder={t("selectoptions.entry_value")}
+                          className={duplicate ? "is-invalid" : undefined}
+                          title={duplicate ? t("selectoptions.duplicate_value") : undefined}
+                          value={entry.value}
+                          onFocus={() => setEditing(index)}
+                          onChange={(event) => patchEntry(index, { value: event.target.value })}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" && index === entries.length - 1) {
+                              event.preventDefault();
+                              addEntry();
+                            }
+                          }}
+                        />
+                      </td>
+                      <td className="select-options-actions-col">
+                        <span className="select-options-row-actions">
+                          <button type="button" className="icon-button" aria-label={t("common.move_up")} title={t("common.move_up")} disabled={index === 0} onClick={() => moveEntry(index, -1)}>
+                            <Icon name="arrow_upward" aria-hidden />
+                          </button>
+                          <button type="button" className="icon-button" aria-label={t("common.move_down")} title={t("common.move_down")} disabled={index === entries.length - 1} onClick={() => moveEntry(index, 1)}>
+                            <Icon name="arrow_downward" aria-hidden />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button danger"
+                            aria-label={t("common.delete")}
+                            title={t("common.delete")}
+                            disabled={entries.length <= 1}
+                            onClick={() => { setEntries((current) => current.filter((_, i) => i !== index)); touch(); }}
+                          >
+                            <Icon name="delete" aria-hidden />
+                          </button>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <button type="button" className="select-options-add-row" onClick={addEntry}>
+              <Icon name="add" aria-hidden /> {t("selectoptions.entry_add")}
+            </button>
+          </section>
         )}
-        <h3>{t("selectoptions.usages")}</h3>
-        <table className="grid-table select-options-usage">
-          <thead>
-            <tr>
-              <th>{t("objects.class_column")}</th>
-              <th>{t("schema.field")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {usage.map((row, index) => (
-              <tr key={index}>
-                <td>
+
+        <section className="studio-card is-wide">
+          <header>
+            <Icon name="link" aria-hidden />
+            <h4>{t("selectoptions.usages")}</h4>
+            <span className="studio-pill">{usage.length}</span>
+          </header>
+          {usage.length === 0 ? (
+            <p className="hint">{t("selectoptions.usages_none")}</p>
+          ) : (
+            <ul className="select-options-usages">
+              {usage.map((row, index) => (
+                <li key={index}>
                   <button
                     type="button"
-                    className="select-option-cell"
                     onClick={() => openTab({ kind: "class", title: row.class_name || row.class_key, ref: row.class_id })}
                   >
-                    {row.class_name || row.class_key}
+                    <Icon name="schema" aria-hidden />
+                    <strong>{row.class_name || row.class_key}</strong>
+                    <span>{row.field_name}</span>
+                    <span className="studio-pill">{row.field_type}</span>
+                    <Icon name="open_in_new" className="select-options-usage-open" aria-hidden />
                   </button>
-                </td>
-                <td>{row.field_name} <span className="muted">({row.field_type})</span></td>
-              </tr>
-            ))}
-            {usage.length === 0 && (
-              <tr><td colSpan={2} className="grid-empty">{t("selectoptions.usages_none")}</td></tr>
-            )}
-          </tbody>
-        </table>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
       {embedded && (
         <input
