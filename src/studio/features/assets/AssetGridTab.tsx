@@ -47,18 +47,35 @@ export function videoPosterURL(asset: Asset, configName: string): string {
   return `/admin/api/v1/assets/${asset.id}/video-poster/${configName}`;
 }
 
+const SIZE_UNITS = ["B", "KB", "MB", "GB", "TB"];
+
+// Always the largest fitting unit (binary steps), two decimals from KB up:
+// 1.50 GB, 2.00 TB — so sizes keep one notation.
 export function formatSize(bytes: number): string {
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  let value = Math.max(0, bytes || 0);
+  let unit = 0;
+  while (value >= 1024 && unit < SIZE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
   }
-  if (bytes >= 1024) {
-    return `${(bytes / 1024).toFixed(0)} KB`;
+  // 1023.999 KB rounds to 1024.00: step up instead.
+  if (unit > 0 && unit < SIZE_UNITS.length - 1 && Number(value.toFixed(2)) >= 1024) {
+    value /= 1024;
+    unit += 1;
   }
-  return `${bytes} B`;
+  return unit === 0 ? `${Math.round(value)} B` : `${value.toFixed(2)} ${SIZE_UNITS[unit]}`;
 }
 
 // Grid column → server sort key.
-const SERVER_SORT: Record<string, string> = { filename: "filename", size_bytes: "size", updated_at: "updated" };
+const SERVER_SORT: Record<string, string> = {
+  filename: "filename",
+  size_bytes: "size",
+  updated_at: "updated",
+  usage_versions: "versions",
+  usage_storage: "storage",
+};
+
+const STORAGE_COLUMNS_KEY = "tonkago.assets.storageColumns";
 
 export function AssetGridTab() {
   const t = useT();
@@ -96,6 +113,14 @@ export function AssetGridTab() {
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [sort, setSort] = useState<SortState>(null);
+  // Optional version/storage columns, remembered per browser.
+  const [showStorage, setShowStorage] = useState(() => localStorage.getItem(STORAGE_COLUMNS_KEY) === "1");
+  const toggleStorage = () => {
+    setShowStorage((current) => {
+      localStorage.setItem(STORAGE_COLUMNS_KEY, current ? "0" : "1");
+      return !current;
+    });
+  };
   const [loading, setLoading] = useState(true);
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -341,7 +366,31 @@ export function AssetGridTab() {
       sortable: false,
       render: (asset) => <span className="studio-pill">{typeLabels.get(asset.type) ?? asset.type}</span>,
     },
-    { key: "size_bytes", header: t("assets.size"), width: 100, align: "end", render: (asset) => (asset.type === "folder" ? "" : formatSize(asset.size_bytes)) },
+    {
+      key: "size_bytes",
+      header: t("assets.size"),
+      width: 110,
+      align: "end",
+      render: (asset) => formatSize(asset.type === "folder" ? asset.usage?.size_bytes ?? 0 : asset.size_bytes),
+    },
+    ...(showStorage
+      ? [
+          {
+            key: "usage_versions",
+            header: t("assets.versions"),
+            width: 100,
+            align: "end" as const,
+            render: (asset: Asset) => String(asset.usage?.version_count ?? ""),
+          },
+          {
+            key: "usage_storage",
+            header: t("assets.storage_total"),
+            width: 140,
+            align: "end" as const,
+            render: (asset: Asset) => (asset.usage ? formatSize(asset.usage.storage_bytes) : ""),
+          },
+        ]
+      : []),
     { key: "updated_at", header: t("common.modified"), width: 170, render: (asset) => new Date(asset.updated_at).toLocaleString() },
   ];
 
@@ -374,6 +423,15 @@ export function AssetGridTab() {
           }}
         />
         <span className="grid-spacer" />
+        <button
+          type="button"
+          className={`ghost${showStorage ? " is-active" : ""}`}
+          aria-pressed={showStorage}
+          title={t("assets.storage_hint")}
+          onClick={toggleStorage}
+        >
+          <Icon name="storage" aria-hidden /> {t("assets.storage_columns")}
+        </button>
         <button type="button" className="ghost" disabled={items.length === 0} onClick={exportPageCSV}>
           <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
         </button>
