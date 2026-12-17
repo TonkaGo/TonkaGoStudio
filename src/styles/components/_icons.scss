@@ -12,20 +12,5 @@
 }
 
 .material-symbol {
-  font-family: "Material Symbols Outlined";
-  font-weight: 200;
-  font-style: normal;
-  // Icon size in rem (1rem = 16px), independent of the body text size.
-  font-size: 1rem;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  display: inline-block;
-  vertical-align: middle;
-  font-feature-settings: "liga";
-  font-variation-settings: "FILL" 0, "wght" 200, "GRAD" 0, "opsz" 24;
-  -webkit-font-smoothing: antialiased;
+  @include icon-glyph;
 }
