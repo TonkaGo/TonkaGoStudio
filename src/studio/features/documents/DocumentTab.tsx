@@ -12,13 +12,16 @@ import {
   getDocumentDraft,
   listDocumentAreas,
   listDocumentTranslations,
+  listSites,
   linkDocumentTranslation,
   publishDocument,
   restoreDocumentVersion,
   unlinkDocumentTranslation,
   updateDocumentSettings,
   type Document,
+  type DocumentSite,
 } from "../../../api/documents";
+import { publicDocumentURL } from "../../shared/publicUrl";
 import { listLanguages, type Language } from "../../../api/languages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { IframeLayoutEditor, type AreaRule, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
@@ -183,6 +186,12 @@ export function DocumentTab({ documentId }: Props) {
   const openTab = useOpenTab();
   const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === tabKey && tab.dirty));
   const { foreignHolder, takeover } = useEditLock("document", documentId);
+  // Sites (root path + main domain) for the shareable URL in the copy
+  // menu ("Copy full path").
+  const [sites, setSites] = useState<DocumentSite[]>([]);
+  useEffect(() => {
+    void listSites().then(setSites).catch(() => setSites([]));
+  }, []);
   // Success feedback goes through the global toast stack instead of
   // an inline banner, so saving never shifts the editor layout down.
   const pushToast = useToastStore((state) => state.push);
@@ -910,7 +919,7 @@ export function DocumentTab({ documentId }: Props) {
         <ElementIdJump
           kind="document"
           elementId={documentId}
-          path={document.path}
+          path={typeof window === "undefined" ? document.path : publicDocumentURL(document.path, sites, window.location)}
           onJump={jumpToID}
           onLocate={locateInTree}
         />
