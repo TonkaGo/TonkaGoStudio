@@ -1,0 +1,424 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// Bundle pages in the studio design (plugin-ui.css). A bundle page
+// runs in its own iframe under /admin/plugins/<key>/ and links
+// /admin/plugin-ui.css; <body class="plugin-page"> turns the layer on.
+// The studio classes (page-head, studio-card, data-grid, studio-modal,
+// document-subnav, ...) come from their own partials; this layer adds
+// the page frame of an iframe page and plain-HTML defaults (tables,
+// <dialog>, notices) so server-rendered markup needs few classes.
+
+.plugin-page {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 100%;
+
+  // Head and section tabs stay on top while the page scrolls.
+  > .page-head {
+    position: sticky;
+    top: 0;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  // Actions on the right edge, also when the section tabs follow.
+  > .page-head > .page-head-actions {
+    margin-left: auto;
+  }
+
+  // Section tabs as links (server-rendered pages): the subnav sits in
+  // its own row below the title.
+  .page-head > .document-subnav {
+    flex: 1 0 100%;
+    margin-top: 0;
+    border-bottom: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  h2 {
+    font-size: var(--tonkago-font-size-lg);
+  }
+
+  h3 {
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  code {
+    padding: 0.05rem 0.3rem;
+    border-radius: var(--tonkago-radius-sm);
+    background: var(--tonkago-color-surface-muted);
+    font-family: var(--tonkago-font-mono);
+    font-size: 0.85em;
+  }
+
+  ol,
+  ul {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--tonkago-space-1) var(--tonkago-space-3);
+    margin: 0;
+
+    dt {
+      color: var(--tonkago-color-text-muted);
+      font-size: var(--tonkago-font-size-sm);
+    }
+
+    dd {
+      margin: 0;
+    }
+  }
+
+  // Link-, nav- and form-free text inputs fill their field.
+  .studio-field :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    width: 100%;
+  }
+
+  textarea {
+    font-family: inherit;
+  }
+}
+
+// Page body below the head; holds a .studio-page.
+.plugin-body {
+  flex: 1 0 auto;
+  padding: var(--tonkago-space-4);
+}
+
+// Card headings: the studio uses h4, server pages often h2/h3.
+.studio-card > header :is(h2, h3) {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+// Field label as a plain <label>/<span> and hint as <small>.
+.studio-field {
+  > label,
+  > span:first-child {
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  > small {
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.8rem;
+  }
+}
+
+// Fields in a row (wraps on narrow pages).
+.plugin-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--tonkago-space-3);
+
+  > .studio-field {
+    flex: 1 1 12rem;
+  }
+}
+
+.plugin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-3);
+}
+
+// Toolbar above a list: search, filters, actions.
+.plugin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+
+  input[type="search"],
+  input[type="text"] {
+    min-width: 14rem;
+  }
+
+  // Inline label with a filter select ("Status: [select]").
+  > label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    color: var(--tonkago-color-text-muted);
+    font-size: var(--tonkago-font-size-sm);
+  }
+
+  .plugin-toolbar-end {
+    margin-left: auto;
+  }
+}
+
+// Button row (forms, dialogs, row actions).
+.plugin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+
+  &.is-end {
+    justify-content: flex-end;
+  }
+}
+
+// Buttons: small variant and link styled as button.
+button.is-small,
+a.button.is-small {
+  padding: 0.2rem 0.55rem;
+  font-size: var(--tonkago-font-size-sm);
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+  color: var(--tonkago-color-text);
+
+  &:hover {
+    background: var(--tonkago-color-surface-muted);
+    text-decoration: none;
+  }
+}
+
+button .material-symbol,
+a.button .material-symbol {
+  font-size: 1.1rem;
+}
+
+button:has(> .material-symbol) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+}
+
+// Notice bar (#notice): .is-info, .is-success, .is-error, .is-warning.
+.plugin-notice {
+  margin: var(--tonkago-space-3) var(--tonkago-space-4) 0;
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+  font-size: var(--tonkago-font-size-sm);
+
+  &:empty,
+  &[hidden] {
+    display: none;
+  }
+
+  &.is-info {
+    border-color: color-mix(in srgb, var(--tonkago-color-primary) 35%, var(--tonkago-color-border));
+    background: var(--tonkago-color-primary-soft);
+  }
+
+  &.is-success {
+    border-color: color-mix(in srgb, var(--tonkago-color-success) 35%, var(--tonkago-color-border));
+    background: var(--tonkago-color-success-soft);
+    color: var(--tonkago-color-success);
+  }
+
+  &.is-error {
+    border-color: color-mix(in srgb, var(--tonkago-color-danger) 35%, var(--tonkago-color-border));
+    background: var(--tonkago-color-danger-soft);
+    color: var(--tonkago-color-danger);
+  }
+
+  &.is-warning {
+    border-color: var(--tonkago-color-warning-border);
+    background: var(--tonkago-color-warning-surface);
+  }
+}
+
+.plugin-page .hint,
+.plugin-page .muted {
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-sm);
+}
+
+// Plain tables look like the data grid (framed, uppercase head) but
+// keep the automatic layout: server pages do not size columns.
+:where(.plugin-page) table {
+  width: 100%;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-lg);
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--tonkago-color-surface);
+  font-size: var(--tonkago-font-size-sm);
+
+  th,
+  td {
+    padding: 0.45rem 0.7rem;
+    border-bottom: 1px solid var(--tonkago-color-border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    background: var(--tonkago-color-surface-alt);
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  thead th:first-child {
+    border-top-left-radius: var(--tonkago-radius-lg);
+  }
+
+  thead th:last-child {
+    border-top-right-radius: var(--tonkago-radius-lg);
+  }
+
+  tbody tr:hover > td {
+    background: var(--tonkago-color-row-hover);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+}
+
+// The real data grid on a bundle page sizes like a plain table.
+.plugin-page table.data-grid {
+  min-width: 100%;
+  border: 0;
+  table-layout: auto;
+}
+
+.plugin-page .data-grid-wrap table {
+  border: 0;
+  border-radius: 0;
+}
+
+// Native <dialog> in the studio modal look (form method="dialog").
+dialog.studio-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 3rem);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-lg);
+  background: var(--tonkago-color-surface);
+  color: var(--tonkago-color-text);
+  box-shadow: var(--tonkago-shadow-xl);
+
+  &::backdrop {
+    background: rgb(28 22 16 / 28%);
+    backdrop-filter: blur(6px) saturate(120%);
+  }
+
+  > form,
+  > .studio-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tonkago-space-3);
+    padding: var(--tonkago-space-4);
+  }
+
+  h2,
+  h3 {
+    margin: 0;
+    font-size: var(--tonkago-font-size-lg);
+    font-weight: 650;
+  }
+
+  .plugin-actions {
+    justify-content: flex-end;
+    margin: 0 calc(-1 * var(--tonkago-space-4)) calc(-1 * var(--tonkago-space-4));
+    padding: var(--tonkago-space-3) var(--tonkago-space-4);
+    border-top: 1px solid var(--tonkago-color-border);
+    background: var(--tonkago-color-surface-alt);
+  }
+}
+
+// Checkbox with label in one row.
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+
+  input {
+    width: auto;
+    margin: 0;
+  }
+}
+
+// Group of checkboxes (multi choice).
+.plugin-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-2) var(--tonkago-space-4);
+}
+
+// Progress bar: <div class="plugin-progress"><span style="width:40%">.
+.plugin-progress {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--tonkago-radius-pill);
+  background: var(--tonkago-color-surface-muted);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--tonkago-color-primary);
+    transition: width var(--tonkago-duration) var(--tonkago-ease);
+  }
+}
+
+// Section tabs rendered as links.
+a.document-subnav-item {
+  color: var(--tonkago-color-text-muted);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: none;
+  }
+
+  &.document-subnav-item-active {
+    color: var(--tonkago-color-primary);
+  }
+}
+
+.hidden,
+.plugin-page [hidden] {
+  // The hidden attribute wins over the display of studio classes
+  // (cards, fields, actions are flex containers).
+  display: none !important;
+}
+
+// Row actions in tables stay compact.
+:where(.plugin-page) td > button,
+:where(.plugin-page) td > a.button {
+  padding: 0.2rem 0.55rem;
+  font-size: var(--tonkago-font-size-sm);
+}
+
+// Check boxes in studio modal fields keep their size.
+.modal-form .field input:is([type="checkbox"], [type="radio"]) {
+  width: auto;
+}
