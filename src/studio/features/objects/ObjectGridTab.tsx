@@ -7,6 +7,9 @@
 // CSV export/import and batch delete stay in the toolbar.
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ActionFooter } from "../../ui/ActionFooter";
+import { ReloadButton } from "../../ui/ReloadButton";
 
 import {
   deleteObject,
@@ -94,7 +97,12 @@ function withField(data: Record<string, unknown>, field: ClassField, language: s
   return next;
 }
 
-export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { folderId?: number; embedded?: boolean } = {}) {
+/**
+ * footerHost: embedded in a folder tab, the action footer (reload,
+ * folder path, pager) renders into this element below the scrolling
+ * panel instead of inside the grid.
+ */
+export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footerHost = null }: { folderId?: number; embedded?: boolean; footerHost?: HTMLElement | null } = {}) {
   const t = useT();
   const openTab = useOpenTab();
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -418,6 +426,28 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     />
   );
 
+  const pagination = (
+    <>
+      <button type="button" className="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+        <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
+      </button>
+      <span>
+        {t("common.page")} {page} / {pages}
+      </span>
+      <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+        {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
+      </button>
+      <StudioSelect
+        value={String(perPage)}
+        options={PER_PAGE_OPTIONS.map((size) => ({ value: String(size), label: `${size} / ${t("common.page")}` }))}
+        onChange={(value) => {
+          setPage(1);
+          setPerPage(Number(value));
+        }}
+      />
+    </>
+  );
+
   return (
     <div className={`grid-tab object-grid${embedded ? " is-embedded" : ""}`}>
       {!embedded && (
@@ -428,7 +458,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
           search={search}
         />
       )}
-      {folderPath && (
+      {folderPath && !embedded && (
         <p className="grid-folder-scope">
           <Icon name="folder" aria-hidden /> {t("objects.grid_in_folder", { path: folderPath })}{" "}
           {!embedded && (
@@ -573,26 +603,29 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
         )}
         empty={t("objects.none_found")}
       />
-      <div className="grid-pagination">
-        <button type="button" className="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
-        </button>
-        <span>
-          {t("common.page")} {page} / {pages}
-        </span>
-        <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-          {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
-        </button>
-        <StudioSelect
-          value={String(perPage)}
-          options={PER_PAGE_OPTIONS.map((size) => ({ value: String(size), label: `${size} / ${t("common.page")}` }))}
-          onChange={(value) => {
-            setPage(1);
-            setPerPage(Number(value));
-          }}
-        />
-        <span className="hint">{t("grid.edit_hint")}</span>
-      </div>
+      {embedded ? (
+        // Folder view: the shared action footer with reload + folder path.
+        footerHost && createPortal(<ActionFooter
+          label={t("objects.grid_title")}
+          info={
+            <>
+              <ReloadButton onReload={() => void load()} />
+              {folderPath && (
+                <span className="data-grid-status">
+                  <Icon name="folder" aria-hidden /> {folderPath}
+                </span>
+              )}
+            </>
+          }
+        >
+          {pagination}
+        </ActionFooter>, footerHost)
+      ) : (
+        <div className="grid-pagination">
+          {pagination}
+          <span className="hint">{t("grid.edit_hint")}</span>
+        </div>
+      )}
     </div>
   );
 }
