@@ -385,64 +385,99 @@ export function CronJobsSection({
   if (!rows.length) {
     return <p className="hint">{t("settings.cronjobs_empty")}</p>;
   }
+  const status = (row: ScheduleRow) => {
+    if (row.running) return { tone: "is-primary", icon: "sync", label: t("settings.cronjobs_running") };
+    if (row.last?.error) return { tone: "is-danger", icon: "error", label: t("common.error") };
+    if (row.last) return { tone: "is-success", icon: "check", label: `${row.last.duration_ms} ms` };
+    return { tone: "", icon: "schedule", label: "—" };
+  };
   return (
-    <>
-      <table className="grid-table">
-        <thead>
-          <tr>
-            <th>{t("settings.cronjobs_name")}</th>
-            <th>{t("settings.cronjobs_bundle")}</th>
-            <th>{t("settings.cronjobs_schedule")}</th>
-            <th>{t("settings.cronjobs_next_run")}</th>
-            <th>{t("settings.cronjobs_last_run")}</th>
-            <th>{t("settings.cronjobs_runs")}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.name}>
-              <td>{row.name}</td>
-              <td>{row.bundle || "core"}</td>
-              <td>{row.schedule}</td>
-              <td>{row.next_run ? new Date(row.next_run).toLocaleString() : "—"}</td>
-              <td>
-                {row.last
-                  ? row.last.error
-                    ? <span className="cron-error">{row.last.error}</span>
-                    : `${row.last.duration_ms} ms`
-                  : "—"}
-                {row.running ? ` (${t("settings.cronjobs_running")})` : ""}
-              </td>
-              <td>{row.runs}{row.skipped > 0 ? ` (+${row.skipped})` : ""}</td>
-              <td>
-                <button type="button" disabled={busyName === row.name || row.running} onClick={() => void runNow(row.name)}>
-                  {t("settings.cronjobs_run_now")}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <button type="button" onClick={load}>{t("settings.cronjobs_refresh")}</button>
-      <h3>{t("settings.cronjobs_logs")}</h3>
-      <button type="button" onClick={() => setLive((value) => !value)}>
-        {live ? t("settings.cronjobs_pause") : t("settings.cronjobs_resume")}
-      </button>
-      {logs.length === 0 ? (
-        <p className="hint">{t("settings.cronjobs_logs_empty")}</p>
-      ) : (
-        <div className="cron-log-console">
-          {logs.map((entry, index) => (
-            <div key={index} className={`cron-log-row cron-log-${entry.level}`}>
-              <span className="cron-log-time">{new Date(entry.time).toLocaleTimeString()}</span>
-              <span className="cron-log-job">{entry.job}</span>
-              <span className="cron-log-message">{entry.message}</span>
-            </div>
-          ))}
+    <div className="cron-page">
+      <section className="cron-card">
+        <header className="cron-card-head">
+          <h3>{t("settings.section_cronjobs")}</h3>
+          <span className="studio-pill">{rows.length}</span>
+          <button type="button" className="icon-button" onClick={load} aria-label={t("settings.cronjobs_refresh")} title={t("settings.cronjobs_refresh")}>
+            <Icon name="refresh" aria-hidden />
+          </button>
+        </header>
+        <div className="cron-table-wrap">
+          <table className="cron-table">
+            <thead>
+              <tr>
+                <th>{t("settings.cronjobs_name")}</th>
+                <th>{t("settings.cronjobs_schedule")}</th>
+                <th>{t("settings.cronjobs_next_run")}</th>
+                <th>{t("settings.cronjobs_last_run")}</th>
+                <th>{t("settings.cronjobs_runs")}</th>
+                <th aria-label={t("settings.cronjobs_run_now")} />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const state = status(row);
+                return (
+                  <tr key={row.name}>
+                    <td>
+                      <span className="cron-name">{row.name}</span>
+                      <span className="studio-pill cron-bundle">{row.bundle || "core"}</span>
+                    </td>
+                    <td><code className="cron-schedule">{row.schedule}</code></td>
+                    <td>{row.next_run ? new Date(row.next_run).toLocaleString() : "—"}</td>
+                    <td>
+                      <span className={`studio-pill ${state.tone}`}>
+                        <Icon name={state.icon} aria-hidden /> {state.label}
+                      </span>
+                      {row.last?.error && <span className="cron-error" title={row.last.error}>{row.last.error}</span>}
+                    </td>
+                    <td>{row.runs}{row.skipped > 0 ? <span className="cron-skipped" title={t("settings.cronjobs_runs")}> +{row.skipped}</span> : null}</td>
+                    <td className="cron-actions">
+                      <button
+                        type="button"
+                        className="cron-run"
+                        disabled={busyName === row.name || row.running}
+                        onClick={() => void runNow(row.name)}
+                      >
+                        <Icon name="play_arrow" aria-hidden /> {t("settings.cronjobs_run_now")}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-      )}
-    </>
+      </section>
+
+      <section className="cron-card">
+        <header className="cron-card-head">
+          <h3>{t("settings.cronjobs_logs")}</h3>
+          {live && <span className="cron-live"><span className="cron-live-dot" aria-hidden />Live</span>}
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setLive((value) => !value)}
+            aria-label={live ? t("settings.cronjobs_pause") : t("settings.cronjobs_resume")}
+            title={live ? t("settings.cronjobs_pause") : t("settings.cronjobs_resume")}
+          >
+            <Icon name={live ? "pause" : "play_arrow"} aria-hidden />
+          </button>
+        </header>
+        {logs.length === 0 ? (
+          <p className="hint cron-logs-empty">{t("settings.cronjobs_logs_empty")}</p>
+        ) : (
+          <div className="cron-log-console" role="log">
+            {logs.map((entry, index) => (
+              <div key={index} className={`cron-log-row cron-log-${entry.level}`}>
+                <span className="cron-log-time">{new Date(entry.time).toLocaleTimeString()}</span>
+                <span className="cron-log-job">{entry.job}</span>
+                <span className="cron-log-message">{entry.message}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 

@@ -98,7 +98,10 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
       key: "communication",
       title: t("layout.group_communication"),
       icon: "mail",
-      links: [{ label: t("emaillog.title"), title: t("emaillog.title"), kind: "emails", ref: 0 }],
+      links: [
+        { label: t("emaillog.title"), title: t("emaillog.title"), kind: "emails", ref: 0 },
+        { label: t("notes.overview_title"), title: t("notes.overview_title"), kind: "notes", ref: 0 },
+      ],
     },
     {
       key: "maintenance",

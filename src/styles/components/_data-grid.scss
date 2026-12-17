@@ -326,6 +326,30 @@
   color: var(--tonkago-color-danger);
 }
 
+// Notes overview: element link with kind icon, clipped description.
+.notes-overview-element {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+
+  .material-symbol {
+    flex: none;
+    font-size: 1.05rem;
+    color: var(--tonkago-color-text-muted);
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.notes-overview-text {
+  color: var(--tonkago-color-text-muted);
+}
+
 .data-grid .studio-pill .material-symbol {
   font-size: 0.85rem;
 }
