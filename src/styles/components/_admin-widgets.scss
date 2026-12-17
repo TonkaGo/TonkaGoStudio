@@ -25,18 +25,140 @@
 }
 
 .roles-detail {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: var(--tonkago-space-3);
   min-width: 0;
 
-  .workspace-group {
-    margin-top: var(--tonkago-space-3);
+  > h3 {
+    margin: 0;
+  }
+
+  // Sections of the role editor as quiet cards.
+  .roles-card {
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+    background: var(--tonkago-color-surface);
+    box-shadow: var(--tonkago-shadow-sm);
+    overflow: hidden;
+
+    > h4 {
+      display: flex;
+      align-items: center;
+      gap: var(--tonkago-space-2);
+      margin: 0;
+      padding: var(--tonkago-space-2) var(--tonkago-space-3);
+      border-bottom: 1px solid var(--tonkago-color-border);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    > .hint {
+      margin: 0;
+      padding: var(--tonkago-space-2) var(--tonkago-space-3) 0;
+    }
+
+    > .permission-grid {
+      padding: var(--tonkago-space-3);
+    }
+  }
+
+  .roles-card-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--tonkago-space-3);
+    padding: var(--tonkago-space-3);
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      color: var(--tonkago-color-text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+
+      input {
+        font-size: 0.9rem;
+        font-weight: 400;
+        color: var(--tonkago-color-text);
+      }
+    }
   }
 
   .workspace-table {
-    input[type=text],
-    input:not([type]) {
-      width: 180px;
+    width: 100%;
+    border-collapse: collapse;
+
+    th {
+      padding: var(--tonkago-space-2) var(--tonkago-space-2);
+      border-bottom: 1px solid var(--tonkago-color-border);
+      background: var(--tonkago-color-surface-muted);
+      color: var(--tonkago-color-text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-align: center;
+      text-transform: uppercase;
     }
+
+    th:first-child,
+    td:first-child {
+      padding-left: var(--tonkago-space-3);
+      text-align: left;
+    }
+
+    td {
+      padding: var(--tonkago-space-1) var(--tonkago-space-2);
+      border-bottom: 1px solid var(--tonkago-color-border);
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    td:first-child input {
+      width: 100%;
+      min-width: 10rem;
+      font-family: var(--tonkago-font-mono);
+      font-size: 0.85rem;
+    }
+
+    .workspace-remove {
+      width: 2.5rem;
+      padding-right: var(--tonkago-space-2);
+    }
+  }
+
+  // "+ Path" as a quiet add row at the end of the card.
+  .workspace-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--tonkago-space-1);
+    width: 100%;
+    min-height: 2.25rem;
+    border: 0;
+    border-top: 1px dashed var(--tonkago-color-border-strong);
+    border-radius: 0;
+    background: transparent;
+    color: var(--tonkago-color-primary);
+    font-weight: 600;
+    cursor: pointer;
+
+    .material-symbol {
+      font-size: 1.1rem;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--tonkago-color-primary) 7%, transparent);
+    }
+  }
+
+  .workspace-table + .workspace-add {
+    border-top: 0;
+  }
+
+  .workspace-group > .workspace-add:first-of-type:nth-child(2) {
+    border-top: 0;
   }
 }
 

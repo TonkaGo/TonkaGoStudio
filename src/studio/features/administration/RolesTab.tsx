@@ -287,17 +287,20 @@ export function RolesTab({
           {(creating || selectedId !== null) && (
             <>
               <h3>{creating ? t("roles.new") : draft.name || t("roles.edit")}</h3>
-              <label>
-                {t("common.name")}
-                <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-              </label>
-              <label>
-                {t("roles.description")}
-                <input
-                  value={draft.description}
-                  onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                />
-              </label>
+              <section className="roles-card roles-card-fields">
+                <label>
+                  {t("common.name")}
+                  <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+                </label>
+                <label>
+                  {t("roles.description")}
+                  <input
+                    value={draft.description}
+                    onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+                  />
+                </label>
+              </section>
+              <section className="roles-card">
               <h4>{t("roles.global_rights")}</h4>
               <div className="permission-grid">
                 {catalog.map((permission) => (
@@ -311,8 +314,9 @@ export function RolesTab({
                   </label>
                 ))}
               </div>
+              </section>
               {classes.length > 0 && (
-                <>
+                <section className="roles-card">
                   <h4>{t("roles.allowed_classes")}</h4>
                   <p className="hint">
                     {t("roles.classes_hint")}
@@ -339,40 +343,17 @@ export function RolesTab({
                       );
                     })}
                   </div>
-                </>
+                </section>
               )}
               {elementGroups.map((group) => {
                 const rows = draft.workspaces
                   .map((grant, index) => ({ grant, index }))
                   .filter((row) => row.grant.element_type === group.type);
                 return (
-                  <div key={group.type} className="workspace-group">
+                  <section key={group.type} className="roles-card workspace-group">
                     <h4>
                       {t("roles.workspace")} {group.label}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft((current) => ({
-                            ...current,
-                            workspaces: [
-                              ...current.workspaces,
-                              {
-                                element_type: group.type,
-                                path_prefix: "/",
-                                can_list: false,
-                                can_view: false,
-                                can_create: false,
-                                can_save: false,
-                                can_publish: false,
-                                can_rename: false,
-                                can_delete: false,
-                              },
-                            ],
-                          }))
-                        }
-                      >
-                        <Icon name="add" aria-hidden /> {t("common.path")}
-                      </button>
+                      <span className="studio-pill">{rows.length}</span>
                     </h4>
                     {rows.length > 0 && (
                       <table className="workspace-table">
@@ -403,9 +384,10 @@ export function RolesTab({
                                   />
                                 </td>
                               ))}
-                              <td>
+                              <td className="workspace-remove">
                                 <button
                                   type="button"
+                                  className="icon-button danger"
                                   aria-label={t("roles.workspace_remove")}
                                   onClick={() =>
                                     setDraft((current) => ({
@@ -422,7 +404,32 @@ export function RolesTab({
                         </tbody>
                       </table>
                     )}
-                  </div>
+                    <button
+                      type="button"
+                      className="workspace-add"
+                      onClick={() =>
+                        setDraft((current) => ({
+                          ...current,
+                          workspaces: [
+                            ...current.workspaces,
+                            {
+                              element_type: group.type,
+                              path_prefix: "/",
+                              can_list: false,
+                              can_view: false,
+                              can_create: false,
+                              can_save: false,
+                              can_publish: false,
+                              can_rename: false,
+                              can_delete: false,
+                            },
+                          ],
+                        }))
+                      }
+                    >
+                      <Icon name="add" aria-hidden /> {t("common.path")}
+                    </button>
+                  </section>
                 );
               })}
               {!embedded && (
