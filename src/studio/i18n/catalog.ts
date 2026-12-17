@@ -1874,4 +1874,10 @@ export const EN_FALLBACK: Record<string, string> = {
 	"routes.deleted": "Route deleted",
 	"routes.delete_confirm": "Delete route “{name}”?",
 	"routes.example": "Example in the template",
+	"schema.locked": "Locked (not editable)",
+	"schema.locked_hint": "Only code or an admin in admin mode can change this field.",
+	"objects.admin_mode_on": "Enable admin mode",
+	"objects.admin_mode_off": "Leave admin mode",
+	"objects.admin_mode_banner": "Admin mode: locked fields are editable.",
+	"objects.field_locked": "Locked: change via code or in admin mode",
 };

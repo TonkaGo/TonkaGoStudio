@@ -18,6 +18,7 @@ export interface EditableField {
   type: string;
   required: boolean;
   localized: boolean;
+  locked: boolean;
   options: string;
   options_provider: string;
   allowed_classes: string;
@@ -633,6 +634,12 @@ export function FieldInspector({
         <input type="checkbox" checked={field.required} onChange={(event) => onPatch({ required: event.target.checked })} />
         {t("schema.required")}
       </label>
+      {field.type !== "newsletterconfirmed" && (
+        <label className="class-layout-check" title={t("schema.locked_hint")}>
+          <input type="checkbox" checked={field.locked} onChange={(event) => onPatch({ locked: event.target.checked })} />
+          {t("schema.locked")}
+        </label>
+      )}
       {field.localized && <p className="hint">{t("schema.localized_hint")}</p>}
       {isRelation && (
         <RelationRestrictions field={field} classes={classes} onPatch={onPatch} />

@@ -3,6 +3,7 @@
 // one place (ARCHITECTURE.md §14).
 
 import { t } from "../studio/i18n";
+import { useAdminModeStore } from "../studio/ui/adminModeStore";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL as string | undefined;
 
@@ -36,6 +37,9 @@ export async function apiFetch(path: string, init: RequestInit = {}, csrfToken?:
   }
   if (csrfToken) {
     headers.set("X-CSRF-Token", csrfToken);
+  }
+  if (useAdminModeStore.getState().on) {
+    headers.set("X-Tonkago-Admin-Mode", "1");
   }
   const response = await fetch(apiUrl(path), { ...init, headers, credentials: "include" });
   if (response.status === 401) {

@@ -75,6 +75,7 @@ export interface ClassField {
   name: string;
   type: string;
   required?: boolean;
+  locked?: boolean;
   localized?: boolean;
   options?: string[];
   options_provider?: string;
