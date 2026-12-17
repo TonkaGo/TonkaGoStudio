@@ -31,6 +31,17 @@ export interface DashboardSchedule {
   failed: boolean;
 }
 
+/** A card a bundle adds to the dashboard (declarative, no bundle JS). */
+export interface DashboardWidget {
+  key: string;
+  title: string;
+  icon?: string;
+  /** Admin route the card opens (e.g. a bundle page). */
+  link?: string;
+  stats?: { label: string; value: string; sub?: string }[];
+  items?: { title: string; subtitle?: string; value?: string }[];
+}
+
 /** A null count means the user may not see that figure. */
 export interface DashboardOverview {
   documents: DashboardCount | null;
@@ -39,6 +50,7 @@ export interface DashboardOverview {
   classes: number | null;
   recent: DashboardElement[];
   schedules: DashboardSchedule[];
+  widgets: DashboardWidget[];
 }
 
 export function getDashboard(): Promise<DashboardOverview> {
