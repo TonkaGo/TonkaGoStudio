@@ -374,11 +374,27 @@
   .schedule-item-fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    align-items: end;
     gap: var(--tonkago-space-3);
     min-width: 0;
 
     .studio-field {
       margin: 0;
+    }
+
+    // Date picker and selects share one control height, so all
+    // controls of a row sit on the same line.
+    .datetime-picker,
+    .studio-select {
+      width: 100%;
+    }
+
+    .datetime-picker input,
+    .studio-select-trigger {
+      box-sizing: border-box;
+      height: 2.25rem;
+      min-height: 2.25rem;
+      padding-block: 0;
     }
 
     .studio-field-label {
