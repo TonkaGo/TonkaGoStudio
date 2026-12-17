@@ -117,6 +117,10 @@ export function tabFromPath(pathname: string): TabTarget | null {
       if (second === "grid") return { kind: "asset-grid", ref: 0, title: "Assets" };
       if (second) return { kind: "asset", ref: Number(second), title: `Asset ${second}` };
       return null;
+    case "assets-grid":
+      // The URL pathForTab gives the asset grid; without this case a reload or
+      // history step fell through to the dashboard.
+      return { kind: "asset-grid", ref: 0, title: t("layout.nav_assets") };
     case "objects-grid":
       if (second) return { kind: "object-grid", ref: Number(second), title: t("objects.grid_title") };
       return { kind: "object-grid", ref: 0, title: t("objects.grid_title") };
