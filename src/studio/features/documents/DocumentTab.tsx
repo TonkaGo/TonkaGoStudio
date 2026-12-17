@@ -50,6 +50,8 @@ import { StudioSelect } from "../../ui/StudioSelect";
 import { EditorShell } from "../../ui/EditorShell";
 import { createAutosaveQueue } from "./autosaveQueue";
 import { ReloadButton } from "../../ui/ReloadButton";
+import { useSdkStore } from "../../sdk/sdkStore";
+import { DocumentPromptPanel } from "./DocumentPromptPanel";
 import { locateInTree as locateElement } from "../../tree/locate";
 
 // Link target modes of a link document (editor-style): external URL,
@@ -226,6 +228,8 @@ export function DocumentTab({ documentId }: Props) {
   }, [requestedPanel, setPanel, tabKey]);
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [settingsSection, setSettingsSection] = useState("content");
+  // Bundle prompt panels (Integration.DocumentPanels), e.g. AI page builder.
+  const documentPanels = useSdkStore((state) => state.documentPanels);
   const [brickArea, setBrickArea] = useState("");
 
   const editorRef = useRef<IframeLayoutEditorHandle>(null);
@@ -686,9 +690,10 @@ export function DocumentTab({ documentId }: Props) {
   const isEditable = isDocument || isEmailTemplate;
   const previewURL = `${import.meta.env.VITE_API_BASE_URL ?? ""}/admin/api/v1/documents/${documentId}/preview`;
 
-  const saveDocument = async () => {
+  const saveDocument = async (): Promise<boolean> => {
     const settingsRevision = settingsRevisionRef.current;
     const editableRevision = editableRevisionRef.current;
+    let saved = false;
     manualWritesRef.current++;
     setDirty(tabKey, true);
     setBusy(true);
@@ -740,6 +745,7 @@ export function DocumentTab({ documentId }: Props) {
           }
         }
       });
+      saved = true;
     } catch (err) {
       if (err instanceof EditableValidationError) {
         pushErrorToast(err.message);
@@ -751,6 +757,7 @@ export function DocumentTab({ documentId }: Props) {
       manualWritesRef.current--;
       setBusy(false);
     }
+    return saved;
   };
 
   // discardAutoSaveDraft deletes the autosave draft and reloads the
@@ -899,6 +906,7 @@ export function DocumentTab({ documentId }: Props) {
         { key: "language", icon: "language", label: t("documents.language") },
         { key: "seo", icon: "search", label: t("documents.seo") },
         { key: "navigation", icon: "menu", label: t("documents.navigation") },
+        ...(isDocument ? documentPanels.map((panel) => ({ key: `panel:${panel.key}`, icon: panel.icon ?? "auto_awesome", label: panel.label })) : []),
       ];
   const selectedSection = settingsSections.some((item) => item.key === settingsSection)
     ? settingsSection
@@ -1087,7 +1095,24 @@ export function DocumentTab({ documentId }: Props) {
                   key: item.key,
                   label: item.label,
                   icon: item.icon,
-                  content: item.key === "blocks" ? (
+                  content: item.key.startsWith("panel:") ? (() => {
+                    const panel = documentPanels.find((entry) => `panel:${entry.key}` === item.key);
+                    return panel ? (
+                      <DocumentPromptPanel
+                        spec={panel}
+                        documentId={documentId}
+                        language={document.language ?? ""}
+                        areas={areas}
+                        areaRules={areaRules}
+                        brickTypes={brickTypes}
+                        prepare={saveDocument}
+                        onChanged={async () => {
+                          await refreshDocument();
+                          setReloadKey((current) => current + 1);
+                        }}
+                      />
+                    ) : null;
+                  })() : item.key === "blocks" ? (
                     <BrickPalette
                       areas={areas}
                       selectedArea={selectedArea}

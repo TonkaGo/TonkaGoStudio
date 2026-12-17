@@ -12,7 +12,7 @@ import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { useToastStore } from "../ui/toastStore";
 import { SectionSubnav, type SectionSubnavProps } from "../ui/SectionSubnav";
-import { useSdkStore, type ModuleEditorActionSpec, type ModuleFieldWidget, type ModuleMenuSpec, type ModuleNavSpec, type ModuleTabSpec, type ModuleWysiwygActionSpec } from "./sdkStore";
+import { useSdkStore, type ModuleEditorActionSpec, type ModuleFieldWidget, type ModuleMenuSpec, type ModuleNavSpec, type ModuleTabSpec, type ModuleWysiwygActionSpec, type ModuleDocumentPanelSpec } from "./sdkStore";
 
 export interface StudioSession {
   user_id: number;
@@ -38,6 +38,7 @@ export interface StudioSdk {
   registerFieldWidget: (kind: string, widget: ModuleFieldWidget) => void;
   registerEditorAction: (spec: ModuleEditorActionSpec) => void;
   registerWysiwygAction: (spec: ModuleWysiwygActionSpec) => void;
+  registerDocumentPanel: (spec: ModuleDocumentPanelSpec) => void;
   // Services.
   session: () => StudioSession | null;
   openTab: (tab: { module: string; title: string }) => void;
@@ -81,6 +82,7 @@ export function getStudioSdk(): StudioSdk {
     registerFieldWidget: (kind, widget) => useSdkStore.getState().registerFieldWidget(kind, widget),
     registerEditorAction: (spec) => useSdkStore.getState().registerEditorAction(spec),
     registerWysiwygAction: (spec) => useSdkStore.getState().registerWysiwygAction(spec),
+    registerDocumentPanel: (spec) => useSdkStore.getState().registerDocumentPanel(spec),
     session: () => {
       const user = useAuthStore.getState().user;
       if (!user) {
