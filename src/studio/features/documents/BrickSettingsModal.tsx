@@ -169,7 +169,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
 
   return (
     <>
-      <Modal title={t("bricks.settings_title", { label })} onClose={onClose} className="brick-settings-modal" footer={
+      <Modal title={t("bricks.settings_title", { label })} onClose={onClose} className="brick-settings-modal" icon="tune" footer={
         <>
           <button type="button" onClick={onClose}>{t("common.cancel")}</button>
           <button type="button" className="primary" disabled={checking || invalidSelect || invalidFields.length > 0 || thumbnailUnavailable}

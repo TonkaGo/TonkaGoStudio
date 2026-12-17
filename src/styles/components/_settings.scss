@@ -252,16 +252,151 @@
 .url-chip:hover { text-decoration: underline; }
 
 /* Schema bulk dialogs (Klassen/Feldsammlungen) */
-.schema-bulk-section { border: 1px solid var(--tonkago-color-border); border-radius: 8px; padding: 10px; margin: 0 0 10px; }
-.schema-bulk-section legend { font-weight: 600; padding: 0 4px; }
-.schema-bulk-actions { display: flex; flex-wrap: wrap; gap: var(--tonkago-space-2); margin-bottom: 8px; }
-.schema-bulk-entry { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
-.schema-bulk-entry input[type='checkbox'] { width: auto; margin: 0; }
-.schema-bulk-key { color: var(--tonkago-color-text-muted); font-size: 0.85em; }
-.schema-bulk-footer { display: flex; justify-content: flex-end; gap: var(--tonkago-space-2); margin-top: 12px; }
-.schema-bulk-drop { display: block; border: 2px dashed var(--tonkago-color-border); border-radius: 10px; padding: 24px; text-align: center; cursor: pointer; color: var(--tonkago-color-text-muted); }
-.schema-bulk-drop input[type='file'] { display: none; }
 .footer-spacer { flex: 1; }
+
+// Bulk import/export dialog: one quiet card per section with a count
+// and select all/none links, a scrollable list, options below.
+.schema-bulk-modal {
+  .studio-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+}
+
+.schema-bulk-section {
+  overflow: hidden;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--tonkago-color-border) 60%, transparent);
+    background: var(--tonkago-color-surface-alt);
+
+    h3 {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 650;
+    }
+  }
+
+  > p {
+    margin: 0;
+    padding: 0.6rem 0.75rem;
+    color: var(--tonkago-color-text-muted);
+  }
+}
+
+.schema-bulk-count {
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--tonkago-radius-pill);
+  background: var(--tonkago-color-surface-muted);
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.schema-bulk-actions {
+  display: flex;
+  gap: 0.15rem;
+  margin-left: auto;
+}
+
+.schema-bulk-list {
+  max-height: 14rem;
+  overflow: auto;
+  padding: 0.3rem 0;
+
+  .tree-empty {
+    margin: 0;
+    padding: 0.4rem 0.75rem;
+  }
+}
+
+.schema-bulk-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tonkago-color-row-hover, var(--tonkago-color-surface-muted));
+  }
+
+  input[type='checkbox'] {
+    width: auto;
+    margin: 0;
+    accent-color: var(--tonkago-color-primary);
+  }
+}
+
+.schema-bulk-key {
+  margin-left: auto;
+  color: var(--tonkago-color-text-muted);
+  font-family: var(--tonkago-font-mono);
+  font-size: 0.75rem;
+}
+
+.schema-bulk-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+
+  .schema-bulk-entry {
+    padding-inline: 0.15rem;
+    border-radius: var(--tonkago-radius-sm);
+  }
+}
+
+.schema-bulk-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 2rem 1.5rem;
+  border: 1.5px dashed var(--tonkago-color-border-strong, var(--tonkago-color-border));
+  border-radius: var(--tonkago-radius-lg);
+  background: var(--tonkago-color-surface-alt);
+  color: var(--tonkago-color-text-muted);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--tonkago-duration-fast) var(--tonkago-ease), background var(--tonkago-duration-fast) var(--tonkago-ease);
+
+  .material-symbol {
+    color: var(--tonkago-color-primary);
+    font-size: 2rem;
+  }
+
+  &:hover {
+    border-color: var(--tonkago-color-primary);
+    background: var(--tonkago-color-primary-soft);
+  }
+
+  input[type='file'] {
+    display: none;
+  }
+}
+
+.schema-bulk-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--tonkago-color-warning-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-warning-surface);
+
+  input[type='checkbox'] {
+    margin: 0.2rem 0 0;
+    accent-color: var(--tonkago-color-primary);
+  }
+}
 
 // Language editor: card grid on the flush editor surface.
 .language-tab {
