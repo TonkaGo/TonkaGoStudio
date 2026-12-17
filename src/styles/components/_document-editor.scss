@@ -830,20 +830,62 @@
   max-height: 100%;
 }
 
+// Device switch below the preview: one segmented control (icon +
+// label), same language as the selector kind switch.
 .document-preview-toolbar {
   display: flex;
   flex: 0 0 auto;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: center;
-  gap: var(--tonkago-space-2);
-  padding: var(--tonkago-space-2) 0;
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
   border-top: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface);
+}
+
+.document-preview-devices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--tonkago-color-surface-muted);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+    padding: 5px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--tonkago-color-text-muted);
+    font-size: var(--tonkago-font-size-sm, 0.85rem);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    .material-symbol {
+      font-size: 1.1rem;
+    }
+
+    &:hover:not(.document-preview-size-active) {
+      color: var(--tonkago-color-text);
+    }
+  }
 
   .document-preview-size-active {
-    border-color: var(--tonkago-color-primary);
+    background: var(--tonkago-color-surface);
     color: var(--tonkago-color-primary);
-    background: var(--tonkago-color-surface-muted);
+    box-shadow: var(--tonkago-shadow-sm);
+  }
+
+  // Small screens: icons only (the title keeps the full name).
+  @media (max-width: 700px) {
+    button span {
+      display: none;
+    }
   }
 }
 

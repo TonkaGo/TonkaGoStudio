@@ -67,11 +67,11 @@ type PreviewDevice = "mobile-landscape" | "mobile-portrait" | "tablet" | "deskto
 class EditableValidationError extends Error {}
 
 const DEFAULT_TEMPLATE = "site/documents/default.html";
-const previewDevices = (t: (text: string) => string): { key: PreviewDevice; label: string; title: string }[] => [
-  { key: "mobile-landscape", label: t("documents.device_mobile_landscape"), title: t("documents.device_mobile_landscape_title") },
-  { key: "mobile-portrait", label: t("documents.device_mobile_portrait"), title: t("documents.device_mobile_portrait_title") },
-  { key: "tablet", label: t("documents.device_tablet"), title: t("documents.device_tablet_title") },
-  { key: "desktop", label: t("documents.device_desktop"), title: t("documents.device_desktop_title") },
+const previewDevices = (t: (text: string) => string): { key: PreviewDevice; label: string; title: string; icon: string }[] => [
+  { key: "mobile-landscape", label: t("documents.device_mobile_landscape"), title: t("documents.device_mobile_landscape_title"), icon: "stay_current_landscape" },
+  { key: "mobile-portrait", label: t("documents.device_mobile_portrait"), title: t("documents.device_mobile_portrait_title"), icon: "smartphone" },
+  { key: "tablet", label: t("documents.device_tablet"), title: t("documents.device_tablet_title"), icon: "tablet_mac" },
+  { key: "desktop", label: t("documents.device_desktop"), title: t("documents.device_desktop_title"), icon: "desktop_windows" },
 ];
 
 // DocumentSettings is the settings form state of a document tab (SEO,
@@ -1153,19 +1153,22 @@ export function DocumentTab({ documentId }: Props) {
         )}
       </div>
       {activePanel === "preview" && isDocument && (
-        <div className="document-preview-toolbar" role="group" aria-label={t("documents.preview_size")}>
-          {previewDevices(t).map((device) => (
-            <button
-              key={device.key}
-              type="button"
-              aria-pressed={previewDevice === device.key}
-              title={device.title}
-              className={previewDevice === device.key ? "document-preview-size-active" : ""}
-              onClick={() => setPreviewDevice(device.key)}
-            >
-              {device.label}
-            </button>
-          ))}
+        <div className="document-preview-toolbar">
+          <div className="document-preview-devices" role="group" aria-label={t("documents.preview_size")}>
+            {previewDevices(t).map((device) => (
+              <button
+                key={device.key}
+                type="button"
+                aria-pressed={previewDevice === device.key}
+                title={device.title}
+                className={previewDevice === device.key ? "document-preview-size-active" : ""}
+                onClick={() => setPreviewDevice(device.key)}
+              >
+                <Icon name={device.icon} aria-hidden />
+                <span>{device.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {draftOffer && (
