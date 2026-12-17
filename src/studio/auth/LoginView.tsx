@@ -164,7 +164,7 @@ export function LoginView() {
             )}
             {options?.password_enabled !== false && (
               <button type="submit" disabled={busy}>
-                {busy ? "Anmelden …" : "Anmelden"}
+                {busy ? t("login.submitting") : t("login.submit")}
               </button>
             )}
           </form>
