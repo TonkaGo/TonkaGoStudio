@@ -143,6 +143,9 @@ export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: 
           icon: item.icon || "extension",
           railKey: pluginRailKey(plugin.key, item.key),
           group: item.group || "",
+          plugin: plugin.key,
+          itemKey: item.key,
+          parent: item.parent || "",
         }))
       : [{
           label: plugin.name,
@@ -151,6 +154,9 @@ export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: 
           icon: "extension",
           railKey: pluginRailKey(plugin.key),
           group: "",
+          plugin: plugin.key,
+          itemKey: "",
+          parent: "",
         }],
   );
 }
@@ -241,7 +247,7 @@ export function AdminNavigationMenu({
 
   const groups = useMemo(() => {
     const permissionByKind = new Map(ADMIN_RAIL_SPECS.map((spec) => [spec.kind, spec.permission]));
-    const base = adminGroups(t)
+    const base: AdminGroup[] = adminGroups(t)
       .map((group) => ({
         ...group,
         links: group.links
@@ -268,20 +274,43 @@ export function AdminNavigationMenu({
       action: () => void clearCache(),
       pinKey: undefined,
     });
-    // Plugin entries with a known `group` join that studio group (e.g.
-    // SEO); only entries without a valid assignment land in Extensions.
+    // Placement of plugin entries: a known `group` joins that studio
+    // group (e.g. SEO); a navigation parent with children becomes a
+    // group of its own (the parent page first, then its pages); only
+    // entries without a valid assignment land in Extensions.
     const extensionLinks: AdminLink[] = [];
-    for (const plugin of pluginNavigationLinks(plugins, moduleNav)) {
-      const link: AdminLink = {
-        label: plugin.label,
-        title: plugin.title,
-        kind: "plugin" as TabKind,
-        ref: plugin.route,
-        icon: plugin.icon,
-        pinKey: plugin.railKey,
-      };
-      const target = plugin.group ? base.find((group) => group.key === plugin.group) : undefined;
-      (target ? target.links : extensionLinks).push(link);
+    const entries = pluginNavigationLinks(plugins, moduleNav);
+    const toLink = (entry: (typeof entries)[number]): AdminLink => ({
+      label: entry.label,
+      title: entry.title,
+      kind: "plugin" as TabKind,
+      ref: entry.route,
+      icon: entry.icon,
+      pinKey: entry.railKey,
+    });
+    const pluginGroups = new Map<string, AdminGroup>();
+    for (const entry of entries) {
+      if (!entry.parent && entry.itemKey && entries.some((other) => other.plugin === entry.plugin && other.parent === entry.itemKey)) {
+        pluginGroups.set(`${entry.plugin}:${entry.itemKey}`, {
+          key: `plugin:${entry.plugin}:${entry.itemKey}`,
+          title: entry.label,
+          icon: entry.icon || "extension",
+          links: [toLink(entry)],
+        });
+      }
+    }
+    for (const entry of entries) {
+      const builtin = entry.group ? base.find((group) => group.key === entry.group) : undefined;
+      if (builtin) {
+        builtin.links.push(toLink(entry));
+        continue;
+      }
+      const own = pluginGroups.get(`${entry.plugin}:${entry.parent}`);
+      if (entry.parent && own) {
+        own.links.push(toLink(entry));
+        continue;
+      }
+      if (!pluginGroups.has(`${entry.plugin}:${entry.itemKey}`)) extensionLinks.push(toLink(entry));
     }
     extensionLinks.push(
       ...moduleNav.map((entry) => ({
@@ -294,7 +323,7 @@ export function AdminNavigationMenu({
       })),
     );
     // Extensions only exists while it has entries.
-    return [...base, { key: "extensions", title: t("layout.extensions"), icon: "extension", links: extensionLinks }]
+    return [...base, ...pluginGroups.values(), { key: "extensions", title: t("layout.extensions"), icon: "extension", links: extensionLinks }]
       .filter((group) => group.links.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, hasPermission, plugins, moduleNav]);
