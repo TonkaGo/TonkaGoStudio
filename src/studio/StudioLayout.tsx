@@ -56,6 +56,7 @@ const adminKinds: TabKind[] = [
   "thumbnails",
   "video-thumbnails",
   "redirects",
+  "routes",
   "website-settings",
   "cronjobs",
 ];

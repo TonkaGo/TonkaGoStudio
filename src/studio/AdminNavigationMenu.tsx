@@ -118,6 +118,7 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
       links: [
         { label: t("recyclebin.title"), title: t("recyclebin.title"), kind: "recyclebin", ref: 0 },
         { label: t("redirects.title"), title: t("redirects.title"), kind: "redirects", ref: 0 },
+        { label: t("routes.title"), title: t("routes.title"), kind: "routes", ref: 0 },
         { label: t("settings.section_cronjobs"), title: t("settings.section_cronjobs"), kind: "cronjobs", ref: 0 },
       ],
     },
