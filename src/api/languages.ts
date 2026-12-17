@@ -28,9 +28,9 @@ export async function updateLanguage(
   code: string,
   input: { name: string; is_default: boolean; active: boolean; fallbacks?: string[]; is_mandatory?: boolean },
 ): Promise<Language> {
-  return apiJson<Language>(`/languages/${code}`, { method: "PUT", body: JSON.stringify(input) }, csrfToken);
+  return apiJson<Language>(`/languages/${encodeURIComponent(code)}`, { method: "PUT", body: JSON.stringify(input) }, csrfToken);
 }
 
 export async function deleteLanguage(csrfToken: string, code: string): Promise<void> {
-  await apiFetch(`/languages/${code}`, { method: "DELETE" }, csrfToken);
+  await apiFetch(`/languages/${encodeURIComponent(code)}`, { method: "DELETE" }, csrfToken);
 }

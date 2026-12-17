@@ -3,6 +3,7 @@ import type { WysiwygStyle } from "../api/documents";
 import { useSdkStore } from "./sdk/sdkStore";
 import { parseRef } from "./linkRefs";
 import { uiPrompt } from "./ui/dialogs";
+import { sanitizeRichText } from "./htmlSanitize";
 
 // setLinkTarget stores a link target on an anchor: an internal reference
 // keeps its canonical data-ref (the server writes the href on save), any
@@ -313,7 +314,7 @@ export function buildWysiwygEditor(
   editor.setAttribute("spellcheck", "true");
   if (!inline) {
     editor.style.minHeight = minHeight;
-    editor.innerHTML = value;
+    editor.innerHTML = sanitizeRichText(value);
   }
 
   const status = doc.createElement("div");
@@ -810,10 +811,10 @@ export function buildWysiwygEditor(
   }, "paste");
   // Bundle WYSIWYG actions (declarative integration + native SDK):
   // one toolbar button per registration. The bundle endpoint
-  // receives the selection and returns replacement HTML; the
-  // server-side allowlist sanitizer (htmlsan) strips scripts,
-  // handlers and unsafe URLs before anything reaches the editor —
-  // the studio never inserts bundle HTML unsanitized.
+  // receives the selection and returns replacement HTML. The host
+  // sanitizes declared action responses (htmlsan), and the studio
+  // runs the same allowlist again right before insertion, so native
+  // SDK actions are covered too — bundle HTML is never inserted raw.
   const bundleActions = useSdkStore.getState().wysiwygActions;
   if (bundleActions.length > 0) {
     separator();
@@ -838,7 +839,7 @@ export function buildWysiwygEditor(
             return;
           }
           restoreSelection();
-          doc.execCommand("insertHTML", false, replacement);
+          doc.execCommand("insertHTML", false, sanitizeRichText(replacement));
           editor.focus();
           emitChange();
           status.textContent = "";
@@ -1003,7 +1004,7 @@ export function buildWysiwygEditor(
   return {
     editor,
     setHTML: (html: string) => {
-      editor.innerHTML = html;
+      editor.innerHTML = sanitizeRichText(html);
       emittedHTML = editor.innerHTML;
       savedRange = null;
     },
