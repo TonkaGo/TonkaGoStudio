@@ -1,0 +1,231 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// Studio start page (workspace/DashboardTab.tsx).
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-4);
+  max-width: 78rem;
+  margin: 0 auto;
+  width: 100%;
+
+  h2,
+  h3 {
+    margin: 0;
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: var(--tonkago-space-2);
+    font-size: 0.95rem;
+    color: var(--tonkago-color-text-muted);
+  }
+}
+
+.dashboard-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-3);
+}
+
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-2);
+}
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--tonkago-space-3);
+}
+
+.dashboard-stat {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-3);
+  padding: var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+  text-align: left;
+  color: inherit;
+  font: inherit;
+
+  &.is-link {
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--tonkago-color-primary);
+    }
+  }
+
+  .dashboard-stat-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: var(--tonkago-radius-md);
+    background: var(--tonkago-color-surface-muted);
+    color: var(--tonkago-color-primary);
+  }
+
+  .dashboard-stat-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .dashboard-stat-label,
+  .dashboard-stat-sub {
+    font-size: 0.8rem;
+    color: var(--tonkago-color-text-muted);
+  }
+
+  .dashboard-stat-value {
+    font-size: 1.6rem;
+    line-height: 1.2;
+  }
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--tonkago-space-3);
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dashboard-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-3);
+}
+
+.dashboard-panel {
+  padding: var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+}
+
+.dashboard-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li + li {
+    border-top: 1px solid var(--tonkago-color-border);
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    width: 100%;
+    padding: 0.45rem 0.25rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: var(--tonkago-radius-sm);
+
+    &:hover {
+      background: var(--tonkago-color-surface-muted);
+    }
+  }
+
+  time {
+    margin-left: auto;
+    flex: none;
+    font-size: 0.8rem;
+    color: var(--tonkago-color-text-muted);
+    white-space: nowrap;
+
+    &.is-danger {
+      color: var(--tonkago-color-danger);
+    }
+  }
+}
+
+.dashboard-list-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--tonkago-color-surface-muted);
+  color: var(--tonkago-color-text-muted);
+}
+
+.dashboard-list-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    font-size: 0.78rem;
+    color: var(--tonkago-color-text-muted);
+  }
+}
+
+.dashboard-more {
+  margin-top: var(--tonkago-space-2);
+}
+
+.dashboard-bar {
+  display: flex;
+  height: 0.8rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--tonkago-color-surface-muted);
+}
+
+.dashboard-bar-part,
+.dashboard-swatch {
+  &.is-image { background: var(--tonkago-color-primary); }
+  &.is-video { background: var(--tonkago-color-danger); }
+  &.is-document { background: var(--tonkago-color-success); }
+  &.is-audio { background: var(--tonkago-color-warning, #e09040); }
+  &.is-other { background: var(--tonkago-color-text-muted); }
+}
+
+.dashboard-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  list-style: none;
+  margin: var(--tonkago-space-2) 0 0;
+  padding: 0;
+  font-size: 0.85rem;
+
+  small {
+    color: var(--tonkago-color-text-muted);
+  }
+}
+
+.dashboard-swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.3rem;
+  border-radius: 50%;
+}
