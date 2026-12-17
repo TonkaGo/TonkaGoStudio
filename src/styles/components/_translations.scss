@@ -17,15 +17,6 @@
 
 // Header row (editor-style, unified studio look): new-key form on
 // the left, scope/search/language controls on the right.
-.translations-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tonkago-space-2);
-  padding: var(--tonkago-space-2);
-  border-bottom: 1px solid var(--tonkago-color-border);
-}
-
 .translations-new {
   display: flex;
   align-items: center;
@@ -43,49 +34,14 @@
   }
 }
 
-.translations-head-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--tonkago-space-2);
-  margin-left: auto;
-}
-
-.translations-domain-new {
-  display: inline-flex;
-  gap: var(--tonkago-space-1);
-
-  input {
-    width: 9rem;
-  }
-}
-
-.translations-search {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--tonkago-space-1);
-  color: var(--tonkago-color-text-muted);
-
-  input[type="search"] {
-    width: 14rem;
-  }
-}
-
 .translations-language-filter {
   position: relative;
-
-  summary {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--tonkago-space-1);
-    cursor: pointer;
-    white-space: nowrap;
-  }
 
   > div {
     position: absolute;
     z-index: 5;
-    right: 0;
+    left: 0;
+    top: calc(100% + var(--tonkago-space-1));
     min-width: 13rem;
     max-height: 18rem;
     overflow: auto;
@@ -93,7 +49,7 @@
     background: var(--tonkago-color-surface);
     border: 1px solid var(--tonkago-color-border);
     border-radius: var(--tonkago-radius-sm);
-    box-shadow: var(--tonkago-shadow-menu, 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18));
+    box-shadow: var(--tonkago-shadow-md);
   }
 
   label {
@@ -270,7 +226,7 @@ thead th.translations-column-active { box-shadow: inset 0 -3px 0 var(--tonkago-c
   background: var(--tonkago-color-surface);
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-sm);
-  box-shadow: var(--tonkago-shadow-menu, 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18));
+  box-shadow: var(--tonkago-shadow-md);
 
   button {
     padding: 0.4rem 0.6rem;
@@ -299,3 +255,26 @@ thead th.translations-column-active { box-shadow: inset 0 -3px 0 var(--tonkago-c
 }
 
 /* The pager is the shared StudioPager (see _studio-form-elements.scss). */
+
+// Grid variant (DataGrid): language headers with flag, toolbar labels.
+.translations-lang-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  text-transform: none;
+  letter-spacing: 0;
+
+  span {
+    opacity: 0.7;
+  }
+}
+
+.page-head .translations-new input {
+  width: 12rem;
+}
+
+.data-grid .translations-catalog-badge,
+.data-grid .translations-new-badge {
+  margin-left: var(--tonkago-space-2);
+  font-family: var(--tonkago-font-body);
+}

@@ -1,14 +1,14 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
-// --- Material Symbols (self-hosted subset, wght 200 GRAD 0 opsz 24) ---
+// --- Material Symbols (self-hosted full set, wght 200 GRAD 0 opsz 24) ---
 
 @font-face {
   font-family: "Material Symbols Outlined";
   font-style: normal;
   font-weight: 200;
   font-display: block;
-  src: url("../studio/ui/material-symbols-subset.woff2") format("woff2");
+  src: url("../studio/ui/material-symbols-outlined.woff2") format("woff2");
 }
 
 .material-symbol {

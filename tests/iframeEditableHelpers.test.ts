@@ -26,6 +26,11 @@ describe("assetTitleText", () => {
     expect(assetTitleText({ title: "Titel" })).toBe("Titel");
     expect(assetTitleText(null)).toBe("");
     expect(assetTitleText(undefined)).toBe("");
+    expect(assetTitleText({ title: { de: "Alpen", en: "Alps" } }, ["en", "de"])).toBe("Alps");
+    expect(assetTitleText({ title: { de: "Alpen" } }, ["fr", "de"])).toBe("Alpen");
+    expect(assetTitleText({ title: { "": "Berge", en: "" } }, ["en"])).toBe("Berge");
+    expect(assetTitleText({ title: { de: "Alpen" } }, ["fr"])).toBe("");
+    expect(assetTitleText({ title: { en: "Alps", de: "Alpen" } })).toBe("Alpen");
   });
 });
 

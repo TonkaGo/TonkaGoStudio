@@ -30,20 +30,20 @@
   gap: 0.45rem;
   padding: 0.55rem 0.9rem;
   border: 0;
-  border-radius: var(--tonkago-radius-md, 8px);
-  background: var(--tonkago-color-surface-inverse, #33241a);
-  color: var(--tonkago-color-text-inverse, #fffdf9);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface-inverse);
+  color: var(--tonkago-color-text-inverse);
   box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
-  font: 13px/1.4 var(--tonkago-font-body, system-ui, sans-serif);
+  font: 13px/1.4 var(--tonkago-font-body);
   text-align: left;
   max-width: 24rem;
 
   &.toast-error {
-    background: var(--tonkago-color-danger, #b00020);
+    background: var(--tonkago-color-danger);
   }
 
   &.toast-success {
-    background: var(--tonkago-color-success, #1a7f37);
+    background: var(--tonkago-color-success);
   }
 }
 
@@ -133,8 +133,8 @@
   height: 1.1rem;
   padding: 0 0.25rem;
   border-radius: 999px;
-  background: var(--tonkago-color-danger, #b00020);
-  color: var(--tonkago-color-text-inverse, #fff);
+  background: var(--tonkago-color-danger);
+  color: var(--tonkago-color-text-inverse);
   font-size: 0.65rem;
   line-height: 1.1rem;
   text-align: center;

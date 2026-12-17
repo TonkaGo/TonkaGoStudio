@@ -2,7 +2,10 @@
 // search): pages, assets and objects are all picked from the same
 // paginated table with preview thumbnails/icons, search and a type
 // filter (one window serves image, video, PDF, snippet, relation and
-// link pickers); the lazy tree below stays as navigation. The table
+// link pickers). Without a search term the table browses the folders
+// (folders first, breadcrumb on top); a term searches all folders. The
+// studio trees stay usable beside the dialog and accept drag & drop
+// into it (sidebarDrop). The table
 // source, type options and preview are driven by the active kind, so
 // every picker gets the identical surface without new variants.
 import { useT } from "../i18n";
@@ -10,18 +13,19 @@ import { useCallback, useEffect, useState } from "react";
 
 import {
   assetGrid,
+  getAsset,
   listAssetChildren,
   listRootAssets,
 } from "../../api/assets";
 import {
   documentGrid,
+  getDocument,
   listDocumentChildren,
   listRootDocuments,
   type Document,
 } from "../../api/documents";
-import { listChildren as listObjectChildren, listRoots as listRootObjects, objectGrid } from "../../api/endpoints";
+import { getObject, listChildren as listObjectChildren, listRoots as listRootObjects, objectGrid } from "../../api/endpoints";
 import type { ObjectNode } from "../../api/types";
-import { searchSelector } from "../../api/search";
 import { AssetThumb } from "./AssetThumb";
 import { StudioPager } from "./StudioPager";
 import { StudioSelect } from "./StudioSelect";
@@ -44,6 +48,11 @@ interface Props {
   selectionError?: string | null;
   closeOnPick?: boolean;
   filters?: ElementSelectorFilters;
+  /**
+   * Keep the studio trees visible next to the dialog and accept
+   * elements dragged from them (default on; off covers everything).
+   */
+  sidebarDrop?: boolean;
   onClose: () => void;
   onPick: (kind: ElementSelectorKind, id: number, path: string) => void;
 }
@@ -59,12 +68,6 @@ export interface SelectorNode {
   published?: boolean;
   expandable: boolean;
 }
-
-const KIND_LABELS: Record<ElementSelectorKind, string> = {
-  document: "Seiten",
-  asset: "Assets",
-  object: "Objekte",
-};
 
 // Types offered in the type select per kind (folder excluded: folders
 // are navigation only). The select narrows the configured picker
@@ -130,38 +133,48 @@ function nodeTypeIcon(node: SelectorNode): string {
   }
 }
 
-export function ElementSelector({ open, kinds, filters, title, selectionError, closeOnPick = true, onClose, onPick }: Props) {
+const DRAG_TYPES: Record<ElementSelectorKind, string> = {
+  document: "text/tonkago-document",
+  asset: "text/tonkago-asset",
+  object: "text/tonkago-object",
+};
+
+// A row the table can open: folders, and pages or objects with children.
+function isNavigable(node: SelectorNode): boolean {
+  return node.expandable;
+}
+
+export function ElementSelector({ open, kinds, filters, title, selectionError, closeOnPick = true, sidebarDrop = true, onClose, onPick }: Props) {
   const t = useT();
+  const [dropActive, setDropActive] = useState(false);
+  const [dropError, setDropError] = useState<string | null>(null);
   const allowed = kinds && kinds.length > 0 ? kinds : (["document", "asset", "object"] as ElementSelectorKind[]);
   const [kind, setKind] = useState<ElementSelectorKind>(allowed[0]);
-  const [children, setChildren] = useState<Map<string, SelectorNode[]>>(new Map());
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [roots, setRoots] = useState<SelectorNode[]>([]);
   const [selected, setSelected] = useState<SelectorNode | null>(null);
   const [term, setTerm] = useState("");
-  const [hits, setHits] = useState<SelectorNode[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Table state (global element search): flat paginated listing with
-  // its own search term and type select on top of the tree. Rows are
-  // normalized to SelectorNode so one table component serves pages,
-  // assets and objects alike.
+  // Browsing: the table lists the open folder (folders first, opened by
+  // double-click or the arrow); the breadcrumb leads back up. A search
+  // term switches the table to the global search across all folders.
+  const [trail, setTrail] = useState<SelectorNode[]>([]);
+  const [folderRows, setFolderRows] = useState<SelectorNode[] | null>(null);
   const [tableType, setTableType] = useState("");
   const [tablePage, setTablePage] = useState(1);
   const [tableRows, setTableRows] = useState<SelectorNode[]>([]);
   const [tableTotal, setTableTotal] = useState(0);
   const [tablePages, setTablePages] = useState(0);
   const configuredTypes = filters?.types?.[kind];
-  const types = configuredTypes ?? [];
   const classes = kind === "object" ? filters?.classes ?? [] : [];
   const typesKey = JSON.stringify(configuredTypes);
   const classesKey = JSON.stringify(classes);
   const allowedKey = allowed.join(",");
+  const searching = term.trim() !== "";
+  const folder = trail.length > 0 ? trail[trail.length - 1] : null;
   // Festgesetzter Typ-Filter je Editable (z. B. Video → nur "video"):
   // Ist der Picker auf genau einen Typ beschränkt, zeigt der
   // Typ-Select nur diese eine Option und ist gesperrt. Mehrere
   // erlaubte Typen bieten zusätzlich "Alle" an; ohne Picker-Filter
-  // darf der Nutzer frei wählen. Der effektive Grid-Filter wird
-  // immer aus den Picker-Filtern abgeleitet (Load-Effect unten).
+  // darf der Nutzer frei wählen.
   const typeOptions = (() => {
     const all = TYPE_OPTIONS[kind];
     if (!configuredTypes || configuredTypes.length === 0) return all;
@@ -169,6 +182,8 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
     return configuredTypes.length === 1 ? allowedOptions : [{ value: "", labelKey: "common.all" }, ...allowedOptions];
   })();
   const fixedType = configuredTypes && configuredTypes.length === 1 ? configuredTypes[0] : "";
+  const configured = configuredTypes ?? [];
+  const effectiveType = fixedType || (tableType && (!configured.length || configured.includes(tableType)) ? tableType : "");
 
   useEffect(() => {
     if (!allowed.includes(kind)) setKind(allowed[0]);
@@ -183,132 +198,64 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
     return true;
   };
 
-  // loadRoots loads the top level of the current kind.
-  const loadRoots = useCallback(async (): Promise<SelectorNode[]> => {
+  // loadFolder lists one level of the current kind (null = top level).
+  const loadFolder = useCallback(async (parent: SelectorNode | null): Promise<SelectorNode[]> => {
     if (kind === "document") {
-      const rows: Document[] = await listRootDocuments();
+      const rows: Document[] = parent ? await listDocumentChildren(parent.id) : await listRootDocuments();
       return rows.map((row) => ({
-        id: row.id,
-        kind: "document" as const,
-        key: row.key,
-        path: row.path,
-        type: row.type,
-        published: row.published,
-        // Pages, links and folders can have children.
-        expandable: row.type === "folder" || row.type === "document" || row.type === "link",
+        id: row.id, kind: "document" as const, key: row.key, path: row.path, type: row.type, published: row.published,
+        expandable: row.type === "folder" || (row.child_count ?? 0) > 0,
       }));
     }
     if (kind === "asset") {
-      const rows = await listRootAssets();
+      const rows = parent ? await listAssetChildren(parent.id) : await listRootAssets();
       return rows.map((row) => ({
-        id: row.id,
-        kind: "asset" as const,
-        key: row.filename,
-        path: row.path,
-        type: row.type,
+        id: row.id, kind: "asset" as const, key: row.filename, path: row.path, type: row.type,
         expandable: row.type === "folder",
       }));
     }
-    const rows: ObjectNode[] = await listRootObjects();
+    const rows: ObjectNode[] = parent ? await listObjectChildren(parent.id) : await listRootObjects();
     return rows.map((row) => ({
-      id: row.id,
-      kind: "object" as const,
-      key: row.key,
-      path: row.path,
-      type: row.type,
-      classKey: row.class_key,
-      className: row.class_name,
-      published: row.published,
-      expandable: row.type === "folder",
+      id: row.id, kind: "object" as const, key: row.key, path: row.path, type: row.type,
+      classKey: row.class_key, className: row.class_name, published: row.published,
+      expandable: row.type === "folder" || (row.child_count ?? 0) > 0,
     }));
   }, [kind]);
 
-  // loadChildren fetches the children of one node.
-  const loadChildren = useCallback(
-    async (node: SelectorNode): Promise<SelectorNode[]> => {
-      if (node.kind === "document") {
-        const rows = await listDocumentChildren(node.id);
-        return rows.map((row) => ({
-          id: row.id,
-          kind: "document" as const,
-          key: row.key,
-          path: row.path,
-          type: row.type,
-          published: row.published,
-          expandable: row.type === "folder" || row.type === "document" || row.type === "link",
-        }));
-      }
-      if (node.kind === "asset") {
-        const rows = await listAssetChildren(node.id);
-        return rows.map((row) => ({
-          id: row.id,
-          kind: "asset" as const,
-          key: row.filename,
-          path: row.path,
-          type: row.type,
-          expandable: row.type === "folder",
-        }));
-      }
-      const rows = await listObjectChildren(node.id);
-      return rows.map((row) => ({
-        id: row.id,
-        kind: "object" as const,
-        key: row.key,
-        path: row.path,
-        type: row.type,
-        classKey: row.class_key,
-        className: row.class_name,
-        published: row.published,
-        expandable: row.type === "folder",
-      }));
-    },
-    [],
-  );
-
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    if (!open) return;
     setSelected(null);
     setTerm("");
-    setHits(null);
-    setExpanded(new Set());
-    setChildren(new Map());
+    setTrail([]);
     setError(null);
     setTableType("");
     setTablePage(1);
+  }, [open, kind]);
+
+  // Browse: load the open folder.
+  useEffect(() => {
+    if (!open || searching) return;
     let active = true;
-    void loadRoots()
-      .then((rows) => { if (active) setRoots(rows); })
+    setFolderRows(null);
+    void loadFolder(folder)
+      .then((rows) => { if (active) { setError(null); setFolderRows(rows); } })
       .catch((err) => { if (active) setError(err instanceof Error ? err.message : t("selector.load_failed")); });
     return () => { active = false; };
-  }, [open, kind, loadRoots]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, searching, folder?.kind, folder?.id, loadFolder]);
 
-  // Global element search table: flat, paginated listing across all
- // folders (editor-style), driven by the active kind. The type
-  // select narrows the picker filters; search matches name/path via
-  // the kind's grid endpoint. Objects additionally honour the
-  // configured class filter (first class, like the tree picker).
+  // Search: flat, paginated listing across all folders via the kind's
+  // grid endpoint. The type select narrows the picker filters; objects
+  // additionally honour the configured class filter (first class).
   useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const configured = filters?.types?.[kind] ?? [];
-    // Festgesetzter Picker-Typ gewinnt immer (Video-Editable → nur
-    // Videos); sonst darf der Typ-Select innerhalb der erlaubten
-    // Typen eingrenzen, nie aber darüber hinaus.
-    const effectiveType = fixedType || (tableType && (!configured.length || configured.includes(tableType)) ? tableType : "");
+    if (!open || !searching) return;
     let active = true;
     const timer = window.setTimeout(() => {
       const load = async (): Promise<{ rows: SelectorNode[]; total: number; pages: number; page: number }> => {
         if (kind === "asset") {
           const result = await assetGrid({
-            q: term.trim() || undefined,
-            type: effectiveType || undefined,
-            sort: "filename",
-            dir: "asc",
-            page: tablePage,
-            per_page: SELECTOR_PAGE_SIZE,
+            q: term.trim(), type: effectiveType || undefined, sort: "filename", dir: "asc",
+            page: tablePage, per_page: SELECTOR_PAGE_SIZE,
           });
           return {
             rows: result.items.map((asset) => ({
@@ -319,27 +266,17 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
           };
         }
         if (kind === "document") {
-          const result = await documentGrid({
-            q: term.trim() || undefined,
-            type: effectiveType || undefined,
-            page: tablePage,
-            per_page: SELECTOR_PAGE_SIZE,
-          });
+          const result = await documentGrid({ q: term.trim(), type: effectiveType || undefined, page: tablePage, per_page: SELECTOR_PAGE_SIZE });
           return {
             rows: result.items.map((row: Document) => ({
               id: row.id, kind: "document" as const, key: row.key,
               path: row.path, type: row.type, published: row.published,
-              expandable: row.type === "folder" || row.type === "document" || row.type === "link",
+              expandable: row.type === "folder",
             })),
             total: result.total, pages: result.pages, page: result.page,
           };
         }
-        const result = await objectGrid({
-          class: classes[0],
-          q: term.trim() || undefined,
-          page: tablePage,
-          per_page: SELECTOR_PAGE_SIZE,
-        });
+        const result = await objectGrid({ class: classes[0], q: term.trim(), page: tablePage, per_page: SELECTOR_PAGE_SIZE });
         return {
           rows: result.items.map((row) => ({
             id: row.id, kind: "object" as const, key: row.key,
@@ -369,62 +306,31 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, kind, term, tableType, tablePage, typesKey, classesKey]);
 
-  // Debounced quick search when the term is long enough.
-  useEffect(() => {
-    if (!open || term.trim().length < 2) {
-      setHits(null);
-      return;
-    }
-    setSelected(null);
-    setHits([]);
-    if (configuredTypes && configuredTypes.length === 0) return;
-    let active = true;
-    const timer = window.setTimeout(() => {
-      void searchSelector(term.trim(), kind, types, classes)
-        .then((result) => {
-          if (active) {
-            setError(null);
-            setHits(result.map((hit) => ({
-              id: hit.id, kind: hit.kind, key: hit.title || hit.path, path: hit.path,
-              type: hit.type, classKey: hit.class_key, className: hit.class_name,
-              published: hit.kind === "asset" ? undefined : hit.published, expandable: false,
-            })));
-          }
-        })
-        .catch((err) => {
-          if (active) {
-            setHits([]);
-            setError(err instanceof Error ? err.message : t("selector.search_failed"));
-          }
-        });
-    }, 250);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [term, open, kind, typesKey, classesKey]);
+  // Browse rows: navigable entries first, then the elements the picker
+  // accepts (type select applied); paged on the client.
+  const browseRows = (() => {
+    if (!folderRows) return [];
+    const navigable = folderRows.filter(isNavigable);
+    const items = folderRows.filter((node) => !isNavigable(node) && selectable(node)
+      && (!effectiveType || node.type === effectiveType));
+    return [...navigable, ...items];
+  })();
+  const browsePages = Math.max(1, Math.ceil(browseRows.length / SELECTOR_PAGE_SIZE));
+  const visibleRows = searching
+    ? tableRows
+    : browseRows.slice((Math.min(tablePage, browsePages) - 1) * SELECTOR_PAGE_SIZE, Math.min(tablePage, browsePages) * SELECTOR_PAGE_SIZE);
+  const pages = searching ? tablePages : browsePages;
+  const total = searching ? tableTotal : browseRows.length;
 
-  const toggle = (node: SelectorNode) => {
-    if (!node.expandable) {
-      return;
-    }
-    const nodeKey = `${node.kind}:${node.id}`;
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (next.has(nodeKey)) {
-        next.delete(nodeKey);
-      } else {
-        next.add(nodeKey);
-      }
-      return next;
-    });
-    if (!children.has(nodeKey)) {
-      void loadChildren(node)
-        .then((rows) => {
-          setChildren((current) => new Map(current).set(nodeKey, rows));
-        })
-        .catch((err) => setError(err instanceof Error ? err.message : t("selector.load_failed")));
-    }
+  const openFolder = (node: SelectorNode) => {
+    setTrail((current) => [...current, node]);
+    setTablePage(1);
+    setSelected(null);
+  };
+  const goTo = (depth: number) => {
+    setTrail((current) => current.slice(0, depth));
+    setTablePage(1);
+    setSelected(null);
   };
 
   const pick = (node: SelectorNode) => {
@@ -433,79 +339,98 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
     if (closeOnPick) onClose();
   };
 
+  // Drag & drop from the studio trees (the sidebar stays usable next to
+  // the dialog): the dropped element is loaded, checked against the
+  // picker filters and picked like a double-click.
+  const draggedKind = (types: readonly string[]): ElementSelectorKind | null =>
+    allowed.find((candidate) => types.includes(DRAG_TYPES[candidate])) ?? null;
+  const dropElement = async (dropKind: ElementSelectorKind, id: number) => {
+    setDropError(null);
+    try {
+      let node: SelectorNode;
+      if (dropKind === "asset") {
+        const asset = await getAsset(id);
+        node = { id, kind: "asset", key: asset.filename, path: asset.path, type: asset.type, expandable: false };
+      } else if (dropKind === "document") {
+        const document = await getDocument(id);
+        node = { id, kind: "document", key: document.key, path: document.path, type: document.type, published: document.published, expandable: false };
+      } else {
+        const { object } = await getObject(id);
+        node = {
+          id, kind: "object", key: object.key, path: object.path, type: object.type,
+          classKey: object.class_key, className: object.class_name, published: object.published, expandable: false,
+        };
+      }
+      const folderAllowed = filters?.types?.[node.kind]?.includes("folder") ?? false;
+      if (!selectable(node) || (node.type === "folder" && !folderAllowed)) {
+        setDropError(t("selector.drop_not_allowed", { name: node.key || node.path }));
+        return;
+      }
+      pick(node);
+    } catch (err) {
+      setDropError(err instanceof Error ? err.message : t("selector.load_failed"));
+    }
+  };
+
   if (!open) {
     return null;
   }
 
-  const renderRows = (nodes: SelectorNode[], depth: number): React.ReactNode[] => {
-    const rows: React.ReactNode[] = [];
-    for (const node of nodes) {
-      const canPick = selectable(node);
-      if (!canPick && !node.expandable) continue;
-      const nodeKey = `${node.kind}:${node.id}`;
-      const isOpen = expanded.has(nodeKey);
-      rows.push(
-        <button
-          key={nodeKey}
-          type="button"
-          className={`selector-row ${!canPick ? "selector-navigation" : ""} ${selected?.id === node.id && selected.kind === node.kind ? "selector-selected" : ""}`}
-          aria-label={!canPick ? `${node.key} (nur Navigation)` : undefined}
-          aria-expanded={node.expandable ? isOpen : undefined}
-          style={{ paddingLeft: `${8 + depth * 18}px` }}
-          onClick={() => { if (canPick) setSelected(node); else toggle(node); }}
-          onDoubleClick={() => pick(node)}
-          onKeyDown={(event) => {
-            if (node.expandable && ((event.key === "ArrowRight" && !isOpen) || (event.key === "ArrowLeft" && isOpen))) {
-              event.preventDefault();
-              toggle(node);
-            }
-          }}
-        >
-          <span
-            className="selector-expander"
-            aria-hidden="true"
-            onClick={(event) => {
-              event.stopPropagation();
-              toggle(node);
-            }}
-          >
-            {node.expandable ? <Icon name={isOpen ? "expand_more" : "chevron_right"} aria-hidden /> : "·"}
-          </span>
-          <span className="selector-label">
-            {node.key}
-            {node.published === false && <span className="tree-hint"> {t("selector.unpublished")}</span>}
-          </span>
-        </button>,
-      );
-      if (isOpen && children.has(nodeKey)) {
-        rows.push(...renderRows(children.get(nodeKey) ?? [], depth + 1));
-      }
-    }
-    return rows;
-  };
-
   return (
-    <Modal title={title ?? t("selector.pick_element")} onClose={onClose} className="element-selector" footer={
-      <>
-        <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-        <button type="button" className="primary" disabled={!selected || !selectable(selected)} onClick={() => selected && pick(selected)}>
-          {t("common.apply")}
-        </button>
-      </>
-    }>
-        <div className="selector-toolbar">
-          {allowed.length > 1 &&
-            allowed.map((candidate) => (
+    <Modal
+      title={title ?? t("selector.pick_element")}
+      onClose={onClose}
+      className="element-selector"
+      keepSidebar={sidebarDrop}
+      footer={
+        <>
+          {selected && <span className="selector-footer-selection" title={selected.path}><Icon name={nodeTypeIcon(selected)} aria-hidden /> {selected.path}</span>}
+          <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+          <button type="button" className="primary" disabled={!selected || !selectable(selected)} onClick={() => selected && pick(selected)}>
+            {t("common.apply")}
+          </button>
+        </>
+      }
+    >
+      <div
+        className={`selector-dropzone${dropActive ? " is-drop-active" : ""}`}
+        onDragOver={sidebarDrop ? (event) => {
+          if (!draggedKind(event.dataTransfer.types)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          event.dataTransfer.dropEffect = "copy";
+          if (!dropActive) setDropActive(true);
+        } : undefined}
+        onDragLeave={sidebarDrop ? (event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropActive(false);
+        } : undefined}
+        onDrop={sidebarDrop ? (event) => {
+          const dropKind = draggedKind(event.dataTransfer.types);
+          setDropActive(false);
+          if (!dropKind) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const id = Number(event.dataTransfer.getData(DRAG_TYPES[dropKind]));
+          if (id > 0) void dropElement(dropKind, id);
+        } : undefined}
+      >
+        {allowed.length > 1 && (
+          <div className="selector-kinds" role="tablist" aria-label={t("selector.type_label")}>
+            {allowed.map((candidate) => (
               <button
                 key={candidate}
                 type="button"
-                className={kind === candidate ? "subnav-active" : ""}
+                role="tab"
+                aria-selected={kind === candidate}
+                className={`selector-kind${kind === candidate ? " is-active" : ""}`}
                 onClick={() => setKind(candidate)}
               >
-                {KIND_LABELS[candidate]}
+                <Icon name={candidate === "document" ? "description" : candidate === "asset" ? "photo_library" : "category"} aria-hidden />
+                {t(`selector.kind_${candidate}`)}
               </button>
             ))}
-        </div>
+          </div>
+        )}
         <div className="selector-search-row">
           <StudioSearchInput
             className="search-modal-input"
@@ -525,80 +450,107 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
             />
           </span>
         </div>
-        {error && <p role="alert">{error}</p>}
-        {selectionError && <p role="alert">{selectionError}</p>}
-        <>
-            <div className="selector-table-wrap">
-              <table className="selector-table">
-                <thead>
-                  <tr>
-                    <th className="selector-col-preview" aria-label={t("selector.preview_column")} />
-                    <th>{t("selector.name_column")}</th>
-                    <th>{t("selector.type_column")}</th>
-                    <th>{t("selector.path_column")}</th>
+        {error && <p role="alert" className="selector-alert">{error}</p>}
+        {(selectionError || dropError) && <p role="alert" className="selector-alert">{selectionError || dropError}</p>}
+        <nav className="selector-breadcrumb" aria-label={t("selector.location")}>
+          {searching ? (
+            <span className="selector-breadcrumb-info"><Icon name="travel_explore" aria-hidden /> {t("selector.search_everywhere")}</span>
+          ) : (
+            <>
+              <button type="button" className="selector-crumb-up" disabled={trail.length === 0}
+                aria-label={t("selector.folder_up")} title={t("selector.folder_up")} onClick={() => goTo(trail.length - 1)}>
+                <Icon name="arrow_upward" aria-hidden />
+              </button>
+              <ol>
+                <li>
+                  <button type="button" className={trail.length === 0 ? "is-current" : undefined} onClick={() => goTo(0)}>
+                    <Icon name="home" aria-hidden /> {t(`selector.kind_${kind}`)}
+                  </button>
+                </li>
+                {trail.map((node, index) => (
+                  <li key={`${node.kind}:${node.id}`}>
+                    <Icon name="chevron_right" aria-hidden />
+                    <button type="button" className={index === trail.length - 1 ? "is-current" : undefined} onClick={() => goTo(index + 1)}>
+                      {node.key}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </nav>
+        <div className="selector-table-wrap">
+          <table className="selector-table">
+            <thead>
+              <tr>
+                <th className="selector-col-preview" aria-label={t("selector.preview_column")} />
+                <th>{t("selector.name_column")}</th>
+                <th>{t("selector.type_column")}</th>
+                <th>{searching ? t("selector.path_column") : ""}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleRows.map((node) => {
+                const canPick = selectable(node);
+                const navigable = !searching && isNavigable(node);
+                const isSelected = selected?.id === node.id && selected.kind === node.kind;
+                const preview = previewURL(node);
+                return (
+                  <tr
+                    key={`${node.kind}:${node.id}`}
+                    className={`${navigable ? "selector-table-row-folder" : canPick ? "selector-table-row" : "selector-table-row-navigation"} ${isSelected ? "selector-selected" : ""}`}
+                    title={navigable ? t("selector.open_folder_hint") : undefined}
+                    onClick={() => { if (canPick) setSelected(node); else if (navigable) openFolder(node); }}
+                    onDoubleClick={() => { if (navigable) openFolder(node); else pick(node); }}
+                  >
+                    <td className="selector-col-preview">
+                      {node.kind === "asset" && node.type === "video" ? (
+                        <VideoAssetThumb assetID={node.id} configName="poster" label={node.key} />
+                      ) : (
+                        <AssetThumb src={preview} icon={nodeTypeIcon(node)} label={node.key} />
+                      )}
+                    </td>
+                    <td className="selector-node-name">
+                      {node.key}
+                      {node.published === false && <span className="tree-hint"> {t("selector.unpublished")}</span>}
+                    </td>
+                    <td><span className="selector-type-badge">{node.type}</span></td>
+                    <td className={searching ? "selector-node-path" : "selector-node-open"}>
+                      {searching ? node.path : navigable && (
+                        <button type="button" className="selector-open-folder" aria-label={t("selector.open_folder", { name: node.key })}
+                          title={t("selector.open_folder", { name: node.key })}
+                          onClick={(event) => { event.stopPropagation(); openFolder(node); }}>
+                          <Icon name="chevron_right" aria-hidden />
+                        </button>
+                      )}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {tableRows.map((node) => {
-                    const canPick = selectable(node);
-                    const isSelected = selected?.id === node.id && selected.kind === node.kind;
-                    const preview = previewURL(node);
-                    return (
-                      <tr
-                        key={`${node.kind}:${node.id}`}
-                        className={`${canPick ? "selector-table-row" : "selector-table-row-navigation"} ${isSelected ? "selector-selected" : ""}`}
-                        aria-label={!canPick ? `${node.key} (nur Navigation)` : undefined}
-                        onClick={() => { if (canPick) setSelected(node); else toggle(node); }}
-                        onDoubleClick={() => pick(node)}
-                      >
-                        <td className="selector-col-preview">
-                          {node.kind === "asset" && node.type === "video" ? (
-                            <VideoAssetThumb assetID={node.id} configName="poster" label={node.key} />
-                          ) : (
-                            <AssetThumb src={preview} icon={nodeTypeIcon(node)} label={node.key} />
-                          )}
-                        </td>
-                        <td className="selector-node-name">
-                          {node.key}
-                          {node.published === false && <span className="tree-hint"> {t("selector.unpublished")}</span>}
-                        </td>
-                        <td><span className="selector-type-badge">{node.type}</span></td>
-                        <td className="selector-node-path">{node.path}</td>
-                      </tr>
-                    );
-                  })}
-                  {tableRows.length === 0 && (
-                    <tr><td colSpan={4} className="selector-empty">{t("selector.no_results")}</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <StudioPager
-              page={tablePage}
-              pages={tablePages}
-              onPage={setTablePage}
-              text={t("selector.page_of", { page: tablePage, pages: Math.max(tablePages, 1), total: tableTotal })}
-            />
-            <details className="selector-tree-details">
-              <summary>{t("selector.browse_tree")}</summary>
-              <div className="selector-tree">
-                {hits !== null
-                  ? hits.filter(selectable).map((hit) => (
-                      <button
-                        key={`${hit.kind}:${hit.id}`}
-                        type="button"
-                        className={`selector-row ${selected?.id === hit.id && selected.kind === hit.kind ? "selector-selected" : ""}`}
-                        onClick={() => setSelected(hit)}
-                        onDoubleClick={() => pick(hit)}
-                      >
-                        <span className="selector-expander" aria-hidden="true">·</span>
-                        <span className="selector-label">{hit.path}</span>
-                      </button>
-                    ))
-                  : renderRows(roots, 0)}
-              </div>
-            </details>
-          </>
+                );
+              })}
+              {visibleRows.length === 0 && (
+                <tr><td colSpan={4} className="selector-empty">
+                  {!searching && folderRows === null ? t("common.loading") : searching ? t("selector.no_results") : t("selector.folder_empty")}
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <StudioPager
+          page={Math.min(tablePage, Math.max(pages, 1))}
+          pages={pages}
+          onPage={setTablePage}
+          text={t("selector.page_of", { page: Math.min(tablePage, Math.max(pages, 1)), pages: Math.max(pages, 1), total })}
+        />
+        {sidebarDrop && (
+          <p className="selector-drop-hint"><Icon name="drag_pan" aria-hidden /> {t("selector.sidebar_drop_hint")}</p>
+        )}
+        {dropActive && (
+          <div className="selector-drop-overlay" aria-hidden="true">
+            <Icon name="place_item" aria-hidden />
+            <strong>{t("selector.drop_here")}</strong>
+          </div>
+        )}
+      </div>
     </Modal>
   );
 }

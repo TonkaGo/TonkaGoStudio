@@ -6,23 +6,47 @@
   --tonkago-color-bg: #f8f4ee;
   --tonkago-color-surface: #fffdf9;
   --tonkago-color-surface-muted: #f1e9de;
+  // Raised surfaces (cards on the page background) and subtle zebra/hover rows.
+  --tonkago-color-surface-alt: #fbf7f1;
   --tonkago-color-border: #e2d6c6;
+  --tonkago-color-border-strong: #cdbba5;
   --tonkago-color-text: #33241a;
   --tonkago-color-text-muted: #8a7a6c;
   --tonkago-color-primary: #b86828;
   --tonkago-color-primary-hover: #8f4f1d;
+  // Tinted primary background (selection, active list items, chips).
+  --tonkago-color-primary-soft: #f6eae2;
   --tonkago-color-danger: #b00020;
+  --tonkago-color-danger-soft: #fbe9eb;
   --tonkago-color-success: #1a7f37;
+  --tonkago-color-success-soft: #e6f4ea;
+  --tonkago-color-warning: #a8670f;
   --tonkago-color-focus: #e09040;
   // Inverse surfaces (toasts, icon badges) and warning banners.
   --tonkago-color-surface-inverse: #33241a;
   --tonkago-color-text-inverse: #fffdf9;
   --tonkago-color-warning-surface: #fff6e5;
   --tonkago-color-warning-border: #f0d9a8;
+  // Grid rows: hover, selection and cells with unsaved changes.
+  --tonkago-color-row-hover: #faf4ec;
+  --tonkago-color-row-selected: #f6eae2;
+  --tonkago-color-cell-modified: #fff3d6;
 
   --tonkago-radius-sm: 4px;
   --tonkago-radius-md: 8px;
   --tonkago-radius-lg: 12px;
+  --tonkago-radius-pill: 999px;
+
+  // Elevation: warm espresso-tinted shadows (same family as the login card).
+  --tonkago-shadow-sm: 0 1px 2px rgb(51 36 26 / 8%);
+  --tonkago-shadow-md: 0 6px 18px rgb(51 36 26 / 12%);
+  --tonkago-shadow-lg: 0 12px 32px rgb(51 36 26 / 16%);
+  --tonkago-shadow-xl: 0 20px 50px rgb(51 36 26 / 18%);
+  --tonkago-shadow-bar: 0 -4px 14px rgb(51 36 26 / 7%);
+
+  // Frosted glass (login card, sticky page heads, overlays).
+  --tonkago-glass-bg: color-mix(in srgb, var(--tonkago-color-surface) 82%, transparent);
+  --tonkago-glass-blur: 14px;
 
   --tonkago-space-1: 0.25rem;
   --tonkago-space-2: 0.5rem;
@@ -32,8 +56,30 @@
 
   --tonkago-font-body: system-ui, sans-serif;
   --tonkago-font-mono: ui-monospace, monospace;
+  --tonkago-font-size-xs: 0.75rem;
+  --tonkago-font-size-sm: 0.8125rem;
+  --tonkago-font-size-md: 0.9375rem;
+  --tonkago-font-size-lg: 1.125rem;
+  --tonkago-font-size-xl: 1.375rem;
+
+  --tonkago-ease: cubic-bezier(0.2, 0, 0, 1);
+  --tonkago-duration-fast: 120ms;
+  --tonkago-duration: 200ms;
 
   --tonkago-tree-width: 18rem;
+  --tonkago-list-width: 17.5rem;
   --tonkago-header-height: 3.5rem;
   --tonkago-control-height: 32px;
+
+  // Legacy aliases still referenced by older partials (kept so every
+  // var() resolves through the palette above instead of a fallback).
+  --tonkago-accent: var(--tonkago-color-primary);
+  --tonkago-accent-soft: var(--tonkago-color-primary-soft);
+  --tonkago-border: var(--tonkago-color-border);
+  --tonkago-surface: var(--tonkago-color-surface);
+  --tonkago-surface-hover: var(--tonkago-color-surface-muted);
+  --tonkago-color-muted: var(--tonkago-color-text-muted);
+  --tonkago-radius: var(--tonkago-radius-md);
+  --tonkago-shadow: var(--tonkago-shadow-lg);
+  --tonkago-shadow-menu: var(--tonkago-shadow-md);
 }

@@ -1,8 +1,10 @@
-// Asset grid tab (editor-style): table of all assets recursively with
-// search, type filter, sortable columns, pagination, row selection and
-// batch actions (CSV export, delete). A row click opens the asset tab.
+// Asset grid tab: one DataGrid over all assets with search, type
+// filter, server-side sorting and paging. The file name is renamed
+// right in the cell; other cells open the asset on double-click/Enter.
+// Right-click (or the row's more button) shows the same context menu
+// as the asset tree; CSV export and batch delete in the toolbar.
 import { useT } from "../../i18n";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { apiJson } from "../../../api/client";
 import { assetContentURL, assetGrid, listAssetChildren, renameAsset, setAssetLocked, type Asset } from "../../../api/assets";
@@ -15,7 +17,9 @@ import { messageOf } from "../../shared/messages";
 import { AssetThumb } from "../../ui/AssetThumb";
 import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
+import { DataGrid, type GridColumn, type SortState } from "../../ui/DataGrid";
 import { Icon } from "../../ui/Icon";
+import { PageHead } from "../../ui/PageHead";
 import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { TreeContextMenu, notifyTreeChanged, type MenuItem } from "../../tree/SidebarSection";
@@ -52,7 +56,8 @@ export function formatSize(bytes: number): string {
   return `${bytes} B`;
 }
 
-type SortColumn = "" | "filename" | "size" | "updated";
+// Grid column → server sort key.
+const SERVER_SORT: Record<string, string> = { filename: "filename", size_bytes: "size", updated_at: "updated" };
 
 export function AssetGridTab() {
   const t = useT();
@@ -89,10 +94,10 @@ export function AssetGridTab() {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
-  const [sort, setSort] = useState<SortColumn>("");
-  const [dir, setDir] = useState<"asc" | "desc">("asc");
+  const [sort, setSort] = useState<SortState>(null);
+  const [loading, setLoading] = useState(true);
 
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
   // Row context menu — the same actions (and the same TreeContextMenu
@@ -104,12 +109,13 @@ export function AssetGridTab() {
   const clipboard = useClipboardEntry("asset");
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const result = await assetGrid({
         q: query.trim() || undefined,
         type: typeFilter || undefined,
-        sort: sort || undefined,
-        dir: sort ? dir : undefined,
+        sort: sort ? SERVER_SORT[sort.key] : undefined,
+        dir: sort ? sort.dir : undefined,
         page,
         per_page: 25,
       });
@@ -122,50 +128,14 @@ export function AssetGridTab() {
       setSelected(new Set());
     } catch (err) {
       pushErrorToast(messageOf(err));
+    } finally {
+      setLoading(false);
     }
-  }, [query, typeFilter, sort, dir, page]);
+  }, [query, typeFilter, sort, page]);
 
   useEffect(() => {
     void load();
   }, [load]);
-
-  // toggleSort flips the direction on the second click.
-  const toggleSort = (column: SortColumn) => {
-    if (sort === column) {
-      setDir(dir === "asc" ? "desc" : "asc");
-    } else {
-      setSort(column);
-      setDir("asc");
-    }
-  };
-
-  const sortIndicator = (column: SortColumn) => {
-    const active = sort === column;
-    const label = !active ? "Nicht sortiert" : dir === "asc" ? "Aufsteigend" : "Absteigend";
-    return <span role="img" aria-label={label}><Icon name={!active ? "unfold_more" : dir === "asc" ? "arrow_upward" : "arrow_downward"} aria-hidden /></span>;
-  };
-
-  // toggleRow flips one row's selection.
-  const toggleRow = (id: number) => {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  };
-
-  const allSelected = items.length > 0 && items.every((asset) => selected.has(asset.id));
-  const toggleAll = () => {
-    if (allSelected) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(items.map((asset) => asset.id)));
-    }
-  };
 
   // exportPageCSV downloads the current page (Grid 2.0 batch action).
   const exportPageCSV = () => {
@@ -187,7 +157,7 @@ export function AssetGridTab() {
       return;
     }
     setBatchBusy(true);
-    const ids = [...selected];
+    const ids = [...selected].map(Number);
     const progress = await deleteSequential(ids, (id) => deleteAssetWithForcePrompt(csrfToken ?? "", id), (current) => {
       setBatchProgress(`${current.done}/${current.total}`);
     });
@@ -312,20 +282,91 @@ export function AssetGridTab() {
     { label: t("common.delete"), icon: "delete", danger: true, action: () => void removeFromMenu(asset) },
   ];
 
+  const openAsset = (asset: Asset) => openTab({ kind: "asset", title: asset.path || asset.filename, ref: asset.id });
+
+  const showMenu = (asset: Asset, x: number, y: number) => {
+    if (!selected.has(String(asset.id))) {
+      setSelected(new Set([String(asset.id)]));
+    }
+    setMenu({ asset, x, y });
+  };
+
+  // renameInline saves the file name typed into the cell; a failure
+  // rejects so the grid rolls the cell back.
+  const renameInline = async (asset: Asset, value: unknown) => {
+    const filename = String(value ?? "").trim();
+    if (!filename) throw new Error(t("tree.rename_failed"));
+    await renameAsset(csrfToken ?? "", asset.id, filename);
+    setItems((current) => current.map((candidate) => (candidate.id === asset.id ? { ...candidate, filename } : candidate)));
+    notifyTreeChanged();
+  };
+
+  const typeLabels = useMemo(() => new Map(typeFilters.map((filter) => [filter.value, filter.label])), [typeFilters]);
+
+  const columns: GridColumn<Asset>[] = [
+    {
+      key: "thumb",
+      header: "",
+      width: 72,
+      sortable: false,
+      render: (asset) => (
+        <span className="grid-thumb">
+          {asset.type === "folder" ? (
+            <FolderPreview folderID={asset.id} label={asset.filename} videoPosterConfig={videoPosterConfig} />
+          ) : asset.type === "video" && videoPosterConfig ? (
+            <VideoAssetThumb assetID={asset.id} configName={videoPosterConfig} label={asset.filename} />
+          ) : (
+            <AssetThumb src={thumbnailURL(asset)} icon={asset.type === "video" ? "movie" : asset.type === "document" ? "description" : "image"} label={asset.filename} />
+          )}
+        </span>
+      ),
+    },
+    { key: "id", header: "ID", width: 70, mono: true, align: "end", sortable: false },
+    {
+      key: "filename",
+      header: t("common.name"),
+      width: 260,
+      type: "text",
+      editable: (asset) => !asset.locked,
+      render: (asset, value) => (
+        <span className="asset-grid-name">
+          {asset.locked && <Icon name="lock" aria-hidden />}
+          {String(value ?? "")}
+        </span>
+      ),
+    },
+    { key: "path", header: t("objects.path_column"), width: 280, mono: true, sortable: false },
+    {
+      key: "type",
+      header: t("common.type"),
+      width: 110,
+      sortable: false,
+      render: (asset) => <span className="studio-pill">{typeLabels.get(asset.type) ?? asset.type}</span>,
+    },
+    { key: "size_bytes", header: t("assets.size"), width: 100, align: "end", render: (asset) => (asset.type === "folder" ? "" : formatSize(asset.size_bytes)) },
+    { key: "updated_at", header: t("common.modified"), width: 170, render: (asset) => new Date(asset.updated_at).toLocaleString() },
+  ];
+
   return (
-    <div className="grid-tab">
-      <h2>Assets</h2>
-      <div className="grid-toolbar">
-        <StudioSearchInput
-          placeholder={t("assets.search_placeholder")}
-          aria-label={t("assets.search_placeholder")}
-          clearLabel={t("assets.search_placeholder")}
-          value={query}
-          onChange={(event) => {
-            setPage(1);
-            setQuery(event.target.value);
-          }}
-        />
+    <div className="grid-tab asset-grid">
+      <PageHead
+        title={t("layout.nav_assets")}
+        icon="photo_library"
+        meta={t("common.entries_count", { count: total })}
+        search={(
+          <StudioSearchInput
+            placeholder={t("assets.search_placeholder")}
+            aria-label={t("assets.search_placeholder")}
+            clearLabel={t("assets.search_placeholder")}
+            value={query}
+            onChange={(event) => {
+              setPage(1);
+              setQuery(event.target.value);
+            }}
+          />
+        )}
+      />
+      <div className="page-toolbar">
         <StudioSelect
           value={typeFilter}
           options={typeFilters.map((filter) => ({ value: filter.value, label: filter.label }))}
@@ -334,111 +375,63 @@ export function AssetGridTab() {
             setTypeFilter(value);
           }}
         />
-        <span className="grid-total">{total} Assets</span>
         <span className="grid-spacer" />
-        <button type="button" disabled={items.length === 0} onClick={exportPageCSV}>
-          {t("common.export_csv_page")}
+        <button type="button" className="ghost" disabled={items.length === 0} onClick={exportPageCSV}>
+          <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
         </button>
-        <button type="button" disabled={selected.size === 0 || batchBusy} onClick={() => void batchDelete()}>
-          {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
-        </button>
+        {selected.size > 0 && (
+          <button type="button" className="danger" disabled={batchBusy} onClick={() => void batchDelete()}>
+            <Icon name="delete" aria-hidden /> {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
+          </button>
+        )}
       </div>
-      <table className="grid-table">
-        <thead>
-          <tr>
-            <th>
-              <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t("common.select_all")} />
-            </th>
-            <th />
-            <th>ID</th>
-            <th>
-              <button type="button" onClick={() => toggleSort("filename")}>
-                {t("common.name")} {sortIndicator("filename")}
-              </button>
-            </th>
-            <th>{t("common.type")}</th>
-            <th>
-              <button type="button" onClick={() => toggleSort("size")}>
-                {t("assets.size")} {sortIndicator("size")}
-              </button>
-            </th>
-            <th>
-              <button type="button" onClick={() => toggleSort("updated")}>
-                {t("common.modified")} {sortIndicator("updated")}
-              </button>
-            </th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((asset) => (
-            <tr
-              key={asset.id}
-              className={selected.has(asset.id) ? "grid-row-selected" : ""}
-              onClick={() => openTab({ kind: "asset", title: asset.path || asset.filename, ref: asset.id })}
-              onContextMenu={(event) => {
-                event.preventDefault();
-                if (!selected.has(asset.id)) {
-                  setSelected(new Set([asset.id]));
-                }
-                setMenu({ asset, x: event.clientX, y: event.clientY });
+      <DataGrid<Asset>
+        rows={items}
+        columns={columns}
+        rowKey={(asset) => String(asset.id)}
+        ariaLabel={t("layout.nav_assets")}
+        loading={loading}
+        storageKey="assets"
+        selection={{ selected, onChange: setSelected }}
+        sort={sort}
+        onSortChange={(next) => {
+          setPage(1);
+          setSort(next);
+        }}
+        onRowOpen={openAsset}
+        onRowContextMenu={(asset, event) => showMenu(asset, event.clientX, event.clientY)}
+        onCellCommit={(asset, key, value) => (key === "filename" ? renameInline(asset, value) : undefined)}
+        rowActions={(asset) => (
+          <>
+            <button type="button" className="icon-button" title={t("common.open")} aria-label={t("common.open")} onClick={() => openAsset(asset)}>
+              <Icon name="open_in_new" aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t("common.actions")}
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                showMenu(asset, rect.left, rect.bottom);
               }}
             >
-              <td onClick={(event) => event.stopPropagation()}>
-                <input type="checkbox" checked={selected.has(asset.id)} onChange={() => toggleRow(asset.id)} aria-label={t("assets.select_row", { filename: asset.filename })} />
-              </td>
-              <td className="grid-thumb">
-                {asset.type === "folder" ? (
-                  <FolderPreview folderID={asset.id} label={asset.filename} videoPosterConfig={videoPosterConfig} />
-                ) : asset.type === "video" && videoPosterConfig ? (
-                  <VideoAssetThumb assetID={asset.id} configName={videoPosterConfig} label={asset.filename} />
-                ) : (
-                  <AssetThumb src={thumbnailURL(asset)} icon={asset.type === "video" ? "movie" : asset.type === "document" ? "description" : "image"} label={asset.filename} />
-                )}
-              </td>
-              <td>{asset.id}</td>
-              <td>{asset.filename}</td>
-              <td>{asset.type}</td>
-              <td>{formatSize(asset.size_bytes)}</td>
-              <td>{new Date(asset.updated_at).toLocaleString()}</td>
-              <td className="grid-actions">
-                <button
-                  type="button"
-                  className="grid-more-button"
-                  aria-label={t("common.actions")}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    if (!selected.has(asset.id)) {
-                      setSelected(new Set([asset.id]));
-                    }
-                    setMenu({ asset, x: rect.left, y: rect.bottom });
-                  }}
-                >
-                  <Icon name="more_vert" aria-hidden />
-                </button>
-              </td>
-            </tr>
-          ))}
-          {items.length === 0 && (
-            <tr>
-              <td colSpan={8} className="grid-empty">
-                {t("assets.none_found")}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+              <Icon name="more_vert" aria-hidden />
+            </button>
+          </>
+        )}
+        empty={t("assets.none_found")}
+      />
       <div className="grid-pagination">
-        <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+        <button type="button" className="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
           <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
         </button>
         <span>
           {t("common.page")} {page} / {pages}
         </span>
-        <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+        <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
           {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
         </button>
+        <span className="hint">{t("grid.edit_hint")}</span>
       </div>
       {menu && (
         <TreeContextMenu x={menu.x} y={menu.y} items={menuItems(menu.asset)} onClose={() => setMenu(null)} />

@@ -374,9 +374,17 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
     notifyTreeChanged();
   };
 
-  const toggleLock = async () => {
-    await setAssetLocked(csrfToken ?? "", asset.id, !asset.locked);
+  // Write protection: a locked asset refuses edits, renames, moves and
+  // deletion; on folders the lock can be passed on to everything below.
+  const toggleLock = async (locked: boolean, subtree: boolean) => {
+    try {
+      await setAssetLocked(csrfToken ?? "", asset.id, locked, subtree);
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.lock_failed") });
+      return;
+    }
     notifyTreeChanged();
+    onReload();
   };
 
   const remove = async () => {
@@ -426,7 +434,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
   }
   items.push(
     { label: t("tree.copy"), icon: "content_copy", action: () => copyToClipboard("asset", asset.id, asset.filename || asset.path) },
-    { label: t("tree.cut"), icon: "content_cut", action: () => cutToClipboard("asset", asset.id, asset.filename || asset.path) },
+    { label: t("tree.cut"), icon: "content_cut", disabled: asset.locked, action: () => cutToClipboard("asset", asset.id, asset.filename || asset.path) },
     {
       label: t("tree.paste"),
       icon: "content_paste",
@@ -434,12 +442,26 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
       action: () => void pasteFromClipboard(csrfToken ?? "", "asset", asset.id),
     },
     { label: "", separator: true },
-    { label: t("common.rename"), icon: "edit", action: () => void rename() },
-    {
-      label: asset.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)",
-      icon: asset.locked ? "lock_open" : "lock",
-      action: () => void toggleLock(),
-    },
+    { label: t("common.rename"), icon: "edit", disabled: asset.locked, action: () => void rename() },
+    asset.type === "folder"
+      ? {
+          label: asset.locked ? t("tree.unlock") : t("tree.lock"),
+          icon: asset.locked ? "lock_open" : "lock",
+          children: [
+            {
+              label: asset.locked ? t("tree.unlock") : t("tree.lock"),
+              icon: asset.locked ? "lock_open" : "lock",
+              action: () => void toggleLock(!asset.locked, false),
+            },
+            { label: t("tree.lock_subtree"), icon: "lock", action: () => void toggleLock(true, true) },
+            { label: t("tree.unlock_subtree"), icon: "lock_open", action: () => void toggleLock(false, true) },
+          ],
+        } as MenuItem
+      : {
+          label: asset.locked ? t("tree.unlock") : t("tree.lock"),
+          icon: asset.locked ? "lock_open" : "lock",
+          action: () => void toggleLock(!asset.locked, false),
+        },
     { label: "", separator: true },
     ...(asset.type !== "folder"
       ? ([
@@ -479,7 +501,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
       action: () => setShareOpen(true),
     },
     { label: "", separator: true },
-    { label: t("common.delete"), icon: "delete", action: () => void remove(), danger: true },
+    { label: t("common.delete"), icon: "delete", disabled: asset.locked, action: () => void remove(), danger: true },
   );
   // Native studio module menu items (bundle registrations via the SDK).
   for (const spec of moduleMenus) {

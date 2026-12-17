@@ -43,6 +43,7 @@ export interface UserActions {
   save: () => void;
   discard: () => void;
   busy: boolean;
+  dirty: boolean;
 }
 
 export function UsersTab({
@@ -133,6 +134,14 @@ export function UsersTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [embedded, selectedUserId, creatingUser, users]);
 
+  // dirty: a typed-in new user, or an edited copy whose saved fields
+  // differ from the loaded user (the password has its own button).
+  const original = editing ? users.find((candidate) => candidate.id === editing.id) : undefined;
+  const savedFields = (user: StudioUser) => [user.email, user.display_name, user.language, user.active].join("\u0000");
+  const dirty = creatingUser || showCreate
+    ? !!(newUser.username || newUser.email || newUser.display_name || newUser.password)
+    : !!editing && original !== undefined && savedFields(original) !== savedFields(editing);
+
   useEffect(() => {
     if (!embedded) return;
     onActions?.({
@@ -145,6 +154,7 @@ export function UsersTab({
         onClosed?.();
       },
       busy: false,
+      dirty,
     });
   });
 

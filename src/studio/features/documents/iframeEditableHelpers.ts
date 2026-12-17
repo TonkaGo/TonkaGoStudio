@@ -22,8 +22,25 @@ export function assetAltText(metadata: AssetMetadataLike, languages: string[]): 
   return typeof fallback?.[1] === "string" ? fallback[1] : "";
 }
 
-export function assetTitleText(metadata: AssetMetadataLike): string {
-  return typeof metadata?.title === "string" ? metadata.title : "";
+// assetTitleText resolves the localized title like the server render:
+// language chain first, then the value for every language ("" key or a
+// legacy plain string), without a chain the first filled code.
+export function assetTitleText(metadata: AssetMetadataLike, languages: string[] = []): string {
+  const raw = metadata?.title;
+  if (typeof raw === "string") return raw;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "";
+  const titles = raw as Record<string, unknown>;
+  for (const candidate of languages) {
+    const value = titles[candidate];
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  const neutral = titles[""];
+  if (typeof neutral === "string" && neutral.trim()) return neutral;
+  if (languages.length > 0) return "";
+  const fallback = Object.entries(titles)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .find(([, value]) => typeof value === "string" && value.trim());
+  return typeof fallback?.[1] === "string" ? fallback[1] : "";
 }
 
 // isImageDrag reports whether the drag carries an image asset (folders

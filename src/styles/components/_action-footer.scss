@@ -11,9 +11,11 @@
   justify-content: space-between;
   gap: var(--tonkago-space-3);
   padding: var(--tonkago-space-2) var(--tonkago-space-4);
+  min-height: 3.25rem;
   border-top: 1px solid var(--tonkago-color-border);
-  background: var(--tonkago-color-surface);
-  box-shadow: 0 -4px 12px rgb(15 23 42 / 8%);
+  background: var(--tonkago-glass-bg);
+  backdrop-filter: blur(var(--tonkago-glass-blur));
+  box-shadow: var(--tonkago-shadow-bar);
 
   .studio-action-info {
     display: flex;
@@ -90,7 +92,7 @@
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-surface);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+  box-shadow: var(--tonkago-shadow-lg);
 }
 
 .document-more-item {
@@ -144,7 +146,7 @@
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-surface);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+  box-shadow: var(--tonkago-shadow-lg);
   transform: translateY(-100%);
 
   &.is-drop-down {

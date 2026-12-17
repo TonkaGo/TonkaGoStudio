@@ -1,11 +1,10 @@
 // The TonkaGo-Studio workspace: navigation on the left (content tree or
 // the Verwaltungsbereich), multi-tab workspace on the right.
 import { useT } from "./i18n";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useAuthStore } from "./auth/authStore";
-import { AdminModuleSidebar } from "./AdminModuleSidebar";
 import { AdminNavigationMenu } from "./AdminNavigationMenu";
 import { AssetTree } from "./tree/AssetTree";
 import { DocumentTree } from "./tree/DocumentTree";
@@ -54,7 +53,12 @@ const adminKinds: TabKind[] = [
   "translations",
   "thumbnails",
   "video-thumbnails",
+  "redirects",
+  "website-settings",
+  "cronjobs",
 ];
+
+const PANEL_STORAGE = "tonkago.navPanelOpen";
 
 export function StudioLayout() {
   const t = useT();
@@ -66,7 +70,27 @@ export function StudioLayout() {
     user?.perspective === "admin" ? "admin" : "content",
   );
   const [contentSection, setContentSection] = useState<ContentSection>("documents");
+  // The left panel (content tree or admin navigation) collapses when
+  // the active rail entry is clicked again — same in both areas.
+  const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem(PANEL_STORAGE) !== "0");
+  const setPanel = (open: boolean) => {
+    setPanelOpen(open);
+    localStorage.setItem(PANEL_STORAGE, open ? "1" : "0");
+  };
+  const selectContent = (section: ContentSection) => {
+    if (area === "content" && contentSection === section) {
+      setPanel(!panelOpen);
+      return;
+    }
+    setContentSection(section);
+    setArea("content");
+    setPanel(true);
+  };
+  // The gear opens the free-standing administration flyout; the area
+  // switches once an entry is chosen (admin pages run full width).
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const adminButtonRef = useRef<HTMLButtonElement>(null);
+  const closeAdminMenu = useCallback(() => setAdminMenuOpen(false), []);
   const [plugins, setPlugins] = useState<PluginRegistration[]>([]);
   const moduleNav = useSdkStore((state) => state.nav);
   const activeTab = useTabsStore((state) => state.tabs.find((tab) => tab.key === state.activeKey));
@@ -124,6 +148,7 @@ export function StudioLayout() {
       if (section !== "documents" && section !== "assets" && section !== "objects") return;
       setContentSection(section);
       setArea("content");
+      setPanelOpen(true);
     };
     window.addEventListener("tonkago:show-section", onLocate);
     return () => window.removeEventListener("tonkago:show-section", onLocate);
@@ -166,26 +191,84 @@ export function StudioLayout() {
     return null;
   }
 
+  const railButton = (active: boolean) => `studio-rail-button${active ? " rail-button-active" : ""}`;
+
   return (
     <div className="studio">
       <div className="studio-body">
         <nav className="studio-sidebar-rail" aria-label={t("layout.nav_aria")}>
           <div className="studio-rail-group">
             <img className="studio-brand" src={`${import.meta.env.BASE_URL}favicon-96x96.png`} alt="TonkaGo Studio" />
-            <ProfileMenu user={user} />
             <button
               type="button"
-              className={`studio-rail-button ${area === "admin" || adminMenuOpen ? "rail-button-active" : ""}`}
-              aria-label={t("settings.title")}
+              className={railButton(area === "content" && contentSection === "documents")}
+              aria-label={t("layout.nav_pages")}
+              title={t("layout.nav_pages")}
+              aria-pressed={area === "content" && contentSection === "documents"}
+              onClick={() => selectContent("documents")}
+            >
+              <Icon name="description" />
+            </button>
+            <button
+              type="button"
+              className={railButton(area === "content" && contentSection === "assets")}
+              aria-label={t("layout.nav_assets")}
+              title={t("layout.nav_assets")}
+              aria-pressed={area === "content" && contentSection === "assets"}
+              onClick={() => selectContent("assets")}
+            >
+              <Icon name="inventory_2" />
+            </button>
+            <button
+              type="button"
+              className={railButton(area === "content" && contentSection === "objects")}
+              aria-label={t("layout.nav_objects")}
+              title={t("layout.nav_objects")}
+              aria-pressed={area === "content" && contentSection === "objects"}
+              onClick={() => selectContent("objects")}
+            >
+              <Icon name="category" />
+            </button>
+            <span className="studio-rail-divider" aria-hidden="true" />
+            <button
+              ref={adminButtonRef}
+              type="button"
+              className={railButton(area === "admin" || area === "plugins" || adminMenuOpen)}
+              aria-label={t("layout.administration")}
               title={t("layout.administration")}
-              aria-pressed={area === "admin"}
+              aria-haspopup="dialog"
               aria-expanded={adminMenuOpen}
-              aria-controls="admin-navigation-menu"
-              onClick={() => setAdminMenuOpen((open) => !open)}
+              onClick={() => setAdminMenuOpen((current) => !current)}
             >
               <Icon name="settings" />
             </button>
-            <NotificationBell />
+          </div>
+          <PluginRail
+            items={[
+              ...adminRailItems((key) => t(key), (permission) => useAuthStore.getState().hasPermission(permission)),
+              ...pluginRailItems(plugins, moduleNav),
+            ]}
+            activeTab={activeTab}
+            onOpen={(item) => {
+              if (item.kind === "admin") {
+                setArea("admin");
+                openTab({ kind: item.adminKind as TabKind, ref: item.ref === "fieldcollections" || item.ref === "selectoptions" ? "" : 0, title: item.label });
+                return;
+              }
+              setArea("plugins");
+              openTab({ kind: item.kind, ref: item.ref, title: item.label });
+            }}
+          />
+          <div className="studio-rail-group studio-rail-bottom">
+            <button
+              type="button"
+              className="studio-rail-button"
+              aria-label={t("search.title")}
+              title={t("search.open_hint")}
+              onClick={() => setSearchOpen(true)}
+            >
+              <Icon name="search" />
+            </button>
             {errorCount > 0 && (
               <button
                 type="button"
@@ -198,77 +281,12 @@ export function StudioLayout() {
                 <span className="studio-error-log-count">{errorCount}</span>
               </button>
             )}
-            <button
-              type="button"
-              className="studio-rail-button"
-              aria-label={t("search.title")}
-              title={t("search.open_hint")}
-              onClick={() => setSearchOpen(true)}
-            >
-              <Icon name="search" />
-            </button>
-          </div>
-          <PluginRail
-            items={[
-              ...adminRailItems((key) => t(key), (permission) => useAuthStore.getState().hasPermission(permission)),
-              ...pluginRailItems(plugins, moduleNav),
-            ]}
-            activeTab={activeTab}
-            onOpen={(item) => {
-              setAdminMenuOpen(false);
-              if (item.kind === "admin") {
-                setArea("admin");
-                openTab({ kind: item.adminKind as TabKind, ref: item.ref === "fieldcollections" || item.ref === "selectoptions" ? "" : 0, title: item.label });
-                return;
-              }
-              setArea("plugins");
-              openTab({ kind: item.kind, ref: item.ref, title: item.label });
-            }}
-          />
-          <div className="studio-rail-group studio-rail-content">
-            <button
-              type="button"
-              className={`studio-rail-button ${area === "content" && contentSection === "documents" ? "rail-button-active" : ""}`}
-              aria-label={t("layout.nav_pages")}
-              title={t("layout.nav_pages")}
-              aria-pressed={area === "content" && contentSection === "documents"}
-              onClick={() => {
-                setContentSection("documents");
-                setArea("content");
-              }}
-            >
-              <Icon name="description" />
-            </button>
-            <button
-              type="button"
-              className={`studio-rail-button ${area === "content" && contentSection === "assets" ? "rail-button-active" : ""}`}
-              aria-label="Assets"
-              title="Assets"
-              aria-pressed={area === "content" && contentSection === "assets"}
-              onClick={() => {
-                setContentSection("assets");
-                setArea("content");
-              }}
-            >
-              <Icon name="inventory_2" />
-            </button>
-            <button
-              type="button"
-              className={`studio-rail-button ${area === "content" && contentSection === "objects" ? "rail-button-active" : ""}`}
-              aria-label={t("layout.nav_objects")}
-              title={t("layout.nav_objects")}
-              aria-pressed={area === "content" && contentSection === "objects"}
-              onClick={() => {
-                setContentSection("objects");
-                setArea("content");
-              }}
-            >
-              <Icon name="category" />
-            </button>
+            <NotificationBell />
+            <ProfileMenu user={user} />
           </div>
         </nav>
         {area === "content" && (
-          <aside className="studio-tree">
+          <aside className="studio-tree" hidden={!panelOpen}>
             <StudioSearchInput
               className="tree-search"
               placeholder={t("search.placeholder")}
@@ -288,18 +306,17 @@ export function StudioLayout() {
             </div>
           </aside>
         )}
-        {area === "admin" && activeTab && activeTab.kind !== "thumbnails" && activeTab.kind !== "video-thumbnails" && activeTab.kind !== "class-list" && activeTab.kind !== "language" && activeTab.kind !== "language-list" && activeTab.kind !== "selectoptions" && activeTab.kind !== "fieldcollections" && (
-          <AdminModuleSidebar kind={activeTab.kind} refValue={activeTab.ref} />
-        )}
+        <AdminNavigationMenu
+          open={adminMenuOpen}
+          anchor={adminButtonRef.current}
+          activeTab={activeTab}
+          onClose={closeAdminMenu}
+          onNavigate={(kind) => setArea(kind === "plugin" || kind === "module" ? "plugins" : "admin")}
+        />
         <section className="studio-workspace">
           <WorkspaceTabs />
         </section>
       </div>
-      <AdminNavigationMenu
-        open={adminMenuOpen}
-        onClose={() => setAdminMenuOpen(false)}
-        onNavigate={(kind) => setArea(kind === "plugin" || kind === "module" ? "plugins" : "admin")}
-      />
       <UploadProgressModal />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <PluginBridgeHost />

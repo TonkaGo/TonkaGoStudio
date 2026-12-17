@@ -453,11 +453,46 @@ export async function restoreAssetVersion(csrfToken: string, id: number, version
 
 export interface AssetMetadata {
   alt?: Record<string, string>;
-  title?: string;
+  /** Localized; a plain string (legacy) applies to every language. */
+  title?: LocalizedAssetText;
   copyright?: string;
   focus_x?: number;
   focus_y?: number;
-  seo_description?: string;
+  seo_description?: LocalizedAssetText;
+  /** Free, user-defined entries (name · type · optional language · value). */
+  custom?: AssetCustomMetadata[];
+}
+
+// LocalizedAssetText: language code → text; the key "" holds the value
+// for every language (also what a legacy plain string means).
+export type LocalizedAssetText = string | Record<string, string>;
+
+export function localizedAssetMap(value: LocalizedAssetText | undefined): Record<string, string> {
+  if (value === undefined || value === null) return {};
+  if (typeof value === "string") return value ? { "": value } : {};
+  return value;
+}
+
+export type AssetCustomMetadataType = "input" | "textarea" | "checkbox" | "date";
+
+export interface AssetCustomMetadata {
+  name: string;
+  type: AssetCustomMetadataType;
+  /** "" = valid for every language. */
+  language: string;
+  data: string | boolean;
+}
+
+export interface EmbeddedMetadataEntry {
+  group: string;
+  tag: string;
+  value: unknown;
+}
+
+// getEmbeddedMetadata reads EXIF/IPTC/XMP/ICC/container tags from the
+// asset file (read-only; available=false when the server lacks exiftool).
+export async function getEmbeddedMetadata(id: number): Promise<{ available: boolean; entries: EmbeddedMetadataEntry[] }> {
+  return apiJson(`/assets/${id}/embedded-metadata`);
 }
 
 export async function updateAssetMetadata(csrfToken: string, id: number, metadata: AssetMetadata): Promise<Asset> {
@@ -559,9 +594,9 @@ export async function renameAsset(csrfToken: string, id: number, filename: strin
   }, csrfToken);
 }
 
-export async function setAssetLocked(csrfToken: string, id: number, locked: boolean): Promise<void> {
+export async function setAssetLocked(csrfToken: string, id: number, locked: boolean, subtree = false): Promise<void> {
   await apiFetch(`/assets/${id}/lock`, {
     method: "POST",
-    body: JSON.stringify({ locked }),
+    body: JSON.stringify(subtree ? { locked, subtree: true } : { locked }),
   }, csrfToken);
 }

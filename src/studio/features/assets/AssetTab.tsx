@@ -39,9 +39,10 @@ import { SettingsSidebar } from "../../ui/SettingsSidebar";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
 import { ZoomBar } from "../../ui/ZoomBar";
+import { AssetMetadataPanel, cleanAssetMetadata } from "./AssetMetadataPanel";
 import { assetSections, type Section } from "./assetSections";
 import { FolderView } from "./AssetFolderView";
-import { ImageEditStage } from "./ImageEditStage";
+import { ImageEditor, type ImageEditOperation } from "./ImageEditor";
 import { EditorShell } from "../../ui/EditorShell";
 
 interface Props {
@@ -110,9 +111,16 @@ export function AssetTab({ assetId }: Props) {
   // Flächengröße messen (auch bei Resize), sobald das Medium geladen ist.
   useEffect(() => {
     if (!previewLoaded) return;
-    const stage = previewMediaRef.current?.parentElement;
+    const stage = previewMediaRef.current?.closest<HTMLElement>(".asset-zoom-stage");
     if (!stage) return;
-    const measure = () => setPreviewStage({ w: stage.clientWidth, h: stage.clientHeight });
+    // offset* (not client*): scrollbars that appear once the zoom
+    // exceeds the stage must not shrink the 100 % base (the image
+    // would jump on the first zoom step). −2 px for the image border.
+    const measure = () => {
+      const w = Math.max(0, stage.offsetWidth - 2);
+      const h = Math.max(0, stage.offsetHeight - 2);
+      setPreviewStage((current) => (current.w === w && current.h === h ? current : { w, h }));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(stage);
@@ -141,15 +149,6 @@ export function AssetTab({ assetId }: Props) {
       return { width: `${width}px`, height: "auto", maxWidth: "none", maxHeight: "none", display };
     }
     return { maxWidth: "100%", maxHeight: "100%", width: "auto", height: "auto", display };
-  };
-  // Zentriert: das Medium liegt mittig in der Fläche; ist es größer, scrollt die Fläche.
-  const previewStageStyle: CSSProperties = {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    overflow: "auto",
-    height: "calc(100vh - 14rem)",
-    minHeight: "240px",
   };
   const [reloadNonce, setReloadNonce] = useState(0);
   useEffect(() => {
@@ -221,10 +220,12 @@ export function AssetTab({ assetId }: Props) {
   // Image editor state: rotation (degrees clockwise, quarter
   // turns) is applied by the server before the crop rectangle,
  // which addresses the ROTATED image (Editor editor order).
-  const [editForm, setEditForm] = useState({ rotate: 0, crop_x: 0, crop_y: 0, crop_w: 0, crop_h: 0, width: 0, height: 0 });
-  // Focus-point placement mode in the preview (toggle; the picked
-  // point only reaches the server with the footer save).
-  const [focusMode, setFocusMode] = useState(false);
+  const [editOp, setEditOp] = useState<ImageEditOperation | null>(null);
+  const [editNonce, setEditNonce] = useState(0);
+  useEffect(() => {
+    if (editOp) setDirty(activeKey, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editOp]);
 
   const load = () => {
     void getAsset(assetId)
@@ -256,6 +257,30 @@ export function AssetTab({ assetId }: Props) {
     setDirty(activeKey, true);
   };
 
+  // Focus point: lives directly on the preview image. The rail toggle
+  // sets it (centre) or removes it; the change reaches the server with
+  // the footer save, which re-renders the focus-aware thumbnails.
+  const hasFocus = metadata.focus_x != null || metadata.focus_y != null;
+  const focusX = metadata.focus_x ?? 50;
+  const focusY = metadata.focus_y ?? 50;
+  const clampPercent = (value: number) => Math.round(Math.max(0, Math.min(100, value)) * 10) / 10;
+  const placeFocus = (host: HTMLElement, clientX: number, clientY: number) => {
+    const rect = host.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    patch({
+      focus_x: clampPercent(((clientX - rect.left) / rect.width) * 100),
+      focus_y: clampPercent(((clientY - rect.top) / rect.height) * 100),
+    });
+  };
+  const toggleFocus = () => {
+    if (hasFocus) {
+      patch({ focus_x: undefined, focus_y: undefined });
+      return;
+    }
+    patch({ focus_x: 50, focus_y: 50 });
+    setSection("vorschau");
+  };
+
   const save = async () => {
     setBusy(true);
     try {
@@ -269,7 +294,10 @@ export function AssetTab({ assetId }: Props) {
     }
    ;
     try {
-      const updated = await updateAssetMetadata(csrfToken ?? "", assetId, metadata);
+      // Custom rows without a name are drafts and are not stored.
+      const payload = cleanAssetMetadata(metadata);
+      const updated = await updateAssetMetadata(csrfToken ?? "", assetId, payload);
+      setMetadata(payload);
       setAsset(updated);
       setVersions(await listAssetVersions(assetId));
       useToastStore.getState().push(t("assets.meta_saved"), "success");
@@ -292,16 +320,18 @@ export function AssetTab({ assetId }: Props) {
   };
 
   const saveEdit = async () => {
+    if (!editOp) return;
     setBusy(true);
-   ;
     try {
       await apiFetch(`/assets/${assetId}/edit`, {
         method: "POST",
-        body: JSON.stringify(editForm),
+        body: JSON.stringify(editOp),
       }, csrfToken ?? "");
       useToastStore.getState().push(t("assets.edit_saved_version"), "success");
       setDirty(activeKey, false);
-      setEditForm({ rotate: 0, crop_x: 0, crop_y: 0, crop_w: 0, crop_h: 0, width: 0, height: 0 });
+      setEditOp(null);
+      setEditNonce((current) => current + 1);
+      setReloadNonce((current) => current + 1);
       load();
       setSection("vorschau");
     } catch (err) {
@@ -377,14 +407,15 @@ export function AssetTab({ assetId }: Props) {
               onChanged={() => load()}
             />
             <strong title={asset.path}>{asset.path}</strong>
+            {asset.locked && <span className="studio-pill" title={t("assets.locked_hint")}><Icon name="lock" aria-hidden /> {t("tree.locked")}</span>}
             {isDirty && <span>{t("common.unsaved")}</span>}
           </>}>
-            <button type="button" disabled={busy} onClick={() => void save()}>
+            <button type="button" disabled={busy || asset.locked} title={asset.locked ? t("assets.locked_hint") : undefined} onClick={() => void save()}>
               <Icon name="save" aria-hidden /> {t("common.save")}
             </button>
             {section === "bearbeiten" && isImage ? (
-              <button type="button" className="primary" disabled={busy} onClick={() => void saveEdit()}>
-                <Icon name="publish" aria-hidden /> {t("documents.publish")}
+              <button type="button" className="primary" disabled={busy || !editOp || asset.locked} onClick={() => void saveEdit()}>
+                <Icon name="save" aria-hidden /> {t("assets.edit_save_version")}
               </button>
             ) : (
               <button type="button" className="primary" disabled={busy} onClick={() => void publishAsset()}>
@@ -421,55 +452,72 @@ export function AssetTab({ assetId }: Props) {
               <div className="asset-preview">
               {isImage && previewFailed ? (
                 <AssetErrorPlaceholder label={asset.filename} large />
-              ) : isImage && focusMode ? (
-                // Fokus-Modus: die kompakte Bühne mit klickbarem Fokuspunkt.
-                <div
-                  className="focus-stage focus-stage-active"
-                  onClick={(event) => {
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    const x = ((event.clientX - rect.left) / rect.width) * 100;
-                    const y = ((event.clientY - rect.top) / rect.height) * 100;
-                    patch({ focus_x: Math.max(0, Math.min(100, x)), focus_y: Math.max(0, Math.min(100, y)) });
-                  }}
-                >
-                  {!previewLoaded && <AssetTypePlaceholder icon="image" label={asset.filename} large loading />}
-                  <img key={reloadNonce} src={assetContentURL(assetId)} alt={alt.de ?? asset.filename} style={previewLoaded ? undefined : { display: "none" }} onLoad={() => setPreviewLoaded(true)} onError={() => setPreviewFailed(true)} />
-                  {previewLoaded && (
-                    <span
-                      className="focus-crosshair"
-                      style={{
-                        left: `${metadata.focus_x ?? 50}%`,
-                        top: `${metadata.focus_y ?? 50}%`,
-                      }}
-                    />
-                  )}
-                </div>
               ) : isImage ? (
-                // Normale Ansicht: bei 100% passt das Bild komplett in
-                // die Vorschaufläche (contain), darüber skaliert der
-                // Zoom die Breite (scrollbar, nichts wird abgeschnitten).
-                <div className="asset-zoom-stage" style={previewStageStyle}>
+                // Bei 100 % passt das Bild komplett in die Vorschaufläche,
+                // darüber skaliert der Zoom die Breite (scrollbar). Ist der
+                // Fokuspunkt aktiv, liegt er direkt auf diesem Bild: Klick
+                // setzt ihn, Ziehen verschiebt ihn, Pfeiltasten justieren.
+                <div className="asset-zoom-stage">
                   {!previewLoaded && <AssetTypePlaceholder icon="image" label={asset.filename} large loading />}
-                  <img
-                    key={reloadNonce}
-                    ref={previewMediaRef}
-                    src={assetContentURL(assetId)}
-                    alt={alt.de ?? asset.filename}
-                    style={previewStyle(previewLoaded)}
-                    onLoad={(event) => measurePreviewMedia(event.currentTarget)}
-                    onError={() => setPreviewFailed(true)}
-                  />
+                  <div
+                    className={`asset-focus-host${hasFocus ? " is-focus-active" : ""}`}
+                    onPointerDown={hasFocus ? (event) => {
+                      if (event.button !== 0) return;
+                      event.preventDefault();
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      placeFocus(event.currentTarget, event.clientX, event.clientY);
+                    } : undefined}
+                    onPointerMove={hasFocus ? (event) => {
+                      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                        placeFocus(event.currentTarget, event.clientX, event.clientY);
+                      }
+                    } : undefined}
+                  >
+                    <img
+                      key={reloadNonce}
+                      ref={previewMediaRef}
+                      src={`${assetContentURL(assetId)}?v=${encodeURIComponent(asset.checksum)}`}
+                      alt={alt.de ?? asset.filename}
+                      draggable={false}
+                      style={previewStyle(previewLoaded)}
+                      onLoad={(event) => measurePreviewMedia(event.currentTarget)}
+                      onError={() => setPreviewFailed(true)}
+                    />
+                    {hasFocus && previewLoaded && (
+                      <span
+                        className="focus-crosshair"
+                        role="slider"
+                        tabIndex={0}
+                        aria-label={t("assets.focus_toggle")}
+                        aria-valuetext={`${Math.round(focusX)} % / ${Math.round(focusY)} %`}
+                        aria-valuenow={Math.round(focusX)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        style={{ left: `${focusX}%`, top: `${focusY}%` }}
+                        onKeyDown={(event) => {
+                          const step = event.shiftKey ? 5 : 1;
+                          const moves: Record<string, [number, number]> = {
+                            ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step],
+                          };
+                          const move = moves[event.key];
+                          if (!move) return;
+                          event.preventDefault();
+                          patch({ focus_x: clampPercent(focusX + move[0]), focus_y: clampPercent(focusY + move[1]) });
+                        }}
+                      />
+                    )}
+                  </div>
                 </div>
               ) : isPDF ? (
                 <iframe title={asset.filename} src={assetContentURL(assetId)} className="asset-pdf-preview" />
               ) : isMedia ? (
-                <div className="asset-zoom-stage" style={previewStageStyle}>
+                <div className="asset-zoom-stage">
                   {!previewLoaded && <AssetTypePlaceholder icon="movie" label={asset.filename} large loading />}
                   <video
                     ref={previewMediaRef}
                     controls
                     preload="metadata"
-                    src={assetContentURL(assetId)}
+                    src={`${assetContentURL(assetId)}?v=${encodeURIComponent(asset.checksum)}`}
                     style={previewStyle(previewLoaded)}
                     onLoadedMetadata={(event) => measurePreviewMedia(event.currentTarget)}
                   />
@@ -477,8 +525,8 @@ export function AssetTab({ assetId }: Props) {
               ) : (
                 <p className="hint">{asset.mime_type}</p>
               )}
-              {isImage && focusMode && (
-                <p className="hint">{t("assets.focus_hint_short")}</p>
+              {isImage && hasFocus && previewLoaded && (
+                <div className="asset-focus-hint"><span className="focus-dot" aria-hidden="true" /> {t("assets.focus_drag_hint")}</div>
               )}
               </div>
               {(isImage || isMedia) && (
@@ -490,103 +538,19 @@ export function AssetTab({ assetId }: Props) {
           )}
 
           {section === "metadaten" && (
-            <div className="asset-form">
-              <label>
-                {t("assets.alt_text_de")}
-                <input value={alt.de ?? ""} onChange={(event) => patch({ alt: { ...alt, de: event.target.value } })} />
-              </label>
-              <label>
-                {t("assets.title")}
-                <input value={metadata.title ?? ""} onChange={(event) => patch({ title: event.target.value })} />
-              </label>
-              <label>
-                Copyright
-                <input value={metadata.copyright ?? ""} onChange={(event) => patch({ copyright: event.target.value })} />
-              </label>
-              <label>
-                {t("assets.seo_description")}
-                <input
-                  value={metadata.seo_description ?? ""}
-                  onChange={(event) => patch({ seo_description: event.target.value })}
-                />
-              </label>
-            </div>
+            <AssetMetadataPanel asset={asset} metadata={metadata} onPatch={patch} />
           )}
 
           {section === "bearbeiten" && isImage && (
-            <div className="image-editor">
-              <div className="image-editor-toolbar">
-                <button
-                  type="button"
-                  onClick={() => setEditForm({ ...editForm, rotate: (editForm.rotate + 270) % 360 })}
-                  aria-label={t("assets.rotate_left")}
-                  title={t("assets.rotate_left")}
-                >
-                  <Icon name="rotate_left" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditForm({ ...editForm, rotate: (editForm.rotate + 90) % 360 })}
-                  aria-label={t("assets.rotate_right")}
-                  title={t("assets.rotate_right")}
-                >
-                  <Icon name="rotate_right" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditForm({ ...editForm, rotate: (editForm.rotate + 180) % 360 })}
-                  aria-label={t("assets.rotate_180")}
-                  title={t("assets.rotate_180")}
-                >
-                  <Icon name="rotate_180" />
-                </button>
-                <button
-                  type="button"
-                  disabled={editForm.rotate === 0}
-                  onClick={() => setEditForm({ ...editForm, rotate: 0 })}
-                  aria-label={t("assets.rotate_reset")}
-                  title={t("assets.rotate_reset")}
-                >
-                  <Icon name="close" />
-                </button>
-              </div>
-              <ImageEditStage
-                assetId={assetId}
-                label={asset?.filename ?? `ID ${assetId}`}
-                rotate={editForm.rotate}
-                crop={{ x: editForm.crop_x, y: editForm.crop_y, w: editForm.crop_w, h: editForm.crop_h }}
-                onCrop={(c) => setEditForm((f) => ({ ...f, crop_x: c.x, crop_y: c.y, crop_w: c.w, crop_h: c.h }))}
-              />
-              <p className="hint">{t("assets.crop_hint_drag")}</p>
-              <div className="crop-form">
-                <label>
-                  {t("assets.target_width")}
-                  <input
-                    type="number"
-                    value={editForm.width}
-                    onChange={(event) => setEditForm({ ...editForm, width: Number(event.target.value) })}
-                  />
-                </label>
-                <label>
-                  {t("assets.target_height")}
-                  <input
-                    type="number"
-                    value={editForm.height}
-                    onChange={(event) => setEditForm({ ...editForm, height: Number(event.target.value) })}
-                  />
-                </label>
-                <button
-                  type="button"
-                  disabled={editForm.crop_w === 0}
-                  onClick={() => setEditForm({ ...editForm, crop_x: 0, crop_y: 0, crop_w: 0, crop_h: 0 })}
-                >
-                  {t("assets.crop_reset")}
-                </button>
-                <p className="hint">
-                  {t("assets.crop_hint")}
-                </p>
-              </div>
-            </div>
+            <ImageEditor
+              key={`${assetId}:${editNonce}`}
+              assetId={assetId}
+              version={asset.checksum}
+              label={asset?.filename ?? `ID ${assetId}`}
+              busy={busy || asset.locked}
+              onChange={setEditOp}
+              onSave={() => void saveEdit()}
+            />
           )}
 
           {(section === "eigenschaften" || section === "tags" || section === "notizen" || section === "abhaengigkeiten") && (
@@ -611,10 +575,10 @@ export function AssetTab({ assetId }: Props) {
             <button
               type="button"
               className="focus-dot-button rail-focus-button"
-              aria-pressed={focusMode}
-              title={t("assets.focus_toggle")}
-              aria-label={t("assets.focus_toggle")}
-              onClick={() => setFocusMode((v) => !v)}
+              aria-pressed={hasFocus}
+              title={hasFocus ? t("assets.focus_remove") : t("assets.focus_toggle")}
+              aria-label={hasFocus ? t("assets.focus_remove") : t("assets.focus_toggle")}
+              onClick={toggleFocus}
             >
               <span className="focus-dot" />
             </button>

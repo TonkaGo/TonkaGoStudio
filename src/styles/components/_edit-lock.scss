@@ -5,10 +5,10 @@
 .editlock-banner {
   display: flex;
   align-items: center;
-  gap: var(--tonkago-space-2, 8px);
-  padding: var(--tonkago-space-2, 8px) var(--tonkago-space-3, 12px);
-  margin-bottom: var(--tonkago-space-2, 8px);
-  background: var(--tonkago-color-warning-surface, #fff6e5);
-  border: 1px solid var(--tonkago-color-warning-border, #f0d9a8);
-  border-radius: var(--tonkago-radius, 6px);
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  margin-bottom: var(--tonkago-space-2);
+  background: var(--tonkago-color-warning-surface);
+  border: 1px solid var(--tonkago-color-warning-border);
+  border-radius: var(--tonkago-radius-md);
 }

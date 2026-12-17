@@ -18,8 +18,8 @@
       position: absolute;
       top: -2px;
       right: -4px;
-      background: var(--tonkago-color-danger, #c0392b);
-      color: var(--tonkago-color-text-inverse, #fff);
+      background: var(--tonkago-color-danger);
+      color: var(--tonkago-color-text-inverse);
       border-radius: 999px;
       font-size: 0.65rem;
       line-height: 1;
@@ -34,7 +34,7 @@
     width: 22rem;
     max-height: 24rem;
     overflow: auto;
-    background: var(--tonkago-color-surface, #fff);
+    background: var(--tonkago-color-surface);
     border: 1px solid var(--tonkago-color-border);
     border-radius: var(--tonkago-radius-md);
     box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
@@ -62,7 +62,7 @@
       }
 
       &.notification-unread strong {
-        color: var(--tonkago-color-primary, #1d4ed8);
+        color: var(--tonkago-color-primary);
       }
 
       .notification-body {

@@ -29,20 +29,41 @@
 }
 
 .studio-profile-button {
-  width: 2rem;
-  height: 2rem;
+  width: 2.1rem;
+  height: 2.1rem;
   display: grid;
   place-items: center;
   padding: 0;
   line-height: 1;
-  border: 0;
+  border: 2px solid var(--tonkago-color-surface);
   border-radius: 50%;
-  background: var(--tonkago-color-primary);
-  color: var(--tonkago-color-text-inverse, #fff);
-  font-weight: 600;
+  background: linear-gradient(135deg, var(--tonkago-color-primary), var(--tonkago-color-primary-hover));
+  box-shadow: 0 0 0 1px var(--tonkago-color-border);
+  color: var(--tonkago-color-text-inverse);
+  font-weight: 650;
   cursor: pointer;
+  transition: box-shadow 120ms ease;
+
+  &:hover,
+  &.is-open {
+    box-shadow: 0 0 0 3px var(--tonkago-color-primary-soft);
+  }
 }
 
+// Avatar circle (initial) shared by the rail menu and the profile page.
+.profile-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--tonkago-color-primary), var(--tonkago-color-primary-hover));
+  color: var(--tonkago-color-text-inverse);
+  font-weight: 650;
+}
+
+// Same floating card language as the administration flyout.
 .studio-profile-menu {
   position: absolute;
   top: 0;
@@ -50,16 +71,103 @@
   z-index: 100;
   display: flex;
   flex-direction: column;
-  min-width: 13rem;
+  gap: var(--tonkago-space-2);
+  width: 16rem;
   padding: var(--tonkago-space-2);
   border: 1px solid var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius-md);
+  border-radius: var(--tonkago-radius-lg);
   background: var(--tonkago-color-surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+  box-shadow: var(--tonkago-shadow-lg);
+  animation: admin-menu-in 120ms ease-out;
+}
 
-  strong, small { padding: 0.2rem 0.5rem; }
-  small { color: var(--tonkago-color-text-muted); }
-  button { text-align: left; }
+.studio-profile-head {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-1);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: var(--tonkago-color-text-muted);
+    font-size: var(--tonkago-font-size-xs);
+  }
+}
+
+.studio-profile-role {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.25rem;
+  margin: 0 var(--tonkago-space-1);
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--tonkago-radius-pill);
+  background: var(--tonkago-color-primary-soft);
+  color: var(--tonkago-color-primary-hover);
+  font-size: var(--tonkago-font-size-xs);
+  font-weight: 600;
+
+  .material-symbol {
+    font-size: 0.95rem;
+  }
+}
+
+.studio-profile-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: var(--tonkago-space-2);
+  border-top: 1px solid var(--tonkago-color-border);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    width: 100%;
+    min-height: 2.1rem;
+    padding: 0 var(--tonkago-space-2);
+    border: 0;
+    border-radius: var(--tonkago-radius-md);
+    background: transparent;
+    color: var(--tonkago-color-text);
+    font: inherit;
+    font-size: var(--tonkago-font-size-sm);
+    text-align: left;
+    cursor: pointer;
+
+    .material-symbol {
+      color: var(--tonkago-color-text-muted);
+      font-size: 1.15rem;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--tonkago-color-surface-muted);
+      outline: none;
+    }
+
+    &.is-danger:hover,
+    &.is-danger:focus-visible {
+      background: var(--tonkago-color-danger-soft);
+      color: var(--tonkago-color-danger);
+
+      .material-symbol {
+        color: var(--tonkago-color-danger);
+      }
+    }
+  }
 }
 
 .studio-sidebar-rail .notification-bell .notification-panel {
@@ -107,6 +215,26 @@
   gap: var(--tonkago-space-1);
 }
 
+.studio-rail-divider {
+  display: block;
+  width: 1.5rem;
+  height: 1px;
+  margin: var(--tonkago-space-1) 0;
+  background: var(--tonkago-color-border);
+}
+
+// Bottom cluster (search, errors, notifications, profile): popovers
+// open upward-right from here instead of downward.
+.studio-rail-bottom {
+  padding-top: var(--tonkago-space-2);
+
+  .studio-profile-menu,
+  .notification-bell .notification-panel {
+    top: auto;
+    bottom: 0;
+  }
+}
+
 .studio-rail-plugins {
   flex: 1 1 auto;
   min-height: 0;
@@ -137,9 +265,9 @@
   min-width: 190px;
   padding: 4px;
   border: 1px solid var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius);
+  border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-surface);
-  box-shadow: var(--tonkago-shadow, 0 10px 28px rgb(0 0 0 / 18%));
+  box-shadow: var(--tonkago-shadow-lg);
 
   button {
     display: flex;
@@ -167,6 +295,7 @@
 }
 
 .studio-rail-button {
+  position: relative;
   width: 2.5rem;
   height: 2.5rem;
   display: grid;
@@ -175,7 +304,7 @@
   color: var(--tonkago-color-text-muted);
   background: transparent;
   border: 0;
-  border-radius: var(--tonkago-radius-sm);
+  border-radius: var(--tonkago-radius-md);
   cursor: pointer;
 
   &:hover {
@@ -183,9 +312,22 @@
     background: var(--tonkago-color-surface);
   }
 
+  // Active area: lifted tile plus an accent bar on the rail edge.
   &.rail-button-active {
     color: var(--tonkago-color-primary);
     background: var(--tonkago-color-surface);
+    box-shadow: var(--tonkago-shadow-sm);
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0.55rem;
+      bottom: 0.55rem;
+      left: -0.5rem;
+      width: 3px;
+      border-radius: 0 var(--tonkago-radius-pill) var(--tonkago-radius-pill) 0;
+      background: var(--tonkago-color-primary);
+    }
   }
 
   .material-symbol {

@@ -1020,7 +1020,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           .split(",")
           .flatMap((language) => [language.toLowerCase(), language.toLowerCase().split("-")[0]]);
         marker.dataset.tonkagoAssetAlt = asset ? assetAltText(asset.metadata, languages) : "";
-        marker.dataset.tonkagoAssetTitle = asset ? assetTitleText(asset.metadata) : "";
+        marker.dataset.tonkagoAssetTitle = asset ? assetTitleText(asset.metadata, languages) : "";
         const imageURL = asset
           ? `/admin/api/v1/assets/${encodeURIComponent(assetID)}/${marker.dataset.tonkagoThumbnail ? `thumb/${encodeURIComponent(marker.dataset.tonkagoThumbnail)}` : "content"}`
           : "";
@@ -1086,6 +1086,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         if (!Number.isSafeInteger(assetID) || assetID < 1) return;
         setImageEdit({
           assetId: assetID,
+          thumbnail: marker.dataset.tonkagoThumbnail ?? "",
           mode,
           data: { ...imageData },
           apply: applyImageData,
@@ -1138,7 +1139,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       marker.appendChild(uploadInput);
       const renderImageMenu = () => {
         dropdownMenu.replaceChildren();
-        addMenuItem("Suchen", "search", () => {
+        addMenuItem(t("image.menu_search"), "search", () => {
           setImageSelectionError(null);
           const selection = { onPick: updateImage };
           imageSelectionRef.current = selection;
@@ -1146,13 +1147,13 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         });
         const currentAssetID = Number(imageData.asset_id ?? marker.getAttribute("data-tonkago-value"));
         if (Number.isSafeInteger(currentAssetID) && currentAssetID > 0) {
-          addMenuItem("Zuschneiden", "crop", () => openImageEdit("crop"));
-          addMenuItem("Marker und Hotspots", "marker", () => openImageEdit("hotspots"));
-          addMenuItem("Öffnen", "open", () => { void openAssetTab(currentAssetID); });
-          addMenuItem("Im Baum", "tree", () => locateAssetInTree(currentAssetID));
+          addMenuItem(t("image.menu_crop"), "crop", () => openImageEdit("crop"));
+          addMenuItem(t("image.menu_overlays"), "marker", () => openImageEdit("hotspots"));
+          addMenuItem(t("image.menu_open"), "open", () => { void openAssetTab(currentAssetID); });
+          addMenuItem(t("image.menu_tree"), "tree", () => locateAssetInTree(currentAssetID));
         }
-        addMenuItem("Hochladen", "upload", () => uploadInput.click());
-        addMenuItem("Leer", "delete", () => updateImage(null));
+        addMenuItem(t("image.menu_upload"), "upload", () => uploadInput.click());
+        addMenuItem(t("image.menu_clear"), "delete", () => updateImage(null));
       };
       renderImageMenu();
       emptyPlaceholder.addEventListener("click", () => {
@@ -1222,8 +1223,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const initialAssetID = marker.getAttribute("data-tonkago-value") ?? "";
         const initialImg = figure.querySelector<HTMLImageElement>("img");
         if (initialImg && initialAssetID) {
+          // Keep a signed server-side crop (region query) of the preview.
+          const renderedQuery = new URL(initialImg.getAttribute("src") ?? "", doc.baseURI).search;
+          const regionQuery = renderedQuery.includes("region=") ? renderedQuery : "";
           const thumb = marker.dataset.tonkagoThumbnail;
-          initialImg.src = `/admin/api/v1/assets/${encodeURIComponent(initialAssetID)}/${thumb ? `thumb/${encodeURIComponent(thumb)}` : "content"}`;
+          initialImg.src = `/admin/api/v1/assets/${encodeURIComponent(initialAssetID)}/${thumb ? `thumb/${encodeURIComponent(thumb)}` : "content"}${regionQuery}`;
           figure.querySelectorAll("picture source").forEach((source) => source.remove());
         }
         figure.append(menuBtn, dropdownMenu);
@@ -2084,6 +2088,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         <ImageEditableModal
           key={`${imageEdit.assetId}:${imageEdit.mode}`}
           assetId={imageEdit.assetId}
+          thumbnail={imageEdit.thumbnail}
           mode={imageEdit.mode}
           data={imageEdit.data}
           onSelectInternal={selectInternalLink}

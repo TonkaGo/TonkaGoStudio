@@ -74,6 +74,8 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/redirects";
     case "website-settings":
       return "/admin/website-settings";
+    case "profile":
+      return "/admin/profile";
     case "plugin":
       return `/admin/plugin-view/${encodeURIComponent(String(tab.ref))}`;
     case "module":
@@ -160,6 +162,8 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "redirects", ref: 0, title: t("redirects.title") };
     case "website-settings":
       return { kind: "website-settings", ref: 0, title: t("website.title") };
+    case "profile":
+      return { kind: "profile", ref: 0, title: t("profile.modal_title") };
     case "plugins":
       if (second) {
         const route = `/admin/${rest.join("/")}`;

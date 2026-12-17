@@ -35,5 +35,5 @@ test("settings workspace renders search, grouped list, sub-tabs and footer bar",
   expect(html).toContain("settings-workspace-subtabs");
   expect(html).toContain("Editorinhalt");
   expect(html).toContain("Speichern");
-  expect(html).toContain("settings-workspace-footer");
+  expect(html).toContain("studio-action-footer");
 });
