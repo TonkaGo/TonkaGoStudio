@@ -240,3 +240,118 @@
   margin-right: 0.3rem;
   border-radius: 50%;
 }
+
+// SEO → robots.txt editor (features/seo/RobotsPage.tsx).
+.seo-robots {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+  gap: var(--tonkago-space-3);
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.seo-scopes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+    background: var(--tonkago-color-surface);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &.is-active {
+      border-color: var(--tonkago-color-primary);
+    }
+  }
+
+  .seo-scope-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+  }
+
+  .seo-scope-status {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+}
+
+.seo-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-2);
+  min-width: 0;
+
+  h3 {
+    margin: var(--tonkago-space-2) 0 0;
+    font-size: 0.95rem;
+    color: var(--tonkago-color-text-muted);
+  }
+}
+
+.seo-templates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.seo-textarea,
+.seo-preview {
+  width: 100%;
+  font-family: var(--tonkago-font-mono, ui-monospace, monospace);
+  font-size: 0.85rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  padding: 0.6rem 0.7rem;
+}
+
+.seo-textarea {
+  min-height: 12rem;
+  resize: vertical;
+  background: var(--tonkago-color-surface);
+}
+
+.seo-preview {
+  margin: 0;
+  background: var(--tonkago-color-surface-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.seo-warning {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--tonkago-color-danger);
+  font-weight: 600;
+}
+
+.seo-issues {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--tonkago-color-text-muted);
+
+  .is-error {
+    color: var(--tonkago-color-danger);
+  }
+}

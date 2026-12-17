@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiJson } from "../../../api/client";
 import { messageOf } from "../../shared/messages";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
@@ -48,7 +49,7 @@ export function EmailLogTab() {
       row.subject.toLowerCase().includes(needle) || row.recipients.some((recipient) => recipient.toLowerCase().includes(needle)));
   }, [rows, query]);
 
-  const columns: GridColumn<EmailLogRow>[] = [
+  const allColumns: GridColumn<EmailLogRow>[] = [
     {
       key: "status",
       header: t("common.status"),
@@ -60,7 +61,7 @@ export function EmailLogTab() {
         </span>
       ),
     },
-    { key: "subject", header: t("documents.email_subject"), width: 280 },
+    { key: "subject", required: true, header: t("documents.email_subject"), width: 280 },
     { key: "recipients", header: t("emaillog.recipient"), width: 260, value: (row) => row.recipients.join(", ") },
     {
       key: "sent_at",
@@ -90,8 +91,11 @@ export function EmailLogTab() {
     { key: "error", header: t("common.error"), width: 280, render: (row) => (row.error ? <span className="email-log-error" title={row.error}>{row.error}</span> : null) },
   ];
 
+  const profile = useColumnProfile("email-log", allColumns);
+
   return (
     <AdminWorkspace
+      extraActions={profile.control}
       meta={t("common.entries_count", { count: rows.length })}
       search={
         <StudioSearchInput
@@ -111,7 +115,7 @@ export function EmailLogTab() {
       <DataGrid
         ariaLabel={t("emaillog.title")}
         rows={filtered}
-        columns={columns}
+        columns={profile.columns}
         rowKey={(row) => String(row.id)}
         storageKey="email-log"
         loading={loading}

@@ -17,6 +17,8 @@ export interface AdminWorkspaceProps {
   /** Secondary text next to the title (e.g. entry count). */
   meta?: ReactNode;
   actions?: ReactNode;
+  /** Appended after the actions (e.g. the column chooser). */
+  extraActions?: ReactNode;
   search?: ReactNode;
   /** Toolbar row below the head (filters, view switches). */
   head?: ReactNode;
@@ -42,12 +44,13 @@ export function AdminWorkspace({
   footerActions,
   footerLabel,
   flushBody,
+  extraActions,
   children,
 }: AdminWorkspaceProps) {
   const hasFooter = footerInfo !== undefined || footerActions !== undefined;
   return (
     <div className="admin-workspace">
-      <PageHead title={title} icon={icon} meta={meta} actions={actions} search={search} />
+      <PageHead title={title} icon={icon} meta={meta} actions={extraActions ? <>{actions}{extraActions}</> : actions} search={search} />
       {head !== undefined && <div className="page-toolbar">{head}</div>}
       <div className={`admin-workspace-body${flushBody ? " admin-workspace-body-flush" : ""}`}>{children}</div>
       {hasFooter && (

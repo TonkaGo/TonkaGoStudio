@@ -26,6 +26,7 @@ describe("tab URLs round-trip", () => {
     { kind: "quantityvalues", ref: 0 },
     { kind: "emails", ref: 0 },
     { kind: "notes", ref: 0 },
+    { kind: "seo-robots", ref: 0 },
     { kind: "settings", ref: 0 },
     { kind: "cronjobs", ref: 0 },
     { kind: "translations", ref: 0 },
