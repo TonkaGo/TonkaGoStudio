@@ -3,10 +3,117 @@
 
 // --- login ---
 
+// Full-viewport stage: centers the card without outer margins (a card
+// margin collapsed through #root/body and added a scrollbar).
+.login-screen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: var(--tonkago-space-5) var(--tonkago-space-3);
+}
+
+// Animated backdrop: blurred blobs in the logo palette (espresso,
+// caramel, amber, peach) drifting slowly behind the card.
+.login-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--tonkago-color-bg);
+
+  span {
+    position: absolute;
+    width: 55vmax;
+    height: 55vmax;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.55;
+    will-change: transform;
+    animation: login-drift-a 32s ease-in-out infinite alternate;
+  }
+
+  span:nth-child(1) {
+    top: -20vmax;
+    left: -15vmax;
+    background: #e09040;
+  }
+
+  span:nth-child(2) {
+    right: -20vmax;
+    bottom: -25vmax;
+    background: #b86828;
+    animation-name: login-drift-b;
+    animation-duration: 38s;
+  }
+
+  span:nth-child(3) {
+    top: 30%;
+    left: 40%;
+    width: 40vmax;
+    height: 40vmax;
+    background: #6e4522;
+    opacity: 0.3;
+    animation-name: login-drift-c;
+    animation-duration: 44s;
+  }
+
+  span:nth-child(4) {
+    right: 10%;
+    top: -15vmax;
+    width: 35vmax;
+    height: 35vmax;
+    background: #f3c98b;
+    opacity: 0.7;
+    animation-duration: 27s;
+    animation-delay: -12s;
+  }
+}
+
+@keyframes login-drift-a {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(18vw, 12vh) scale(1.15); }
+  100% { transform: translate(-6vw, 24vh) scale(0.9); }
+}
+
+@keyframes login-drift-b {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-22vw, -10vh) scale(0.9); }
+  100% { transform: translate(-8vw, -26vh) scale(1.2); }
+}
+
+@keyframes login-drift-c {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-20%, -75%) scale(1.25); }
+  100% { transform: translate(-80%, -30%) scale(0.85); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-backdrop span {
+    animation: none;
+  }
+}
+
+.login-language {
+  position: fixed;
+  top: var(--tonkago-space-3);
+  right: var(--tonkago-space-3);
+  width: auto;
+  font-size: 0.85rem;
+  background: color-mix(in srgb, var(--tonkago-color-surface) 80%, transparent);
+  backdrop-filter: blur(8px);
+}
+
 .login {
   @include card;
+  width: 100%;
   max-width: 22rem;
-  margin: 4rem auto;
+  border-color: color-mix(in srgb, var(--tonkago-color-border) 70%, transparent);
+  border-radius: var(--tonkago-radius-lg);
+  background: color-mix(in srgb, var(--tonkago-color-surface) 78%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 50px rgb(51 36 26 / 18%);
 
   .login-brand {
     margin-top: 0;
@@ -31,5 +138,84 @@
 
   .login-error {
     color: var(--tonkago-color-danger);
+  }
+
+  // Primary action: full width, brand color, spaced from the fields.
+  .login-primary {
+    display: block;
+    width: 100%;
+    margin-top: var(--tonkago-space-4);
+    padding: 0.6rem 1rem;
+    border-color: var(--tonkago-color-primary);
+    border-radius: var(--tonkago-radius-md);
+    background: var(--tonkago-color-primary);
+    color: var(--tonkago-color-text-inverse);
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      border-color: var(--tonkago-color-primary-hover);
+      background: var(--tonkago-color-primary-hover);
+    }
+  }
+
+  // Alternative sign-ins (SSO, passkey/security key) below an "or" rule.
+  .login-alternatives {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tonkago-space-2);
+    margin-top: var(--tonkago-space-4);
+  }
+
+  .login-divider {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-3);
+    margin: 0 0 var(--tonkago-space-1);
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.8rem;
+
+    &::before,
+    &::after {
+      content: "";
+      flex: 1;
+      border-top: 1px solid var(--tonkago-color-border);
+    }
+  }
+
+  .login-alt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 0.55rem 1rem;
+    border-radius: var(--tonkago-radius-md);
+    background: color-mix(in srgb, var(--tonkago-color-surface) 70%, transparent);
+    text-align: center;
+
+    small {
+      color: var(--tonkago-color-text-muted);
+      font-size: 0.72rem;
+      letter-spacing: 0.02em;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--tonkago-color-primary);
+      background: var(--tonkago-color-surface);
+    }
+  }
+
+  .login-back {
+    display: block;
+    margin: var(--tonkago-space-4) auto 0;
+    border: 0;
+    background: none;
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.85rem;
+
+    &:hover:not(:disabled) {
+      background: none;
+      color: var(--tonkago-color-primary);
+      text-decoration: underline;
+    }
   }
 }
