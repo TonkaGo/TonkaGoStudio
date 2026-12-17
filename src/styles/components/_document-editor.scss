@@ -97,14 +97,7 @@
 
 
 
-.document-subnav {
-  display: flex;
-  flex: 0 0 auto;
-  gap: var(--tonkago-space-1);
-  margin-top: var(--tonkago-space-2);
-  overflow-x: auto;
-  border-bottom: 1px solid var(--tonkago-color-border);
-}
+// Section tabs (.document-subnav*): components/_section-subnav.scss.
 
 // Document header (editor-style): section tabs on the left, the
 // ID jumper and locate button on the right.
@@ -211,38 +204,6 @@
     color: var(--tonkago-color-text-muted);
     font-size: 0.8rem;
   }
-}
-
-.document-subnav-item {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--tonkago-space-1);
-  padding: 0.65rem 0.75rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: var(--tonkago-radius-sm) var(--tonkago-radius-sm) 0 0;
-  background: transparent;
-  color: var(--tonkago-color-text-muted);
-  white-space: nowrap;
-
-  &:hover {
-    background: var(--tonkago-color-surface);
-    color: var(--tonkago-color-text);
-  }
-
-  &:not(.document-subnav-item-active) .document-subnav-label {
-    display: none;
-  }
-
-  &.document-subnav-item-active {
-    border-bottom-color: var(--tonkago-color-primary);
-    color: var(--tonkago-color-primary);
-  }
-}
-
-.document-subnav-labels-all .document-subnav-item:not(.document-subnav-item-active) .document-subnav-label {
-  display: inline;
 }
 
 .document-panel-content {

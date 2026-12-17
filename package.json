@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "bun scripts/build-catalog.mjs && tsc --noEmit && vite build",
+    "build": "bun scripts/build-catalog.mjs && tsc --noEmit && vite build && bun scripts/build-plugin-ui.mjs",
     "typecheck": "tsc --noEmit",
     "codegen": "openapi-typescript ../openapi/admin-v1.yaml -o src/api/schema.d.ts"
   },
