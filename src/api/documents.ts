@@ -49,6 +49,8 @@ export interface DocumentSite {
   name: string;
   default_language: string;
   root_document_id: number | null;
+  /** Path of the root document ("" without root). */
+  root_path?: string;
   domains: string[];
   error_document_id: number | null;
   error_documents: Record<string, number>;
