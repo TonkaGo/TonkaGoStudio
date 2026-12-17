@@ -194,9 +194,6 @@ export function QuantityValuesPage() {
       meta={t("common.entries_count", { count: units.length })}
       actions={
         <>
-          <button type="button" className="primary" onClick={addDraft}>
-            <Icon name="add" aria-hidden /> {t("common.new")}
-          </button>
           <FooterMoreMenu
             label={t("classes.more")}
             items={[
@@ -218,6 +215,9 @@ export function QuantityValuesPage() {
       footerLabel={t("quantityvalues.title")}
       footerInfo={
         <>
+          <button type="button" onClick={addDraft}>
+            <Icon name="add" aria-hidden /> {t("common.new")}
+          </button>
           <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </>

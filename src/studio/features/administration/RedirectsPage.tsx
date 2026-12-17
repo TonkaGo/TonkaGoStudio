@@ -283,9 +283,6 @@ export function RedirectsPage() {
       meta={t("common.entries_count", { count: rows.length })}
       actions={
         <>
-          <button type="button" className="primary" onClick={addDraft}>
-            <Icon name="add" aria-hidden /> {t("redirects.new_simple")}
-          </button>
           <button type="button" className={expert ? "is-toggled" : undefined} aria-pressed={expert} onClick={() => setExpert((value) => !value)}>
             <Icon name="build" aria-hidden /> {t("redirects.mode_expert")}
           </button>
@@ -311,6 +308,9 @@ export function RedirectsPage() {
       footerLabel={t("redirects.title")}
       footerInfo={
         <>
+          <button type="button" onClick={addDraft}>
+            <Icon name="add" aria-hidden /> {t("redirects.new_simple")}
+          </button>
           <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </>
