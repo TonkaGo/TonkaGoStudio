@@ -13,7 +13,7 @@
     padding: 1px 6px;
     cursor: pointer;
     border: 1px solid rgba(0, 0, 0, 0.2);
-    background: var(--tonkago-color-surface, #fff);
+    background: var(--tonkago-color-surface);
     border-radius: 3px;
   }
 }
@@ -21,14 +21,14 @@
 .tonkago-wysiwyg-editor {
   border: 1px solid rgba(0, 0, 0, 0.25);
   border-radius: 4px;
-  background: var(--tonkago-color-surface, #fff);
+  background: var(--tonkago-color-surface);
   padding: 6px 8px;
   font-size: 13px;
   outline: none;
 
   &[data-placeholder]:empty::before {
     content: attr(data-placeholder);
-    color: var(--tonkago-color-text-muted, #98a2b3);
+    color: var(--tonkago-color-text-muted);
   }
 
   h2, h3, blockquote, ul, ol {

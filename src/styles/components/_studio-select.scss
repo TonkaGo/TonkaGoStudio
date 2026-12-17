@@ -57,7 +57,7 @@
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  box-shadow: var(--tonkago-shadow-lg);
   color: var(--tonkago-color-text);
 }
 
@@ -83,7 +83,7 @@
   cursor: pointer;
 
   &.is-highlighted {
-    background: var(--tonkago-color-surface-muted, rgb(0 0 0 / 5%));
+    background: var(--tonkago-color-surface-muted);
   }
 
   &.is-selected {

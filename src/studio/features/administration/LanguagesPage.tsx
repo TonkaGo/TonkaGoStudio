@@ -1,8 +1,8 @@
 // Languages page in the shared SettingsWorkspace layout:
 // searchable language list (with flags) on the left, opened
-// languages as sub-tabs above the editor, shared bottom bar
-// (reload / new / export / import / delete / save) below.
-import { useCallback, useEffect, useRef, useState } from "react";
+// languages as sub-tabs above the editor, shared action footer
+// (reload / more: export, import / delete / discard / save) below.
+import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
 import { apiFetch } from "../../../api/client";
@@ -15,16 +15,15 @@ import { Icon } from "../../ui/Icon";
 import { FlagIcon } from "../../ui/FlagIcon";
 import { languageFlagCode } from "../../ui/LanguagePicker";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
-import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
+import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { LanguageTab, type LanguageActions } from "./LanguageTab";
 
-export function LanguagesPage() {
+export function LanguagesPage({ initialCode }: { initialCode?: string } = {}) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [languages, setLanguages] = useState<Language[]>([]);
-  const { openIds, activeId, select, close, reorder } = useSettingsTabs(null);
-  const actionsRef = useRef(new Map<string, LanguageActions>());
-  const [, setActionsTick] = useState(0);
+  const { openIds, activeId, select, close, reorder } = useSettingsTabs(initialCode ? initialCode : null);
+  const editors = useEditorRegistry<LanguageActions>(activeId);
 
   const load = useCallback(async () => {
     try {
@@ -38,20 +37,7 @@ export function LanguagesPage() {
     void load();
   }, [load]);
 
-  const registerActions = (id: string | number) => (actions: LanguageActions | null) => {
-    const key = String(id);
-    const previous = actionsRef.current.get(key);
-    if (actions) {
-      actionsRef.current.set(key, actions);
-    } else {
-      actionsRef.current.delete(key);
-    }
-    if (previous?.busy !== actions?.busy) {
-      setActionsTick((current) => current + 1);
-    }
-  };
-
-  const activeActions = activeId !== null ? actionsRef.current.get(String(activeId)) : undefined;
+  const activeActions = editors.active;
 
   const exportByCode = async (code: string) => {
     try {
@@ -88,12 +74,13 @@ export function LanguagesPage() {
         id: row.code,
         label: `${row.name} (${row.code})`,
         icon: <FlagIcon code={languageFlagCode(row.code)} />,
+        meta: row.is_default ? <span className="studio-pill is-primary">{t("common.default")}</span> : undefined,
       }))}
       activeId={activeId}
       openIds={openIds}
       onSelect={select}
       onClose={(id) => {
-        actionsRef.current.delete(String(id));
+        editors.forget(id);
         close(id);
       }}
       onReorder={reorder}
@@ -113,20 +100,17 @@ export function LanguagesPage() {
       }}
       onCreate={() => select("new")}
       createLabel={t("languages.new")}
-      onReload={() => void load()}
+      onReload={() => {
+        void load();
+        activeActions?.reloadLanguage();
+      }}
+      reloadDisabled={activeActions?.busy}
+      editorActions={activeActions}
+      dirtyIds={editors.dirtyIds}
+      emptyHint={t("languages.select_hint")}
       footerActions={
         activeActions ? (
           <>
-            <button
-              type="button"
-              className="document-footer-reload"
-              aria-label={t("common.reload")}
-              title={t("common.reload")}
-              disabled={activeActions.busy}
-              onClick={activeActions.reloadLanguage}
-            >
-              <Icon name="refresh" aria-hidden />
-            </button>
             <FooterMoreMenu
               label={t("classes.more")}
               disabled={activeActions.busy}
@@ -135,42 +119,39 @@ export function LanguagesPage() {
                 { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importLanguage },
               ]}
             />
-            <button type="button" className="danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteLanguage}>
-              {t("common.delete")}
-            </button>
-            <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
-              {t("common.discard")}
-            </button>
-            <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>
-              {t("common.save")}
+            <button
+              type="button"
+              className="icon-button danger"
+              aria-label={t("common.delete")}
+              title={t("common.delete")}
+              disabled={activeActions.busy || !activeActions.canDelete}
+              onClick={activeActions.deleteLanguage}
+            >
+              <Icon name="delete" aria-hidden />
             </button>
           </>
         ) : null
       }
     >
       {(active, open) =>
-        open.length === 0 ? (
-          <p className="hint">{t("languages.select_hint")}</p>
-        ) : (
-          open.map((id) => (
-            <div key={String(id)} hidden={String(id) !== String(active)}>
-              <LanguageTab
-                code={String(id) === "new" ? "" : String(id)}
-                embedded
-                onActions={registerActions(id)}
-                onCreated={(code) => {
-                  select(code);
-                  close(String(id));
-                  void load();
-                }}
-                onDeleted={() => {
-                  close(String(id));
-                  void load();
-                }}
-              />
-            </div>
-          ))
-        )
+        open.map((id) => (
+          <div key={String(id)} className="settings-editor" hidden={String(id) !== String(active)}>
+            <LanguageTab
+              code={String(id) === "new" ? "" : String(id)}
+              embedded
+              onActions={editors.register(id)}
+              onCreated={(code) => {
+                select(code);
+                close(String(id));
+                void load();
+              }}
+              onDeleted={() => {
+                close(String(id));
+                void load();
+              }}
+            />
+          </div>
+        ))
       }
     </SettingsWorkspace>
   );

@@ -163,7 +163,11 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       }, csrfToken ?? "");
       useToastStore.getState().push(t("classes.import_done", { name: parsed.name ?? result.key }), "success");
       notifyTreeChanged();
-      openTab({ kind: "class", title: parsed.name ?? result.key, ref: result.id });
+      if (embedded) {
+        onCreated?.(result.id);
+      } else {
+        openTab({ kind: "class", title: parsed.name ?? result.key, ref: result.id });
+      }
     } catch (err) {
       pushErrorToast(messageOf(err));
     }
@@ -306,7 +310,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       setInheritanceLocked(allowInheritance);
       setDirty(activeKey, false); setDirtyLocal(false);
       notifyTreeChanged();
-      openTab({ kind: "class", title: name, ref: classId });
+      if (!embedded) openTab({ kind: "class", title: name, ref: classId });
     } catch (err) {
       pushErrorToast(messageOf(err));
     } finally {

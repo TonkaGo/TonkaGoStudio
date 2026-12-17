@@ -1,0 +1,609 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// Page frame of the Verwaltungsbereich: one head (PageHead), an
+// optional toolbar row, the body and the shared action footer. Two
+// layouts share it: AdminWorkspace (flat pages: grids, settings
+// forms) and SettingsWorkspace (master/detail: list + sub-tabs).
+
+.tab-content:has(> .admin-workspace),
+.tab-content:has(> .settings-workspace) {
+  padding: 0;
+  overflow: hidden;
+}
+
+// --- head ---
+
+.page-head {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--tonkago-space-3);
+  min-height: 3.5rem;
+  padding: var(--tonkago-space-2) var(--tonkago-space-4);
+  border-bottom: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-glass-bg);
+  backdrop-filter: blur(var(--tonkago-glass-blur));
+}
+
+.page-head-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-primary-soft);
+  color: var(--tonkago-color-primary);
+
+  .material-symbol {
+    font-size: 1.25rem;
+  }
+}
+
+.page-head-titles {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--tonkago-space-2);
+  min-width: 0;
+}
+
+.page-head-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--tonkago-font-size-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-head-meta {
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-sm);
+  white-space: nowrap;
+}
+
+.page-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+
+  // Without a search cluster the actions sit on the right edge.
+  &:last-child {
+    margin-left: auto;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tonkago-space-1);
+  }
+}
+
+// Compact head control: leading icon + select/input in one pill, no
+// separate label (the title attribute names it), so every control of
+// the head sits on the same baseline.
+.page-head-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  height: var(--tonkago-control-height);
+  margin: 0;
+  padding: 0 0 0 var(--tonkago-space-2);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+  color: var(--tonkago-color-text-muted);
+
+  .material-symbol {
+    font-size: 1.05rem;
+  }
+
+  select,
+  input {
+    width: auto;
+    min-width: 7rem;
+    height: calc(var(--tonkago-control-height) - 2px);
+    margin: 0;
+    border: 0;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--tonkago-color-text);
+  }
+
+  &:focus-within {
+    border-color: var(--tonkago-color-primary);
+    box-shadow: 0 0 0 3px var(--tonkago-color-primary-soft);
+  }
+}
+
+.page-head-sep {
+  flex: none;
+  width: 1px;
+  height: 1.5rem;
+  background: var(--tonkago-color-border);
+}
+
+// Popover-style filters (<details>) in the head look like buttons.
+.page-head details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  height: var(--tonkago-control-height);
+  padding: 0 var(--tonkago-space-2);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    border-color: var(--tonkago-color-border-strong, var(--tonkago-color-primary));
+  }
+}
+
+.page-head details[open] > summary {
+  border-color: var(--tonkago-color-primary);
+  background: var(--tonkago-color-primary-soft);
+}
+
+// "Mehr" menus in the head open downward (the footer variant opens up).
+.page-head .document-more-popover {
+  top: calc(100% + var(--tonkago-space-1));
+  right: 0;
+  bottom: auto;
+  left: auto;
+}
+
+// Toggle buttons (expert mode, view switches) in their pressed state.
+.page-head button[aria-pressed="true"],
+.page-toolbar button[aria-pressed="true"] {
+  border-color: var(--tonkago-color-primary);
+  background: var(--tonkago-color-primary-soft);
+  color: var(--tonkago-color-primary-hover);
+}
+
+.page-head-search {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  min-width: 0;
+  margin-left: auto;
+
+  .studio-search-input,
+  input[type="search"] {
+    width: clamp(12rem, 24vw, 20rem);
+  }
+}
+
+// Secondary row under the head (filters, view switches, language picks).
+.page-toolbar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2) var(--tonkago-space-4);
+  border-bottom: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface-alt);
+
+  // Legacy custom heads (subnav markup) render inside the toolbar.
+  .document-subnav {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+}
+
+// --- flat pages ---
+
+.admin-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--tonkago-color-bg);
+}
+
+.admin-workspace-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--tonkago-space-4);
+}
+
+.admin-workspace-body-flush {
+  padding: 0;
+}
+
+// --- master / detail ---
+
+.settings-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--tonkago-color-bg);
+}
+
+.settings-workspace-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.settings-workspace-list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--tonkago-space-2);
+  width: var(--tonkago-list-width);
+  padding: var(--tonkago-space-3);
+  overflow-y: auto;
+  border-right: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface);
+
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.settings-workspace-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  width: 100%;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.55rem;
+  border: 0;
+  border-radius: var(--tonkago-radius-md);
+  background: transparent;
+  color: var(--tonkago-color-text);
+  text-align: left;
+  cursor: pointer;
+
+  > .material-symbol {
+    flex: none;
+    color: var(--tonkago-color-text-muted);
+    font-size: 1.05rem;
+  }
+
+  &:hover {
+    background: var(--tonkago-color-row-hover);
+  }
+
+  &.open .settings-workspace-item-label {
+    font-weight: 550;
+  }
+
+  &.active {
+    background: var(--tonkago-color-primary-soft);
+    color: var(--tonkago-color-primary-hover);
+    font-weight: 600;
+
+    > .material-symbol {
+      color: var(--tonkago-color-primary);
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0.4rem;
+      bottom: 0.4rem;
+      left: 0;
+      width: 3px;
+      border-radius: var(--tonkago-radius-pill);
+      background: var(--tonkago-color-primary);
+    }
+  }
+}
+
+.settings-workspace-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-workspace-item-meta {
+  flex: none;
+  margin-left: auto;
+}
+
+.settings-workspace-dirty,
+.tab .tab-dirty-dot {
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--tonkago-color-focus);
+}
+
+// Initial badge for list rows without an icon (users).
+.settings-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--tonkago-color-primary-soft);
+  color: var(--tonkago-color-primary-hover);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.settings-workspace-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-workspace-subtabs {
+  flex: none;
+  padding: var(--tonkago-space-2) var(--tonkago-space-3) 0;
+  background: var(--tonkago-color-surface);
+}
+
+.settings-workspace-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--tonkago-space-4);
+
+  > .studio-empty {
+    height: 100%;
+  }
+}
+
+// Every embedded editor sits on one card with the same inset; the
+// editors' own wrappers (users-tab, language-tab, ...) drop their
+// standalone padding inside it.
+.settings-editor,
+.settings-workspace-body > .user-form {
+  max-width: 72rem;
+  padding: var(--tonkago-space-4);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-lg);
+  background: var(--tonkago-color-surface);
+  box-shadow: var(--tonkago-shadow-sm);
+
+  > * {
+    padding: 0;
+  }
+
+  .modal-form,
+  .class-panel-content {
+    padding: 0;
+  }
+
+  // Section headings inside editors read like card titles.
+  h3 {
+    margin: var(--tonkago-space-4) 0 var(--tonkago-space-2);
+    font-size: var(--tonkago-font-size-md);
+    font-weight: 650;
+
+    &:first-child {
+      margin-top: 0;
+    }
+  }
+
+  fieldset {
+    margin: 0 0 var(--tonkago-space-3);
+    padding: var(--tonkago-space-3);
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+
+    legend {
+      padding: 0 var(--tonkago-space-1);
+      font-weight: 600;
+    }
+  }
+}
+
+.settings-editor[hidden] {
+  display: none;
+}
+
+// Complex editors (class / field collection layout) use the full area.
+.settings-editor-flush {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.settings-workspace-body:has(> .settings-editor-flush) {
+  padding: 0;
+}
+
+@include narrow {
+  .settings-workspace-list {
+    width: 13rem;
+  }
+
+  .page-head {
+    padding-inline: var(--tonkago-space-3);
+  }
+}
+
+// --- cards (shared by profile, system settings, asset metadata) ---
+// A page of setting cards: centred column, responsive card grid, each
+// card with an icon header; .studio-setting is one switchable option
+// (text left, switch right).
+
+.studio-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-4);
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.studio-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  align-items: start;
+  gap: var(--tonkago-space-4);
+}
+
+.studio-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-3);
+  min-width: 0;
+  padding: var(--tonkago-space-4);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-lg);
+  background: var(--tonkago-color-surface);
+  box-shadow: var(--tonkago-shadow-sm);
+
+  // Spans the whole card grid (wide tables, lists).
+  &.is-wide {
+    grid-column: 1 / -1;
+  }
+
+  > header {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    min-height: 2rem;
+    padding-bottom: var(--tonkago-space-2);
+    border-bottom: 1px solid var(--tonkago-color-border);
+
+    > .material-symbol:first-child {
+      color: var(--tonkago-color-primary);
+    }
+
+    h4 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 650;
+    }
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tonkago-space-3);
+  }
+
+  .studio-field {
+    margin: 0;
+  }
+
+  .hint {
+    margin: 0;
+    color: var(--tonkago-color-text-muted);
+    font-size: var(--tonkago-font-size-sm);
+  }
+}
+
+// Right-aligned extras in a card header (note, action button).
+.studio-card-note {
+  margin-left: auto;
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-xs);
+}
+
+.studio-card-head-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  margin-left: auto;
+}
+
+.studio-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tonkago-space-3);
+
+  button {
+    flex: none;
+  }
+}
+
+.studio-card-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tonkago-space-3);
+
+  > .is-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.studio-setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--tonkago-space-3);
+
+  strong {
+    display: block;
+    font-size: var(--tonkago-font-size-sm);
+    font-weight: 600;
+  }
+
+  .hint {
+    margin-top: 0.15rem;
+  }
+
+  .studio-switch {
+    flex: none;
+    margin-top: 0.1rem;
+  }
+}
+
+// Compact table inside a card.
+.studio-card-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--tonkago-font-size-sm);
+
+  th,
+  td {
+    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid var(--tonkago-color-border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+}

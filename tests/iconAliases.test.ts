@@ -11,10 +11,9 @@ describe("icon name resolution", () => {
   });
 
   it("maps invented names that would render as raw text", () => {
-    // Neither "push_pin_off" nor "spark" exists in Material Symbols;
-    // without the alias the ligature falls back to visible text
-    // (the tell-tale "_off"/"spark" the user sees in the rail).
-    expect(resolveIconName("push_pin_off")).toBe("push_pin");
+    // "push_pin_off" is called "keep_off" in Material Symbols; without
+    // the alias the ligature falls back to visible text.
+    expect(resolveIconName("push_pin_off")).toBe("keep_off");
     expect(resolveIconName("spark")).toBe("auto_awesome");
   });
 });

@@ -1,6 +1,11 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
+// Studio dialogs (ui/Modal.tsx): blurred, tinted backdrop, a floating
+// card that fades/scales in, airy header and a tinted footer bar.
+// keepSidebar dialogs start the backdrop at the workspace edge so the
+// rail and tree panel stay visible for drag & drop.
+
 .studio-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -8,8 +13,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
-  background: rgb(0 0 0 / 45%);
+  padding: 1.5rem;
+  background: rgb(28 22 16 / 28%);
+  backdrop-filter: blur(6px) saturate(120%);
+  -webkit-backdrop-filter: blur(6px) saturate(120%);
+  animation: studio-modal-fade 140ms ease-out;
+}
+
+// Sidebar kept usable: a soft edge marks where the dialog area starts.
+.studio-modal-backdrop-sidebar {
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 35%), -12px 0 24px -16px rgb(0 0 0 / 35%);
+}
+
+@keyframes studio-modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes studio-modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
 .studio-modal {
@@ -21,8 +44,17 @@
   overflow: hidden;
   color: var(--tonkago-color-text);
   background: var(--tonkago-color-surface);
-  border-radius: var(--tonkago-radius-md);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
+  border: 1px solid rgb(255 255 255 / 60%);
+  border-radius: var(--tonkago-radius-lg);
+  box-shadow: 0 24px 64px -12px rgb(0 0 0 / 35%), 0 2px 8px rgb(0 0 0 / 8%);
+  animation: studio-modal-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-modal,
+  .studio-modal-backdrop {
+    animation: none;
+  }
 }
 
 .studio-modal-header,
@@ -34,20 +66,35 @@
 }
 
 .studio-modal-header {
+  padding-top: var(--tonkago-space-4);
   border-bottom: 1px solid var(--tonkago-color-border);
 
   h2 {
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: 1.1rem;
+    font-size: var(--tonkago-font-size-lg);
+    font-weight: 650;
+    letter-spacing: -0.01em;
   }
 }
 
 .studio-modal-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tonkago-color-text-muted);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--tonkago-color-surface-muted);
+    color: var(--tonkago-color-text);
+  }
 }
 
 .studio-modal-body {
@@ -60,10 +107,11 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   border-top: 1px solid var(--tonkago-color-border);
+  background: var(--tonkago-color-surface-alt);
 
   .primary {
     background: var(--tonkago-color-primary);
-    color: var(--tonkago-color-text-inverse, #fff);
+    color: var(--tonkago-color-text-inverse);
     border-color: var(--tonkago-color-primary);
   }
 }
@@ -116,7 +164,7 @@
     > span {
       display: block;
       font-size: 0.8rem;
-      color: var(--tonkago-color-muted);
+      color: var(--tonkago-color-text-muted);
       margin-bottom: var(--tonkago-space-1);
     }
 
@@ -143,7 +191,7 @@
     font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--tonkago-color-muted);
+    color: var(--tonkago-color-text-muted);
     background: var(--tonkago-color-surface-muted);
   }
 
@@ -181,7 +229,7 @@
 
 
 .modal-confirm-danger {
-  color: var(--tonkago-color-text-inverse, #fff);
+  color: var(--tonkago-color-text-inverse);
   background: var(--tonkago-color-danger);
   border-color: var(--tonkago-color-danger);
 }

@@ -355,7 +355,7 @@
 .reference-input {
   display: flex;
   align-items: center;
-  gap: var(--tonkago-space-1, 4px);
+  gap: var(--tonkago-space-1);
   padding: 0.2rem 0.35rem;
   border: 1px dashed var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-md);
@@ -363,8 +363,8 @@
   background: var(--tonkago-color-surface);
 
   &.is-drag-over {
-    border-color: var(--tonkago-color-success, #1a7f37);
-    background: color-mix(in srgb, var(--tonkago-color-success, #1a7f37) 10%, var(--tonkago-color-surface));
+    border-color: var(--tonkago-color-success);
+    background: color-mix(in srgb, var(--tonkago-color-success) 10%, var(--tonkago-color-surface));
     color: var(--tonkago-color-text);
   }
 }
@@ -430,7 +430,7 @@
 .reference-input-error {
   flex-basis: 100%;
   margin: 0;
-  color: var(--tonkago-color-danger, #b42318);
+  color: var(--tonkago-color-danger);
   font-size: 0.85rem;
 }
 
@@ -457,12 +457,12 @@
     border: 0;
     border-radius: 0.4rem;
     background: transparent;
-    color: var(--tonkago-color-text-muted, #667085);
+    color: var(--tonkago-color-text-muted);
     cursor: pointer;
 
     &:hover {
-      color: var(--tonkago-color-text, #1d2939);
-      background: var(--tonkago-color-border, #eaecf0);
+      color: var(--tonkago-color-text);
+      background: var(--tonkago-color-border);
     }
 
     .material-symbol {
@@ -486,21 +486,21 @@
       flex: 1;
       height: 0.3rem;
       border-radius: 999px;
-      background: var(--tonkago-color-border, #d0d5dd);
+      background: var(--tonkago-color-border);
 
       &.is-filled {
-        background: var(--tonkago-color-success, #027a48);
+        background: var(--tonkago-color-success);
       }
     }
   }
 
   &[data-score="0"] .password-strength-bar span.is-filled,
   &[data-score="1"] .password-strength-bar span.is-filled {
-    background: var(--tonkago-color-danger, #b42318);
+    background: var(--tonkago-color-danger);
   }
 
   &[data-score="2"] .password-strength-bar span.is-filled {
-    background: var(--tonkago-color-warning, #b54708);
+    background: var(--tonkago-color-warning);
   }
 
   .password-strength-label {
@@ -511,10 +511,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--tonkago-color-text-muted, #667085);
+    color: var(--tonkago-color-text-muted);
 
     .is-ok {
-      color: var(--tonkago-color-success, #027a48);
+      color: var(--tonkago-color-success);
     }
   }
 }

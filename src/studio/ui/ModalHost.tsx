@@ -63,6 +63,8 @@ function DialogModal({ spec }: { spec: DialogSpec }) {
           <input
             ref={inputRef}
             className="modal-input"
+            type={spec.inputType ?? "text"}
+            autoComplete={spec.inputType === "password" ? "current-password" : undefined}
             value={value}
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={(event) => {

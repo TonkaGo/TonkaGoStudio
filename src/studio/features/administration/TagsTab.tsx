@@ -101,7 +101,7 @@ export function TagsTab() {
     <AdminWorkspace
         title={t("tags.title")}
         actions={
-          <button type="button" disabled={busy} onClick={() => startCreate(null)}>
+          <button type="button" className="primary" disabled={busy} onClick={() => startCreate(null)}>
             <Icon name="add" aria-hidden /> {t("common.new")}
           </button>
         }

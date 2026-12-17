@@ -33,6 +33,7 @@ export type TabKind =
   | "recyclebin"
   | "redirects"
   | "website-settings"
+  | "profile"
   | "plugin"
   | "module";
 
@@ -59,7 +60,8 @@ const VALID_TAB_KINDS = new Set<string>([
   "users", "roles", "tags", "predefined-properties", "fieldcollections",
   "selectoptions", "quantityvalues", "emails", "settings", "cronjobs",
   "translations", "asset", "document", "asset-grid", "object-grid",
-  "thumbnails", "video-thumbnails", "recyclebin", "plugin", "module",
+  "thumbnails", "video-thumbnails", "recyclebin", "redirects", "website-settings",
+  "profile", "plugin", "module",
 ]);
 
 // moveTab relocates one tab next to the target (after = insert right

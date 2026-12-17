@@ -50,6 +50,8 @@ export interface LinkEditState {
 
 export interface ImageEditState {
   assetId: number;
+  /** Thumbnail config of the editable ("" = original file). */
+  thumbnail: string;
   mode: "crop" | "hotspots";
   data: Record<string, unknown>;
   apply: (patch: Record<string, unknown>) => void;

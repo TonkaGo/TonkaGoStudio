@@ -25,7 +25,7 @@ function convertCreatedLinks(editor: HTMLElement, target: string): void {
   });
 }
 
-const iconFontURL = new URL("./ui/material-symbols-subset.woff2", import.meta.url).href;
+const iconFontURL = new URL("./ui/material-symbols-outlined.woff2", import.meta.url).href;
 const blockTags = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre"]);
 const toolbarActions = new Set([
   "undo", "redo", "format", "bold", "italic", "underline", "strike",

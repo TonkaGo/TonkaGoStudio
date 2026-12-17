@@ -61,8 +61,22 @@ textarea {
   color: inherit;
   background: var(--tonkago-color-surface);
   border: 1px solid var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius-sm);
-  padding: 0.4rem 0.5rem;
+  border-radius: var(--tonkago-radius-md);
+  padding: 0.4rem 0.55rem;
+  transition:
+    border-color var(--tonkago-duration-fast) var(--tonkago-ease),
+    box-shadow var(--tonkago-duration-fast) var(--tonkago-ease);
+
+  &:hover:not(:disabled):not(:focus) {
+    border-color: var(--tonkago-color-border-strong);
+  }
+
+  // Inputs show a soft brand ring instead of the hard outline.
+  &:focus-visible {
+    outline: none;
+    border-color: var(--tonkago-color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tonkago-color-focus) 28%, transparent);
+  }
 }
 
 textarea {
@@ -74,8 +88,12 @@ button {
   cursor: pointer;
   border: 1px solid var(--tonkago-color-border);
   background: var(--tonkago-color-surface);
-  border-radius: var(--tonkago-radius-sm);
+  border-radius: var(--tonkago-radius-md);
   padding: 0.45rem 0.9rem;
+  transition:
+    background-color var(--tonkago-duration-fast) var(--tonkago-ease),
+    border-color var(--tonkago-duration-fast) var(--tonkago-ease),
+    color var(--tonkago-duration-fast) var(--tonkago-ease);
 
   &:hover {
     background: var(--tonkago-color-surface-muted);

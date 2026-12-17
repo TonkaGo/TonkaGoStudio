@@ -1,13 +1,24 @@
-// Object grid tab (editor-style): table of objects with class
-// selection, search, sortable columns (identity, timestamps and class
-// fields), dynamic columns from the class definition with per-user
-// column selection, pagination, row selection and batch actions
-// (CSV export, delete). A row click opens the object tab.
+// Object grid tab: one DataGrid over all objects (or one folder's
+// subtree) with class filter, search, server-side sorting and paging.
+// Simple class fields (text, number, checkbox, select, date) are edited
+// right in the cell and saved per cell against the latest version;
+// localized fields edit the chosen language. Read-only cells open the
+// object on double-click/Enter. Column choice is per user and class;
+// CSV export/import and batch delete stay in the toolbar.
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { deleteObject, getObject, listClasses, objectGrid, type ObjectGridRow } from "../../../api/endpoints";
+import {
+  deleteObject,
+  getObject,
+  listClasses,
+  objectGrid,
+  saveInheritedObject,
+  saveObject,
+  type ObjectGridRow,
+} from "../../../api/endpoints";
 import { apiFetch } from "../../../api/client";
+import { listLanguages, type Language } from "../../../api/languages";
 import type { Class, ClassField } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
@@ -16,44 +27,71 @@ import { deleteSequential, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { DataGrid, type GridCellType, type GridColumn, type SortState } from "../../ui/DataGrid";
 import { Icon } from "../../ui/Icon";
+import { PageHead } from "../../ui/PageHead";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { Modal } from "../../ui/Modal";
 
-// gridColumns picks the dynamic columns of a class definition: text,
-// date, select and relation-ish fields render well in a table; blocks
-// and structured fields are skipped.
+// Field types that render well in a table; blocks and structured
+// fields are skipped.
 const GRID_FIELD_TYPES = new Set(["input", "textarea", "wysiwyg", "date", "select", "asset", "image", "checkbox", "number"]);
 
-interface GridColumn {
-  key: string;
-  label: string;
-  type: string;
+// Field types edited in place, mapped to the grid's cell editor.
+const INLINE_TYPES: Record<string, GridCellType> = {
+  input: "text",
+  textarea: "textarea",
+  number: "number",
+  checkbox: "checkbox",
+  select: "select",
+  date: "date",
+};
+
+const FIELD_PREFIX = "f:";
+const PER_PAGE_OPTIONS = [25, 50, 100];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-// valueOf extracts the display value of one field from the row data:
-// localized values carry language keys, so pick the default language
-// or the first entry.
-function valueOf(data: Record<string, unknown>, field: string): string {
-  let value = data[field];
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    const localized = value as Record<string, unknown>;
-    value = localized.de ?? Object.values(localized)[0];
+// fieldValue reads one field of the row data; localized fields carry
+// language keys, so pick the wanted language (or the first entry).
+function fieldValue(data: Record<string, unknown>, field: ClassField, language: string): unknown {
+  const value = data[field.name];
+  if (field.localized && isRecord(value)) {
+    return value[language] ?? (language ? undefined : Object.values(value)[0]);
   }
-  if (value === null || value === undefined) {
-    return "";
-  }
-  if (typeof value === "boolean") {
-    return value ? "✓" : "—";
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => String(item)).join(", ");
-  }
-  if (typeof value === "object") {
-    return JSON.stringify(value);
-  }
+  return value;
+}
+
+// displayOf renders values the cell editors cannot (assets, lists).
+function displayOf(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "boolean") return value ? "✓" : "—";
+  if (Array.isArray(value)) return value.map((item) => (isRecord(item) ? JSON.stringify(item) : String(item))).join(", ");
+  if (isRecord(value)) return String(value.path ?? value.filename ?? JSON.stringify(value));
   return String(value);
+}
+
+// storedValue converts a cell value into what the object stores.
+function storedValue(field: ClassField, value: unknown): unknown {
+  switch (field.type) {
+    case "checkbox":
+      return value === true || value === "true";
+    case "number":
+      return value === "" || value === null || value === undefined ? undefined : Number(value);
+    default:
+      return value === null || value === undefined ? "" : String(value);
+  }
+}
+
+function withField(data: Record<string, unknown>, field: ClassField, language: string, value: unknown) {
+  const next = { ...data };
+  next[field.name] = field.localized
+    ? { ...(isRecord(data[field.name]) ? (data[field.name] as Record<string, unknown>) : {}), [language]: value }
+    : value;
+  return next;
 }
 
 export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { folderId?: number; embedded?: boolean } = {}) {
@@ -61,15 +99,19 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   const openTab = useOpenTab();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [classes, setClasses] = useState<Class[]>([]);
+  const [languages, setLanguages] = useState<Language[]>([]);
+  const [language, setLanguage] = useState("");
   const [classKey, setClassKey] = useState("");
   const [rows, setRows] = useState<ObjectGridRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(25);
   const [query, setQuery] = useState("");
-  const [order, setOrder] = useState("");
+  const [sort, setSort] = useState<SortState>(null);
 
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
   const [showColumns, setShowColumns] = useState(false);
@@ -84,8 +126,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   const folderId = folderIdProp ?? tabFolderId;
   const [folderPath, setFolderPath] = useState<string | null>(null);
 
-  // selectedColumns is the per-user column choice (persisted per class
-  // in localStorage, editor-style grid configuration).
+  // Per-user column choice (persisted per class in localStorage).
   const [selectedColumnKeys, setSelectedColumnKeys] = useState<string[]>([]);
 
   useEffect(() => {
@@ -118,11 +159,15 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
 
   useEffect(() => {
     void listClasses()
-      .then((rows_) => {
-        const sorted = [...rows_].sort((a, b) => a.name.localeCompare(b.name));
-        setClasses(sorted);
-      })
+      .then((loaded) => setClasses([...loaded].sort((a, b) => a.name.localeCompare(b.name))))
       .catch(() => setClasses([]));
+    void listLanguages()
+      .then((loaded) => {
+        const active = loaded.filter((candidate) => candidate.active);
+        setLanguages(active);
+        setLanguage((current) => current || (active.find((candidate) => candidate.is_default) ?? active[0])?.code || "");
+      })
+      .catch(() => setLanguages([]));
   }, []);
 
   // The folder scope line names the resolved folder path.
@@ -144,46 +189,37 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     };
   }, [folderId]);
 
-  // columns are the dynamic columns of the selected class (the first
-  // six are the default selection).
-  const columns = useMemo<GridColumn[]>(() => {
-    if (!classKey) {
-      return [];
-    }
-    const definition = classes.find((row) => (row.key || row.name) === classKey)?.definition;
-    if (!definition?.fields) {
-      return [];
-    }
-    return definition.fields
-      .filter((field: ClassField) => GRID_FIELD_TYPES.has(field.type))
-      .slice(0, 6)
-      .map((field: ClassField) => ({
-        key: field.name,
-        label: field.name.replace(/_/g, " "),
-        type: field.type,
-      }));
+  const classFields = useMemo<ClassField[]>(() => {
+    if (!classKey) return [];
+    return classes.find((row) => (row.key || row.name) === classKey)?.definition?.fields ?? [];
   }, [classes, classKey]);
 
-  // visibleColumns applies the per-user column selection.
-  const visibleColumns = useMemo<GridColumn[]>(() => {
-    if (selectedColumnKeys.length === 0) {
-      return columns;
+  // Offered dynamic columns: grid-friendly fields of the selected class.
+  const fieldColumns = useMemo(() => classFields.filter((field) => GRID_FIELD_TYPES.has(field.type)), [classFields]);
+
+  // Visible columns: the user's choice, else the first six fields.
+  const visibleFields = useMemo<ClassField[]>(() => {
+    if (selectedColumnKeys.length > 0) {
+      const wanted = new Set(selectedColumnKeys);
+      const filtered = fieldColumns.filter((field) => wanted.has(field.name));
+      if (filtered.length > 0) return filtered;
     }
-    const wanted = new Set(selectedColumnKeys);
-    const filtered = columns.filter((column) => wanted.has(column.key));
-    // Keep the grid sane: fall back to the default when the persisted
-    // selection no longer matches the class definition.
-    return filtered.length > 0 ? filtered : columns;
-  }, [columns, selectedColumnKeys]);
+    return fieldColumns.slice(0, 6);
+  }, [fieldColumns, selectedColumnKeys]);
+
+  const hasLocalized = visibleFields.some((field) => field.localized);
+
+  const order = sort ? `${sort.key.startsWith(FIELD_PREFIX) ? sort.key.slice(FIELD_PREFIX.length) : sort.key} ${sort.dir}` : "";
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const result = await objectGrid({
         class: classKey || undefined,
         q: query.trim() || undefined,
         order: order || undefined,
         page,
-        per_page: 25,
+        per_page: perPage,
         parent: folderId > 0 ? folderId : undefined,
       });
       setRows(result.items);
@@ -193,59 +229,90 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
       setSelected(new Set());
     } catch (err) {
       pushErrorToast(messageOf(err));
+    } finally {
+      setLoading(false);
     }
-  }, [classKey, query, order, page, folderId]);
+  }, [classKey, query, order, page, perPage, folderId]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  // toggleSort sorts by a column: identity/timestamp columns directly,
-  // dynamic columns via their field name.
-  const toggleSort = (column: string) => {
-    if (order === `${column} asc`) {
-      setOrder(`${column} desc`);
+  const toggleColumn = (name: string) => {
+    const current = selectedColumnKeys.length > 0 ? selectedColumnKeys : visibleFields.map((field) => field.name);
+    persistColumns(current.includes(name) ? current.filter((candidate) => candidate !== name) : [...current, name]);
+  };
+
+  // commitField saves one cell: reload the object for its latest
+  // version, change just this field, save. Inherited objects store
+  // the value as an own override. A failure rejects → cell rollback.
+  const commitField = async (row: ObjectGridRow, field: ClassField, value: unknown) => {
+    const stored = storedValue(field, value);
+    const detail = await getObject(row.id);
+    const baseVersion = detail.versions[0]?.number ?? 0;
+    if (detail.inheritance) {
+      const overrides = withField(detail.inheritance.overrides, field, language, stored);
+      await saveInheritedObject(csrfToken ?? "", row.id, overrides, baseVersion);
     } else {
-      setOrder(`${column} asc`);
+      const data = withField(isRecord(detail.object.data) ? detail.object.data : {}, field, language, stored);
+      await saveObject(csrfToken ?? "", row.id, data, baseVersion);
     }
+    setRows((current) => current.map((candidate) => (
+      candidate.id === row.id
+        ? { ...candidate, data: withField(candidate.data ?? {}, field, language, stored), updated_at: new Date().toISOString() }
+        : candidate
+    )));
   };
 
-  const sortIndicator = (column: string) => {
-    const active = order === `${column} asc` || order === `${column} desc`;
-    const ascending = order.endsWith("asc");
-    const label = !active ? "Nicht sortiert" : ascending ? "Aufsteigend" : "Absteigend";
-    return <span role="img" aria-label={label}><Icon name={!active ? "unfold_more" : ascending ? "arrow_upward" : "arrow_downward"} aria-hidden /></span>;
-  };
-
-  // toggleRow flips one row's selection.
-  const toggleRow = (id: number) => {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
+  const columns = useMemo<GridColumn<ObjectGridRow>[]>(() => {
+    const dateCell = (_row: ObjectGridRow, value: unknown) => (value ? new Date(String(value)).toLocaleString() : "");
+    const dynamic = visibleFields.map<GridColumn<ObjectGridRow>>((field) => {
+      const inline = INLINE_TYPES[field.type];
+      const options = field.type === "select" && !field.options_provider
+        ? [{ value: "", label: "—" }, ...(field.options ?? []).map((option) => ({ value: option, label: option }))]
+        : undefined;
+      const editable = !!inline && (field.type !== "select" || !!options) && (!field.localized || !!language);
+      return {
+        key: `${FIELD_PREFIX}${field.name}`,
+        header: (
+          <span title={field.localized ? `${field.name} · ${language.toUpperCase()}` : field.name}>
+            {field.title || field.name.replace(/_/g, " ")}
+            {field.localized && <span className="data-grid-lang">{language.toUpperCase()}</span>}
+          </span>
+        ),
+        width: field.type === "checkbox" ? 90 : field.type === "textarea" ? 260 : 170,
+        type: editable ? inline : undefined,
+        editable,
+        options,
+        align: field.type === "checkbox" ? "center" : field.type === "number" ? "end" : undefined,
+        value: (row) => fieldValue(row.data ?? {}, field, language),
+        render: editable ? undefined : (_row, value) => displayOf(value),
+      };
     });
-  };
+    return [
+      { key: "id", header: "ID", width: 70, mono: true, align: "end" },
+      { key: "key", header: t("objects.key"), width: 180, mono: true },
+      { key: "path", header: t("objects.path_column"), width: 260, mono: true },
+      { key: "class", header: t("objects.class_column"), width: 130 },
+      ...dynamic,
+      {
+        key: "published",
+        header: t("objects.published_column"),
+        width: 110,
+        render: (row) => (
+          <span className={`studio-pill${row.published ? " is-success" : ""}`}>
+            {row.published ? t("common.published") : t("common.unpublished")}
+          </span>
+        ),
+      },
+      { key: "created_at", header: t("common.created_at"), width: 160, render: dateCell },
+      { key: "updated_at", header: t("common.modified"), width: 160, render: dateCell },
+    ];
+  }, [visibleFields, language, t]);
 
-  const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.id));
-  const toggleAll = () => {
-    if (allSelected) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(rows.map((row) => row.id)));
-    }
-  };
+  const fieldByKey = useMemo(() => new Map(visibleFields.map((field) => [`${FIELD_PREFIX}${field.name}`, field])), [visibleFields]);
 
-  const toggleColumn = (key: string) => {
-    if (selectedColumnKeys.includes(key)) {
-      persistColumns(selectedColumnKeys.filter((candidate) => candidate !== key));
-    } else {
-      persistColumns([...selectedColumnKeys, key]);
-    }
-  };
+  const openObject = (row: ObjectGridRow) => openTab({ kind: "object", title: row.path, ref: row.id });
 
   // batchDelete removes the selected objects sequentially.
   const batchDelete = async () => {
@@ -256,7 +323,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
       return;
     }
     setBatchBusy(true);
-    const ids = [...selected];
+    const ids = [...selected].map(Number);
     const progress = await deleteSequential(ids, (id) => deleteObject(csrfToken ?? "", id), (current) => {
       setBatchProgress(`${current.done}/${current.total}`);
     });
@@ -306,7 +373,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   };
 
   const openExport = () => {
-    setExportColumns(["key", "path", "published", ...visibleColumns.map((column) => column.key)]);
+    setExportColumns(["key", "path", "published", ...visibleFields.map((field) => field.name)]);
     setExportOpen(true);
   };
 
@@ -338,20 +405,40 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     }
   };
 
+  const search = (
+    <StudioSearchInput
+      placeholder={t("objects.search_placeholder")}
+      aria-label={t("objects.search_placeholder")}
+      clearLabel={t("objects.search_placeholder")}
+      value={query}
+      onChange={(event) => {
+        setPage(1);
+        setQuery(event.target.value);
+      }}
+    />
+  );
+
   return (
-    <div className="grid-tab">
-      {!embedded && <h2>{t("objects.grid_title")}</h2>}
+    <div className={`grid-tab object-grid${embedded ? " is-embedded" : ""}`}>
+      {!embedded && (
+        <PageHead
+          title={t("objects.grid_title")}
+          icon="table_view"
+          meta={t("common.entries_count", { count: total })}
+          search={search}
+        />
+      )}
       {folderPath && (
         <p className="grid-folder-scope">
-          {t("objects.grid_in_folder", { path: folderPath })}{" "}
+          <Icon name="folder" aria-hidden /> {t("objects.grid_in_folder", { path: folderPath })}{" "}
           {!embedded && (
-            <button type="button" onClick={() => openTab({ kind: "object-grid", title: t("objects.grid_title"), ref: 0 })}>
+            <button type="button" className="ghost" onClick={() => openTab({ kind: "object-grid", title: t("objects.grid_title"), ref: 0 })}>
               {t("objects.grid_folder_clear")}
             </button>
           )}
         </p>
       )}
-      <div className="grid-toolbar">
+      <div className="page-toolbar">
         <StudioSelect
           value={classKey}
           options={[
@@ -360,29 +447,30 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
           ]}
           onChange={(value) => {
             setPage(1);
+            setSort(null);
             setClassKey(value);
           }}
         />
-        <StudioSearchInput
-          placeholder={t("objects.search_placeholder")}
-          aria-label={t("objects.search_placeholder")}
-          clearLabel={t("objects.search_placeholder")}
-          value={query}
-          onChange={(event) => {
-            setPage(1);
-            setQuery(event.target.value);
-          }}
-        />
-        <span className="grid-total">{total} {t("objects.grid_title")}</span>
+        {hasLocalized && languages.length > 1 && (
+          <StudioSelect
+            value={language}
+            options={languages.map((candidate) => ({ value: candidate.code, label: candidate.name || candidate.code }))}
+            onChange={setLanguage}
+          />
+        )}
+        {embedded && search}
+        {embedded && <span className="grid-total">{t("common.entries_count", { count: total })}</span>}
         <span className="grid-spacer" />
-        <button type="button" onClick={() => setShowColumns(!showColumns)}>
-          {t("objects.columns")} <Icon name="expand_more" aria-hidden />
-        </button>
-        <button type="button" disabled={exportBusy} onClick={openExport}>
+        {fieldColumns.length > 0 && (
+          <button type="button" className="ghost" aria-pressed={showColumns} onClick={() => setShowColumns(!showColumns)}>
+            <Icon name="view_column" aria-hidden /> {t("objects.columns")}
+          </button>
+        )}
+        <button type="button" className="ghost" disabled={exportBusy} onClick={openExport}>
           <Icon name="download" aria-hidden /> {t("common.export")}
         </button>
-        <button type="button" disabled={!classKey || importBusy} onClick={() => importInputRef.current?.click()}>
-          {importBusy ? t("objects.import_busy") : t("objects.import")} <Icon name="upload" aria-hidden />
+        <button type="button" className="ghost" disabled={!classKey || importBusy} onClick={() => importInputRef.current?.click()}>
+          <Icon name="upload" aria-hidden /> {importBusy ? t("objects.import_busy") : t("objects.import")}
         </button>
         <input
           ref={importInputRef}
@@ -395,9 +483,11 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
             if (file) void importCSV(file);
           }}
         />
-        <button type="button" disabled={selected.size === 0 || batchBusy} onClick={() => void batchDelete()}>
-          {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
-        </button>
+        {selected.size > 0 && (
+          <button type="button" className="danger" disabled={batchBusy} onClick={() => void batchDelete()}>
+            <Icon name="delete" aria-hidden /> {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
+          </button>
+        )}
       </div>
       {exportOpen && (
         <Modal
@@ -416,8 +506,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
           <div className="modal-form">
             <p className="hint">{t("objects.export_hint")}</p>
             <h4>{t("objects.export_columns")}</h4>
-            {["id", "key", "path", "class", "published", "created_at", "updated_at",
-              ...((classes.find((row) => (row.key || row.name) === classKey)?.definition.fields.map((field) => field.name) ?? []))]
+            {["id", "key", "path", "class", "published", "created_at", "updated_at", ...classFields.map((field) => field.name)]
               .filter((column, index, all) => all.indexOf(column) === index)
               .map((column) => (
                 <label key={column} className="checkbox">
@@ -444,114 +533,65 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
           )}
         </div>
       )}
-      {showColumns && columns.length > 0 && (
+      {showColumns && fieldColumns.length > 0 && (
         <div className="grid-columns-panel">
           <strong>{t("objects.choose_columns")}</strong>
-          {columns.map((column) => (
-            <label key={column.key} className="checkbox">
+          {fieldColumns.map((field) => (
+            <label key={field.name} className="checkbox">
               <input
                 type="checkbox"
-                checked={visibleColumns.some((visible) => visible.key === column.key)}
-                onChange={() => toggleColumn(column.key)}
+                checked={visibleFields.some((visible) => visible.name === field.name)}
+                onChange={() => toggleColumn(field.name)}
               />
-              {column.label}
+              {field.title || field.name.replace(/_/g, " ")}
             </label>
           ))}
         </div>
       )}
-      <table className="grid-table">
-        <thead>
-          <tr>
-            <th>
-              <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t("common.select_all")} />
-            </th>
-            <th>
-              <button type="button" onClick={() => toggleSort("id")}>
-                ID {sortIndicator("id")}
-              </button>
-            </th>
-            <th>
-              <button type="button" onClick={() => toggleSort("key")}>
-                {t("objects.key")} {sortIndicator("key")}
-              </button>
-            </th>
-            <th>
-              <button type="button" onClick={() => toggleSort("path")}>
-                {t("objects.path_column")} {sortIndicator("path")}
-              </button>
-            </th>
-            <th>
-              <button type="button" onClick={() => toggleSort("class")}>
-                {t("objects.class_column")} {sortIndicator("class")}
-              </button>
-            </th>
-            {visibleColumns.map((column) => (
-              <th key={column.key}>
-                <button type="button" onClick={() => toggleSort(column.key)}>
-                  {column.label} {sortIndicator(column.key)}
-                </button>
-              </th>
-            ))}
-            <th>
-              <button type="button" onClick={() => toggleSort("published")}>
-                {t("objects.published_column")} {sortIndicator("published")}
-              </button>
-            </th>
-            <th>
-              <button type="button" onClick={() => toggleSort("created_at")}>
-                {t("common.created_at")} {sortIndicator("created_at")}
-              </button>
-            </th>
-            <th>
-              <button type="button" onClick={() => toggleSort("updated_at")}>
-                {t("common.modified")} {sortIndicator("updated_at")}
-              </button>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              key={row.id}
-              className={selected.has(row.id) ? "grid-row-selected" : ""}
-              onClick={() => openTab({ kind: "object", title: row.path, ref: row.id })}
-            >
-              <td onClick={(event) => event.stopPropagation()}>
-                <input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleRow(row.id)} aria-label={t("objects.select_row", { key: row.key })} />
-              </td>
-              <td>{row.id}</td>
-              <td>{row.key}</td>
-              <td>{row.path}</td>
-              <td>{row.class}</td>
-              {visibleColumns.map((column) => (
-                <td key={column.key}>
-                  {valueOf(row.data ?? {}, column.key)}
-                </td>
-              ))}
-              <td>{row.published ? "●" : "○"}</td>
-              <td>{new Date(row.created_at).toLocaleString()}</td>
-              <td>{new Date(row.updated_at).toLocaleString()}</td>
-            </tr>
-          ))}
-          {rows.length === 0 && (
-            <tr>
-              <td colSpan={7 + visibleColumns.length} className="grid-empty">
-                {t("objects.none_found")}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <DataGrid<ObjectGridRow>
+        rows={rows}
+        columns={columns}
+        rowKey={(row) => String(row.id)}
+        ariaLabel={t("objects.grid_title")}
+        loading={loading}
+        storageKey={`objects:${classKey || "all"}`}
+        selection={{ selected, onChange: setSelected }}
+        sort={sort}
+        onSortChange={(next) => {
+          setPage(1);
+          setSort(next);
+        }}
+        onRowOpen={openObject}
+        onCellCommit={(row, key, value) => {
+          const field = fieldByKey.get(key);
+          return field ? commitField(row, field, value) : undefined;
+        }}
+        rowActions={(row) => (
+          <button type="button" className="icon-button" title={t("common.open")} aria-label={t("common.open")} onClick={() => openObject(row)}>
+            <Icon name="open_in_new" aria-hidden />
+          </button>
+        )}
+        empty={t("objects.none_found")}
+      />
       <div className="grid-pagination">
-        <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+        <button type="button" className="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
           <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
         </button>
         <span>
           {t("common.page")} {page} / {pages}
         </span>
-        <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+        <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
           {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
         </button>
+        <StudioSelect
+          value={String(perPage)}
+          options={PER_PAGE_OPTIONS.map((size) => ({ value: String(size), label: `${size} / ${t("common.page")}` }))}
+          onChange={(value) => {
+            setPage(1);
+            setPerPage(Number(value));
+          }}
+        />
+        <span className="hint">{t("grid.edit_hint")}</span>
       </div>
     </div>
   );

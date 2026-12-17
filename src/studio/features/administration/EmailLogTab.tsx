@@ -1,14 +1,17 @@
-// E-Mail-Log tab of the Verwaltungsbereich (editor-style email log):
-// newest send attempts with status and error messages. Requires
-// settings.manage.
+// E-Mail-Log of the Verwaltungsbereich: newest send attempts with
+// status and error messages in the shared grid (sortable, filterable
+// by text). Requires settings.manage.
 import { useT } from "../../i18n";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { apiJson } from "../../../api/client";
 import { messageOf } from "../../shared/messages";
+import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { Icon } from "../../ui/Icon";
+import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { useOpenTab } from "../../workspace/tabRoutes";
 
 interface EmailLogRow {
   id: number;
@@ -22,62 +25,108 @@ interface EmailLogRow {
 
 export function EmailLogTab() {
   const t = useT();
+  const openTab = useOpenTab();
   const [rows, setRows] = useState<EmailLogRow[]>([]);
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  const load = () => {
+  const load = useCallback(() => {
+    setLoading(true);
     void apiJson<EmailLogRow[]>("/emails")
       .then(setRows)
-      .catch((err) => pushErrorToast(messageOf(err)));
-  };
+      .catch((err) => pushErrorToast(messageOf(err)))
+      .finally(() => setLoading(false));
+  }, []);
 
-  useEffect(load, []);
+  useEffect(load, [load]);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return rows;
+    return rows.filter((row) =>
+      row.subject.toLowerCase().includes(needle) || row.recipients.some((recipient) => recipient.toLowerCase().includes(needle)));
+  }, [rows, query]);
+
+  const columns: GridColumn<EmailLogRow>[] = [
+    {
+      key: "status",
+      header: t("common.status"),
+      width: 110,
+      render: (row) => (
+        <span className={`studio-pill ${row.status === "sent" ? "is-success" : "is-danger"}`}>
+          <Icon name={row.status === "sent" ? "check" : "error"} aria-hidden />
+          {row.status === "sent" ? t("emaillog.sent") : t("common.error")}
+        </span>
+      ),
+    },
+    { key: "subject", header: t("documents.email_subject"), width: 280 },
+    { key: "recipients", header: t("emaillog.recipient"), width: 260, value: (row) => row.recipients.join(", ") },
+    {
+      key: "sent_at",
+      header: t("emaillog.sent"),
+      width: 170,
+      sortValue: (row) => row.sent_at,
+      render: (row) => new Date(row.sent_at).toLocaleString(),
+    },
+    {
+      key: "document_id",
+      header: t("emaillog.document"),
+      width: 130,
+      render: (row) =>
+        row.document_id ? (
+          <button
+            type="button"
+            className="linklike"
+            onClick={(event) => {
+              event.stopPropagation();
+              openTab({ kind: "document", ref: row.document_id!, title: `${t("emaillog.document_ref")} ${row.document_id}` });
+            }}
+          >
+            {t("emaillog.document_ref")} {row.document_id}
+          </button>
+        ) : "—",
+    },
+    { key: "error", header: t("common.error"), width: 280, render: (row) => (row.error ? <span className="email-log-error" title={row.error}>{row.error}</span> : null) },
+  ];
 
   return (
     <AdminWorkspace
-      title={t("emaillog.title")}
-      actions={
-        <button type="button" className="sidebar-action" onClick={load}>
-          {t("common.refresh")}
+      meta={t("common.entries_count", { count: rows.length })}
+      search={
+        <StudioSearchInput
+          placeholder={t("common.search")}
+          aria-label={t("common.search")}
+          clearLabel={t("common.search")}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      }
+      footerLabel={t("emaillog.title")}
+      footerInfo={
+        <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} onClick={load}>
+          <Icon name="refresh" aria-hidden />
         </button>
       }
+      footerActions={<span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>}
     >
-      <table className="predefined-table">
-        <thead>
-          <tr>
-            <th>{t("common.status")}</th>
-            <th>{t("documents.email_subject")}</th>
-            <th>{t("emaillog.recipient")}</th>
-            <th>{t("emaillog.sent")}</th>
-            <th>{t("emaillog.document")}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id}>
-              <td><span role="img" aria-label={row.status === "sent" ? t("emaillog.sent") : t("common.error")}><Icon name={row.status === "sent" ? "check" : "close"} aria-hidden /></span></td>
-              <td>{row.subject}</td>
-              <td>{row.recipients.join(", ")}</td>
-              <td>{new Date(row.sent_at).toLocaleString("de-DE")}</td>
-              <td>
-                {row.document_id ? (
-                  <a href={`/admin/documents/${row.document_id}`}>
-                    {t("emaillog.document_ref")} {row.document_id}
-                  </a>
-                ) : (
-                  "—"
-                )}
-              </td>
-              <td>{row.error && <span role="alert">{row.error}</span>}</td>
-            </tr>
-          ))}
-          {rows.length === 0 && (
-            <tr>
-              <td colSpan={6}>{t("emaillog.none_yet")}</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <DataGrid
+        ariaLabel={t("emaillog.title")}
+        rows={filtered}
+        columns={columns}
+        rowKey={(row) => String(row.id)}
+        storageKey="email-log"
+        loading={loading}
+        rowClassName={(row) => (row.status === "error" ? "is-error-row" : undefined)}
+        onRowOpen={(row) => {
+          if (row.document_id) openTab({ kind: "document", ref: row.document_id, title: `${t("emaillog.document_ref")} ${row.document_id}` });
+        }}
+        empty={
+          <div className="studio-empty">
+            <Icon name="mail" aria-hidden />
+            <strong>{t("emaillog.none_yet")}</strong>
+          </div>
+        }
+      />
     </AdminWorkspace>
   );
 }

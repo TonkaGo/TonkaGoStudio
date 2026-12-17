@@ -52,6 +52,7 @@ export interface RoleActions {
   deleteRole: () => void;
   busy: boolean;
   canDelete: boolean;
+  dirty: boolean;
 }
 
 export function RolesTab({
@@ -82,6 +83,13 @@ export function RolesTab({
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState(emptyDraft());
+  // baseline is the last loaded/saved draft; dirty compares against it.
+  const [baseline, setBaseline] = useState(() => JSON.stringify(emptyDraft()));
+  const applyDraft = (next: ReturnType<typeof emptyDraft>) => {
+    setDraft(next);
+    setBaseline(JSON.stringify(next));
+  };
+  const dirty = JSON.stringify(draft) !== baseline;
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -101,7 +109,7 @@ export function RolesTab({
     setCreating(false);
     void getRole(role.id)
       .then((detail: RoleDetail) =>
-        setDraft({
+        applyDraft({
           name: detail.name,
           description: detail.description,
           permissions: detail.permissions ?? [],
@@ -115,7 +123,7 @@ export function RolesTab({
   const startCreate = () => {
     setCreating(true);
     setSelectedId(null);
-    setDraft(emptyDraft());
+    applyDraft(emptyDraft());
   };
 
   useEffect(() => {
@@ -154,6 +162,7 @@ export function RolesTab({
       },
       busy,
       canDelete: !creating && selectedId !== null,
+      dirty,
     });
   });
 
@@ -191,7 +200,7 @@ export function RolesTab({
         if (embedded) onCreated?.(created.id);
         load();
         void getRole(created.id).then((detail) =>
-          setDraft({
+          applyDraft({
             name: detail.name,
             description: detail.description,
             permissions: detail.permissions ?? [],
@@ -201,6 +210,7 @@ export function RolesTab({
         );
       } else if (selectedId !== null) {
         await updateRole(selectedId, payload, csrfToken ?? "");
+        setBaseline(JSON.stringify(draft));
         useToastStore.getState().push(t("roles.saved"), "success");
         load();
       }
@@ -217,7 +227,7 @@ export function RolesTab({
       useToastStore.getState().push(t("roles.deleted", { name: role.name }), "success");
       if (selectedId === role.id) {
         setSelectedId(null);
-        setDraft(emptyDraft());
+        applyDraft(emptyDraft());
         setCreating(false);
       }
       load();

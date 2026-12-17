@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useId, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../i18n";
 import { Icon } from "./Icon";
@@ -14,12 +14,18 @@ interface ModalProps {
   closeDisabled?: boolean;
   dismissOnBackdrop?: boolean;
   blockDragEvents?: boolean;
+  /**
+   * Leave the studio navigation (rail + tree panel) uncovered and
+   * usable: elements can be dragged from the trees into the dialog
+   * (pickers). Optional per dialog; small screens cover everything.
+   */
+  keepSidebar?: boolean;
 }
 
 const focusableSelector = "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), iframe, [contenteditable='true'], [tabindex]:not([tabindex='-1'])";
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function Modal({ title, onClose, children, footer, className = "", backdropClassName = "", descriptionId, closeDisabled = false, dismissOnBackdrop = true, blockDragEvents = false }: ModalProps) {
+export function Modal({ title, onClose, children, footer, className = "", backdropClassName = "", descriptionId, closeDisabled = false, dismissOnBackdrop = true, blockDragEvents = false, keepSidebar = false }: ModalProps) {
   const t = useT();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -28,6 +34,28 @@ export function Modal({ title, onClose, children, footer, className = "", backdr
   const closeDisabledRef = useRef(closeDisabled);
   onCloseRef.current = onClose;
   closeDisabledRef.current = closeDisabled;
+  // keepSidebar: the backdrop starts where the workspace starts, so the
+  // rail and the tree panel stay visible and draggable (follows the
+  // panel when it is resized or collapsed).
+  const [sidebarInset, setSidebarInset] = useState(0);
+  useClientLayoutEffect(() => {
+    if (!keepSidebar) return;
+    // Stacked on another dialog, the lower backdrop covers the sidebar
+    // anyway: then this one covers everything like a normal dialog.
+    const stacked = Array.from(document.querySelectorAll("[data-studio-modal]")).some((dialog) => dialog !== dialogRef.current);
+    if (stacked) return;
+    const workspace = document.querySelector<HTMLElement>(".studio-workspace");
+    if (!workspace) return;
+    const measure = () => setSidebarInset(window.innerWidth > 900 ? Math.max(0, workspace.getBoundingClientRect().left) : 0);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(workspace);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [keepSidebar]);
 
   useClientLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -69,7 +97,8 @@ export function Modal({ title, onClose, children, footer, className = "", backdr
   }, []);
 
   const content = (
-    <div className={`studio-modal-backdrop ${backdropClassName}`} onClick={(event) => {
+    <div className={`studio-modal-backdrop${keepSidebar && sidebarInset > 0 ? " studio-modal-backdrop-sidebar" : ""} ${backdropClassName}`}
+      style={keepSidebar && sidebarInset > 0 ? { left: sidebarInset } : undefined} onClick={(event) => {
       if (event.target === event.currentTarget && dismissOnBackdrop && !closeDisabled) onClose();
     }} onDragOver={blockDragEvents ? (event) => event.stopPropagation() : undefined}
       onDrop={blockDragEvents ? (event) => event.stopPropagation() : undefined}>

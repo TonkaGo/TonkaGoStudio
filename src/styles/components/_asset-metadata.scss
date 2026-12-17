@@ -1,0 +1,234 @@
+@use "../variables" as *;
+
+// Asset "Metadaten" section (features/assets/AssetMetadataPanel):
+// editable cards left, read-only facts right.
+
+.asset-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--tonkago-space-4);
+
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.asset-meta-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-4);
+  min-width: 0;
+}
+
+.asset-meta-empty {
+  margin: 0;
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-sm);
+}
+
+.asset-meta-muted {
+  color: var(--tonkago-color-text-muted);
+}
+
+.asset-meta-mono {
+  font-family: var(--tonkago-font-mono, monospace);
+  font-size: var(--tonkago-font-size-sm);
+  word-break: break-all;
+}
+
+// Compact tables (custom entries, embedded groups).
+.asset-meta-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--tonkago-font-size-sm);
+
+  th,
+  td {
+    padding: 0.3rem 0.4rem;
+    border-bottom: 1px solid var(--tonkago-color-border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  tbody tr:hover {
+    background: var(--tonkago-color-surface-alt);
+  }
+}
+
+// Inline editors look like plain text until hovered/focused.
+.asset-meta-custom {
+  td:nth-child(1) { width: 28%; }
+  td:nth-child(2) { width: 7.5rem; }
+  td:nth-child(3) { width: 7rem; }
+  td:last-child { width: 2.25rem; }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+
+    &:hover {
+      border-color: var(--tonkago-color-border);
+    }
+
+    &:focus {
+      border-color: var(--tonkago-color-primary);
+      background-color: var(--tonkago-color-surface);
+    }
+  }
+
+  input.is-invalid {
+    border-color: var(--tonkago-color-danger);
+  }
+}
+
+.asset-meta-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem var(--tonkago-space-3);
+  margin: 0;
+  font-size: var(--tonkago-font-size-sm);
+
+  dt {
+    color: var(--tonkago-color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.asset-meta-group {
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  overflow: hidden;
+
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    padding: 0.35rem var(--tonkago-space-2);
+    background: var(--tonkago-color-surface-alt);
+    font-size: var(--tonkago-font-size-sm);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    > .material-symbol {
+      font-size: 1.1rem;
+      transform: rotate(-90deg);
+      transition: transform 120ms ease;
+    }
+
+    .asset-meta-muted {
+      margin-left: auto;
+      font-weight: 400;
+    }
+  }
+
+  &[open] > summary > .material-symbol {
+    transform: none;
+  }
+
+  .asset-meta-table {
+    th {
+      width: 38%;
+      color: var(--tonkago-color-text-muted);
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    td:nth-child(2) {
+      max-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    td:last-child {
+      width: 2rem;
+      text-align: right;
+    }
+
+    .icon-button {
+      opacity: 0;
+    }
+
+    tr:hover .icon-button,
+    .icon-button:focus-visible {
+      opacity: 1;
+    }
+  }
+}
+
+// Language tabs above the localized texts (alt, title, description);
+// the dot shows how many of the three are filled for that language.
+.asset-meta-langtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-1);
+}
+
+.asset-meta-langtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.9rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-pill);
+  background: var(--tonkago-color-surface);
+  color: var(--tonkago-color-text-muted);
+  font-family: var(--tonkago-font-mono, monospace);
+  font-size: var(--tonkago-font-size-sm);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--tonkago-color-primary);
+  }
+
+  &.is-active {
+    border-color: var(--tonkago-color-primary);
+    background: var(--tonkago-color-primary-soft);
+    color: var(--tonkago-color-primary-hover);
+    font-weight: 600;
+  }
+}
+
+.asset-meta-fill {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--tonkago-color-border);
+
+  &.is-partial {
+    background: var(--tonkago-color-warning, #d99a2b);
+  }
+
+  &.is-full {
+    background: var(--tonkago-color-success, #3a9a5b);
+  }
+}

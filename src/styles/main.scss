@@ -20,10 +20,11 @@
 @use "components/address-fields";
 @use "components/flag-icon";
 @use "components/action-footer";
-@use "components/admin-page-header";
+@use "components/page-frame";
 @use "components/notifications";
 @use "components/modals";
 @use "components/grids";
+@use "components/data-grid";
 @use "components/icons";
 @use "components/edit-lock";
 @use "components/error-boundary";
@@ -37,12 +38,14 @@
 // --- administration ---
 @use "components/settings";
 @use "components/admin-area";
+@use "components/profile";
 @use "components/admin-widgets";
 @use "components/translations";
 @use "components/administration/tags";
 
 // --- editors ---
 @use "components/asset-editor";
+@use "components/asset-metadata";
 @use "components/document-editor";
 @use "components/documents/document-versions";
 @use "components/layout-editor";

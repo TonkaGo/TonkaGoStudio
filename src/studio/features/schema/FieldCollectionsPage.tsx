@@ -1,8 +1,8 @@
 // Field collections page in the shared SettingsWorkspace layout
 // (like the classes page): searchable list on the left, opened
-// collections as sub-tabs above the editor, shared bottom bar
-// (reload / new / export / import / save) below.
-import { useCallback, useEffect, useRef, useState } from "react";
+// collections as sub-tabs above the editor, shared action footer
+// (reload / more: export, import / discard / save) below.
+import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
 import { apiFetch } from "../../../api/client";
@@ -13,9 +13,8 @@ import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
-import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
+import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { FieldCollectionsTab, type FieldCollectionActions } from "./FieldCollectionsTab";
-import { useTabsStore } from "../../workspace/tabsStore";
 import { useSchemaBulkStore } from "./schemaBulkStore";
 
 type CollectionRow = Awaited<ReturnType<typeof listFieldCollections>>[number];
@@ -25,8 +24,7 @@ export function FieldCollectionsPage() {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [collections, setCollections] = useState<CollectionRow[]>([]);
   const { openIds, activeId, select, close, reorder } = useSettingsTabs(null);
-  const actionsRef = useRef(new Map<string, FieldCollectionActions>());
-  const [, setActionsTick] = useState(0);
+  const editors = useEditorRegistry<FieldCollectionActions>(activeId);
 
   const load = useCallback(async () => {
     try {
@@ -42,35 +40,21 @@ export function FieldCollectionsPage() {
 
   const registerActions = (id: string | number) => (actions: FieldCollectionActions | null) => {
     const key = String(id);
-    const previous = actionsRef.current.get(key);
-    if (actions) {
-      actionsRef.current.set(key, {
-        ...actions,
-        created: (newKey: string) => {
-          select(newKey);
-          close(key);
-          void load();
-        },
-        deleted: () => {
-          close(key);
-          void load();
-        },
-      } as FieldCollectionActions);
-    } else {
-      actionsRef.current.delete(key);
-    }
-    if (previous?.busy !== actions?.busy || previous?.dirty !== actions?.dirty) {
-      setActionsTick((current) => current + 1);
-    }
+    editors.register(id)(actions ? {
+      ...actions,
+      created: (newKey: string) => {
+        select(newKey);
+        close(key);
+        void load();
+      },
+      deleted: () => {
+        close(key);
+        void load();
+      },
+    } as FieldCollectionActions : null);
   };
 
-  const activeActions = activeId !== null ? actionsRef.current.get(String(activeId)) : undefined;
-  const setMainDirty = useTabsStore((state) => state.setDirty);
-  const mainTabKey = useTabsStore((state) => state.activeKey);
-  const anyDirty = [...actionsRef.current.values()].some((actions) => actions.dirty);
-  useEffect(() => {
-    if (mainTabKey) setMainDirty(mainTabKey, anyDirty);
-  }, [anyDirty, mainTabKey, setMainDirty]);
+  const activeActions = editors.active;
 
   const exportByKey = async (key: string, label: string) => {
     try {
@@ -113,7 +97,7 @@ export function FieldCollectionsPage() {
       openIds={openIds}
       onSelect={select}
       onClose={(id) => {
-        actionsRef.current.delete(String(id));
+        editors.forget(id);
         close(id);
       }}
       onReorder={reorder}
@@ -129,63 +113,55 @@ export function FieldCollectionsPage() {
       ]}
       onCreate={() => select("new")}
       createLabel={t("collections.new")}
-      onReload={() => void load()}
+      onReload={() => {
+        void load();
+        activeActions?.reloadCollection();
+      }}
+      reloadDisabled={activeActions?.busy}
+      headActions={
+        <FooterMoreMenu
+          label={t("classes.more")}
+          items={[
+            { label: t("schema.bulk_export"), icon: "download", onClick: () => useSchemaBulkStore.getState().open("export") },
+            { label: t("schema.bulk_import"), icon: "upload", onClick: () => useSchemaBulkStore.getState().open("import") },
+          ]}
+        />
+      }
+      editorActions={activeActions}
+      dirtyIds={editors.dirtyIds}
+      emptyHint={t("collections.select_hint")}
       footerActions={
         activeActions ? (
-            <>
-              <button
-                type="button"
-                className="document-footer-reload"
-                aria-label={t("common.reload")}
-                title={t("common.reload")}
-                disabled={activeActions.busy}
-                onClick={activeActions.reloadCollection}
-              >
-                <Icon name="refresh" aria-hidden />
-              </button>
-              <FooterMoreMenu
-                label={t("classes.more")}
-                disabled={activeActions.busy}
-                items={[
-                { label: t("collections.export"), icon: "download", disabled: String(activeId) === "new", onClick: activeActions.exportCollection },
-                { label: t("collections.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importCollection },
-                { label: t("schema.bulk_export"), icon: "download", onClick: () => useSchemaBulkStore.getState().open("export") },
-                { label: t("schema.bulk_import"), icon: "upload", onClick: () => useSchemaBulkStore.getState().open("import") },
-                ]}
-              />
-              <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
-                {t("common.discard")}
-              </button>
-              <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>
-                {t("common.save")}
-              </button>
-            </>
-          ) : null
+          <FooterMoreMenu
+            label={t("classes.more")}
+            disabled={activeActions.busy}
+            items={[
+              { label: t("collections.export"), icon: "download", disabled: String(activeId) === "new", onClick: activeActions.exportCollection },
+              { label: t("collections.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importCollection },
+            ]}
+          />
+        ) : null
       }
     >
       {(active, open) =>
-        open.length === 0 ? (
-          <p className="hint">{t("collections.select_hint")}</p>
-        ) : (
-          open.map((id) => (
-            <div key={String(id)} hidden={String(id) !== String(active)}>
-              <FieldCollectionsTab
-                collectionKey={String(id)}
-                embedded
-                onActions={registerActions(id)}
-                onCreated={(newKey) => {
-                  select(newKey);
-                  close(String(id));
-                  void load();
-                }}
-                onDeleted={() => {
-                  close(String(id));
-                  void load();
-                }}
-              />
-            </div>
-          ))
-        )
+        open.map((id) => (
+          <div key={String(id)} className="settings-editor settings-editor-flush" hidden={String(id) !== String(active)}>
+            <FieldCollectionsTab
+              collectionKey={String(id)}
+              embedded
+              onActions={registerActions(id)}
+              onCreated={(newKey) => {
+                select(newKey);
+                close(String(id));
+                void load();
+              }}
+              onDeleted={() => {
+                close(String(id));
+                void load();
+              }}
+            />
+          </div>
+        ))
       }
     </SettingsWorkspace>
   );

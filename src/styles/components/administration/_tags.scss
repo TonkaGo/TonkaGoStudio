@@ -1,17 +1,17 @@
 
 
 // ---- Tag configurator ----
-// Header (title + Neu + search on one line) is the global
-// AdminPageHeader; only the panel inset lives here.
+// Header (title + Neu + search on one line) is the shared
+// PageHead; only the panel inset lives here.
 .tags-configurator {
   padding: var(--tonkago-space-3);
 }
 
-.tags-configurator .admin-page-header-search .tag-search-field {
+.page-head-search .tag-search-field {
   width: min(16rem, 40vw);
 }
 
-.tags-configurator .admin-page-header-search .tag-search-field input {
+.page-head-search .tag-search-field input {
   width: 100%;
 }
 

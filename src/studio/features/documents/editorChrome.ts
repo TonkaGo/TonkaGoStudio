@@ -2,7 +2,7 @@
 // and the field menu button injected into the preview document.
 import { getTonkaIcon } from "../../ui/tonka-icons";
 
-export const iconFontURL = new URL("../../ui/material-symbols-subset.woff2", import.meta.url).href;
+export const iconFontURL = new URL("../../ui/material-symbols-outlined.woff2", import.meta.url).href;
 
 export function editorIcon(doc: Document, name: string): HTMLSpanElement {
   const icon = doc.createElement("span");

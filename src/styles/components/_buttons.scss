@@ -1,5 +1,167 @@
-// Shared button colour variants (one name per meaning).
-// .primary is the default action, .danger marks destructive actions.
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// Shared button variants (one name per meaning), used across the
+// whole studio: footers, page heads, grids, modals.
+//   .primary   default / confirming action (filled brand colour)
+//   .danger    destructive action (red text, soft red hover)
+//   .danger-solid  destructive confirm (filled red)
+//   .ghost     quiet secondary action without border
+//   .icon-button   square icon-only action
+button.primary,
+a.button.primary {
+  border-color: var(--tonkago-color-primary);
+  background: var(--tonkago-color-primary);
+  color: var(--tonkago-color-text-inverse);
+  font-weight: 600;
+  box-shadow: var(--tonkago-shadow-sm);
+
+  &:hover:not(:disabled) {
+    border-color: var(--tonkago-color-primary-hover);
+    background: var(--tonkago-color-primary-hover);
+  }
+}
+
 .danger {
   color: var(--tonkago-color-danger);
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--tonkago-color-danger) 35%, var(--tonkago-color-border));
+  background: var(--tonkago-color-danger-soft);
+}
+
+button.danger-solid {
+  border-color: var(--tonkago-color-danger);
+  background: var(--tonkago-color-danger);
+  color: var(--tonkago-color-text-inverse);
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--tonkago-color-danger) 85%, black);
+  }
+}
+
+button.ghost {
+  border-color: transparent;
+  background: transparent;
+
+  &:hover:not(:disabled) {
+    background: var(--tonkago-color-surface-muted);
+  }
+}
+
+button.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-color: transparent;
+  border-radius: var(--tonkago-radius-md);
+  background: transparent;
+  color: var(--tonkago-color-text-muted);
+
+  &:hover:not(:disabled) {
+    background: var(--tonkago-color-surface-muted);
+    color: var(--tonkago-color-text);
+  }
+
+  &.danger:hover:not(:disabled) {
+    background: var(--tonkago-color-danger-soft);
+    color: var(--tonkago-color-danger);
+  }
+
+  .material-symbol {
+    font-size: 1.125rem;
+  }
+}
+
+// Small count / state pill (list meta, grid status columns).
+.studio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: var(--tonkago-radius-pill);
+  background: var(--tonkago-color-surface-muted);
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+
+  &.is-success {
+    background: var(--tonkago-color-success-soft);
+    color: var(--tonkago-color-success);
+  }
+
+  &.is-danger {
+    background: var(--tonkago-color-danger-soft);
+    color: var(--tonkago-color-danger);
+  }
+
+  &.is-primary {
+    background: var(--tonkago-color-primary-soft);
+    color: var(--tonkago-color-primary-hover);
+  }
+}
+
+// Empty state: icon, message and an optional call to action,
+// centred in lists, grids and editors without content.
+.studio-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-5) var(--tonkago-space-3);
+  color: var(--tonkago-color-text-muted);
+  text-align: center;
+
+  > .material-symbol {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--tonkago-color-primary-soft);
+    color: var(--tonkago-color-primary);
+    font-size: 1.5rem;
+  }
+
+  strong {
+    color: var(--tonkago-color-text);
+    font-size: var(--tonkago-font-size-md);
+  }
+
+  p {
+    max-width: 28rem;
+    margin: 0;
+    font-size: var(--tonkago-font-size-sm);
+  }
+}
+
+// Loading skeleton bars (lists and grids while data loads).
+.studio-skeleton {
+  display: block;
+  height: 0.85rem;
+  border-radius: var(--tonkago-radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--tonkago-color-surface-muted) 0%,
+    var(--tonkago-color-surface-alt) 50%,
+    var(--tonkago-color-surface-muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: studio-skeleton 1.2s ease-in-out infinite;
+}
+
+@keyframes studio-skeleton {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-skeleton { animation: none; }
 }

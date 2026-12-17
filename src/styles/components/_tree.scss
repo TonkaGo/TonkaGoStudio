@@ -192,7 +192,7 @@
   background: var(--tonkago-color-surface);
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-sm);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+  box-shadow: var(--tonkago-shadow-md);
   min-width: 12rem;
   padding: var(--tonkago-space-1) 0;
   display: flex;
@@ -225,7 +225,7 @@
     display: inline-flex;
     flex: 0 0 1.1rem;
     justify-content: center;
-    color: var(--tonkago-color-muted);
+    color: var(--tonkago-color-text-muted);
 
     .material-symbol {
       font-size: 1rem;
@@ -248,7 +248,7 @@
     font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--tonkago-color-muted);
+    color: var(--tonkago-color-text-muted);
     pointer-events: none;
   }
 
@@ -273,7 +273,7 @@
       background: var(--tonkago-color-surface);
       border: 1px solid var(--tonkago-color-border);
       border-radius: var(--tonkago-radius-sm);
-      box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+      box-shadow: var(--tonkago-shadow-md);
       min-width: 11rem;
       padding: var(--tonkago-space-1) 0;
       flex-direction: column;
