@@ -22,6 +22,8 @@ import {
 } from "../../../api/endpoints";
 import { apiFetch } from "../../../api/client";
 import { listLanguages, type Language } from "../../../api/languages";
+import { getAsset } from "../../../api/assets";
+import { getDocument } from "../../../api/documents";
 import type { Class, ClassField } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
@@ -43,7 +45,35 @@ import { useObjectMenu } from "./useObjectMenu";
 
 // Field types that render well in a table; blocks and structured
 // fields are skipped.
-const GRID_FIELD_TYPES = new Set(["input", "textarea", "wysiwyg", "date", "select", "asset", "image", "checkbox", "number"]);
+const GRID_FIELD_TYPES = new Set([
+  "input", "textarea", "wysiwyg", "date", "datetime", "time", "select", "multiselect", "asset", "assets", "image",
+  "relation", "relations", "checkbox", "number", "slider", "color", "link", "country", "countries", "language",
+  "languages", "daterange", "quantityvalue", "newsletteractive", "newsletterconfirmed",
+]);
+
+// Field types that hold references to other elements; the grid shows the
+// target's name instead of {"type","id"}.
+const REFERENCE_TYPES = new Set(["relation", "relations", "asset", "assets", "image"]);
+
+type RefLabels = Record<string, string>;
+
+// referencesOf lists the {type,id} targets of a reference field value.
+function referencesOf(field: ClassField, value: unknown): { type: string; id: number }[] {
+  const fallback = field.type === "asset" || field.type === "assets" || field.type === "image" ? "asset" : "object";
+  const items = Array.isArray(value) ? value : value === null || value === undefined || value === "" ? [] : [value];
+  const result: { type: string; id: number }[] = [];
+  for (const item of items) {
+    if (typeof item === "number") result.push({ type: fallback, id: item });
+    else if (isRecord(item) && typeof item.id === "number") result.push({ type: typeof item.type === "string" ? item.type : fallback, id: item.id });
+  }
+  return result;
+}
+
+async function referenceLabel(ref: { type: string; id: number }): Promise<string> {
+  if (ref.type === "asset") return (await getAsset(ref.id)).filename;
+  if (ref.type === "document") return (await getDocument(ref.id)).key;
+  return (await getObject(ref.id)).object.key;
+}
 
 // Field types edited in place, mapped to the grid's cell editor.
 const INLINE_TYPES: Record<string, GridCellType> = {
@@ -73,8 +103,15 @@ function fieldValue(data: Record<string, unknown>, field: ClassField, language: 
 }
 
 // displayOf renders values the cell editors cannot (assets, lists).
-function displayOf(value: unknown): string {
-  if (value === null || value === undefined) return "";
+function displayOf(value: unknown, field?: ClassField, labels?: RefLabels): string {
+  if (value === null || value === undefined || value === "") return "";
+  if (field && REFERENCE_TYPES.has(field.type)) {
+    return referencesOf(field, value).map((ref) => labels?.[`${ref.type}:${ref.id}`] ?? `#${ref.id}`).join(", ");
+  }
+  if (isRecord(value) && field?.type === "quantityvalue") return `${value.value ?? ""} ${value.unit ?? ""}`.trim();
+  if (isRecord(value) && field?.type === "daterange") return `${value.from ?? ""} – ${value.to ?? ""}`;
+  if (isRecord(value) && field?.type === "link") return String(value.href ?? value.url ?? value.path ?? "");
+  if (field?.type === "datetime" && typeof value === "string" && !Number.isNaN(Date.parse(value))) return new Date(value).toLocaleString();
   if (typeof value === "boolean") return value ? "✓" : "—";
   if (Array.isArray(value)) return value.map((item) => (isRecord(item) ? JSON.stringify(item) : String(item))).join(", ");
   if (isRecord(value)) return String(value.path ?? value.filename ?? JSON.stringify(value));
@@ -230,6 +267,10 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
     )));
   };
 
+  // Names of referenced elements, loaded for the visible rows only.
+  const [refLabels, setRefLabels] = useState<RefLabels>({});
+  const requestedRefs = useRef(new Set<string>());
+
   const allColumns = useMemo<GridColumn<ObjectGridRow>[]>(() => {
     const dateCell = (_row: ObjectGridRow, value: unknown) => (value ? new Date(String(value)).toLocaleString() : "");
     const dynamic = fieldColumns.map<GridColumn<ObjectGridRow>>((field, index) => {
@@ -254,7 +295,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
         options,
         align: field.type === "checkbox" ? "center" : field.type === "number" ? "end" : undefined,
         value: (row) => fieldValue(row.data ?? {}, field, language),
-        render: editable ? undefined : (_row, value) => displayOf(value),
+        render: editable ? undefined : (_row, value) => displayOf(value, field, refLabels),
       };
     });
     return [
@@ -276,7 +317,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
       { key: "created_at", header: t("common.created_at"), width: 160, render: dateCell },
       { key: "updated_at", header: t("common.modified"), width: 160, render: dateCell },
     ];
-  }, [fieldColumns, language, t]);
+  }, [fieldColumns, language, t, refLabels]);
 
   // Per-user column choice per class (fixed and field columns), stored in the
   // profile on the server. A choice made before in this browser's
@@ -308,6 +349,24 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
     [fieldColumns, columns],
   );
   const hasLocalized = visibleFields.some((field) => field.localized);
+
+  useEffect(() => {
+    const wanted = new Map<string, { type: string; id: number }>();
+    for (const field of visibleFields) {
+      if (!REFERENCE_TYPES.has(field.type)) continue;
+      for (const row of rows) {
+        for (const ref of referencesOf(field, fieldValue(row.data ?? {}, field, language))) {
+          const key = `${ref.type}:${ref.id}`;
+          if (!requestedRefs.current.has(key)) wanted.set(key, ref);
+        }
+      }
+    }
+    if (wanted.size === 0) return;
+    for (const key of wanted.keys()) requestedRefs.current.add(key);
+    void Promise.all([...wanted].map(async ([key, ref]) => [key, await referenceLabel(ref).catch(() => `#${ref.id}`)] as const)).then((pairs) => {
+      setRefLabels((current) => ({ ...current, ...Object.fromEntries(pairs) }));
+    });
+  }, [rows, visibleFields, language]);
 
   const fieldByKey = useMemo(() => new Map(visibleFields.map((field) => [`${FIELD_PREFIX}${field.name}`, field])), [visibleFields]);
 
