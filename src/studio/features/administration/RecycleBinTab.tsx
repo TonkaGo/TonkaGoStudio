@@ -14,6 +14,7 @@ import { Icon } from "../../ui/Icon";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { useToastStore } from "../../ui/toastStore";
+import { ReloadButton } from "../../ui/ReloadButton";
 
 interface RecycleBinRow {
   id: number;
@@ -125,9 +126,7 @@ export function RecycleBinTab() {
       footerLabel={t("recyclebin.title")}
       footerInfo={
         <>
-          <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} onClick={load}>
-            <Icon name="refresh" aria-hidden />
-          </button>
+          <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("recyclebin.hint")}</span>
         </>
       }

@@ -36,6 +36,7 @@ import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
 import { collectionEntryString, flattenData, flattenLocalized, parseCollectionEntryValue, parseDateRangeValue, parseQuantityValue, sliderBoundsOf, translateLayoutText } from "./objectFieldValues";
 import { EditorShell } from "../../ui/EditorShell";
+import { locateInTree as locateElement } from "../../tree/locate";
 export { collectionEntryString, parseCollectionEntryValue, parseDateRangeValue, parseQuantityValue, sliderBoundsOf } from "./objectFieldValues";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection;
@@ -413,11 +414,7 @@ export function ObjectTab({ objectId }: Props) {
   const jumpToID = (target: number) => {
     openObjectTab(target, `ID ${target}`);
   };
-  const locateInTree = () => {
-    window.dispatchEvent(
-      new CustomEvent("tonkago:tree-locate-object", { detail: { id: objectId } }),
-    );
-  };
+  const locateInTree = () => locateElement("object", objectId);
 
   // Bundle editor actions (declarative integration + native SDK):
   // the footer renders one button per registration; endpoints and
@@ -459,6 +456,7 @@ export function ObjectTab({ objectId }: Props) {
             controlsId="object-panel-content"
           />
           <ElementIdJump
+            kind="object"
             elementId={objectId}
             path={detail.object.path}
             onJump={jumpToID}
@@ -505,6 +503,7 @@ export function ObjectTab({ objectId }: Props) {
             controlsId="object-panel-content"
           />
           <ElementIdJump
+            kind="object"
             elementId={objectId}
             path={detail?.object.path}
             onJump={jumpToID}

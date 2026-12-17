@@ -12,6 +12,7 @@ import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { useOpenTab } from "../../workspace/tabRoutes";
+import { ReloadButton } from "../../ui/ReloadButton";
 
 interface EmailLogRow {
   id: number;
@@ -103,9 +104,7 @@ export function EmailLogTab() {
       }
       footerLabel={t("emaillog.title")}
       footerInfo={
-        <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} onClick={load}>
-          <Icon name="refresh" aria-hidden />
-        </button>
+        <ReloadButton onReload={load} />
       }
       footerActions={<span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>}
     >

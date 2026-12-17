@@ -122,71 +122,108 @@
   font-weight: 600;
 }
 
-// ---- Tag assignment (global components, stacked like the editor) ----
-// Picker on top, assigned tags below, both across the full
-// panel width — but their content (tree rows, table) keeps
-// the compact widths from the two-pane layout instead of
-// stretching with the panel.
+// ---- Tag assignment: tree card + assigned chips card side by side ----
 .tags-assignment {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
+  align-items: start;
   gap: var(--tonkago-space-4);
   width: 100%;
-  max-width: none;
-}
 
-.tags-assignment-picker {
-  min-width: 0;
-  width: 100%;
-}
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.tags-assignment-detail {
-  min-width: 0;
-  width: 100%;
-  padding: 0;
-}
-
-// Compact content widths inside the full-width columns.
-.tags-assignment-picker .tag-tree-picker-search {
-  max-width: 22rem;
+  .studio-card > header .studio-pill {
+    margin-left: var(--tonkago-space-1);
+  }
 }
 
 .tags-assignment-picker .tag-tree-picker-tree {
-  max-width: 22rem;
+  max-height: min(60vh, 32rem);
+  overflow-y: auto;
 }
 
-.tags-assignment-detail .assigned-tags-table {
-  width: 100%;
-  max-width: 34rem;
-}
-
-.tags-assignment-head {
+.assigned-tags {
   display: flex;
-  align-items: center;
-  gap: var(--tonkago-space-3);
-  margin-bottom: var(--tonkago-space-3);
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.tags-assignment-head strong {
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.tags-assignment-actions {
+.assigned-tag {
   display: inline-flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.25rem 0.3rem 0.25rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--tonkago-color-primary) 30%, var(--tonkago-color-border));
+  border-radius: var(--tonkago-radius-pill);
+  background: var(--tonkago-color-primary-soft);
+  color: var(--tonkago-color-text);
+  font-size: var(--tonkago-font-size-sm);
+
+  > .material-symbol {
+    flex: none;
+    color: var(--tonkago-color-primary);
+    font-size: 1rem;
+  }
+
+  .assigned-tag-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .assigned-tag-parent {
+    margin-right: 0.3rem;
+    color: var(--tonkago-color-text-muted);
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  button {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--tonkago-color-text-muted);
+    cursor: pointer;
+
+    .material-symbol {
+      font-size: 0.95rem;
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--tonkago-color-danger);
+      color: #fff;
+    }
+  }
 }
 
-.tags-assignment-actions > button:first-child {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-  white-space: nowrap;
-}
+.assigned-tags-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-5, 2rem) var(--tonkago-space-3);
+  border: 1px dashed var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-sm);
 
-.tags-assignment-actions > button + button {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  border-left: none;
-  padding-left: var(--tonkago-space-2);
-  padding-right: var(--tonkago-space-2);
+  .material-symbol {
+    font-size: 1.75rem;
+    opacity: 0.6;
+  }
 }

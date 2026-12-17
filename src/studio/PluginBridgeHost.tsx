@@ -2,7 +2,7 @@
 // (ARCHITECTURE.md §Erweiterbarkeit). Handles bridge actions and the
 // element selector for plugin requests; toasts live in the global
 // ToastStack. Mounted once in the layout.
-import { useT } from "./i18n";
+import { t as translate, useT } from "./i18n";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuthStore } from "./auth/authStore";
@@ -51,8 +51,7 @@ export function PluginBridgeHost() {
         if (!["document", "asset", "object"].includes(kind)) {
           return;
         }
-        const titles: Record<string, string> = { document: "Seite", asset: "Asset", object: "Objekt" };
-        openTab({ kind: kind as "document" | "asset" | "object", title: `${titles[kind]} ${id}`, ref: id });
+        openTab({ kind: kind as "document" | "asset" | "object", title: `${translate(`common.kind_${kind}`)} ${id}`, ref: id });
       },
       selectElement: (kinds) => {
         const allowed = kinds.filter((kind): kind is ElementSelectorKind =>

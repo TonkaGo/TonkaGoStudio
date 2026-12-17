@@ -1,7 +1,5 @@
-// Asset tab with a left sub-navigation (Vorschau, Metadaten, Bild
-// bearbeiten, Versionen). The focus point is picked directly on the
-// image and stored in the metadata; the image editor crops/scales and
-// creates a new version.
+// Asset folder overview: the folder's direct children as preview tiles
+// or a list (shared FolderOverview); a click opens the child asset.
 
 import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
@@ -10,78 +8,74 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AssetThumb } from "../../ui/AssetThumb";
+import { FolderOverview, type FolderOverviewItem } from "../../ui/FolderOverview";
 import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
+
+const ASSET_TYPE_KEYS: Record<string, string> = {
+  folder: "folder.asset_type_folder",
+  image: "folder.asset_type_image",
+  video: "folder.asset_type_video",
+  audio: "folder.asset_type_audio",
+  document: "folder.asset_type_document",
+};
 
 export function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterConfig: string | null }) {
   const t = useT();
   const openTab = useOpenTab();
   const [children, setChildren] = useState<Asset[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     setChildren([]);
+    setLoading(true);
     void listAssetChildren(asset.id)
-      .then(setChildren)
-      .catch((err) => pushErrorToast(messageOf(err)));
+      .then((rows) => {
+        if (!cancelled) setChildren(rows);
+      })
+      .catch((err) => pushErrorToast(messageOf(err)))
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [asset.id]);
 
+  const items: FolderOverviewItem[] = children.map((child) => {
+    const extension = child.filename.includes(".") ? child.filename.split(".").pop()?.toUpperCase() : "";
+    const facts = child.type === "folder"
+      ? ""
+      : [extension, child.width && child.height ? `${child.width} × ${child.height}` : "", formatSize(child.size_bytes)].filter(Boolean).join(" · ");
+    return {
+      id: child.id,
+      name: child.filename,
+      sub: child.path,
+      typeLabel: ASSET_TYPE_KEYS[child.type] ? t(ASSET_TYPE_KEYS[child.type]) : child.type,
+      isFolder: child.type === "folder",
+      preview: child.type === "folder" ? (
+        <FolderPreview folderID={child.id} label={child.filename} videoPosterConfig={videoPosterConfig} />
+      ) : child.type === "video" && videoPosterConfig ? (
+        <VideoAssetThumb assetID={child.id} configName={videoPosterConfig} label={child.filename} />
+      ) : (
+        <AssetThumb src={thumbnailURL(child)} icon={child.type === "video" ? "movie" : child.type === "document" ? "description" : "image"} label={child.filename} />
+      ),
+      meta: facts || undefined,
+      updatedAt: child.updated_at,
+    };
+  });
+
   return (
-    <div className="grid-tab asset-tab">
-      <p className="hint">
-        {asset.path} · {children.length} {t("assets.linked_objects")}
-      </p>
-      
-      <table className="grid-table">
-        <thead>
-          <tr>
-            <th />
-            <th>{t("common.name")}</th>
-            <th>{t("common.type")}</th>
-            <th>{t("assets.size")}</th>
-            <th>{t("common.modified")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...children]
-            .sort((a, b) => {
-              const af = a.type === "folder" ? 0 : 1;
-              const bf = b.type === "folder" ? 0 : 1;
-              if (af !== bf) return af - bf;
-              return a.filename.localeCompare(b.filename);
-            })
-            .map((child) => (
-            <tr key={child.id} onClick={() => openTab({ kind: "asset", title: child.path || child.filename, ref: child.id })}>
-              <td className="grid-thumb">
-                {child.type === "folder" ? (
-                  <FolderPreview folderID={child.id} label={child.filename} videoPosterConfig={videoPosterConfig} />
-                ) : child.type === "video" && videoPosterConfig ? (
-                  <VideoAssetThumb assetID={child.id} configName={videoPosterConfig} label={child.filename} />
-                ) : (
-                  <AssetThumb src={thumbnailURL(child)} icon={child.type === "video" ? "movie" : child.type === "document" ? "description" : "image"} label={child.filename} />
-                )}
-              </td>
-              <td>{child.filename}</td>
-              <td>{child.type}</td>
-              <td>{child.type === "folder" ? "" : formatSize(child.size_bytes)}</td>
-              <td>{new Date(child.updated_at).toLocaleString()}</td>
-            </tr>
-          ))}
-          {children.length === 0 && (
-            <tr>
-              <td colSpan={5} className="grid-empty">
-                {t("assets.empty_folder_hint")}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+    <FolderOverview
+      kind="asset"
+      name={asset.filename || "/"}
+      path={asset.path}
+      items={items}
+      loading={loading}
+      emptyText={t("assets.empty_folder_hint")}
+      onOpen={(item) => openTab({ kind: "asset", title: item.sub || item.name, ref: item.id })}
+    />
   );
 }
-
-// ImageEditStage shows the asset rotated (CSS) with a draggable
-// crop rectangle drawn by mouse drag. The rectangle is reported
-// in pixels of the ROTATED image, matching the server pipeline
-// (rotate first, then crop). A full-image rectangle (crop 0)
-// means "no crop".

@@ -262,3 +262,16 @@
 .schema-bulk-drop { display: block; border: 2px dashed var(--tonkago-color-border); border-radius: 10px; padding: 24px; text-align: center; cursor: pointer; color: var(--tonkago-color-text-muted); }
 .schema-bulk-drop input[type='file'] { display: none; }
 .footer-spacer { flex: 1; }
+
+// Language editor: card grid on the flush editor surface.
+.language-tab {
+  padding: var(--tonkago-space-4);
+
+  .studio-card > header .flag-icon {
+    flex: none;
+  }
+
+  .studio-setting .hint {
+    margin: 0.15rem 0 0;
+  }
+}

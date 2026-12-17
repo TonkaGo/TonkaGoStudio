@@ -21,6 +21,7 @@ import { StudioSearchInput } from "./StudioFormElements";
 import { groupByGroupName } from "../features/schema/classGroups";
 import { TabStrip } from "./TabStrip";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
+import { ReloadButton } from "./ReloadButton";
 
 export type SettingsTabId = string | number;
 
@@ -357,18 +358,7 @@ export function SettingsWorkspace({
         label={typeof title === "string" ? title : createLabel}
         info={
           <>
-            {onReload && (
-              <button
-                type="button"
-                className="document-footer-reload"
-                aria-label={t("common.reload")}
-                title={t("common.reload")}
-                disabled={reloadDisabled}
-                onClick={onReload}
-              >
-                <Icon name="refresh" aria-hidden />
-              </button>
-            )}
+            {onReload && <ReloadButton onReload={onReload} disabled={reloadDisabled} dirty={editorActions?.dirty} />}
             {activeLabel && <strong>{activeLabel}</strong>}
             {editorActions?.dirty && <span className="studio-pill is-primary">{t("common.unsaved")}</span>}
           </>

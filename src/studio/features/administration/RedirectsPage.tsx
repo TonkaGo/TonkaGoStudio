@@ -23,6 +23,7 @@ import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { UrlChip } from "../../ui/UrlChip";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { ReloadButton } from "../../ui/ReloadButton";
 
 const STATUS_LABELS: Record<number, string> = {
   301: "301 – Moved Permanently",
@@ -310,9 +311,7 @@ export function RedirectsPage() {
       footerLabel={t("redirects.title")}
       footerInfo={
         <>
-          <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} onClick={load}>
-            <Icon name="refresh" aria-hidden />
-          </button>
+          <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </>
       }

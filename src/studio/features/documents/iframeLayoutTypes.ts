@@ -31,8 +31,22 @@ export interface BrickTypeView {
   key: string;
   label: string;
   description?: string;
+  // Material Symbols name from brick.json; the palette falls back to a
+  // built-in icon per well-known key.
+  icon?: string;
+  // Palette group from brick.json (text, media, layout, navigation, …).
+  category?: string;
   fields: BrickField[];
   settings?: BrickField[];
+}
+
+// AreaRule is the template configuration of one area
+// ({{ .Doc.Editable.Area "x" (dict "allowed" … "limit" …) }}), read
+// from the rendered data-area-* attributes.
+export interface AreaRule {
+  allowed: string[] | null;
+  limit: number;
+  label: string;
 }
 
 export interface IframeLayoutEditorHandle {
