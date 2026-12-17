@@ -14,38 +14,204 @@
   }
 }
 
-.cron-error {
-  color: var(--tonkago-color-danger);
+.cron-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-4);
 }
 
+.cron-card {
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+  box-shadow: var(--tonkago-shadow-sm);
+  overflow: hidden;
+}
+
+.cron-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  border-bottom: 1px solid var(--tonkago-color-border);
+
+  h3 {
+    margin: 0;
+    margin-right: auto;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+}
+
+.cron-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  .cron-live-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--tonkago-color-success);
+    animation: cron-live-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes cron-live-pulse {
+  50% { opacity: 0.35; }
+}
+
+.cron-table-wrap {
+  overflow-x: auto;
+}
+
+.cron-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  th {
+    padding: var(--tonkago-space-2) var(--tonkago-space-3);
+    border-bottom: 1px solid var(--tonkago-color-border);
+    background: var(--tonkago-color-surface-muted);
+    color: var(--tonkago-color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: var(--tonkago-space-2) var(--tonkago-space-3);
+    border-bottom: 1px solid var(--tonkago-color-border);
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  tbody tr:hover {
+    background: var(--tonkago-color-surface-muted);
+  }
+
+  .studio-pill .material-symbol {
+    font-size: 0.9rem;
+  }
+}
+
+.cron-name {
+  margin-right: var(--tonkago-space-2);
+  font-weight: 600;
+}
+
+.cron-bundle {
+  font-size: 0.7rem;
+}
+
+.cron-schedule {
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--tonkago-radius-sm, 4px);
+  background: var(--tonkago-color-surface-muted);
+  font-size: 0.8rem;
+}
+
+.cron-skipped {
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.8rem;
+}
+
+.cron-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cron-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: 999px;
+  background: var(--tonkago-color-surface);
+  color: var(--tonkago-color-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  .material-symbol {
+    font-size: 1.05rem;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--tonkago-color-primary);
+    background: color-mix(in srgb, var(--tonkago-color-primary) 8%, var(--tonkago-color-surface));
+  }
+
+  &:disabled {
+    color: var(--tonkago-color-text-muted);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.cron-error {
+  display: block;
+  max-width: 28rem;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  color: var(--tonkago-color-danger);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cron-logs-empty {
+  margin: 0;
+  padding: var(--tonkago-space-4);
+  text-align: center;
+}
+
+// Log console: calm terminal surface inside the card.
 .cron-log-console {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: 16rem;
+  max-height: 20rem;
   overflow-y: auto;
-  padding: var(--tonkago-space-2);
-  border: 1px solid var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius-md);
-  background: var(--tonkago-color-surface-inverse);
+  padding: var(--tonkago-space-3);
+  background: color-mix(in srgb, var(--tonkago-color-surface-inverse) 92%, transparent);
   color: var(--tonkago-color-text-inverse);
-  font-family: ui-monospace, monospace;
-  font-size: 0.75rem;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
 
 .cron-log-row {
-  display: flex;
-  gap: var(--tonkago-space-2);
+  display: grid;
+  grid-template-columns: auto minmax(7rem, auto) minmax(0, 1fr);
+  gap: var(--tonkago-space-3);
+  padding: 1px 0;
 }
 
 .cron-log-time {
-  opacity: 0.7;
+  opacity: 0.55;
   white-space: nowrap;
 }
 
 .cron-log-job {
-  font-weight: 700;
+  color: #8fb4ff;
+  font-weight: 600;
   white-space: nowrap;
+}
+
+.cron-log-message {
+  overflow-wrap: anywhere;
 }
 
 .cron-log-error .cron-log-message {
