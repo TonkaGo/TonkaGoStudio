@@ -40,12 +40,21 @@
   width: 100%;
   overflow: auto;
 
-  // Die Bühne füllt die Vorschaufläche; der Zoom skaliert die Breite,
-  // die Fläche scrollt (nichts wird abgeschnitten).
+  // The medium sits in the middle via margin:auto, so a zoomed image
+  // stays scrollable to every edge (flex centring would clip the
+  // left/top part). The stage fills the viewport exactly; its size
+  // is the 100 % base of the zoom.
   .asset-zoom-stage {
+    display: flex;
+    flex: 1 1 0;
     width: 100%;
-    margin: 0 auto;
-    transition: width 120ms ease;
+    min-height: 240px;
+    overflow: auto;
+
+    > * {
+      flex: none;
+      margin: auto;
+    }
 
     img {
       display: block;
@@ -71,7 +80,7 @@
     height: 32rem;
     border: 1px solid var(--tonkago-color-border);
     border-radius: var(--tonkago-radius-md);
-    background: var(--tonkago-color-surface, #fff);
+    background: var(--tonkago-color-surface);
   }
 
   .hint {
@@ -202,6 +211,10 @@
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  // One row capped to the available height: a zoomed preview scrolls
+  // inside its stage instead of growing the row (which would feed
+  // back into the measured 100 % base of the zoom).
+  grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
   gap: 0;
   min-height: 0;
@@ -309,63 +322,89 @@
   padding: var(--tonkago-space-3);
 }
 
-.focus-stage {
+// Focus point directly on the (zoomable) preview image: the host wraps
+// the image so the marker sits in image percent; while active a click
+// sets the point and dragging moves it.
+.asset-focus-host {
   position: relative;
   display: inline-block;
-  max-width: 26rem;
+  line-height: 0;
 
   img {
-    max-width: 26rem;
-    max-height: 20rem;
-    display: block;
-    border: 1px solid var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-md);
     user-select: none;
   }
 
-  &.focus-stage-active {
+  &.is-focus-active {
     cursor: crosshair;
+    touch-action: none;
 
     img {
       pointer-events: none;
     }
   }
+}
 
-  .focus-crosshair {
+.focus-crosshair {
+  position: absolute;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.18);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+
+  // Centre dot.
+  &::after {
+    content: "";
     position: absolute;
-    width: 18px;
-    height: 18px;
-    margin: -9px 0 0 -9px;
-    border: 2px solid var(--tonkago-color-primary);
+    top: 50%;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
     border-radius: 50%;
-    box-shadow: 0 0 0 2px var(--tonkago-color-surface, #fff);
+    background: var(--tonkago-color-primary);
+    box-shadow: 0 0 0 1.5px #fff;
+  }
+
+  .asset-focus-host:active & {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 0 4px var(--tonkago-color-primary-soft);
   }
 }
 
-.image-editor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--tonkago-space-3);
+.asset-focus-hint {
+  position: absolute;
+  top: var(--tonkago-space-3);
+  left: var(--tonkago-space-3);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-pill);
+  background: var(--tonkago-glass-bg, var(--tonkago-color-surface));
+  box-shadow: var(--tonkago-shadow-sm);
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-xs);
+  pointer-events: none;
 
-  .image-editor-toolbar {
-    display: flex;
-    gap: var(--tonkago-space-2);
-  }
-
-  .crop-form {
-    min-width: 14rem;
-  }
-
-  .crop-form label {
-    display: block;
-    margin-bottom: var(--tonkago-space-2);
-
-    input {
-      display: block;
-      margin-top: var(--tonkago-space-1);
-    }
+  .focus-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--tonkago-color-primary);
   }
 }
+
 
 // Version history: small preview thumb on the left (like the
 // document versions panel), restore action on the right.
@@ -409,33 +448,6 @@
   }
 }
 
-// Image editor stage: the rotated image with a drag-drawn crop
-// rectangle (absolute box in stage coordinates).
-.image-edit-stage {
-  position: relative;
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  cursor: crosshair;
-
-  img {
-    display: block;
-    max-width: 32rem;
-    max-height: 24rem;
-    border: 1px solid var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-md);
-    user-select: none;
-    pointer-events: none;
-  }
-}
-
-.image-edit-crop {
-  position: absolute;
-  border: 2px solid var(--tonkago-color-primary, #2563eb);
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-}
-
 // Preview tools row (focus-point toggle) under the preview image.
 .asset-preview-tools {
   display: flex;
@@ -452,21 +464,21 @@
   padding: 0;
   border: 1px solid var(--tonkago-color-border);
   border-radius: 50%;
-  background: var(--tonkago-color-surface, #fff);
+  background: var(--tonkago-color-surface);
   cursor: pointer;
 
   .focus-dot {
     width: 0.6rem;
     height: 0.6rem;
     border-radius: 50%;
-    background: var(--tonkago-color-text-muted, #6b7280);
+    background: var(--tonkago-color-text-muted);
   }
 
   &[aria-pressed="true"] {
-    border-color: var(--tonkago-color-primary, #2563eb);
+    border-color: var(--tonkago-color-primary);
 
     .focus-dot {
-      background: var(--tonkago-color-primary, #2563eb);
+      background: var(--tonkago-color-primary);
     }
   }
 }
@@ -761,4 +773,159 @@
   align-items: center;
   gap: var(--tonkago-space-2);
   padding: var(--tonkago-space-4);
+}
+
+// Asset image editor (ImageEditor.tsx): canvas preview with crop on
+// the left, crop / size / result cards on the right. Shares the
+// canvas, window, handle and card styles of the image editable dialog.
+.image-editor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--tonkago-space-4);
+  align-items: start;
+  min-height: 0;
+
+  .image-feature-panel {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.image-editor-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-2);
+  min-width: 0;
+}
+
+.image-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: var(--tonkago-control-height);
+
+    &[aria-pressed="true"] {
+      border-color: var(--tonkago-color-primary);
+      background: color-mix(in srgb, var(--tonkago-color-primary) 12%, var(--tonkago-color-surface));
+      color: var(--tonkago-color-primary);
+    }
+  }
+
+  .is-vertical {
+    transform: rotate(90deg);
+  }
+}
+
+.image-editor-sep {
+  width: 1px;
+  height: 1.4rem;
+  margin: 0 var(--tonkago-space-1);
+  background: var(--tonkago-color-border);
+}
+
+.image-editor-canvas {
+  min-height: 22rem;
+}
+
+.image-editor-stage {
+  cursor: crosshair;
+
+  > canvas {
+    display: block;
+    max-width: 100%;
+    max-height: min(64vh, 44rem);
+    pointer-events: none;
+  }
+}
+
+.image-editor-aspects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.image-editor-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: 999px;
+  background: var(--tonkago-color-surface);
+  color: var(--tonkago-color-text);
+  font-size: 0.82rem;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--tonkago-color-primary);
+  }
+
+  &.is-active {
+    border-color: var(--tonkago-color-primary);
+    background: var(--tonkago-color-primary);
+    color: var(--tonkago-color-text-inverse);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.image-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tonkago-space-2);
+
+  &.is-pair {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.82rem;
+
+    > span {
+      color: var(--tonkago-color-text-muted);
+    }
+
+    input {
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.image-editor-ratio-lock {
+  margin-bottom: 8px;
+  color: var(--tonkago-color-text-muted);
+}
+
+.image-editor-summary {
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  > .primary {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+  }
 }

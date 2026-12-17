@@ -1,16 +1,22 @@
-// SettingsWorkspace: the shared layout of the settings areas
-// (image/video thumbnails, classes, ...), modeled on the editor
-// settings pages: a searchable grouped list on the left, the
-// opened items as sub-tabs above the editor on the right, and a
-// bottom bar with reload (left) + create and the save actions
-// (right). Sub-tabs live INSIDE the page — opening an item never
-// creates a main workspace tab. Item state (drafts, form data)
-// stays in the hosting page; this component only owns layout,
-// search/filter and the open/close bookkeeping (useSettingsTabs).
-import { useMemo, useRef, useState, type ReactNode } from "react";
+// SettingsWorkspace: the shared master/detail layout of the settings
+// areas (users, roles, languages, classes, field collections, select
+// options, quantity values, image/video thumbnails): the page head
+// (icon · title · count · create), a searchable grouped list on the
+// left, the opened items as sub-tabs above the editor on the right,
+// and the studio action footer (reload + active item on the left,
+// page extras + discard/save on the right; Ctrl+S saves). Sub-tabs
+// live INSIDE the page — opening an item never creates a main
+// workspace tab. Item state (drafts, form data) stays in the hosting
+// page's editors; they report their actions through
+// useEditorRegistry, this component only owns layout, search/filter
+// and the open/close bookkeeping (useSettingsTabs).
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { useT } from "../i18n";
+import { useTabsStore } from "../workspace/tabsStore";
+import { ActionFooter } from "./ActionFooter";
 import { Icon } from "./Icon";
+import { PageHead } from "./PageHead";
 import { StudioSearchInput } from "./StudioFormElements";
 import { groupByGroupName } from "../features/schema/classGroups";
 import { TabStrip } from "./TabStrip";
@@ -23,6 +29,16 @@ export interface SettingsWorkspaceItem {
   label: string;
   group?: string;
   icon?: string | ReactNode;
+  /** Secondary info on the right of the list row (pill, count, state). */
+  meta?: ReactNode;
+}
+
+/** Actions every embedded editor reports to its workspace. */
+export interface EditorActionsBase {
+  save: () => void;
+  discard: () => void;
+  busy: boolean;
+  dirty?: boolean;
 }
 
 /** Open/close bookkeeping for the sub-tabs of a SettingsWorkspace. */
@@ -71,7 +87,54 @@ export function useSettingsTabs(initial: SettingsTabId | null) {
   return { openIds, activeId, select, close, reorder, setActiveId: applyActive };
 }
 
+/**
+ * Registry of the actions the embedded editors report (save, discard,
+ * busy, dirty), keyed by sub-tab id. Re-renders the page only when
+ * busy/dirty change, mirrors "any editor dirty" onto the main
+ * workspace tab and exposes the dirty sub-tab ids for the tab strip.
+ */
+export function useEditorRegistry<A extends EditorActionsBase>(activeId: SettingsTabId | null) {
+  const actionsRef = useRef(new Map<string, A>());
+  const [, setTick] = useState(0);
+
+  const register = useCallback(
+    (id: SettingsTabId) => (actions: A | null) => {
+      const key = String(id);
+      const previous = actionsRef.current.get(key);
+      if (actions) {
+        actionsRef.current.set(key, actions);
+      } else {
+        actionsRef.current.delete(key);
+      }
+      if (previous?.busy !== actions?.busy || previous?.dirty !== actions?.dirty || !previous !== !actions) {
+        setTick((current) => current + 1);
+      }
+    },
+    [],
+  );
+
+  const forget = useCallback((id: SettingsTabId) => {
+    actionsRef.current.delete(String(id));
+    setTick((current) => current + 1);
+  }, []);
+
+  const get = (id: SettingsTabId) => actionsRef.current.get(String(id));
+  const active = activeId !== null ? actionsRef.current.get(String(activeId)) : undefined;
+  const dirtyIds = [...actionsRef.current.entries()].filter(([, actions]) => actions.dirty).map(([key]) => key);
+
+  const setMainDirty = useTabsStore((state) => state.setDirty);
+  const mainTabKey = useTabsStore((state) => state.activeKey);
+  const anyDirty = dirtyIds.length > 0;
+  useEffect(() => {
+    if (mainTabKey) setMainDirty(mainTabKey, anyDirty);
+  }, [anyDirty, mainTabKey, setMainDirty]);
+
+  return { register, forget, get, active, dirtyIds };
+}
+
 export function SettingsWorkspace({
+  title,
+  icon,
   items,
   activeId,
   openIds,
@@ -81,11 +144,17 @@ export function SettingsWorkspace({
   itemMenu,
   onCreate,
   createLabel,
+  headActions,
   onReload,
   reloadDisabled,
+  editorActions,
+  dirtyIds,
   footerActions,
+  emptyHint,
   children,
 }: {
+  title?: ReactNode;
+  icon?: string;
   items: SettingsWorkspaceItem[];
   activeId: SettingsTabId | null;
   openIds: SettingsTabId[];
@@ -95,15 +164,25 @@ export function SettingsWorkspace({
   itemMenu?: (item: SettingsWorkspaceItem) => MenuItem[];
   onCreate: () => void;
   createLabel: string;
+  /** Extra page actions next to "create" in the head. */
+  headActions?: ReactNode;
   onReload?: () => void;
   reloadDisabled?: boolean;
+  /** Actions of the active editor: renders discard/save and binds Ctrl+S. */
+  editorActions?: EditorActionsBase;
+  /** Sub-tabs with unsaved changes (dot marker). */
+  dirtyIds?: string[];
+  /** Page-specific footer actions, placed before discard/save. */
   footerActions?: ReactNode;
+  /** Shown in the editor area while no sub-tab is open. */
+  emptyHint?: ReactNode;
   children: (activeId: SettingsTabId | null, openIds: SettingsTabId[]) => ReactNode;
 }) {
   const t = useT();
   const [query, setQuery] = useState("");
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; item: SettingsWorkspaceItem } | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -122,6 +201,24 @@ export function SettingsWorkspace({
 
   const iconOf = (id: SettingsTabId) => items.find((item) => String(item.id) === String(id))?.icon;
 
+  // Ctrl+S / Cmd+S saves the active editor while focus is inside the page.
+  const saveRef = useRef(editorActions);
+  saveRef.current = editorActions;
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        const actions = saveRef.current;
+        if (!actions) return;
+        event.preventDefault();
+        if (!actions.busy) actions.save();
+      }
+    };
+    root.addEventListener("keydown", onKey);
+    return () => root.removeEventListener("keydown", onKey);
+  }, []);
+
   const toggleGroup = (name: string) => {
     setCollapsedGroups((current) => {
       const next = new Set(current);
@@ -134,8 +231,24 @@ export function SettingsWorkspace({
     });
   };
 
+  const dirty = new Set(dirtyIds ?? []);
+  const activeLabel = activeId !== null ? labelOf(activeId) : null;
+
   return (
-    <div className="settings-workspace">
+    <div className="settings-workspace" ref={rootRef}>
+      <PageHead
+        title={title}
+        icon={icon}
+        meta={t("common.entries_count", { count: items.length })}
+        actions={
+          <>
+            <button type="button" className="primary" onClick={onCreate}>
+              <Icon name="add" aria-hidden /> {createLabel}
+            </button>
+            {headActions}
+          </>
+        }
+      />
       <div className="settings-workspace-main">
         <aside className="settings-workspace-list">
           <StudioSearchInput
@@ -162,77 +275,123 @@ export function SettingsWorkspace({
                       <span className="hint">({group.items.length})</span>
                     </button>
                   )}
-                  {!collapsed && group.items.map((item) => (
-                    <button
-                      key={String(item.id)}
-                      type="button"
-                      className={`settings-workspace-item${activeId !== null && String(activeId) === String(item.id) ? " active" : ""}`}
-                      aria-current={activeId !== null && String(activeId) === String(item.id) ? "page" : undefined}
-                      onClick={() => onSelect(item.id)}
-                      onContextMenu={itemMenu ? (event) => {
-                        event.preventDefault();
-                        setContextMenu({ x: event.clientX, y: event.clientY, item });
-                      } : undefined}
-                    >
-                      {typeof item.icon === "string" ? <Icon name={item.icon} aria-hidden /> : item.icon}
-                      <span>{item.label}</span>
-                    </button>
-                  ))}
+                  {!collapsed && group.items.map((item) => {
+                    const isActive = activeId !== null && String(activeId) === String(item.id);
+                    const isOpen = openIds.some((id) => String(id) === String(item.id));
+                    return (
+                      <button
+                        key={String(item.id)}
+                        type="button"
+                        className={`settings-workspace-item${isActive ? " active" : ""}${isOpen ? " open" : ""}`}
+                        aria-current={isActive ? "page" : undefined}
+                        onClick={() => onSelect(item.id)}
+                        onContextMenu={itemMenu ? (event) => {
+                          event.preventDefault();
+                          setContextMenu({ x: event.clientX, y: event.clientY, item });
+                        } : undefined}
+                      >
+                        {typeof item.icon === "string" ? <Icon name={item.icon} aria-hidden /> : item.icon}
+                        <span className="settings-workspace-item-label">{item.label}</span>
+                        {dirty.has(String(item.id)) && <span className="settings-workspace-dirty" aria-hidden="true" />}
+                        {item.meta !== undefined && <span className="settings-workspace-item-meta">{item.meta}</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               );
             })}
-            {filtered.length === 0 && <p className="hint">{t("layout.sidebar_empty")}</p>}
+            {filtered.length === 0 && (
+              <div className="studio-empty">
+                <Icon name="search_off" aria-hidden />
+                <p>{t("layout.sidebar_empty")}</p>
+              </div>
+            )}
           </nav>
         </aside>
         <section className="settings-workspace-content">
-          <TabStrip
-            className="settings-workspace-subtabs"
-            tabs={openIds.map((id) => ({
-              key: String(id),
-              label: labelOf(id),
-              icon: (() => { const iconValue = iconOf(id); return typeof iconValue === "string" ? <Icon name={iconValue} aria-hidden /> : iconValue; })(),
-              active: activeId !== null && String(activeId) === String(id),
-            }))}
-            onActivate={(key) => {
-              const found = openIds.find((candidate) => String(candidate) === key);
-              if (found !== undefined) onSelect(found);
-            }}
-            onClose={(key) => {
-              const found = openIds.find((candidate) => String(candidate) === key);
-              if (found !== undefined) onClose(found);
-            }}
-            onReorder={onReorder ? (fromKey, toKey, after) => {
-              const fromId = openIds.find((candidate) => String(candidate) === fromKey);
-              const toId = openIds.find((candidate) => String(candidate) === toKey);
-              if (fromId !== undefined && toId !== undefined) onReorder(fromId, toId, after);
-            } : undefined}
-          />
-          <div className="settings-workspace-body">{children(activeId, openIds)}</div>
+          {openIds.length > 0 && (
+            <TabStrip
+              className="settings-workspace-subtabs"
+              tabs={openIds.map((id) => ({
+                key: String(id),
+                label: labelOf(id),
+                icon: (() => { const iconValue = iconOf(id); return typeof iconValue === "string" ? <Icon name={iconValue} aria-hidden /> : iconValue; })(),
+                active: activeId !== null && String(activeId) === String(id),
+                dirty: dirty.has(String(id)),
+              }))}
+              onActivate={(key) => {
+                const found = openIds.find((candidate) => String(candidate) === key);
+                if (found !== undefined) onSelect(found);
+              }}
+              onClose={(key) => {
+                const found = openIds.find((candidate) => String(candidate) === key);
+                if (found !== undefined) onClose(found);
+              }}
+              onReorder={onReorder ? (fromKey, toKey, after) => {
+                const fromId = openIds.find((candidate) => String(candidate) === fromKey);
+                const toId = openIds.find((candidate) => String(candidate) === toKey);
+                if (fromId !== undefined && toId !== undefined) onReorder(fromId, toId, after);
+              } : undefined}
+            />
+          )}
+          <div className="settings-workspace-body">
+            {openIds.length === 0 ? (
+              <div className="studio-empty">
+                <Icon name={icon ?? "touch_app"} aria-hidden />
+                <strong>{t("common.nothing_open")}</strong>
+                {emptyHint && <p>{emptyHint}</p>}
+                <button type="button" className="primary" onClick={onCreate}>
+                  <Icon name="add" aria-hidden /> {createLabel}
+                </button>
+              </div>
+            ) : (
+              children(activeId, openIds)
+            )}
+          </div>
         </section>
       </div>
       {contextMenu && itemMenu && (
         <TreeContextMenu x={contextMenu.x} y={contextMenu.y} items={itemMenu(contextMenu.item)} onClose={() => setContextMenu(null)} />
       )}
-      <div className="settings-workspace-footer">
-        <div className="settings-workspace-footer-left">
-          {onReload && (
+      <ActionFooter
+        label={typeof title === "string" ? title : createLabel}
+        info={
+          <>
+            {onReload && (
+              <button
+                type="button"
+                className="document-footer-reload"
+                aria-label={t("common.reload")}
+                title={t("common.reload")}
+                disabled={reloadDisabled}
+                onClick={onReload}
+              >
+                <Icon name="refresh" aria-hidden />
+              </button>
+            )}
+            {activeLabel && <strong>{activeLabel}</strong>}
+            {editorActions?.dirty && <span className="studio-pill is-primary">{t("common.unsaved")}</span>}
+          </>
+        }
+      >
+        {footerActions}
+        {editorActions && (
+          <>
+            <button type="button" className="danger" disabled={editorActions.busy} onClick={editorActions.discard}>
+              {t("common.discard")}
+            </button>
             <button
               type="button"
-              className="document-footer-reload"
-              aria-label={t("common.reload")}
-              title={t("common.reload")}
-              disabled={reloadDisabled}
-              onClick={onReload}
+              className="primary"
+              disabled={editorActions.busy}
+              onClick={editorActions.save}
+              title={`${t("common.save")} (Ctrl+S)`}
             >
-              <Icon name="refresh" aria-hidden />
+              <Icon name="save" aria-hidden /> {t("common.save")}
             </button>
-          )}
-          <button type="button" onClick={onCreate}>
-            <Icon name="add" aria-hidden /> {createLabel}
-          </button>
-        </div>
-        <div className="settings-workspace-footer-actions">{footerActions}</div>
-      </div>
+          </>
+        )}
+      </ActionFooter>
     </div>
   );
 }

@@ -23,7 +23,7 @@
   .versions-table {
     th,
     td {
-      padding: var(--tonkago-space-1, 4px) var(--tonkago-space-2, 8px);
+      padding: var(--tonkago-space-1) var(--tonkago-space-2);
       text-align: left;
     }
   }
@@ -71,8 +71,8 @@
   }
 
   &.is-live {
-    border-color: var(--tonkago-color-success, #2e7d32);
-    background: color-mix(in srgb, var(--tonkago-color-success, #2e7d32) 8%, transparent);
+    border-color: var(--tonkago-color-success);
+    background: color-mix(in srgb, var(--tonkago-color-success) 8%, transparent);
   }
 }
 
@@ -118,9 +118,9 @@
 
 .document-version-live-badge {
   padding: 0.1rem 0.45rem;
-  border: 1px solid var(--tonkago-color-success, #2e7d32);
+  border: 1px solid var(--tonkago-color-success);
   border-radius: 999px;
-  color: var(--tonkago-color-success, #2e7d32);
+  color: var(--tonkago-color-success);
   font-weight: 600;
 }
 
@@ -180,13 +180,13 @@
   min-height: 0;
   border: 0;
   border-radius: 0 0 var(--tonkago-radius-md) var(--tonkago-radius-md);
-  background: var(--tonkago-color-surface, #fff);
+  background: var(--tonkago-color-surface);
 }
 
 .document-version-error {
   margin: 0;
   padding: var(--tonkago-space-3);
-  color: var(--tonkago-color-danger, #b42318);
+  color: var(--tonkago-color-danger);
 }
 
 // Shared version-history tables (asset metadata diff, object field
@@ -212,8 +212,8 @@
   }
 
   td.is-changed {
-    background: var(--tonkago-color-warning-surface, #fdf3e3);
-    color: var(--tonkago-color-warning-border, #b86828);
+    background: var(--tonkago-color-warning-surface);
+    color: var(--tonkago-color-warning-border);
     font-weight: 600;
   }
 }
@@ -224,7 +224,7 @@
   width: 100%;
   max-height: 32rem;
   border: 0;
-  background: var(--tonkago-color-surface, #fff);
+  background: var(--tonkago-color-surface);
 }
 
 @media (max-width: 900px) {

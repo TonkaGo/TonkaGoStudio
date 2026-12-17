@@ -4,7 +4,7 @@
 // --- Roles tab ---
 .roles-layout {
   display: flex;
-  gap: var(--tonkago-space-4, 16px);
+  gap: var(--tonkago-space-4);
   align-items: flex-start;
 }
 
@@ -20,7 +20,7 @@
   li {
     display: flex;
     align-items: center;
-    gap: var(--tonkago-space-1, 4px);
+    gap: var(--tonkago-space-1);
   }
 }
 
@@ -29,7 +29,7 @@
   min-width: 0;
 
   .workspace-group {
-    margin-top: var(--tonkago-space-3, 12px);
+    margin-top: var(--tonkago-space-3);
   }
 
   .workspace-table {
@@ -43,7 +43,7 @@
 .permission-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--tonkago-space-1, 4px);
+  gap: var(--tonkago-space-1);
 }
 
 
@@ -52,14 +52,14 @@
 .tag-row {
   display: flex;
   align-items: center;
-  gap: var(--tonkago-space-1, 4px);
+  gap: var(--tonkago-space-1);
   padding: 2px 0;
 }
 
 .tag-edit {
   display: flex;
   align-items: center;
-  gap: var(--tonkago-space-2, 8px);
+  gap: var(--tonkago-space-2);
   flex-wrap: wrap;
 }
 
@@ -67,7 +67,7 @@
   display: block;
   width: 100%;
   text-align: left;
-  margin-bottom: var(--tonkago-space-1, 4px);
+  margin-bottom: var(--tonkago-space-1);
 }
 
 
@@ -75,30 +75,30 @@
 // --- Field collections ---
 .field-row {
   display: flex;
-  gap: var(--tonkago-space-2, 8px);
+  gap: var(--tonkago-space-2);
   align-items: center;
-  margin-bottom: var(--tonkago-space-1, 4px);
+  margin-bottom: var(--tonkago-space-1);
 }
 
 .collection-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--tonkago-space-2, 8px);
+  gap: var(--tonkago-space-2);
 }
 
 .collection-entry {
-  border: 1px solid var(--tonkago-color-border, #d6dbe3);
-  border-radius: var(--tonkago-radius, 6px);
-  padding: var(--tonkago-space-2, 8px);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  padding: var(--tonkago-space-2);
   display: flex;
   flex-direction: column;
-  gap: var(--tonkago-space-1, 4px);
+  gap: var(--tonkago-space-1);
 }
 
 .collection-entry-head {
   display: flex;
   align-items: center;
-  gap: var(--tonkago-space-2, 8px);
+  gap: var(--tonkago-space-2);
 }
 
 // Reference lists inside (localized) collection entries: the entries
@@ -127,7 +127,7 @@
 
 .collection-add {
   display: flex;
-  gap: var(--tonkago-space-2, 8px);
+  gap: var(--tonkago-space-2);
   align-items: center;
 }
 
@@ -135,5 +135,5 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--tonkago-space-2, 8px);
+  gap: var(--tonkago-space-2);
 }

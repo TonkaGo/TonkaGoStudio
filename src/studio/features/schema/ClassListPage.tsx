@@ -3,7 +3,7 @@
 // sub-tabs above the editor — no per-class main workspace tabs.
 // Editors stay mounted (hidden) while their sub-tab exists, so
 // switching sub-tabs preserves unsaved editor state.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
 import { deleteClass, listClasses } from "../../../api/endpoints";
@@ -13,20 +13,22 @@ import { uiConfirm } from "../../ui/dialogs";
 import type { Class } from "../../../api/types";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
-import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
+import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
 import { ClassTab, type ClassTabActions } from "./ClassTab";
-import { useTabsStore } from "../../workspace/tabsStore";
 import { useSchemaBulkStore } from "./schemaBulkStore";
 
-export function ClassListPage() {
+// initialId opens one class right away (0 = new class): the legacy
+// "class" tabs (dashboard, links from select options) land here.
+export function ClassListPage({ initialId }: { initialId?: number } = {}) {
   const t = useT();
   const [classes, setClasses] = useState<Class[]>([]);
   const csrfToken = useAuthStore((state) => state.csrfToken);
-  const { openIds, activeId, select, close, reorder } = useSettingsTabs(null);
-  const actionsRef = useRef(new Map<string, ClassTabActions>());
-  const [, setActionsTick] = useState(0);
+  const { openIds, activeId, select, close, reorder } = useSettingsTabs(
+    initialId === undefined || Number.isNaN(initialId) ? null : initialId === 0 ? "new" : initialId,
+  );
+  const editors = useEditorRegistry<ClassTabActions>(activeId);
   const openBulk = (mode: "export" | "import") => useSchemaBulkStore.getState().open(mode);
 
 
@@ -61,31 +63,17 @@ export function ClassListPage() {
 
   const registerActions = (id: string | number) => (actions: ClassTabActions | null) => {
     const key = String(id);
-    const previous = actionsRef.current.get(key);
-    if (actions) {
-      actionsRef.current.set(key, {
-        ...actions,
-        created: (newId) => {
-          select(newId);
-          close(key);
-          void load();
-        },
-      });
-    } else {
-      actionsRef.current.delete(key);
-    }
-    if (previous?.busy !== actions?.busy || previous?.dirty !== actions?.dirty) {
-      setActionsTick((current) => current + 1);
-    }
+    editors.register(id)(actions ? {
+      ...actions,
+      created: (newId) => {
+        select(newId);
+        close(key);
+        void load();
+      },
+    } : null);
   };
 
-  const activeActions = activeId !== null ? actionsRef.current.get(String(activeId)) : undefined;
-  const setMainDirty = useTabsStore((state) => state.setDirty);
-  const mainTabKey = useTabsStore((state) => state.activeKey);
-  const anyDirty = [...actionsRef.current.values()].some((actions) => actions.dirty);
-  useEffect(() => {
-    if (mainTabKey) setMainDirty(mainTabKey, anyDirty);
-  }, [anyDirty, mainTabKey, setMainDirty]);
+  const activeActions = editors.active;
 
   const load = useCallback(async () => {
     try {
@@ -111,7 +99,7 @@ export function ClassListPage() {
       openIds={openIds}
       onSelect={select}
       onClose={(id) => {
-        actionsRef.current.delete(String(id));
+        editors.forget(id);
         close(id);
       }}
       onReorder={reorder}
@@ -127,50 +115,51 @@ export function ClassListPage() {
       ]}
       onCreate={() => select("new")}
       createLabel={t("classes.new")}
-      onReload={() => void load()}
+      onReload={() => {
+        void load();
+        activeActions?.reloadClass();
+      }}
+      reloadDisabled={activeActions?.busy}
+      headActions={
+        <FooterMoreMenu
+          label={t("classes.more")}
+          items={[
+            { label: t("schema.bulk_export"), icon: "download", onClick: () => openBulk("export") },
+            { label: t("schema.bulk_import"), icon: "upload", onClick: () => openBulk("import") },
+          ]}
+        />
+      }
+      editorActions={activeActions}
+      dirtyIds={editors.dirtyIds}
+      emptyHint={t("classes.select_hint")}
       footerActions={
         activeActions ? (
-          <>
-            <button
-              type="button"
-              className="document-footer-reload"
-              aria-label={t("common.reload")}
-              title={t("common.reload")}
-              disabled={activeActions.busy}
-              onClick={activeActions.reloadClass}
-            >
-              <Icon name="refresh" aria-hidden />
-            </button>
-            <FooterMoreMenu
-              label={t("classes.more")}
-              disabled={activeActions.busy}
-              items={[
-                { label: t("classes.export"), icon: "download", disabled: String(activeId) === "new", onClick: activeActions.exportClass },
-                { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importClass },
-                { label: t("schema.bulk_export"), icon: "download", onClick: () => openBulk("export") },
-                { label: t("schema.bulk_import"), icon: "upload", onClick: () => openBulk("import") },
-              ]}
-            />
-            <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
-              {t("common.discard")}
-            </button>
-            <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>
-              {t("common.save")}
-            </button>
-          </>
+          <FooterMoreMenu
+            label={t("classes.more")}
+            disabled={activeActions.busy}
+            items={[
+              { label: t("classes.export"), icon: "download", disabled: String(activeId) === "new", onClick: activeActions.exportClass },
+              { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importClass },
+            ]}
+          />
         ) : null
       }
     >
       {(active, open) =>
-        open.length === 0 ? (
-          <p className="hint">{t("classes.select_hint")}</p>
-        ) : (
-          open.map((id) => (
-            <div key={String(id)} hidden={String(id) !== String(active)}>
-              <ClassTab classId={String(id) === "new" ? 0 : Number(id)} embedded onActions={registerActions(id)} />
-            </div>
-          ))
-        )
+        open.map((id) => (
+          <div key={String(id)} className="settings-editor settings-editor-flush" hidden={String(id) !== String(active)}>
+            <ClassTab
+              classId={String(id) === "new" ? 0 : Number(id)}
+              embedded
+              onActions={registerActions(id)}
+              onCreated={(newId) => {
+                select(newId);
+                close(String(id));
+                void load();
+              }}
+            />
+          </div>
+        ))
       }
     </SettingsWorkspace>
   );

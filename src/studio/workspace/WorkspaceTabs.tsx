@@ -7,11 +7,9 @@ import { useEffect, useState } from "react";
 
 import { AssetGridTab } from "../features/assets/AssetGridTab";
 import { AssetTab } from "../features/assets/AssetTab";
-import { ClassTab } from "../features/schema/ClassTab";
 import { ClassListPage } from "../features/schema/ClassListPage";
 import { DocumentTab } from "../features/documents/DocumentTab";
 import { DashboardTab } from "./DashboardTab";
-import { LanguageTab } from "../features/administration/LanguageTab";
 import { LanguagesPage } from "../features/administration/LanguagesPage";
 import { ObjectGridTab } from "../features/objects/ObjectGridTab";
 import { ObjectTab } from "../features/objects/ObjectTab";
@@ -29,6 +27,7 @@ import { SelectOptionsPage } from "../features/schema/SelectOptionsPage";
 import { QuantityValuesPage } from "../features/schema/QuantityValuesPage";
 import { EmailLogTab } from "../features/administration/EmailLogTab";
 import { TranslationsTab } from "../features/translations/TranslationsTab";
+import { ProfilePage } from "../features/profile/ProfilePage";
 import { UsersPage } from "../features/administration/UsersPage";
 import { useTabsStore } from "./tabsStore";
 import { TabStrip } from "../ui/TabStrip";
@@ -97,7 +96,7 @@ export function WorkspaceTabs() {
 
   const tabIcon = (kind: string) => {
     const spec = ADMIN_RAIL_SPECS.find((candidate) => candidate.kind === kind);
-    const fallback = kind === "dashboard" ? "home" : kind === "document" ? "description" : kind === "asset" ? "image" : kind === "object" ? "category" : "extension";
+    const fallback = kind === "dashboard" ? "home" : kind === "document" ? "description" : kind === "asset" ? "image" : kind === "object" ? "category" : kind === "profile" ? "account_circle" : "extension";
     return <Icon name={spec?.icon ?? fallback} aria-hidden />;
   };
 
@@ -190,10 +189,10 @@ export function WorkspaceTabs() {
       >
         {active?.kind === "dashboard" && <DashboardTab />}
         {active?.kind === "class-list" && <ClassListPage />}
-        {active?.kind === "class" && <ClassTab key={active.key} classId={Number(active.ref)} />}
+        {active?.kind === "class" && <ClassListPage key={active.key} initialId={Number(active.ref)} />}
         {active?.kind === "language-list" && <LanguagesPage />}
         {active?.kind === "object" && <ObjectTab objectId={Number(active.ref)} />}
-        {active?.kind === "language" && <LanguageTab code={String(active.ref)} />}
+        {active?.kind === "language" && <LanguagesPage key={active.key} initialCode={String(active.ref) || "new"} />}
         {active?.kind === "users" && <UsersPage />}
         {active?.kind === "roles" && <RolesPage />}
         {active?.kind === "tags" && <TagsTab />}
@@ -210,6 +209,7 @@ export function WorkspaceTabs() {
         {active?.kind === "recyclebin" && <RecycleBinTab />}
         {active?.kind === "redirects" && <RedirectsPage />}
         {active?.kind === "website-settings" && <WebsiteSettingsPage />}
+        {active?.kind === "profile" && <ProfilePage />}
         {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
         {active?.kind === "asset-grid" && <AssetGridTab />}
         {active?.kind === "object-grid" && <ObjectGridTab />}

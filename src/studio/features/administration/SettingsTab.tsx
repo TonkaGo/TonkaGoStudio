@@ -4,7 +4,7 @@
 // capabilities are reused, not duplicated: the language settings live
 // here, the site edits go through the site API.
 import { useI18nStore, useT } from "../../i18n";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 import { apiFetch, apiJson } from "../../../api/client";
 import {
@@ -16,9 +16,10 @@ import {
 } from "../../../api/languages";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
-import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { StudioSwitch } from "../../ui/StudioFormElements";
+import { useTabsStore } from "../../workspace/tabsStore";
 import { LANGUAGE_PRESETS, LanguagePicker, languageFlagCode } from "../../ui/LanguagePicker";
 import { FlagIcon } from "../../ui/FlagIcon";
 import { languageName } from "../../ui/languageCodes";
@@ -46,20 +47,27 @@ interface SiteRow {
 export function SettingsTab() {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const [tabKey] = useState(() => useTabsStore.getState().activeKey);
   const [entries, setEntries] = useState<SettingEntry[]>([]);
+  const [savedEntries, setSavedEntries] = useState<SettingEntry[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [site, setSite] = useState<SiteRow | null>(null);
+  const [siteDraft, setSiteDraft] = useState<SiteDraft | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = () => {
     void apiJson<SettingEntry[]>("/settings")
-      .then(setEntries)
+      .then((rows) => { setEntries(rows); setSavedEntries(rows); })
       .catch((err) => pushErrorToast(messageOf(err)));
     void listLanguages()
       .then(setLanguages)
       .catch((err) => pushErrorToast(messageOf(err)));
     void apiJson<SiteRow[]>("/documents/sites")
-      .then((sites) => setSite(sites.find((candidate) => candidate.is_effective_default) ?? null))
+      .then((sites) => {
+        const effective = sites.find((candidate) => candidate.is_effective_default) ?? null;
+        setSite(effective);
+        setSiteDraft(effective ? siteDraftOf(effective) : null);
+      })
       .catch((err) => pushErrorToast(messageOf(err)));
   };
 
@@ -67,14 +75,26 @@ export function SettingsTab() {
     load();
   }, []);
 
+  const changedEntries = entries.filter((entry) => {
+    const saved = savedEntries.find((candidate) => candidate.key === entry.key);
+    return JSON.stringify(saved?.value) !== JSON.stringify(entry.value);
+  });
+  const siteDirty = !!site && !!siteDraft && JSON.stringify(siteDraftOf(site)) !== JSON.stringify(siteDraft);
+  const dirty = changedEntries.length > 0 || siteDirty;
+
+  useEffect(() => {
+    if (tabKey) useTabsStore.getState().setDirty(tabKey, dirty);
+  }, [dirty, tabKey]);
+
   const patch = (key: string, value: unknown) => {
     setEntries((current) => current.map((entry) => (entry.key === key ? { ...entry, value } : entry)));
   };
 
   const saveSettings = async () => {
+    if (!dirty || busy) return;
     setBusy(true);
     try {
-      for (const entry of entries) {
+      for (const entry of changedEntries) {
         await apiFetch(`/settings/${entry.key}`, {
           method: "PUT",
           body: JSON.stringify({ value: entry.value }),
@@ -82,6 +102,24 @@ export function SettingsTab() {
         if (entry.key === "documents.autosave_enabled") {
           window.dispatchEvent(new Event("tonkago:settings-changed"));
         }
+      }
+      setSavedEntries(entries);
+      if (siteDirty && site && siteDraft) {
+        const domains = siteDraft.mainDomain.trim()
+          ? [siteDraft.mainDomain.trim(), ...site.domains.slice(1)]
+          : site.domains.slice(1);
+        const updated = await apiJson<Partial<SiteRow>>(`/sites/${site.id}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            root_document_id: site.root_document_id,
+            domains,
+            error_document_id: siteDraft.errorDocumentId,
+            redirect_unknown_domains: siteDraft.redirectUnknown,
+          }),
+        }, csrfToken ?? "");
+        const next = { ...site, ...updated, domains, error_document_id: siteDraft.errorDocumentId, redirect_unknown_domains: siteDraft.redirectUnknown };
+        setSite(next);
+        setSiteDraft(siteDraftOf(next));
       }
       useToastStore.getState().push(t("settings.saved"), "success");
     } catch (err) {
@@ -91,6 +129,23 @@ export function SettingsTab() {
     }
   };
 
+  const discard = () => {
+    setEntries(savedEntries);
+    if (site) setSiteDraft(siteDraftOf(site));
+  };
+
+  // Ctrl+S saves, like every editor of the studio.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        void saveSettings();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   const entry = (key: string): SettingEntry | undefined => entries.find((candidate) => candidate.key === key);
   const valueOf = (key: string): string => String(entry(key)?.value ?? "");
   const boolOf = (key: string): boolean => entry(key)?.value === true;
@@ -98,124 +153,157 @@ export function SettingsTab() {
     const parsed = Number(raw);
     return raw !== "" && Number.isFinite(parsed) ? parsed : null;
   };
+  const switchRow = (key: string, label: string, hint: string) => (
+    <div className="studio-setting">
+      <div>
+        <strong>{entry(key)?.label ?? label}</strong>
+        <p className="hint">{hint}</p>
+      </div>
+      <StudioSwitch checked={boolOf(key)} ariaLabel={entry(key)?.label ?? label} onChange={(next) => patch(key, next)} />
+    </div>
+  );
+  const numberField = (key: string, label: string, min: number, max?: number) => (
+    <label className="studio-field">
+      <span className="studio-field-label">{entry(key)?.label ?? label}</span>
+      <input type="number" min={min} max={max} value={valueOf(key)}
+        onChange={(event) => patch(key, numberOrNull(event.target.value) ?? "")} />
+    </label>
+  );
+  const mailSource = entry("mail.debug_to")?.effective_source;
 
   return (
-    <AdminWorkspace flushBody>
-    <div className="settings-tab">
-      <h2>{t("settings.title")}</h2>
+    <AdminWorkspace
+      footerLabel={t("settings.title")}
+      footerInfo={dirty ? <span className="studio-pill is-primary">{t("common.unsaved")}</span> : <span />}
+      footerActions={
+        <>
+          <button type="button" disabled={busy || !dirty} onClick={discard}>{t("common.discard")}</button>
+          <button type="button" className="primary" disabled={busy || !dirty} onClick={() => void saveSettings()}>
+            <Icon name="save" aria-hidden /> {busy ? t("common.save_busy") : t("common.save")}
+          </button>
+        </>
+      }
+    >
+      <div className="studio-page">
+        <div className="studio-cards">
+          <section className="studio-card is-wide">
+            <header>
+              <Icon name="translate" aria-hidden />
+              <h4>{t("settings.section_localization")}</h4>
+              <span className="studio-card-note">{t("profile.applies_immediately")}</span>
+            </header>
+            <LanguageManager
+              languages={languages}
+              csrfToken={csrfToken ?? ""}
+              onError={(message) => { if (message) pushErrorToast(message); }}
+              onChanged={() => void listLanguages().then(setLanguages)}
+            />
+          </section>
 
-      <SettingsSection title={t("settings.section_localization")} icon="translate">
-        <LanguageManager
-          languages={languages}
-          csrfToken={csrfToken ?? ""}
-          onError={(message) => pushErrorToast(message)}
-          onChanged={() => void listLanguages().then(setLanguages)}
-        />
-      </SettingsSection>
+          <section className="studio-card">
+            <header><Icon name="language" aria-hidden /><h4>{t("settings.section_website")}</h4></header>
+            {site && siteDraft ? (
+              <>
+                <label className="studio-field">
+                  <span className="studio-field-label">{t("settings.main_domain")}</span>
+                  <input value={siteDraft.mainDomain} placeholder="www.example.test"
+                    onChange={(event) => setSiteDraft({ ...siteDraft, mainDomain: event.target.value })} />
+                </label>
+                <div className="studio-setting">
+                  <div>
+                    <strong>{t("settings.redirect_unknown_domains")}</strong>
+                    <p className="hint">{t("settings.redirect_hint")}</p>
+                  </div>
+                  <StudioSwitch checked={siteDraft.redirectUnknown} ariaLabel={t("settings.redirect_unknown_domains")}
+                    onChange={(next) => setSiteDraft({ ...siteDraft, redirectUnknown: next })} />
+                </div>
+                <label className="studio-field">
+                  <span className="studio-field-label">{t("settings.default_errordoc")}</span>
+                  <input type="number" min={1} value={siteDraft.errorDocumentId ?? ""}
+                    onChange={(event) => setSiteDraft({ ...siteDraft, errorDocumentId: event.target.value === "" ? null : Number(event.target.value) })} />
+                </label>
+                <p className="hint">{t("settings.sites_hint")}</p>
+              </>
+            ) : (
+              <p className="hint">{t("settings.no_default_site")}</p>
+            )}
+          </section>
 
-      <SettingsSection title="Debug" icon="bug_report">
-        <label className="settings-check">
-          <input
-            type="checkbox"
-            checked={boolOf("translations.debug")}
-            onChange={(event) => patch("translations.debug", event.target.checked)}
-          />
-          {entry("translations.debug")?.label ?? t("settings.debug_translations")}
-        </label>
-        <p className="hint">{t("settings.debug_translations_hint")}</p>
-        <label>
-          {entry("mail.debug_to")?.label ?? t("settings.debug_mail")}
-          {entry("mail.debug_to")?.effective_source && (
-            <span className="settings-source">{t("settings.effective_source")} {entry("mail.debug_to")!.effective_source === "env" ? t("settings.source_env") : "Studio"}</span>
-          )}
-          <input
-            value={valueOf("mail.debug_to")}
-            placeholder="adresse@example.test, zweite@example.test"
-            onChange={(event) => patch("mail.debug_to", event.target.value)}
-          />
-        </label>
-        <p className="hint">{t("settings.debug_mail_hint")}</p>
-      </SettingsSection>
+          <section className="studio-card">
+            <header><Icon name="history" aria-hidden /><h4>{t("settings.section_versions")}</h4></header>
+            {switchRow("documents.autosave_enabled", t("settings.autosave"), t("settings.autosave_hint"))}
+            <table className="studio-card-table">
+              <thead>
+                <tr>
+                  <th />
+                  <th>{t("settings.keep_recent")}</th>
+                  <th>{t("settings.days")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(["documents", "assets", "objects"] as const).map((kind) => (
+                  <tr key={kind}>
+                    <th scope="row">{{ documents: t("settings.kind_documents"), assets: "Assets", objects: t("settings.kind_objects") }[kind]}</th>
+                    <td>
+                      <input type="number" min={1} aria-label={`${t("settings.keep_recent")} (${kind})`} value={valueOf(`versions.keep_steps_${kind}`)}
+                        onChange={(event) => patch(`versions.keep_steps_${kind}`, numberOrNull(event.target.value) ?? "")} />
+                    </td>
+                    <td>
+                      <input type="number" min={1} aria-label={`${t("settings.days")} (${kind})`} value={valueOf(`versions.keep_days_${kind}`)}
+                        onChange={(event) => patch(`versions.keep_days_${kind}`, numberOrNull(event.target.value) ?? "")} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="hint">{t("settings.versions_retention_hint")}</p>
+          </section>
 
-      <SettingsSection title={t("settings.section_website")} icon="language">
-        {site ? (
-          <SiteEditor site={site} csrfToken={csrfToken ?? ""} onError={(message) => pushErrorToast(message)} onSaved={(updated) => setSite(updated)} />
-        ) : (
-          <p className="hint">{t("settings.no_default_site")}</p>
-        )}
-      </SettingsSection>
+          <section className="studio-card">
+            <header><Icon name="delete_sweep" aria-hidden /><h4>{t("settings.section_recyclebin")}</h4></header>
+            {switchRow("recyclebin.cleanup_enabled", t("settings.recyclebin_cleanup_enabled"), t("settings.recyclebin_hint"))}
+            {numberField("recyclebin.keep_days", t("settings.recyclebin_keep_days"), 0, 3650)}
+          </section>
 
-      <SettingsSection title={t("settings.section_versions")} icon="history">
-        <label className="settings-check">
-          <input type="checkbox" checked={boolOf("documents.autosave_enabled")}
-            onChange={(event) => patch("documents.autosave_enabled", event.target.checked)} />
-          {entry("documents.autosave_enabled")?.label ?? t("settings.autosave")}
-        </label>
-        <p className="hint">{t("settings.autosave_hint")}</p>
-        <div className="settings-grid">
-          {(["documents", "assets", "objects"] as const).map((kind) => (
-            <div key={kind} className="settings-row">
-              <span className="settings-kind">{{ documents: t("settings.kind_documents"), assets: "Assets", objects: t("settings.kind_objects") }[kind]}</span>
-              <label>
-                {t("settings.keep_recent")}
-                <input
-                  type="number"
-                  min={1}
-                  value={valueOf(`versions.keep_steps_${kind}`)}
-                  onChange={(event) => patch(`versions.keep_steps_${kind}`, numberOrNull(event.target.value) ?? "")}
-                />
-              </label>
-              <label>
-                {t("settings.days")}
-                <input
-                  type="number"
-                  min={1}
-                  value={valueOf(`versions.keep_days_${kind}`)}
-                  onChange={(event) => patch(`versions.keep_days_${kind}`, numberOrNull(event.target.value) ?? "")}
-                />
-              </label>
-            </div>
-          ))}
+          <section className="studio-card">
+            <header><Icon name="account_tree" aria-hidden /><h4>{t("documents.navigation")}</h4></header>
+            {numberField("tree.page_size", t("settings.tree_page_size"), 10, 100)}
+            <p className="hint">{t("settings.tree_page_size_hint")}</p>
+          </section>
+
+          <section className="studio-card">
+            <header><Icon name="bug_report" aria-hidden /><h4>Debug</h4></header>
+            {switchRow("translations.debug", t("settings.debug_translations"), t("settings.debug_translations_hint"))}
+            <label className="studio-field">
+              <span className="studio-field-label">
+                {entry("mail.debug_to")?.label ?? t("settings.debug_mail")}
+                {mailSource && (
+                  <span className="settings-source">{t("settings.effective_source")} {mailSource === "env" ? t("settings.source_env") : "Studio"}</span>
+                )}
+              </span>
+              <input value={valueOf("mail.debug_to")} placeholder="adresse@example.test, zweite@example.test"
+                onChange={(event) => patch("mail.debug_to", event.target.value)} />
+            </label>
+            <p className="hint">{t("settings.debug_mail_hint")}</p>
+          </section>
         </div>
-        <p className="hint">{t("settings.versions_retention_hint")}</p>
-      </SettingsSection>
-
-      <SettingsSection title={t("settings.section_recyclebin")} icon="delete_sweep">
-        <label className="settings-check">
-          <input type="checkbox" checked={boolOf("recyclebin.cleanup_enabled")}
-            onChange={(event) => patch("recyclebin.cleanup_enabled", event.target.checked)} />
-          {entry("recyclebin.cleanup_enabled")?.label ?? t("settings.recyclebin_cleanup_enabled")}
-        </label>
-        <label>
-          {entry("recyclebin.keep_days")?.label ?? t("settings.recyclebin_keep_days")}
-          <input type="number" min={0} max={3650} value={valueOf("recyclebin.keep_days")}
-            onChange={(event) => patch("recyclebin.keep_days", numberOrNull(event.target.value) ?? "")} />
-        </label>
-        <p className="hint">{t("settings.recyclebin_hint")}</p>
-      </SettingsSection>
-
-      <SettingsSection title={t("documents.navigation")} icon="format_list_numbered">
-        <label>
-          {entry("tree.page_size")?.label ?? t("settings.tree_page_size")}
-          <input
-            type="number"
-            min={10}
-            max={100}
-            value={valueOf("tree.page_size")}
-            onChange={(event) => patch("tree.page_size", numberOrNull(event.target.value) ?? "")}
-          />
-        </label>
-        <p className="hint">{t("settings.tree_page_size_hint")}</p>
-      </SettingsSection>
-
-      <ActionFooter label={t("settings.title")} info={""}>
-        <button type="button" disabled={busy} onClick={() => void saveSettings()}>
-          {t("common.save")}
-        </button>
-      </ActionFooter>
-    </div>
+      </div>
     </AdminWorkspace>
   );
+}
+
+interface SiteDraft {
+  mainDomain: string;
+  redirectUnknown: boolean;
+  errorDocumentId: number | null;
+}
+
+function siteDraftOf(site: SiteRow): SiteDraft {
+  return {
+    mainDomain: site.domains[0] ?? "",
+    redirectUnknown: site.redirect_unknown_domains,
+    errorDocumentId: site.error_document_id,
+  };
 }
 
 interface ScheduleRow {
@@ -358,18 +446,6 @@ export function CronJobsSection({
   );
 }
 
-// SettingsSection is one collapsible group of the settings page.
-function SettingsSection({ title, icon, children }: { title: string; icon: string; children: ReactNode }) {
-  return (
-    <details className="settings-section" open>
-      <summary>
-        <Icon name={icon} /> {title}
-      </summary>
-      <div className="settings-section-body">{children}</div>
-    </details>
-  );
-}
-
 // LanguageManager edits the configured languages inline: fallback
 // chains, mandatory flag, default flag, create and delete. Fallbacks
 // are display-only (§5.2); cycles and unknown codes reject server-side.
@@ -458,49 +534,63 @@ function LanguageManager({
 
   return (
     <div className="language-manager">
-      <div className="language-manager-rows">
-        {languages.map((language) => (
-          <div key={language.code} className="language-row">
-            <div className="language-row-head">
-              <FlagIcon code={languageFlagCode(language.code)} />
-              <strong>{language.name}</strong> <span className="hint">({language.code})</span>
-              {language.is_default && <span className="settings-badge">{t("settings.default_badge")}</span>}
-              <label className="settings-check">
-                <input
-                  type="checkbox"
+      <table className="studio-card-table language-table">
+        <thead>
+          <tr>
+            <th>{t("languages.title")}</th>
+            <th>{t("settings.mandatory_language")}</th>
+            <th>{t("settings.fallbacks_label")}</th>
+            <th aria-label={t("common.actions")} />
+          </tr>
+        </thead>
+        <tbody>
+          {languages.map((language) => (
+            <tr key={language.code}>
+              <td>
+                <span className="language-cell">
+                  <FlagIcon code={languageFlagCode(language.code)} />
+                  <strong>{language.name}</strong>
+                  <span className="hint">{language.code}</span>
+                  {language.is_default && <span className="studio-pill is-primary">{t("settings.default_badge")}</span>}
+                </span>
+              </td>
+              <td>
+                <StudioSwitch
                   checked={language.is_mandatory}
                   disabled={busyCode === language.code}
-                  onChange={(event) => void save(language, { is_mandatory: event.target.checked })}
+                  ariaLabel={`${t("settings.mandatory_language")} (${language.name})`}
+                  onChange={(next) => void save(language, { is_mandatory: next })}
                 />
-                {t("settings.mandatory_language")}
-              </label>
-              <button
-                type="button"
-                className="language-remove"
-                aria-label={t("settings.language_delete", { name: language.name })}
-                disabled={language.is_default || busyCode === language.code}
-                onClick={() => void remove(language)}
-              >
-                <Icon name="delete" />
-              </button>
-            </div>
-            <div className="language-row-fallbacks">
-              <span className="hint">{t("settings.fallbacks_label")}</span>
-              <LanguagePicker
-                multiple
-                presets={[]}
-                languages={languages.filter(
-                  (candidate) => candidate.code !== language.code && (candidate.active || language.fallbacks.includes(candidate.code)),
-                )}
-                value={JSON.stringify(language.fallbacks)}
-                disabled={busyCode === language.code}
-                ariaLabel={t("settings.fallbacks_label")}
-                onChange={(serialized) => saveFallbacks(language, serialized)}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
+              </td>
+              <td className="language-fallbacks">
+                <LanguagePicker
+                  multiple
+                  presets={[]}
+                  languages={languages.filter(
+                    (candidate) => candidate.code !== language.code && (candidate.active || language.fallbacks.includes(candidate.code)),
+                  )}
+                  value={JSON.stringify(language.fallbacks)}
+                  disabled={busyCode === language.code}
+                  ariaLabel={t("settings.fallbacks_label")}
+                  onChange={(serialized) => saveFallbacks(language, serialized)}
+                />
+              </td>
+              <td>
+                <button
+                  type="button"
+                  className="icon-button danger"
+                  title={t("settings.language_delete", { name: language.name })}
+                  aria-label={t("settings.language_delete", { name: language.name })}
+                  disabled={language.is_default || busyCode === language.code}
+                  onClick={() => void remove(language)}
+                >
+                  <Icon name="delete" aria-hidden />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <div className="language-manager-add">
         <LanguagePicker
           allLanguages
@@ -515,87 +605,15 @@ function LanguageManager({
         />
         <input
           placeholder={t("settings.language_name_hint")}
+          aria-label={t("settings.language_name_hint")}
           value={newName}
           onChange={(event) => setNewName(event.target.value)}
         />
-        <button type="button" onClick={() => void create()}>
-          <Icon name="add" /> {t("settings.language_add")}
+        <button type="button" disabled={!newCode.trim() || !newName.trim()} onClick={() => void create()}>
+          <Icon name="add" aria-hidden /> {t("settings.language_add")}
         </button>
       </div>
       <p className="hint">{t("settings.fallbacks_hint")}</p>
-    </div>
-  );
-}
-
-// SiteEditor edits the default site (main domain, unknown-domain
-// redirect, error pages) through the existing site API.
-function SiteEditor({
-  site,
-  csrfToken,
-  onError,
-  onSaved,
-}: {
-  site: SiteRow;
-  csrfToken: string;
-  onError: (message: string) => void;
-  onSaved: (site: SiteRow) => void;
-}) {
-  const t = useT();
-  const [mainDomain, setMainDomain] = useState(site.domains[0] ?? "");
-  const [redirectUnknown, setRedirectUnknown] = useState(site.redirect_unknown_domains);
-  const [errorDoc, setErrorDoc] = useState<number | null>(site.error_document_id);
-  const [busy, setBusy] = useState(false);
-
-  const save = async () => {
-    setBusy(true);
-    onError("");
-    try {
-      const domains = mainDomain.trim() ? [mainDomain.trim(), ...site.domains.slice(1)] : site.domains.slice(1);
-      const updated = await apiJson<Partial<SiteRow>>(`/sites/${site.id}`, {
-        method: "PUT",
-        body: JSON.stringify({
-          root_document_id: site.root_document_id,
-          domains,
-          error_document_id: errorDoc,
-          redirect_unknown_domains: redirectUnknown,
-        }),
-      }, csrfToken);
-      onSaved({ ...site, ...updated, domains, error_document_id: errorDoc, redirect_unknown_domains: redirectUnknown });
-    } catch (err) {
-      onError(messageOf(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="site-editor">
-      <label>
-        {t("settings.main_domain")}
-        <input value={mainDomain} onChange={(event) => setMainDomain(event.target.value)} placeholder="www.example.test" />
-      </label>
-      <label className="settings-check">
-        <input
-          type="checkbox"
-          checked={redirectUnknown}
-          onChange={(event) => setRedirectUnknown(event.target.checked)}
-        />
-        {t("settings.redirect_unknown_domains")}
-      </label>
-      <p className="hint">{t("settings.redirect_hint")}</p>
-      <label>
-        {t("settings.default_errordoc")}
-        <input
-          type="number"
-          min={1}
-          value={errorDoc ?? ""}
-          onChange={(event) => setErrorDoc(event.target.value === "" ? null : Number(event.target.value))}
-        />
-      </label>
-      <button type="button" disabled={busy} onClick={() => void save()}>
-        {t("settings.save_website")}
-      </button>
-      <p className="hint">{t("settings.sites_hint")}</p>
     </div>
   );
 }

@@ -163,22 +163,29 @@ export function VideoThumbnailsTab({ configRef }: Props) {
       createLabel={t("video_thumbnails.new")}
       onReload={() => load()}
       reloadDisabled={busy}
+      emptyHint={t("video_thumbnails.select_hint")}
+      editorActions={
+        activeId === "new" || (typeof activeId === "number" && selected)
+          ? {
+              busy: busy || (activeId === "new" && !draft.name),
+              save: () => void (activeId === "new" ? create() : update()),
+              discard: () => (activeId === "new" ? setDraft(emptyConfig()) : load()),
+            }
+          : undefined
+      }
       footerActions={
-        <>
-          {typeof activeId === "number" && selected && (
-            <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>
-              {t("common.delete")}
-            </button>
-          )}
+        typeof activeId === "number" && selected ? (
           <button
             type="button"
-            className="primary"
-            disabled={busy || (activeId === "new" && !draft.name) || (typeof activeId === "number" && !selected)}
-            onClick={() => void (activeId === "new" ? create() : update())}
+            className="icon-button danger"
+            aria-label={t("common.delete")}
+            title={t("common.delete")}
+            disabled={busy}
+            onClick={() => void remove()}
           >
-            {busy ? t("common.save_busy") : t("common.save")}
+            <Icon name="delete" aria-hidden />
           </button>
-        </>
+        ) : null
       }
     >
       {(active) =>
@@ -193,9 +200,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
             saveLabel={t("common.save")}
             hideActions
           />
-        ) : (
-          <p>{t("video_thumbnails.select_hint")}</p>
-        )
+        ) : null
       }
     </SettingsWorkspace>
   );

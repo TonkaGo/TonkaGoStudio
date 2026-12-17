@@ -15,7 +15,7 @@
 
   th,
   td {
-    padding: var(--tonkago-space-1, 4px) var(--tonkago-space-2, 8px);
+    padding: var(--tonkago-space-1) var(--tonkago-space-2);
     text-align: left;
     vertical-align: middle;
     border-bottom: 1px solid var(--tonkago-color-border);
@@ -62,9 +62,9 @@
   cursor: pointer;
 
   &.is-on {
-    border-color: var(--tonkago-color-success, #1a7f37);
-    background: var(--tonkago-color-success, #1a7f37);
-    color: var(--tonkago-color-text-inverse, #fff);
+    border-color: var(--tonkago-color-success);
+    background: var(--tonkago-color-success);
+    color: var(--tonkago-color-text-inverse);
   }
 }
 
@@ -127,7 +127,7 @@
 }
 
 .properties-section-title {
-  margin: var(--tonkago-space-3, 12px) 0 var(--tonkago-space-1, 4px);
+  margin: var(--tonkago-space-3) 0 var(--tonkago-space-1);
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--tonkago-color-text);
@@ -140,17 +140,17 @@
 // Editor grid breathing room: taller rows, clearer header line.
 .properties-table th,
 .properties-table td {
-  padding-top: var(--tonkago-space-2, 8px);
-  padding-bottom: var(--tonkago-space-2, 8px);
+  padding-top: var(--tonkago-space-2);
+  padding-bottom: var(--tonkago-space-2);
 }
 
 .properties-table thead th {
   border-bottom: 1px solid var(--tonkago-color-border);
-  background: var(--tonkago-color-surface-muted, transparent);
+  background: var(--tonkago-color-surface-muted);
 }
 
 .properties-table tbody tr:hover {
-  background: var(--tonkago-color-surface-muted, transparent);
+  background: var(--tonkago-color-surface-muted);
 }
 
 .properties-type-cell .material-symbol {

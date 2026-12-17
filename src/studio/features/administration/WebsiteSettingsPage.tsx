@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { listSites, type DocumentSite } from "../../../api/documents";
 import { apiFetch, apiJson } from "../../../api/client";
@@ -7,11 +7,9 @@ import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { Icon } from "../../ui/Icon";
-import { SiteSelect } from "../../ui/SiteSelect";
-import { StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
-import { StudioSelect } from "../../ui/StudioSelect";
-import { LanguagePicker } from "../../ui/LanguagePicker";
+import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { listLanguages, type Language } from "../../../api/languages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
@@ -24,42 +22,55 @@ interface WebsiteSetting {
   value: string;
 }
 
-type Draft = Omit<WebsiteSetting, "id"> & { id: number | null };
+type Row = WebsiteSetting & { draft?: boolean };
 
-const emptyDraft = (): Draft => ({
-  id: null,
+const DRAFT_ID = -1;
+
+const emptyDraft = (): Row => ({
+  id: DRAFT_ID,
   site_id: null,
   name: "",
   type: "text",
   language: null,
   value: "",
+  draft: true,
 });
 
-const draftOf = (row: WebsiteSetting): Draft => ({ ...row, id: row.id });
+const payloadOf = (row: Row) => ({
+  site_id: row.site_id,
+  name: row.name.trim(),
+  type: row.type,
+  language: row.language,
+  value: row.value,
+});
 
 /**
  * Website-Einstellungen (Verwaltungsbereich): typisierte Werte
  * (Text/Dokument) mit Site-Bezug — lesbar in Templates (.Doc.Website),
  * Controllern und Bundles; die API braucht settings.manage und es
- * gibt keinen öffentlichen Endpunkt. Tabelle wie die
- * Weiterleitungen: eine Zeile gleichzeitig editierbar.
+ * gibt keinen öffentlichen Endpunkt. Editierbare Tabelle wie die
+ * Weiterleitungen: jede Zelle speichert sofort, neue Einträge
+ * entstehen als Entwurfszeile und werden mit dem Namen angelegt.
  */
 export function WebsiteSettingsPage() {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [rows, setRows] = useState<WebsiteSetting[]>([]);
+  const [draft, setDraft] = useState<Row | null>(null);
   const [sites, setSites] = useState<DocumentSite[]>([]);
   // Only installed (active) languages can be chosen for a setting.
   const [languages, setLanguages] = useState<Language[]>([]);
-  const installedLanguages = languages.filter((language) => language.active);
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<Draft | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [focusRequest, setFocusRequest] = useState<{ rowKey: string; columnKey: string; edit?: boolean; nonce: number } | null>(null);
 
   const load = useCallback(() => {
+    setLoading(true);
     void apiJson<{ settings: WebsiteSetting[] }>("/website-settings")
       .then((data) => setRows(data.settings))
-      .catch((err) => pushErrorToast(messageOf(err)));
+      .catch((err) => pushErrorToast(messageOf(err)))
+      .finally(() => setLoading(false));
     void listSites()
       .then(setSites)
       .catch(() => setSites([]));
@@ -70,192 +81,185 @@ export function WebsiteSettingsPage() {
 
   useEffect(load, [load]);
 
-  const filtered = rows.filter((row) => {
-    if (!query.trim()) return true;
+  const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return row.name.toLowerCase().includes(needle) || row.value.toLowerCase().includes(needle);
-  });
+    if (!needle) return rows;
+    return rows.filter((row) => row.name.toLowerCase().includes(needle) || row.value.toLowerCase().includes(needle));
+  }, [rows, query]);
 
-  const saveRow = async () => {
-    if (!editing || busy) return;
-    if (!editing.name.trim()) {
-      pushErrorToast(t("website.name_required"));
+  const gridRows: Row[] = draft ? [draft, ...filtered] : filtered;
+
+  const siteOptions = useMemo(
+    () => [{ value: "", label: t("redirects.all_sites") }, ...sites.map((site) => ({ value: String(site.id), label: site.name || site.key }))],
+    [sites, t],
+  );
+  const languageOptions = useMemo(
+    () => [
+      { value: "", label: t("website.language_all") },
+      ...languages.filter((language) => language.active).map((language) => ({ value: language.code, label: `${language.name} (${language.code})` })),
+    ],
+    [languages, t],
+  );
+
+  const commit = async (row: Row, key: string, value: unknown) => {
+    const patch: Partial<Row> = {};
+    switch (key) {
+      case "site_id": patch.site_id = value === "" ? null : Number(value); break;
+      case "language": patch.language = value === "" ? null : String(value); break;
+      case "type": patch.type = value as Row["type"]; break;
+      case "name": patch.name = String(value ?? "").trim(); break;
+      default: patch.value = String(value ?? "");
+    }
+    const next: Row = { ...row, ...patch };
+    if (row.draft) {
+      if (!next.name) {
+        setDraft(next);
+        return;
+      }
+      await apiJson("/website-settings", { method: "POST", body: JSON.stringify(payloadOf(next)) }, csrfToken ?? "");
+      setDraft(null);
+      useToastStore.getState().push(t("website.saved"), "success");
+      load();
       return;
     }
-    setBusy(true);
+    if (key === "name" && !next.name) throw new Error(t("website.name_required"));
+    setRows((current) => current.map((candidate) => (candidate.id === row.id ? next : candidate)));
     try {
-      const method = editing.id === null ? "POST" : "PUT";
-      const path = editing.id === null ? "/website-settings" : `/website-settings/${editing.id}`;
-      await apiJson(path, { method, body: JSON.stringify({ ...editing, name: editing.name.trim() }) }, csrfToken ?? "");
-      useToastStore.getState().push(t("website.saved"), "success");
-      setEditing(null);
-      load();
+      await apiJson(`/website-settings/${row.id}`, { method: "PUT", body: JSON.stringify(payloadOf(next)) }, csrfToken ?? "");
     } catch (err) {
-      pushErrorToast(messageOf(err));
-    } finally {
-      setBusy(false);
+      setRows((current) => current.map((candidate) => (candidate.id === row.id ? row : candidate)));
+      throw err;
     }
   };
 
-  const remove = async (row: WebsiteSetting) => {
-    if (!(await uiConfirm(t("website.confirm_delete", { name: row.name })))) return;
-    try {
-      await apiFetch(`/website-settings/${row.id}`, { method: "DELETE" }, csrfToken ?? "");
-      useToastStore.getState().push(t("website.deleted"), "success");
-      if (editing?.id === row.id) setEditing(null);
-      load();
-    } catch (err) {
-      pushErrorToast(messageOf(err));
+  const addDraft = () => {
+    if (!draft) setDraft(emptyDraft());
+    setFocusRequest({ rowKey: String(DRAFT_ID), columnKey: "name", edit: true, nonce: Date.now() });
+  };
+
+  const removeRows = async (targets: WebsiteSetting[]) => {
+    if (targets.length === 0) return;
+    const message = targets.length === 1
+      ? t("website.confirm_delete", { name: targets[0].name })
+      : t("common.confirm_delete_many", { count: targets.length });
+    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) return;
+    for (const row of targets) {
+      try {
+        await apiFetch(`/website-settings/${row.id}`, { method: "DELETE" }, csrfToken ?? "");
+      } catch (err) {
+        pushErrorToast(messageOf(err));
+      }
     }
+    useToastStore.getState().push(t("website.deleted"), "success");
+    setSelected(new Set());
+    load();
   };
 
-  const rowCells = (row: WebsiteSetting | null, draft: Draft | null) => {
-    const isEditing = draft !== null;
-    const view = draft === null ? (row as WebsiteSetting) : null;
-    const change = (patch: Partial<Draft>) => {
-      if (draft) setEditing({ ...draft, ...patch });
-    };
-    return (
-      <>
-        <td>
-          {isEditing ? (
-            <StudioSelect
-              value={draft.type}
-              onChange={(next) => change({ type: next as Draft["type"] })}
-              options={[
-                { value: "text", label: t("website.type_text") },
-                { value: "document", label: t("website.type_document") },
-              ]}
-            />
-          ) : (
-            view!.type === "document" ? t("website.type_document") : t("website.type_text")
-          )}
-        </td>
-        <td>
-          {isEditing ? (
-            <StudioInput value={draft.name} onChange={(event) => change({ name: event.target.value })} required />
-          ) : (
-            <code>{view!.name}</code>
-          )}
-        </td>
-        <td>
-          {isEditing ? (
-            <div className="website-language-field">
-              {installedLanguages.length === 0 ? (
-                <p className="hint">{t("website.language_none")}</p>
-              ) : (
-                <LanguagePicker
-                  value={draft.language ?? ""}
-                  onChange={(code) => change({ language: code === "" ? null : code })}
-                  languages={installedLanguages}
-                  presets={[]}
-                  ariaLabel={t("website.language")}
-                />
-              )}
-              {draft.language && (
-                <button type="button" className="linklike" onClick={() => change({ language: null })}>
-                  {t("website.language_all")}
-                </button>
-              )}
-            </div>
-          ) : (
-            view!.language ?? ""
-          )}
-        </td>
-        <td>
-          {isEditing ? (
-            <StudioInput
-              value={draft.value}
-              placeholder={draft.type === "document" ? t("website.document_id_hint") : ""}
-              onChange={(event) => change({ value: event.target.value })}
-            />
-          ) : (
-            <span>{view!.value}{view!.type === "document" ? ` (${t("website.document_id")})` : ""}</span>
-          )}
-        </td>
-        <td>
-          {isEditing ? (
-            <SiteSelect sites={sites} value={draft.site_id} onChange={(siteId) => change({ site_id: siteId })} />
-          ) : (
-            siteNameOf(view!.site_id, sites)
-          )}
-        </td>
-        <td>
-          {isEditing ? (
-            <div className="redirects-row-actions">
-              <button type="button" className="primary" disabled={busy} onClick={() => void saveRow()} aria-label={t("common.save")}>
-                <Icon name="check" aria-hidden />
-              </button>
-              <button type="button" onClick={() => setEditing(null)} aria-label={t("common.cancel")}>
-                <Icon name="close" aria-hidden />
-              </button>
-            </div>
-          ) : (
-            <div className="redirects-row-actions">
-              <button type="button" className="icon-button" aria-label={t("common.edit")} onClick={() => setEditing(draftOf(row!))}>
-                <Icon name="edit" aria-hidden />
-              </button>
-              <button type="button" className="icon-button" aria-label={t("common.delete")} onClick={() => void remove(row!)}>
-                <Icon name="delete" aria-hidden />
-              </button>
-            </div>
-          )}
-        </td>
-      </>
-    );
-  };
+  const columns: GridColumn<Row>[] = [
+    {
+      key: "type",
+      header: t("website.type"),
+      width: 120,
+      type: "select",
+      editable: true,
+      options: [
+        { value: "text", label: t("website.type_text") },
+        { value: "document", label: t("website.type_document") },
+      ],
+    },
+    { key: "name", header: t("website.name"), width: 220, editable: true, mono: true, placeholder: t("website.name") },
+    {
+      key: "language",
+      header: t("website.language"),
+      width: 160,
+      type: "select",
+      editable: true,
+      options: languageOptions,
+      value: (row) => row.language ?? "",
+      render: (row) => (row.language ? row.language : <span className="data-grid-placeholder">{t("website.language_all")}</span>),
+    },
+    {
+      key: "value",
+      header: t("website.value"),
+      width: 320,
+      editable: true,
+      render: (row) => (row.value ? `${row.value}${row.type === "document" ? ` (${t("website.document_id")})` : ""}` : null),
+      placeholder: t("website.value"),
+    },
+    { key: "site_id", header: t("redirects.source_site"), width: 160, type: "select", editable: true, options: siteOptions, value: (row) => (row.site_id === null ? "" : String(row.site_id)) },
+  ];
 
+  const selectedRows = rows.filter((row) => selected.has(String(row.id)));
 
   return (
     <AdminWorkspace
-        title={t("website.title")}
-        actions={
-          <button type="button" onClick={() => setEditing(emptyDraft())} disabled={editing !== null}>
-            <Icon name="add" aria-hidden /> {t("website.new")}
+      meta={t("common.entries_count", { count: rows.length })}
+      actions={
+        <button type="button" className="primary" onClick={addDraft}>
+          <Icon name="add" aria-hidden /> {t("website.new")}
+        </button>
+      }
+      search={
+        <StudioSearchInput
+          value={query}
+          onChange={(event) => setQuery(event.currentTarget.value)}
+          placeholder={t("redirects.search_placeholder")}
+          aria-label={t("redirects.search_placeholder")}
+          clearLabel={t("redirects.search_placeholder")}
+        />
+      }
+      footerLabel={t("website.title")}
+      footerInfo={
+        <>
+          <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} onClick={load}>
+            <Icon name="refresh" aria-hidden />
           </button>
+          <span className="data-grid-status">{t("grid.edit_hint")}</span>
+        </>
+      }
+      footerActions={
+        <>
+          {selectedRows.length > 0 && (
+            <button type="button" className="danger" onClick={() => void removeRows(selectedRows)}>
+              <Icon name="delete" aria-hidden /> {t("common.delete_selected", { count: selectedRows.length })}
+            </button>
+          )}
+          <span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>
+        </>
+      }
+    >
+      <DataGrid
+        ariaLabel={t("website.title")}
+        rows={gridRows}
+        columns={columns}
+        rowKey={(row) => String(row.id)}
+        storageKey="website-settings"
+        loading={loading}
+        onCellCommit={commit}
+        focusRequest={focusRequest}
+        rowClassName={(row) => (row.draft ? "is-draft" : undefined)}
+        selection={{ selected, onChange: setSelected }}
+        empty={
+          <div className="studio-empty">
+            <Icon name="tune" aria-hidden />
+            <strong>{t("website.none")}</strong>
+            <button type="button" className="primary" onClick={addDraft}>
+              <Icon name="add" aria-hidden /> {t("website.new")}
+            </button>
+          </div>
         }
-        search={
-          <StudioSearchInput
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder={t("redirects.search_placeholder")}
-            aria-label={t("redirects.search_placeholder")}
-          />
+        rowActions={(row) =>
+          row.draft ? (
+            <button type="button" className="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)}>
+              <Icon name="close" aria-hidden />
+            </button>
+          ) : (
+            <button type="button" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])}>
+              <Icon name="delete" aria-hidden />
+            </button>
+          )
         }
-      >
-      <table className="redirects-table">
-          <thead>
-            <tr>
-              <th>{t("website.type")}</th>
-              <th>{t("website.name")}</th>
-              <th>{t("website.language")}</th>
-              <th>{t("website.value")}</th>
-              <th>{t("redirects.source_site")}</th>
-              <th>{t("redirects.actions")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {editing !== null && editing.id === null && (
-              <tr className="redirects-row-new">{rowCells(null, editing)}</tr>
-            )}
-            {filtered.length === 0 && (editing === null || editing.id !== null) && (
-              <tr>
-                <td colSpan={6} className="tree-empty">
-                  {t("website.none")}
-                </td>
-              </tr>
-            )}
-            {filtered.map((row) => (
-              <tr key={row.id}>{rowCells(row, editing?.id === row.id ? editing : null)}</tr>
-            ))}
-          </tbody>
-        </table>
+      />
     </AdminWorkspace>
   );
-}
-
-function siteNameOf(id: number | null, sites: DocumentSite[]) {
-  if (id === null) return "";
-  const site = sites.find((candidate) => candidate.id === id);
-  return site ? site.name || site.key : String(id);
 }

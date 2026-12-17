@@ -3,14 +3,13 @@
 
 // --- language switcher and admin area ---
 
-
 .language-chip {
   padding: 0.25rem 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--tonkago-radius-pill);
 
   &.chip-active {
     background: var(--tonkago-color-primary);
-    color: var(--tonkago-color-text-inverse, #fff);
+    color: var(--tonkago-color-text-inverse);
     border-color: var(--tonkago-color-primary);
   }
 }
@@ -23,7 +22,7 @@
     width: auto;
     min-height: 0;
     padding: 0.25rem 0.7rem;
-    border-radius: 999px;
+    border-radius: var(--tonkago-radius-pill);
   }
 }
 
@@ -33,95 +32,172 @@
   text-align: left;
 }
 
-.admin-navigation-backdrop {
+// --- administration flyout (gear button of the rail) ---
+// Level one: groups; level two cascades to the right of the hovered
+// group. Floating cards over the workspace, no backdrop.
+
+.admin-menu {
   position: fixed;
-  z-index: 20;
-  inset: var(--tonkago-header-height) 0 0;
-}
-
-.admin-navigation-menu {
-  position: absolute;
-  top: var(--tonkago-space-2);
-  left: 4rem;
-  width: min(64rem, calc(100vw - 5rem));
-  max-height: calc(100vh - var(--tonkago-header-height) - 1rem);
-  overflow-y: auto;
-  padding: var(--tonkago-space-3);
-  border: 1px solid var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius-sm);
-  background: var(--tonkago-color-surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
-}
-
-.admin-navigation-header {
+  z-index: 110;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--tonkago-space-3);
-
-  h2 {
-    margin: 0;
-  }
-
-  button {
-    padding: var(--tonkago-space-1);
-  }
+  align-items: flex-start;
+  gap: var(--tonkago-space-2);
+  animation: admin-menu-in 120ms ease-out;
 }
 
-.admin-navigation-groups {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--tonkago-space-3);
+@keyframes admin-menu-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: none; }
 }
 
-.admin-navigation-group {
-  min-width: 0;
-  padding: var(--tonkago-space-2);
-  border: 1px solid var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius-sm);
-
-  h3 {
-    display: flex;
-    align-items: center;
-    gap: var(--tonkago-space-2);
-    margin: 0 0 var(--tonkago-space-2);
-  }
-}
-
-.admin-navigation-links {
+.admin-menu-main,
+.admin-menu-sub {
   display: flex;
   flex-direction: column;
-  gap: var(--tonkago-space-1);
+  max-height: calc(100vh - 1rem);
+  padding: var(--tonkago-space-2);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-lg);
+  background: var(--tonkago-color-surface);
+  box-shadow: var(--tonkago-shadow-lg);
 }
 
-.admin-navigation-link {
-  width: 100%;
-  padding: var(--tonkago-space-2);
-  border: 0;
-  border-radius: var(--tonkago-radius-sm);
-  background: transparent;
-  text-align: left;
+.admin-menu-main {
+  width: 17rem;
+}
 
-  &:hover {
+.admin-menu-sub {
+  position: relative;
+  width: 16rem;
+  overflow-y: auto;
+  animation: admin-menu-in 100ms ease-out;
+}
+
+.admin-menu-head {
+  padding: var(--tonkago-space-1) var(--tonkago-space-2) var(--tonkago-space-2);
+  font-size: var(--tonkago-font-size-sm);
+  font-weight: 650;
+}
+
+.admin-menu-search {
+  margin-bottom: var(--tonkago-space-2);
+}
+
+.admin-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.admin-menu-sub-title {
+  padding: var(--tonkago-space-1) var(--tonkago-space-2) var(--tonkago-space-2);
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-menu-group,
+.admin-menu-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  width: 100%;
+  min-height: 2.1rem;
+  padding: 0 var(--tonkago-space-2);
+  border: 0;
+  border-radius: var(--tonkago-radius-md);
+  background: transparent;
+  color: var(--tonkago-color-text);
+  font: inherit;
+  font-size: var(--tonkago-font-size-sm);
+  text-align: left;
+  cursor: pointer;
+
+  > .material-symbol:first-child {
+    flex: none;
+    color: var(--tonkago-color-text-muted);
+    font-size: 1.15rem;
+  }
+
+  &:hover,
+  &:focus-visible {
     background: var(--tonkago-color-surface-muted);
+    outline: none;
+  }
+}
+
+.admin-menu-group {
+  &.is-open {
+    background: var(--tonkago-color-primary-soft);
+    color: var(--tonkago-color-primary-hover);
+
+    > .material-symbol:first-child,
+    .admin-menu-chevron {
+      color: var(--tonkago-color-primary);
+    }
+  }
+
+  // The group that holds the open page carries a small dot.
+  &.has-active::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    width: 3px;
+    height: 1rem;
+    border-radius: 2px;
+    background: var(--tonkago-color-primary);
+    transform: translateY(-50%);
+  }
+}
+
+.admin-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-menu-count {
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.72rem;
+}
+
+.admin-menu-chevron {
+  color: var(--tonkago-color-text-muted);
+  font-size: 1.1rem;
+}
+
+.admin-menu-hint {
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.admin-menu-link.is-active {
+  background: var(--tonkago-color-primary-soft);
+  color: var(--tonkago-color-primary-hover);
+  font-weight: 600;
+
+  > .material-symbol:first-child {
     color: var(--tonkago-color-primary);
   }
 }
 
-
-@media (max-width: 1200px) {
-  .admin-navigation-groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.admin-menu-pinned {
+  color: var(--tonkago-color-text-muted);
+  font-size: 0.95rem;
 }
 
-@media (max-width: 700px) {
-  .admin-navigation-menu {
-    left: 3.5rem;
-    width: calc(100vw - 4rem);
-  }
-
-  .admin-navigation-groups {
-    grid-template-columns: 1fr;
-  }
+.admin-menu-empty {
+  margin: 0;
+  padding: var(--tonkago-space-2);
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-sm);
 }

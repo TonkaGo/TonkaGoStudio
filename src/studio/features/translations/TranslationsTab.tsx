@@ -2,7 +2,7 @@ import { STUDIO_LANGUAGES, loadStudioTranslations, useT } from "../../i18n";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioPager } from "../../ui/StudioPager";
 import { StudioSelect } from "../../ui/StudioSelect";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { apiFetch } from "../../../api/client";
 import { listLanguages, type Language } from "../../../api/languages";
@@ -10,30 +10,18 @@ import { listTranslationDomains, listTranslations, type TranslationRow } from ".
 import { useAuthStore } from "../../auth/authStore";
 import { Icon } from "../../ui/Icon";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { FlagIcon, languageRegionCode } from "../../ui/FlagIcon";
 import { LanguagePicker } from "../../ui/LanguagePicker";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast } from "../../ui/toastStore";
 import { useToastStore } from "../../ui/toastStore";
 
-interface Draft {
-  key: string;
-  language: string;
-  text: string;
-}
-
-// RowEdit is the whole-row edit state: every visible language cell is
-// editable at once and the save/discard buttons apply to the row.
-interface RowEdit {
-  key: string;
-  column: string;
-  values: Record<string, string>;
-  original: Record<string, string>;
-}
-
-const PAGE_SIZES = [10, 20, 50, 100] as const;
+const PAGE_SIZES = [20, 50, 100, 250] as const;
+// Option value of "＋ Neuer Bereich" (no valid domain name contains "+").
+const NEW_DOMAIN = "+new";
 
 export function groupTranslations(rows: TranslationRow[]): Map<string, Map<string, string>> {
   const grouped = new Map<string, Map<string, string>>();
@@ -71,6 +59,22 @@ export function catalogIndex(rows: { domain: string; key: string; language: stri
   return byKey;
 }
 
+// One grid row: a translation key with its text per language.
+interface KeyRow {
+  key: string;
+  texts: Map<string, string>;
+  catalog: boolean;
+  isNew: boolean;
+}
+
+/**
+ * Übersetzungen (Verwaltungsbereich): editierbare Tabelle — eine Zeile
+ * pro Schlüssel, eine Spalte pro Sprache. Jede Sprachzelle wird direkt
+ * bearbeitet (Doppelklick / Enter / Tippen) und sofort gespeichert;
+ * leere Zellen zeigen den mitgelieferten Katalogtext als Vorschlag.
+ * Neue Schlüssel erscheinen als Zeile oben und entstehen mit dem
+ * ersten gespeicherten Text.
+ */
 export function TranslationsTab() {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -78,17 +82,18 @@ export function TranslationsTab() {
   const [translations, setTranslations] = useState<TranslationRow[]>([]);
   const [domain, setDomain] = useState("messages");
   const [domains, setDomains] = useState<string[]>(["messages", "studio"]);
-  const [newDomain, setNewDomain] = useState("");
   const [languages, setLanguages] = useState<Language[]>([]);
-  const [draft, setDraft] = useState<Draft>({ key: "", language: "", text: "" });
-  const [editing, setEditing] = useState<RowEdit | null>(null);
+  const [newKey, setNewKey] = useState("");
+  const [newKeys, setNewKeys] = useState<string[]>([]);
+  const [exportLanguage, setExportLanguage] = useState("");
   const [catalogs, setCatalogs] = useState<Map<string, Map<string, string>>>(new Map());
   const [hiddenLanguages, setHiddenLanguages] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [loadedDomain, setLoadedDomain] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<number>(20);
+  const [pageSize, setPageSize] = useState<number>(50);
+  const [focusRequest, setFocusRequest] = useState<{ rowKey: string; columnKey: string; edit?: boolean; nonce: number } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = async () => {
@@ -99,7 +104,7 @@ export function TranslationsTab() {
     let active = true;
     setLoadedDomain(null);
     setTranslations([]);
-    setEditing(null);
+    setNewKeys([]);
     setPage(1);
     void Promise.all([listTranslations(undefined, domain), domain === "studio" ? Promise.resolve([]) : listLanguages()])
       .then(([rows, availableLanguages]) => {
@@ -110,9 +115,8 @@ export function TranslationsTab() {
         setTranslations(rows);
         setLoadedDomain(domain);
         setLanguages(availableLanguages);
-        const defaultLanguage = availableLanguages.find((language) => language.is_default)
-          ?? availableLanguages[0];
-        setDraft((current) => ({ ...current, language: current.language || defaultLanguage?.code || "" }));
+        const defaultLanguage = availableLanguages.find((language) => language.is_default) ?? availableLanguages[0];
+        setExportLanguage((current) => current || defaultLanguage?.code || "");
       })
       .catch((err) => { if (active) pushErrorToast(messageOf(err)); });
     return () => { active = false; };
@@ -134,102 +138,76 @@ export function TranslationsTab() {
     return () => { active = false; };
   }, [domain]);
 
-
-
   const grouped = useMemo(() => groupTranslations(translations), [translations]);
   const languageCodes = [...new Set([...languages.map((language) => language.code), ...translations.map((row) => row.language)])];
   const visibleLanguages = languageCodes.filter((language) => !hiddenLanguages.includes(language));
-  const allKeys = useMemo(
-    () => [...grouped.keys()].filter((key) => key.toLocaleLowerCase().includes(search.toLocaleLowerCase())).sort(),
-    [grouped, search],
-  );
-  const pages = Math.max(1, Math.ceil(allKeys.length / pageSize));
-  const currentPage = Math.min(page, pages);
-  const keys = allKeys.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const languageName = (code: string) => languages.find((language) => language.code === code)?.name ?? code;
 
-  const beginEdit = (key: string, column: string) => {
-    const values: Record<string, string> = {};
-    const original: Record<string, string> = {};
-    for (const code of visibleLanguages) {
-      const text = grouped.get(key)?.get(code) ?? "";
-      values[code] = text;
-      original[code] = text;
-    }
-    setEditing({ key, column, values, original });
+  const allRows = useMemo<KeyRow[]>(() => {
+    const needle = search.toLocaleLowerCase();
+    const stored = [...grouped.keys()]
+      .filter((key) => !newKeys.includes(key))
+      .filter((key) => {
+        if (!needle) return true;
+        if (key.toLocaleLowerCase().includes(needle)) return true;
+        return [...(grouped.get(key)?.values() ?? [])].some((text) => text.toLocaleLowerCase().includes(needle));
+      })
+      .sort()
+      .map((key) => ({ key, texts: grouped.get(key) ?? new Map(), catalog: catalogs.has(key), isNew: false }));
+    const pending = newKeys.map((key) => ({ key, texts: grouped.get(key) ?? new Map<string, string>(), catalog: false, isNew: true }));
+    return [...pending, ...stored];
+  }, [grouped, search, catalogs, newKeys]);
+
+  const pages = Math.max(1, Math.ceil(allRows.length / pageSize));
+  const currentPage = Math.min(page, pages);
+  const rows = allRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const saveCell = async (row: KeyRow, language: string, text: string) => {
+    if (loadedDomain !== domain) throw new Error(t("translations.domain_loading"));
+    await apiFetch("/translations", {
+      method: "POST",
+      body: JSON.stringify({ domain, key: row.key, language, text }),
+    }, csrfToken ?? "");
+    setTranslations((current) => {
+      const index = current.findIndex((candidate) => candidate.key === row.key && candidate.language === language);
+      if (index < 0) return [...current, { domain, key: row.key, language, text }];
+      const next = [...current];
+      next[index] = { ...next[index], text };
+      return next;
+    });
+    if (row.isNew) setNewKeys((current) => current.filter((key) => key !== row.key));
   };
 
- // saveRow writes every changed cell of the row (editor-style row
-  // editing with one save action).
-  const saveRow = async () => {
-    if (!editing || loadedDomain !== domain) return;
-    const changed = visibleLanguages
-      .filter((code) => editing.values[code] !== editing.original[code])
-      .map((code) => ({ language: code, text: editing.values[code] }));
-    if (changed.length === 0) {
-      setEditing(null);
-      return;
-    }
-    setBusy(true);
-    try {
-      for (const cell of changed) {
-        await apiFetch("/translations", {
-          method: "POST",
-          body: JSON.stringify({ domain, key: editing.key, language: cell.language, text: cell.text }),
-        }, csrfToken ?? "");
-      }
-      setEditing(null);
-      useToastStore.getState().push(t("translations.saved"), "success");
-      await load();
-    } catch (err) {
-      pushErrorToast(messageOf(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
- // createRow is the editor-style "+ Neu": a new key lands as an
-  // editable row (first language focused); nothing is persisted
-  // until the row is saved. Duplicate keys are rejected here.
-  const createRow = () => {
-    const key = draft.key.trim();
-    if (!key || editing !== null) return;
-    if (grouped.has(key)) {
+  // "+ Neu": the key lands as an editable row on top with the first
+  // language cell in edit mode; it is stored with its first text.
+  const createRow = (event?: React.FormEvent) => {
+    event?.preventDefault();
+    const key = newKey.trim();
+    if (!key) return;
+    if (grouped.has(key) || newKeys.includes(key)) {
       pushErrorToast(t("translations.duplicate_key", { key }));
       return;
     }
-    setDraft((current) => ({ ...current, key: "" }));
+    setNewKey("");
     setSearch("");
     setPage(1);
-    // The new row is prepended via a synthetic empty translation set:
-    // keep it in editing state with empty values for all languages.
-    const values: Record<string, string> = {};
-    const original: Record<string, string> = {};
-    for (const code of visibleLanguages) {
-      values[code] = "";
-      original[code] = "";
+    setNewKeys((current) => [key, ...current]);
+    if (visibleLanguages[0]) {
+      setFocusRequest({ rowKey: key, columnKey: `lang:${visibleLanguages[0]}`, edit: true, nonce: Date.now() });
     }
-    setEditing({ key, column: visibleLanguages[0] ?? "", values, original });
-    setTranslations((current) => {
-      const fallbackLanguage = visibleLanguages[0] ?? draft.language ?? "en";
-      // Seed one empty row so the key appears in the grouped map and
-      // therefore in the grid while editing.
-      return [...current, { domain, key, language: fallbackLanguage, text: "" }];
-    });
   };
 
-  const submitNew = (event: React.FormEvent) => {
-    event.preventDefault();
-    createRow();
-  };
-
-  const remove = async (key: string) => {
+  const remove = async (row: KeyRow) => {
+    if (row.isNew) {
+      setNewKeys((current) => current.filter((key) => key !== row.key));
+      return;
+    }
     if (loadedDomain !== domain) return;
-    if (catalogs.has(key)) {
+    if (row.catalog) {
       pushErrorToast(t("translations.delete_blocked"));
       return;
     }
-    if (!await uiConfirm(t("translations.delete_all_confirm", { key: key }), {
+    if (!await uiConfirm(t("translations.delete_all_confirm", { key: row.key }), {
       title: t("translations.delete_title"),
       confirmLabel: t("common.delete"),
       danger: true,
@@ -238,9 +216,8 @@ export function TranslationsTab() {
     }
     setBusy(true);
     try {
-      await apiFetch(`/translations?domain=${encodeURIComponent(domain)}&key=${encodeURIComponent(key)}`, { method: "DELETE" }, csrfToken ?? "");
-      setEditing(null);
-      useToastStore.getState().push(t("translations.deleted", { key: key }), "success");
+      await apiFetch(`/translations?domain=${encodeURIComponent(domain)}&key=${encodeURIComponent(row.key)}`, { method: "DELETE" }, csrfToken ?? "");
+      useToastStore.getState().push(t("translations.deleted", { key: row.key }), "success");
       await load();
     } catch (err) {
       pushErrorToast(messageOf(err));
@@ -274,9 +251,8 @@ export function TranslationsTab() {
     if (loadedDomain !== domain) return;
     setBusy(true);
     try {
-      const language = draft.language;
       const response = await apiFetch(
-        `/translations/export?domain=${encodeURIComponent(domain)}&format=${format}${format === "xliff" ? `&language=${encodeURIComponent(language)}` : ""}`,
+        `/translations/export?domain=${encodeURIComponent(domain)}&format=${format}${format === "xliff" ? `&language=${encodeURIComponent(exportLanguage)}` : ""}`,
       );
       const blob = await response.blob();
       const disposition = response.headers.get("Content-Disposition") ?? "";
@@ -317,115 +293,162 @@ export function TranslationsTab() {
     }
   };
 
+  // "＋ Neuer Bereich" in the domain select: asks for a bundle domain
+  // (e.g. "shop" or "shop.checkout") and switches to it.
+  const addDomain = async () => {
+    const value = (await uiPrompt(t("translations.domain_bundle"), "", {
+      title: t("translations.domain_new"),
+      confirmLabel: t("translations.choose_domain"),
+    }))?.trim();
+    if (!value) return;
+    if (!/^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/.test(value)) {
+      pushErrorToast(t("translations.domain_invalid"));
+      return;
+    }
+    setDomains((current) => current.includes(value) ? current : [...current, value]);
+    setDomain(value);
+  };
+
+  // Cleanup drops keys that were added but never got a text.
   const cleanup = () => {
- // editor-style cleanup: drop keys without any text in any
-    // visible language (including canceling an unsaved new row).
-    if (editing !== null) {
-      setEditing(null);
+    if (newKeys.length > 0) {
+      setNewKeys([]);
       return;
     }
     useToastStore.getState().push(t("translations.cleanup_hint"), "success");
   };
 
+  const columns: GridColumn<KeyRow>[] = [
+    {
+      key: "key",
+      header: t("translations.key"),
+      width: 280,
+      mono: true,
+      value: (row) => row.key,
+      render: (row) => (
+        <>
+          {row.key}
+          {row.catalog && <span className="translations-catalog-badge">{t("translations.catalog_badge")}</span>}
+          {row.isNew && <span className="translations-new-badge">{t("translations.new_row_hint")}</span>}
+        </>
+      ),
+    },
+    ...visibleLanguages.map<GridColumn<KeyRow>>((code) => ({
+      key: `lang:${code}`,
+      header: (
+        <span className="translations-lang-head">
+          <FlagIcon code={languageRegionCode(code)} size={14} /> {languageName(code)} <span>({code})</span>
+        </span>
+      ),
+      width: 260,
+      type: "textarea",
+      editable: true,
+      value: (row) => row.texts.get(code) ?? "",
+      sortValue: (row) => row.texts.get(code) ?? "",
+      render: (row, value) => {
+        if (value) return String(value);
+        const backup = row.catalog ? catalogs.get(row.key)?.get(code) ?? "" : "";
+        if (backup) return <span className="translations-cell-backup" title={t("translations.catalog_backup")}>{backup}</span>;
+        return <span className="data-grid-placeholder">{t("common.add")}</span>;
+      },
+    })),
+  ];
+
   return (
     <AdminWorkspace
       flushBody
+      meta={t("translations.entries_total", { count: allRows.length })}
       footerLabel={t("translations.title")}
-      head={
-        <div className="translations-head">
-                <form className="translations-new" onSubmit={submitNew}>
-                  <label className="translations-new-label" htmlFor="translations-new-key">
-                    {t("translations.new_entry")}
-                  </label>
-                  <input
-                    id="translations-new-key"
-                    aria-label={t("translations.new_key_aria")}
-                    placeholder={t("translations.key")}
-                    value={draft.key}
-                    required
-                    disabled={editing !== null}
-                    onChange={(event) => setDraft({ ...draft, key: event.target.value })}
-                  />
-                  <button type="submit" disabled={busy || loadedDomain !== domain || editing !== null || !draft.key.trim()}>
-                    <Icon name="add" aria-hidden /> {t("translations.add_button")}
-                  </button>
-                </form>
-                <div className="translations-head-controls">
-                  <label className="translations-domain">
-                    <span className="sr-only">{t("translations.domain")}</span>
-                    <select aria-label={t("translations.domain_select")} value={domain}
-                      disabled={busy || editing !== null}
-                      onChange={(event) => setDomain(event.target.value)}>
-                      {domains.map((item) => <option key={item} value={item}>{item}</option>)}
-                    </select>
-                  </label>
-                  <span className="translations-domain-new">
-                    <input aria-label={t("translations.domain_new")} placeholder={t("translations.domain_bundle")} value={newDomain}
-                      disabled={busy || editing !== null} onChange={(event) => setNewDomain(event.target.value)} />
-                    <button type="button" disabled={busy || editing !== null || !/^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/.test(newDomain)}
-                      onClick={() => {
-                        setDomains((current) => current.includes(newDomain) ? current : [...current, newDomain]);
-                        setDomain(newDomain);
-                        setNewDomain("");
-                      }}>{t("translations.choose_domain")}</button>
-                  </span>
-                  <span className="translations-search">
-                    <StudioSearchInput aria-label={t("translations.search_aria")} placeholder={t("translations.search_key")} value={search} disabled={editing !== null}
-                      clearLabel={t("translations.search_aria")}
-                      onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
-                  </span>
-                  <details className="translations-language-filter">
-                    <summary>{t("translations.toggle_languages")} <Icon name="expand_more" aria-hidden /></summary>
-                    <div>
-                      {languageCodes.map((code) => (
-                        <label key={code}>
-                          <input type="checkbox" checked={!hiddenLanguages.includes(code)} disabled={editing !== null} onChange={(event) => {
-                            setHiddenLanguages((current) => event.target.checked
-                              ? current.filter((item) => item !== code)
-                              : [...current, code]);
-                          }} />
-                          <FlagIcon code={languageRegionCode(code)} size={16} /> {languageName(code)} ({code})
-                        </label>
-                      ))}
-                    </div>
-                  </details>
-                </div>
-              </div>
+      actions={
+        <>
+          <span className="page-head-field" title={t("translations.domain")}>
+            <Icon name="folder" aria-hidden />
+            <select aria-label={t("translations.domain_select")} value={domain}
+              disabled={busy}
+              onChange={(event) => {
+                if (event.target.value === NEW_DOMAIN) void addDomain();
+                else setDomain(event.target.value);
+              }}>
+              {domains.map((item) => <option key={item} value={item}>{item}</option>)}
+              <option value={NEW_DOMAIN}>＋ {t("translations.domain_add")}</option>
+            </select>
+          </span>
+          <details className="translations-language-filter" title={t("translations.toggle_languages")}>
+            <summary>
+              <Icon name="translate" aria-hidden /> {t("languages.title")}
+              <span className="studio-pill">{visibleLanguages.length}/{languageCodes.length}</span>
+              <Icon name="expand_more" aria-hidden />
+            </summary>
+            <div>
+              {languageCodes.map((code) => (
+                <label key={code}>
+                  <input type="checkbox" checked={!hiddenLanguages.includes(code)} onChange={(event) => {
+                    setHiddenLanguages((current) => event.target.checked
+                      ? current.filter((item) => item !== code)
+                      : [...current, code]);
+                  }} />
+                  <FlagIcon code={languageRegionCode(code)} size={16} /> {languageName(code)} ({code})
+                </label>
+              ))}
+            </div>
+          </details>
+          <span className="page-head-sep" aria-hidden="true" />
+          <form className="translations-new" onSubmit={createRow}>
+          <input
+            aria-label={t("translations.new_key_aria")}
+            placeholder={t("translations.key")}
+            value={newKey}
+            onChange={(event) => setNewKey(event.target.value)}
+          />
+          <button type="submit" className="primary" disabled={busy || loadedDomain !== domain || !newKey.trim()}>
+            <Icon name="add" aria-hidden /> {t("translations.add_button")}
+          </button>
+          </form>
+        </>
+      }
+      search={
+        <StudioSearchInput
+          aria-label={t("translations.search_aria")}
+          placeholder={t("translations.search_key")}
+          value={search}
+          clearLabel={t("translations.search_aria")}
+          onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+        />
       }
       footerInfo={
         <div className="translations-io">
           <FooterMoreMenu
             label={t("translations.more_actions")}
-            disabled={busy || editing !== null}
+            disabled={busy}
             items={[
               {
                 label: t("translations.cleanup"),
                 icon: "delete",
-                disabled: busy || loadedDomain !== domain || editing !== null,
+                disabled: busy || loadedDomain !== domain,
                 onClick: cleanup,
               },
               {
                 label: t("translations.export_csv"),
                 icon: "download",
-                disabled: busy || loadedDomain !== domain || editing !== null,
+                disabled: busy || loadedDomain !== domain,
                 onClick: () => void exportFile("csv"),
               },
               {
                 label: t("translations.import_csv_xliff"),
                 icon: "upload",
-                disabled: busy || loadedDomain !== domain || editing !== null,
+                disabled: busy || loadedDomain !== domain,
                 onClick: () => fileInput.current?.click(),
               },
               {
-                label: t("translations.export_xliff", { language: draft.language || t("translations.pick_language") }),
+                label: t("translations.export_xliff", { language: exportLanguage || t("translations.pick_language") }),
                 icon: "download",
-                disabled: busy || loadedDomain !== domain || !draft.language || editing !== null,
+                disabled: busy || loadedDomain !== domain || !exportLanguage,
                 onClick: () => void exportFile("xliff"),
               },
               {
                 label: t("translations.catalogs_update"),
                 icon: "refresh",
-                disabled: busy || editing !== null,
+                disabled: busy,
                 onClick: () => void reinstallCatalogs(),
               },
             ]}
@@ -434,7 +457,7 @@ export function TranslationsTab() {
             ref={fileInput}
             type="file"
             accept=".csv,.xlf,.xliff,text/csv,application/x-xliff+xml"
-            disabled={busy || loadedDomain !== domain || editing !== null}
+            disabled={busy || loadedDomain !== domain}
             style={{ display: "none" }}
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -444,104 +467,66 @@ export function TranslationsTab() {
           />
           <LanguagePicker
             ariaLabel={t("translations.language_aria")}
-            value={draft.language}
-            onChange={(code) => setDraft({ ...draft, language: code })}
+            value={exportLanguage}
+            onChange={setExportLanguage}
             languages={languages}
             presets={[]}
             filterable={false}
-            disabled={editing !== null}
             placeholder={t("translations.pick_language")}
           />
+          <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </div>
       }
       footerActions={
         <div className="translations-pager">
-                  <span>{t("translations.entries_total", { count: allKeys.length })}</span>
-                  <StudioPager
-                    flush
-                    page={currentPage}
-                    pages={pages}
-                    disabled={editing !== null}
-                    onPage={setPage}
-                    text={`${currentPage} / ${pages}`}
-                  />
-                  <StudioSelect
-                    ariaLabel={t("translations.per_page")}
-                    value={String(pageSize)}
-                    disabled={editing !== null}
-                    options={PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} ${t("translations.per_page")}` }))}
-                    onChange={(value) => { setPageSize(Number(value)); setPage(1); }}
-                  />
-                </div>
+          <StudioPager
+            flush
+            page={currentPage}
+            pages={pages}
+            onPage={setPage}
+            text={`${currentPage} / ${pages}`}
+          />
+          <StudioSelect
+            ariaLabel={t("translations.per_page")}
+            value={String(pageSize)}
+            options={PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} ${t("translations.per_page")}` }))}
+            onChange={(value) => { setPageSize(Number(value)); setPage(1); }}
+          />
+        </div>
       }
     >
-      <div className="translations-tab">
-      <div className="translations-grid">
-        <table className="translations-table">
-          <thead><tr>
-            <th>{t("translations.key")}</th>
-            <th>{t("translations.type")}</th>
-            {visibleLanguages.map((code) => <th key={code} className={editing?.column === code ? "translations-column-active" : undefined}>
-              <FlagIcon code={languageRegionCode(code)} size={16} /> {languageName(code)} <span>({code})</span>
-            </th>)}
-            <th>{t("common.actions")}</th>
-          </tr></thead>
-          <tbody>
-            {keys.map((key) => {
-              const isCatalog = catalogs.has(key);
-              const rowEditing = editing?.key === key;
-              const isNewRow = rowEditing && !grouped.get(key)?.size;
-              return (
-                <Fragment key={key}>
-                  <tr className={rowEditing ? "translations-row-active" : undefined}>
-                    <th scope="row">
-                      {key}
-                      {isCatalog && <span className="translations-catalog-badge">{t("translations.catalog_badge")}</span>}
-                      {isNewRow && <span className="translations-new-badge">{t("translations.new_row_hint")}</span>}
-                    </th>
-                    <td className="translations-type">{t("translations.type_simple")}</td>
-                    {visibleLanguages.map((code) => {
-                      const stored = grouped.get(key)?.get(code) ?? "";
-                      const backup = !stored && isCatalog ? catalogs.get(key)?.get(code) ?? "" : "";
-                      if (rowEditing) {
-                        return <td key={code} className={editing.column === code ? "translations-cell-active" : undefined}>
-                          <input aria-label={`${key} – ${languageName(code)}`}
-                            value={editing.values[code]}
-                            onChange={(event) => setEditing({ ...editing, values: { ...editing.values, [code]: event.target.value } })} />
-                        </td>;
-                      }
-                      return <td key={code}>
-                        <button type="button" className={`translations-cell${backup ? " translations-cell-backup" : ""}`}
-                          disabled={busy} title={backup ? t("translations.catalog_backup") : undefined}
-                          aria-label={t("translations.edit_cell", { key: key, language: languageName(code) })}
-                          onClick={() => beginEdit(key, code)}>
-                          {stored || backup || <span>{t("common.add")}</span>}
-                        </button>
-                      </td>;
-                    })}
-                    <td>
-                      <button type="button" className="translations-delete" disabled={busy || rowEditing || isCatalog}
-                        title={isCatalog ? t("translations.delete_blocked") : undefined}
-                        aria-label={t("translations.delete_cell", { key: key })} onClick={() => void remove(key)}>
-                        <Icon name="delete" />
-                      </button>
-                    </td>
-                  </tr>
-                  {rowEditing && <tr className="translations-row-edit">
-                    <td colSpan={visibleLanguages.length + 3}>
-                      <button type="button" className="primary" disabled={busy} onClick={() => void saveRow()}>{t("common.save")}</button>
-                      <button type="button" disabled={busy} onClick={() => setEditing(null)}>{t("common.discard")}</button>
-                    </td>
-                  </tr>}
-                </Fragment>
-              );
-            })}
-            {keys.length === 0 && <tr><td colSpan={visibleLanguages.length + 3}>{t("translations.none_found")}</td></tr>}
-          </tbody>
-        </table>
-      </div>
-
-    </div>
+      <DataGrid
+        ariaLabel={t("translations.title")}
+        rows={rows}
+        columns={columns}
+        rowKey={(row) => row.key}
+        storageKey={`translations-${domain}`}
+        loading={loadedDomain !== domain}
+        focusRequest={focusRequest}
+        rowClassName={(row) => (row.isNew ? "is-draft" : undefined)}
+        onCellCommit={async (row, key, value) => {
+          if (!key.startsWith("lang:")) return;
+          await saveCell(row, key.slice(5), String(value ?? ""));
+        }}
+        empty={
+          <div className="studio-empty">
+            <Icon name="translate" aria-hidden />
+            <strong>{t("translations.none_found")}</strong>
+          </div>
+        }
+        rowActions={(row) => (
+          <button
+            type="button"
+            className="icon-button danger"
+            disabled={busy || row.catalog}
+            title={row.catalog ? t("translations.delete_blocked") : t("common.delete")}
+            aria-label={t("translations.delete_cell", { key: row.key })}
+            onClick={() => void remove(row)}
+          >
+            <Icon name="delete" aria-hidden />
+          </button>
+        )}
+      />
     </AdminWorkspace>
   );
 }

@@ -1,8 +1,8 @@
 // Select options (Auswahllisten) page in the shared
 // SettingsWorkspace layout: searchable grouped list on the
 // left, opened lists as sub-tabs above the editor, shared
-// bottom bar (reload / new / export / import / delete / save).
-import { useCallback, useEffect, useRef, useState } from "react";
+// action footer (reload / more: export, import / delete / discard / save).
+import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
 import { apiFetch } from "../../../api/client";
@@ -13,17 +13,15 @@ import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
-import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
+import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { SelectOptionsTab, type SelectOptionActions } from "./SelectOptionsTab";
-import { useTabsStore } from "../../workspace/tabsStore";
 
 export function SelectOptionsPage() {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [lists, setLists] = useState<SelectOptionList[]>([]);
   const { openIds, activeId, select, close, reorder } = useSettingsTabs(null);
-  const actionsRef = useRef(new Map<string, SelectOptionActions>());
-  const [, setActionsTick] = useState(0);
+  const editors = useEditorRegistry<SelectOptionActions>(activeId);
 
   const load = useCallback(async () => {
     try {
@@ -37,26 +35,7 @@ export function SelectOptionsPage() {
     void load();
   }, [load]);
 
-  const registerActions = (id: string | number) => (actions: SelectOptionActions | null) => {
-    const key = String(id);
-    const previous = actionsRef.current.get(key);
-    if (actions) {
-      actionsRef.current.set(key, actions);
-    } else {
-      actionsRef.current.delete(key);
-    }
-    if (previous?.busy !== actions?.busy || previous?.dirty !== actions?.dirty) {
-      setActionsTick((current) => current + 1);
-    }
-  };
-
-  const activeActions = activeId !== null ? actionsRef.current.get(String(activeId)) : undefined;
-  const setMainDirty = useTabsStore((state) => state.setDirty);
-  const mainTabKey = useTabsStore((state) => state.activeKey);
-  const anyDirty = [...actionsRef.current.values()].some((actions) => actions.dirty);
-  useEffect(() => {
-    if (mainTabKey) setMainDirty(mainTabKey, anyDirty);
-  }, [anyDirty, mainTabKey, setMainDirty]);
+  const activeActions = editors.active;
 
   const exportByKey = async (key: string, label: string) => {
     try {
@@ -99,7 +78,7 @@ export function SelectOptionsPage() {
       openIds={openIds}
       onSelect={select}
       onClose={(id) => {
-        actionsRef.current.delete(String(id));
+        editors.forget(id);
         close(id);
       }}
       onReorder={reorder}
@@ -115,20 +94,17 @@ export function SelectOptionsPage() {
       ]}
       onCreate={() => select("new")}
       createLabel={t("selectoptions.new")}
-      onReload={() => void load()}
+      onReload={() => {
+        void load();
+        activeActions?.reloadList();
+      }}
+      reloadDisabled={activeActions?.busy}
+      editorActions={activeActions}
+      dirtyIds={editors.dirtyIds}
+      emptyHint={t("selectoptions.select_hint")}
       footerActions={
         activeActions ? (
           <>
-            <button
-              type="button"
-              className="document-footer-reload"
-              aria-label={t("common.reload")}
-              title={t("common.reload")}
-              disabled={activeActions.busy}
-              onClick={activeActions.reloadList}
-            >
-              <Icon name="refresh" aria-hidden />
-            </button>
             <FooterMoreMenu
               label={t("classes.more")}
               disabled={activeActions.busy}
@@ -137,42 +113,39 @@ export function SelectOptionsPage() {
                 { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importList },
               ]}
             />
-            <button type="button" className="danger" disabled={activeActions.busy || !activeActions.canDelete} onClick={activeActions.deleteList}>
-              {t("common.delete")}
-            </button>
-            <button type="button" className="danger" disabled={activeActions.busy} onClick={activeActions.discard}>
-              {t("common.discard")}
-            </button>
-            <button type="button" className="primary" disabled={activeActions.busy} onClick={activeActions.save}>
-              {t("common.save")}
+            <button
+              type="button"
+              className="icon-button danger"
+              aria-label={t("common.delete")}
+              title={t("common.delete")}
+              disabled={activeActions.busy || !activeActions.canDelete}
+              onClick={activeActions.deleteList}
+            >
+              <Icon name="delete" aria-hidden />
             </button>
           </>
         ) : null
       }
     >
       {(active, open) =>
-        open.length === 0 ? (
-          <p className="hint">{t("selectoptions.select_hint")}</p>
-        ) : (
-          open.map((id) => (
-            <div key={String(id)} hidden={String(id) !== String(active)}>
-              <SelectOptionsTab
-                listKey={String(id)}
-                embedded
-                onActions={registerActions(id)}
-                onCreated={(key) => {
-                  select(key);
-                  close(String(id));
-                  void load();
-                }}
-                onDeleted={() => {
-                  close(String(id));
-                  void load();
-                }}
-              />
-            </div>
-          ))
-        )
+        open.map((id) => (
+          <div key={String(id)} className="settings-editor" hidden={String(id) !== String(active)}>
+            <SelectOptionsTab
+              listKey={String(id)}
+              embedded
+              onActions={editors.register(id)}
+              onCreated={(key) => {
+                select(key);
+                close(String(id));
+                void load();
+              }}
+              onDeleted={() => {
+                close(String(id));
+                void load();
+              }}
+            />
+          </div>
+        ))
       }
     </SettingsWorkspace>
   );

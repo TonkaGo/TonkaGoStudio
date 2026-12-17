@@ -44,7 +44,17 @@ export const ADMIN_RAIL_SPECS: AdminRailSpec[] = [
   { kind: "emails", labelKey: "emaillog.title", icon: "mail", permission: "" },
   { kind: "recyclebin", labelKey: "recyclebin.title", icon: "delete_sweep", permission: "" },
   { kind: "cronjobs", labelKey: "settings.section_cronjobs", icon: "schedule", permission: "settings.manage" },
+  { kind: "redirects", labelKey: "redirects.title", icon: "alt_route", permission: "" },
+  { kind: "website-settings", labelKey: "website.title", icon: "tune", permission: "" },
 ];
+
+// adminSpecOf returns the rail spec (label key + icon) of an
+// administration tab kind; page frames use it for their head.
+export function adminSpecOf(kind: string | undefined): AdminRailSpec | undefined {
+  if (!kind) return undefined;
+  const normalized = kind === "class" ? "class-list" : kind === "language" ? "language-list" : kind;
+  return ADMIN_RAIL_SPECS.find((spec) => spec.kind === normalized);
+}
 
 // adminRailItems builds the pinnable administration entries the
 // caller may see (admins see all; others need the entry permission).

@@ -17,6 +17,8 @@ export interface DialogSpec {
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
+  /** Prompt only: "password" masks the input (step-up confirmation). */
+  inputType?: "text" | "password";
   resolve: (value: DialogValue) => void;
 }
 
@@ -56,7 +58,7 @@ export function uiConfirm(
 export function uiPrompt(
   message: string,
   defaultValue = "",
-  options?: { title?: string; confirmLabel?: string },
+  options?: { title?: string; confirmLabel?: string; inputType?: "text" | "password" },
 ): Promise<string | null> {
   return open({ kind: "prompt", message, defaultValue, ...options }).then((value) =>
     typeof value === "string" ? value : null,
