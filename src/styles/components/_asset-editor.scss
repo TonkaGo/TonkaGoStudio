@@ -238,77 +238,46 @@
 .asset-download-panel {
   min-width: 0;
 
-  h3 {
-    margin: var(--tonkago-space-3) 0 var(--tonkago-space-1);
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--tonkago-color-primary);
-
-    &:first-child {
-      margin-top: 0;
-    }
-  }
-
-  .asset-download-dims {
-    display: flex;
-    gap: var(--tonkago-space-3);
-    margin: 0 0 var(--tonkago-space-2);
-    color: var(--tonkago-color-text-muted);
-    font-size: 0.85rem;
-  }
-
   .asset-download-row {
     display: flex;
     align-items: center;
     gap: var(--tonkago-space-2);
-    margin-bottom: var(--tonkago-space-3);
 
-    select {
+    > .studio-select {
       flex: 1;
       min-width: 0;
     }
   }
 
-  .asset-download-icon {
-    flex: 0 0 auto;
-    font-family: "Material Symbols Outlined";
-    font-size: 1.25rem;
-    line-height: 1;
-    color: var(--tonkago-color-primary);
+  .asset-download-button {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: var(--tonkago-radius-md);
+    background: var(--tonkago-color-primary);
+    color: var(--tonkago-color-on-primary, #fff);
     text-decoration: none;
+
+    &:hover {
+      filter: brightness(1.08);
+    }
   }
 
   .asset-download-form {
-    display: grid;
-    gap: var(--tonkago-space-2);
-
-    label {
-      display: grid;
-      gap: 0.25rem;
-      font-size: 0.85rem;
-      color: var(--tonkago-color-text-muted);
-    }
-
-    input,
-    select {
-      width: 100%;
-    }
-  }
-
-  .asset-download-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--tonkago-space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--tonkago-space-3);
   }
 
   .asset-download-submit {
-    justify-self: start;
-    padding: 0.35rem 0.9rem;
-    border: 1px solid var(--tonkago-color-primary);
-    border-radius: var(--tonkago-radius-md);
-    background: transparent;
-    color: var(--tonkago-color-primary);
-    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--tonkago-space-1);
+    width: 100%;
   }
 }
 
@@ -760,8 +729,15 @@
 // image preview, like the document version stage iframe.
 .asset-version-stage-image {
   display: block;
+  // Never stretched by a flex/grid parent: intrinsic ratio, centred.
+  flex: none;
+  align-self: center;
+  width: auto;
+  height: auto;
   max-width: 100%;
-  max-height: 24rem;
+  max-height: min(28rem, 55vh);
+  margin: 0 auto;
+  object-fit: contain;
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-surface-muted);

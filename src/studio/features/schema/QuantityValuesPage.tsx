@@ -16,6 +16,7 @@ import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { ReloadButton } from "../../ui/ReloadButton";
 
 interface QuantityUnit {
   id: string;
@@ -217,9 +218,7 @@ export function QuantityValuesPage() {
       footerLabel={t("quantityvalues.title")}
       footerInfo={
         <>
-          <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} onClick={load}>
-            <Icon name="refresh" aria-hidden />
-          </button>
+          <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </>
       }

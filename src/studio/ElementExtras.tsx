@@ -38,11 +38,10 @@ import { PropertiesTable, PROPERTY_TYPES } from "./features/elements/PropertiesT
 import { AssignedTagsTable } from "./ui/AssignedTagsTable";
 import { TagTreePicker } from "./ui/TagTreePicker";
 import { pushErrorToast, useToastStore } from "./ui/toastStore";
-import { Modal } from "./ui/Modal";
-import { StudioField, StudioInput } from "./ui/StudioFormElements";
+import { uiConfirm } from "./ui/dialogs";
+import { StudioInput } from "./ui/StudioFormElements";
 import { DateTimePicker } from "./ui/DateTimePicker";
 import { StudioSelect, type StudioSelectOption } from "./ui/StudioSelect";
-import { StudioSwitch } from "./ui/StudioFormElements";
 import { listDocumentVersions } from "../api/documents";
 import { getObject } from "../api/endpoints";
 
@@ -204,12 +203,7 @@ export function ElementExtras({ kind, id, section, onPropertiesDirtyChange, prop
   // openDependency jumps to the referenced element tab (editor-style
   // "locate in tree/editor").
   const openDependency = (targetKind: ElementKind, targetId: number) => {
-    const kindTitles: Record<ElementKind, string> = {
-      document: "Seite",
-      asset: "Asset",
-      object: "Objekt",
-    };
-    openTab({ kind: targetKind, title: `${kindTitles[targetKind]} ${targetId}`, ref: targetId });
+    openTab({ kind: targetKind, title: `${t(`common.kind_${targetKind}`)} ${targetId}`, ref: targetId });
   };
 
   return (
@@ -288,15 +282,16 @@ function ScheduleView({
     return () => { active = false; };
   }, [kind, id]);
 
-  const [viewMode, setViewMode] = useState<"pending" | "all">("pending");
-  const [onlyActive, setOnlyActive] = useState(false);
+  const [viewMode, setViewMode] = useState<"pending" | "archive">("pending");
   const [staged, setStaged] = useState<ElementSchedule[] | null>(null);
   const [removedIDs, setRemovedIDs] = useState<number[]>([]);
   const [saving, setSaving] = useState(false);
   const rows = staged ?? schedules;
-  const visible = rows.filter((schedule) => !schedule.executed_at && !(onlyActive && schedule.executed_at));
+  // New rows (negative ids) stay at the end while editing; saved ones by time.
+  const visible = rows
+    .filter((schedule) => !schedule.executed_at)
+    .sort((a, b) => (a.id < 0) !== (b.id < 0) ? (a.id < 0 ? 1 : -1) : a.scheduled_at.localeCompare(b.scheduled_at));
   const archived = rows.filter((schedule) => Boolean(schedule.executed_at));
-  const showArchive = viewMode === "all";
   const stagedCount =
     rows.filter((schedule) => {
       if (schedule.id < 0) return true;
@@ -417,187 +412,184 @@ function ScheduleView({
     setRemovedIDs([]);
   };
 
+  const locale = document.documentElement.lang || navigator.language || "de";
+  const actionOptions = [
+    { value: "publish", label: t("schedule.publish") },
+    { value: "unpublish", label: t("schedule.unpublish") },
+    { value: "delete", label: t("schedule.delete_action") },
+    { value: "publish_version", label: t("schedule.publish_version") },
+  ];
+  const actionLabel = (action: string) => actionOptions.find((option) => option.value === action)?.label ?? action;
+  const isChanged = (schedule: ElementSchedule) => {
+    const original = schedules.find((candidate) => candidate.id === schedule.id);
+    return original !== undefined && (
+      original.action !== schedule.action ||
+      original.scheduled_at !== schedule.scheduled_at ||
+      (original.version_number ?? undefined) !== (schedule.version_number ?? undefined)
+    );
+  };
+  const versionsAvailable = kind !== "asset";
+
   return (
     <div className="extras-schedules">
       <div className="schedule-toolbar">
-        <button type="button" disabled={saving} onClick={addRow}>
-          <Icon name="add" aria-hidden /> {t("common.new")}
-        </button>
-        <button type="button" className="primary" disabled={saving} onClick={() => void saveAll()}>
-          {t("schedule.save_tasks")}
-        </button>
-        <span className="schedule-spacer" />
-        <span className="schedule-only-active">
-          {t("schedule.only_active")}
-          <StudioSwitch checked={onlyActive} onChange={setOnlyActive} ariaLabel={t("schedule.only_active")} />
-        </span>
+        <div className="schedule-segment" role="tablist" aria-label={t("schedule.title")}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "pending"}
+            className={viewMode === "pending" ? "is-active" : ""}
+            onClick={() => setViewMode("pending")}
+          >
+            <Icon name="event_upcoming" aria-hidden /> {t("schedule.tab_pending")} <span>{visible.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "archive"}
+            className={viewMode === "archive" ? "is-active" : ""}
+            onClick={() => setViewMode("archive")}
+          >
+            <Icon name="inventory_2" aria-hidden /> {t("schedule.archived")} <span>{archived.length}</span>
+          </button>
+        </div>
+        {viewMode === "pending" ? (
+          <button type="button" className="primary" disabled={saving} onClick={addRow}>
+            <Icon name="add" aria-hidden /> {t("schedule.new_task")}
+          </button>
+        ) : (
+          <button type="button" disabled={saving || archived.length === 0} onClick={() => void clearArchive()}>
+            <Icon name="delete_sweep" aria-hidden /> {t("schedule.clear_archive")}
+          </button>
+        )}
       </div>
-      <div className="schedule-segment" role="tablist" aria-label={t("schedule.title")}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === "pending"}
-          className={viewMode === "pending" ? "is-active" : ""}
-          onClick={() => setViewMode("pending")}
-        >
-          {t("schedule.pending")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === "all"}
-          className={viewMode === "all" ? "is-active" : ""}
-          onClick={() => setViewMode("all")}
-        >
-          {t("schedule.all_planned")}
-        </button>
-      </div>
-      <DateTimeHint />
-      <table className="grid-table schedule-table">
-        <thead>
-          <tr>
-            <th>{t("schedule.datetime_column")}</th>
-            <th>{t("schedule.action_column")}</th>
-            <th>{t("schedule.version_column")}</th>
-            <th>{t("schedule.active_column")}</th>
-            <th>{t("schedule.delete_column")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visible.map((schedule) => {
-            const isNew = schedule.id < 0;
-            const executed = Boolean(schedule.executed_at);
-            return (
-              <tr key={schedule.id}>
-                <td>
-                  <DateTimePicker
-                    mode="datetime"
-                    value={toLocalInput(schedule.scheduled_at)}
-                    disabled={saving}
-                    onChange={(value) => patchRow(schedule.id, { scheduled_at: value ? new Date(value).toISOString() : schedule.scheduled_at })}
-                  />
-                  <small> · {executed ? t("schedule.executed_at", { time: new Date(schedule.executed_at as string).toLocaleString("de-DE") }) : t("schedule.pending")}</small>
-                </td>
-                <td>
-                  <StudioSelect
-                    value={schedule.action}
-                    disabled={saving}
-                    ariaLabel={t("schedule.action_column")}
-                    options={[
-                      { value: "publish", label: t("schedule.publish") },
-                      { value: "unpublish", label: t("schedule.unpublish") },
-                      { value: "delete", label: t("schedule.delete_action") },
-                      { value: "publish_version", label: t("schedule.publish_version") },
-                    ]}
-                    onChange={(next) => patchRow(schedule.id, { action: next as ElementSchedule["action"] })}
-                  />
-                </td>
-                <td>
-                  {!executed ? (
-                    <StudioSelect
-                      required={schedule.action === "publish_version"}
-                      value={schedule.version_number ? String(schedule.version_number) : ""}
-                      placeholder={t("schedule.latest_version")}
-                      disabled={saving}
-                      ariaLabel={t("schedule.version_column")}
-                      options={[
-                        { value: "", label: t("schedule.latest_version") },
-                        ...versions,
-                      ]}
-                      onChange={(next) =>
-                        patchRow(schedule.id, { version_number: next ? Number(next) : undefined })
-                      }
-                    />
-                  ) : schedule.version_number ? (
-                    <span>{schedule.version_number}</span>
-                  ) : (
-                    <span>{schedule.user_id ? `#${schedule.user_id}` : t("schedule.version_system")}</span>
-                  )}
-                </td>
-                <td>
-                  {isNew ? (
-                    <StudioSwitch checked ariaLabel={t("schedule.active_column")} onChange={() => undefined} />
-                  ) : (
-                    <input type="checkbox" checked={!executed} disabled aria-label={t("schedule.active_column")} />
-                  )}
-                </td>
-                <td>
-                  {!executed && (
+
+      {viewMode === "pending" && (
+        visible.length === 0 ? (
+          <div className="schedule-empty">
+            <Icon name="event_available" aria-hidden />
+            <strong>{t("schedule.none")}</strong>
+            <span>{t("schedule.empty_hint")}</span>
+            <button type="button" disabled={saving} onClick={addRow}>
+              <Icon name="add" aria-hidden /> {t("schedule.new_task")}
+            </button>
+          </div>
+        ) : (
+          <ol className="schedule-list">
+            {visible.map((schedule) => {
+              const isNew = schedule.id < 0;
+              const changed = !isNew && isChanged(schedule);
+              const when = new Date(schedule.scheduled_at);
+              const overdue = when.getTime() < Date.now();
+              return (
+                <li key={schedule.id} className={`schedule-item is-${schedule.action}${isNew ? " is-new" : ""}${changed ? " is-changed" : ""}`}>
+                  <span className="schedule-item-icon" aria-hidden>
+                    <Icon name={SCHEDULE_ACTION_ICONS[schedule.action] ?? "schedule"} />
+                  </span>
+                  <div className="schedule-item-fields">
+                    <label className="studio-field">
+                      <span className="studio-field-label">{t("schedule.datetime_column")}</span>
+                      <DateTimePicker
+                        mode="datetime"
+                        value={toLocalInput(schedule.scheduled_at)}
+                        disabled={saving}
+                        onChange={(value) => patchRow(schedule.id, { scheduled_at: value ? new Date(value).toISOString() : schedule.scheduled_at })}
+                      />
+                    </label>
+                    <label className="studio-field">
+                      <span className="studio-field-label">{t("schedule.action_column")}</span>
+                      <StudioSelect
+                        value={schedule.action}
+                        disabled={saving}
+                        ariaLabel={t("schedule.action_column")}
+                        options={actionOptions}
+                        onChange={(next) => patchRow(schedule.id, { action: next as ElementSchedule["action"] })}
+                      />
+                    </label>
+                    {versionsAvailable && (schedule.action === "publish_version" || schedule.action === "publish") && (
+                      <label className="studio-field">
+                        <span className="studio-field-label">{t("schedule.version_column")}</span>
+                        <StudioSelect
+                          required={schedule.action === "publish_version"}
+                          value={schedule.version_number ? String(schedule.version_number) : ""}
+                          placeholder={t("schedule.latest_version")}
+                          disabled={saving}
+                          ariaLabel={t("schedule.version_column")}
+                          options={[{ value: "", label: t("schedule.latest_version") }, ...versions]}
+                          onChange={(next) => patchRow(schedule.id, { version_number: next ? Number(next) : undefined })}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  <div className="schedule-item-meta">
+                    {isNew ? (
+                      <span className="studio-pill is-primary">{t("schedule.status_new")}</span>
+                    ) : changed ? (
+                      <span className="studio-pill is-warning">{t("schedule.status_changed")}</span>
+                    ) : null}
+                    <span className={`schedule-item-when${overdue ? " is-overdue" : ""}`} title={when.toLocaleString(locale)}>
+                      <Icon name={overdue ? "running_with_errors" : "hourglass_top"} aria-hidden />
+                      {overdue ? t("schedule.overdue") : relativeTime(schedule.scheduled_at, locale)}
+                    </span>
                     <button
                       type="button"
-                      className="extras-remove"
+                      className="icon-button danger"
                       disabled={saving}
                       aria-label={t("schedule.delete")}
+                      title={t("schedule.delete")}
                       onClick={() => removeRow(schedule.id)}
                     >
                       <Icon name="delete" aria-hidden />
                     </button>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-          {visible.length === 0 && (
-            <tr>
-              <td colSpan={5} className="grid-empty">
-                {t("schedule.none")}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-      {showArchive && (
-        <div className="schedule-archive">
-          <div className="schedule-archive-head">
-            <strong>{t("schedule.archived")}</strong>
-            <button type="button" disabled={saving || archived.length === 0} onClick={() => void clearArchive()}>
-              <Icon name="delete" aria-hidden /> {t("schedule.clear_archive")}
-            </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )
+      )}
+
+      {viewMode === "archive" && (
+        archived.length === 0 ? (
+          <div className="schedule-empty">
+            <Icon name="inventory_2" aria-hidden />
+            <strong>{t("schedule.archive_empty")}</strong>
           </div>
-          <table className="grid-table schedule-table schedule-archive-table">
-            <thead>
-              <tr>
-                <th>{t("schedule.datetime_column")}</th>
-                <th>{t("schedule.action_column")}</th>
-                <th>{t("schedule.version_column")}</th>
-                <th>{t("schedule.active_column")}</th>
-                <th>{t("schedule.delete_column")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {archived.map((schedule) => (
-                <tr key={schedule.id}>
-                  <td>
-                    {new Date(schedule.scheduled_at).toLocaleString("de-DE")}
-                    {schedule.executed_at && <small> · {t("schedule.executed_at", { time: new Date(schedule.executed_at).toLocaleString("de-DE") })}</small>}
-                  </td>
-                  <td>{schedule.action === "publish" ? t("schedule.publish") : t("schedule.unpublish")}</td>
-                  <td>{schedule.version_number ? String(schedule.version_number) : t("schedule.latest_version")}</td>
-                  <td><input type="checkbox" checked={false} disabled aria-label={t("schedule.active_column")} /></td>
-                  <td>
+        ) : (
+          <ol className="schedule-list is-archive">
+            {[...archived]
+              .sort((a, b) => (b.executed_at ?? "").localeCompare(a.executed_at ?? ""))
+              .map((schedule) => (
+                <li key={schedule.id} className={`schedule-item is-${schedule.action} is-done`}>
+                  <span className="schedule-item-icon" aria-hidden>
+                    <Icon name="check" />
+                  </span>
+                  <div className="schedule-item-summary">
+                    <strong>{actionLabel(schedule.action)}</strong>
+                    {schedule.version_number ? <span className="studio-pill">v{schedule.version_number}</span> : null}
+                    <span className="hint">
+                      {t("schedule.planned_for", { time: new Date(schedule.scheduled_at).toLocaleString(locale) })}
+                      {schedule.executed_at && ` · ${t("schedule.done_at", { time: new Date(schedule.executed_at).toLocaleString(locale) })}`}
+                    </span>
+                  </div>
+                  <div className="schedule-item-meta">
                     <button
                       type="button"
-                      className="extras-remove"
+                      className="icon-button danger"
                       disabled={saving}
                       aria-label={t("schedule.delete")}
+                      title={t("schedule.delete")}
                       onClick={() => void deleteArchived(schedule.id)}
                     >
                       <Icon name="delete" aria-hidden />
                     </button>
-                  </td>
-                </tr>
+                  </div>
+                </li>
               ))}
-              {archived.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="grid-empty">
-                    {t("schedule.archive_empty")}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+          </ol>
+        )
       )}
+
       {stagedCount > 0 && (
         <div className="extras-properties-staging-bar">
           <span className="extras-properties-staging-hint">
@@ -607,20 +599,21 @@ function ScheduleView({
             {t("common.discard")}
           </button>
           <button type="button" className="primary" disabled={saving} onClick={() => void saveAll()}>
-            {t("common.save")}
+            <Icon name="save" aria-hidden /> {t("schedule.save_tasks")}
           </button>
         </div>
       )}
-      <p className="hint">
-        {t("schedule.hint")}
-      </p>
+      <p className="hint schedule-hint"><Icon name="info" aria-hidden /> {t("schedule.hint")}</p>
     </div>
   );
 }
 
-function DateTimeHint() {
-  return null;
-}
+const SCHEDULE_ACTION_ICONS: Record<string, string> = {
+  publish: "publish",
+  unpublish: "unpublished",
+  delete: "delete_forever",
+  publish_version: "history",
+};
 
 // toLocalInput converts an ISO instant to the local picker value
 // (YYYY-MM-DDTHH:mm) the DateTimePicker works with.
@@ -1037,12 +1030,10 @@ function PropertyList({
   );
 }
 
-// TagList (editor-style assignment view) built from the
-// global tag components: checkbox tree left (TagTreePicker),
-// "Zugewiesene Tags" table right (AssignedTagsTable) and the
-// "Tags auf Kinder anwenden" action. Changes stage locally
-// and persist with the element save (like properties); the
-// children propagation runs immediately.
+// TagList: tag tree (all tags, searchable) and the assigned tags as
+// chips, side by side as two cards. Changes stage locally and persist
+// with the element save (like properties); "apply to children" runs
+// immediately.
 function TagList({
   tags,
   assigned,
@@ -1072,54 +1063,73 @@ function TagList({
 
   return (
     <div className="tags-assignment">
-      <div className="tags-assignment-picker">
+      <section className="studio-card tags-assignment-picker">
+        <header>
+          <Icon name="account_tree" aria-hidden />
+          <h4>{t("tags.all_tags")}</h4>
+          <span className="studio-pill">{tags.length}</span>
+        </header>
         <TagTreePicker
           tags={tags}
           selectedIDs={assignedIDs}
           disabled={busy}
           onToggle={(tag, isAssigned) => void onToggle(tag, isAssigned)}
         />
-      </div>
-      <div className="tags-assignment-detail">
-        <div className="tags-assignment-head">
-          <strong>{t("tags.assigned_title")}</strong>
-          <span className="tags-assignment-actions">
-            <button
-              type="button"
-              disabled={busy || applying || assigned.length === 0}
-              onClick={() => void applyToChildren()}
-            >
-              {t("tags.apply_children")}
-            </button>
-            <button
-              type="button"
-              disabled={busy || applying || assigned.length === 0}
-              aria-label={t("tags.apply_children")}
-              title={t("tags.apply_children")}
-              onClick={() => void applyToChildren()}
-            >
-              …
-            </button>
-          </span>
-        </div>
+      </section>
+      <section className="studio-card tags-assignment-detail">
+        <header>
+          <Icon name="sell" aria-hidden />
+          <h4>{t("tags.assigned_title")}</h4>
+          <span className="studio-pill">{assigned.length}</span>
+          <button
+            type="button"
+            className="studio-card-head-action"
+            disabled={busy || applying || assigned.length === 0}
+            title={t("tags.apply_children")}
+            onClick={() => void applyToChildren()}
+          >
+            <Icon name="subdirectory_arrow_right" aria-hidden /> {t("tags.apply_children")}
+          </button>
+        </header>
         <AssignedTagsTable
           tags={tags}
           assigned={assigned}
           busy={busy}
           onRemove={(tag) => void onToggle(tag, true)}
         />
-      </div>
+        <p className="hint">{t("tags.assign_hint")}</p>
+      </section>
     </div>
   );
 }
 
-
-// NoteList (editor-style "Notizen & Ereignisse"): header with
-// "+ Neu", one collapsible card per note (Titel | Autor, Typ-
-// Badge, Datum, Löschen, Körper). Creating opens the modal with
-// Typ (StudioSelect: content/seo/warning/notice/event), Titel*
-// and Beschreibung — like new-note dialog.
+// NoteList ("Notizen & Ereignisse"): a timeline of note cards with a
+// coloured type icon, author and relative date; type filter chips and
+// an inline composer instead of a modal.
 const NOTE_TYPES = ["content", "seo", "warning", "notice", "event"] as const;
+const NOTE_TYPE_ICONS: Record<string, string> = {
+  content: "article",
+  seo: "travel_explore",
+  warning: "warning",
+  notice: "info",
+  event: "event",
+};
+
+function noteTypeLabel(t: ReturnType<typeof useT>, type: string): string {
+  return (NOTE_TYPES as readonly string[]).includes(type) ? t(`notes.type_${type}`) : type;
+}
+
+function relativeTime(iso: string, locale: string): string {
+  const date = new Date(iso);
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+  const abs = Math.abs(seconds);
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  if (abs < 60) return format.format(seconds, "second");
+  if (abs < 3600) return format.format(Math.round(seconds / 60), "minute");
+  if (abs < 86400) return format.format(Math.round(seconds / 3600), "hour");
+  if (abs < 86400 * 30) return format.format(Math.round(seconds / 86400), "day");
+  return date.toLocaleDateString(locale);
+}
 
 function NoteList({
   notes,
@@ -1133,125 +1143,177 @@ function NoteList({
   onRemove: (noteId: number) => Promise<void>;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const [draftType, setDraftType] = useState<string>("");
+  const locale = document.documentElement.lang || navigator.language || "de";
+  const [composing, setComposing] = useState(false);
+  const [draftType, setDraftType] = useState<string>("notice");
   const [draftTitle, setDraftTitle] = useState("");
   const [draftDescription, setDraftDescription] = useState("");
-  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  const [filter, setFilter] = useState<string>("");
   const [saving, setSaving] = useState(false);
+
+  const counts = useMemo(() => {
+    const result: Record<string, number> = {};
+    for (const note of notes) result[note.type] = (result[note.type] ?? 0) + 1;
+    return result;
+  }, [notes]);
+  const sorted = useMemo(
+    () => [...notes].sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    [notes],
+  );
+  const visible = filter ? sorted.filter((note) => note.type === filter) : sorted;
+
+  const reset = () => {
+    setDraftType("notice");
+    setDraftTitle("");
+    setDraftDescription("");
+    setComposing(false);
+  };
 
   const submit = async () => {
     if (!draftTitle.trim()) return;
     setSaving(true);
     try {
       await onAdd(draftTitle.trim(), draftDescription.trim(), draftType || "notice");
-      setDraftType("");
-      setDraftTitle("");
-      setDraftDescription("");
-      setOpen(false);
+      reset();
     } finally {
       setSaving(false);
     }
   };
 
+  const remove = async (note: ElementNote) => {
+    const confirmed = await uiConfirm(t("notes.delete_confirm", { title: note.title }), {
+      title: t("notes.delete"),
+      confirmLabel: t("common.delete"),
+      danger: true,
+    });
+    if (confirmed) await onRemove(note.id);
+  };
+
   return (
- <div className="extras-notes-editor">
+    <div className="notes-panel">
       <div className="notes-toolbar">
-        <strong>{t("notes.title")}</strong>
-        <button type="button" disabled={busy} onClick={() => setOpen(true)}>
-          <Icon name="add" aria-hidden /> {t("common.new")}
-        </button>
+        <div className="notes-filter" role="tablist" aria-label={t("notes.type")}>
+          <button type="button" role="tab" aria-selected={!filter} className={!filter ? "is-active" : undefined} onClick={() => setFilter("")}>
+            {t("notes.filter_all")} <span>{notes.length}</span>
+          </button>
+          {NOTE_TYPES.filter((type) => counts[type]).map((type) => (
+            <button
+              key={type}
+              type="button"
+              role="tab"
+              aria-selected={filter === type}
+              className={`is-${type}${filter === type ? " is-active" : ""}`}
+              onClick={() => setFilter(filter === type ? "" : type)}
+            >
+              <Icon name={NOTE_TYPE_ICONS[type]} aria-hidden /> {noteTypeLabel(t, type)} <span>{counts[type]}</span>
+            </button>
+          ))}
+        </div>
+        {!composing && (
+          <button type="button" className="primary" disabled={busy} onClick={() => setComposing(true)}>
+            <Icon name="add" aria-hidden /> {t("notes.new_note")}
+          </button>
+        )}
       </div>
-      {notes.map((note) => {
-        const isOpen = expanded[note.id] ?? true;
-        return (
-          <section key={note.id} className="note-card">
-            <div className="note-card-head">
-              <button
-                type="button"
-                className="note-card-title"
-                aria-expanded={isOpen}
-                onClick={() => setExpanded((current) => ({ ...current, [note.id]: !isOpen }))}
-              >
-                <strong>{note.title}</strong>
-                {note.username && (
-                  <>
-                    <span className="note-card-separator" aria-hidden>|</span>
-                    <span className="note-card-author">{note.username}</span>
-                  </>
-                )}
-                <Icon name={isOpen ? "expand_less" : "expand_more"} aria-hidden />
-              </button>
-              <span className="note-card-meta">
-                <span className="note-type-badge">{note.type}</span>
-                <span className="note-card-date">
-                  {new Date(note.created_at).toLocaleString("de-DE")}
-                </span>
-                <button
-                  type="button"
-                  className="extras-remove"
-                  disabled={busy}
-                  aria-label={t("notes.delete")}
-                  onClick={() => void onRemove(note.id)}
-                >
-                  <Icon name="delete" aria-hidden />
-                </button>
-              </span>
-            </div>
-            {isOpen && (
-              <div className="note-card-body">
-                {note.description || <span className="note-card-empty">—</span>}
-              </div>
-            )}
-          </section>
-        );
-      })}
-      {notes.length === 0 && <p className="hint">{t("notes.none")}</p>}
-      {open && (
-        <Modal
-          title={t("notes.new_note")}
-          onClose={() => setOpen(false)}
-          footer={(
-            <>
-              <button type="button" disabled={saving} onClick={() => setOpen(false)}>
-                {t("common.cancel")}
-              </button>
-              <button type="button" className="primary" disabled={saving || !draftTitle.trim()} onClick={() => void submit()}>
-                {t("common.save")}
-              </button>
-            </>
-          )}
+
+      {composing && (
+        <form
+          className="note-composer"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
         >
-          <div className="modal-form">
-            <StudioField label={t("notes.type")}>
-              <StudioSelect
-                value={draftType}
-                placeholder={t("notes.type_select")}
-                ariaLabel={t("notes.type")}
-                options={NOTE_TYPES.map((type) => ({ value: type, label: type }))}
-                onChange={setDraftType}
-              />
-            </StudioField>
-            <StudioField label={`${t("notes.note_title")} *`}>
-              <StudioInput
-                autoFocus
-                value={draftTitle}
-                onChange={(event) => setDraftTitle(event.target.value)}
-                disabled={saving}
-                aria-label={t("notes.note_title")}
-              />
-            </StudioField>
-            <StudioField label={t("notes.description")}>
-              <textarea
-                rows={4}
-                value={draftDescription}
-                onChange={(event) => setDraftDescription(event.target.value)}
-                disabled={saving}
-                aria-label={t("notes.description")}
-              />
-            </StudioField>
+          <div className="note-type-picker" role="radiogroup" aria-label={t("notes.type")}>
+            {NOTE_TYPES.map((type) => (
+              <button
+                key={type}
+                type="button"
+                role="radio"
+                aria-checked={draftType === type}
+                className={`is-${type}${draftType === type ? " is-active" : ""}`}
+                onClick={() => setDraftType(type)}
+              >
+                <Icon name={NOTE_TYPE_ICONS[type]} aria-hidden /> {noteTypeLabel(t, type)}
+              </button>
+            ))}
           </div>
-        </Modal>
+          <StudioInput
+            autoFocus
+            value={draftTitle}
+            placeholder={`${t("notes.note_title")} *`}
+            onChange={(event) => setDraftTitle(event.target.value)}
+            disabled={saving}
+            aria-label={t("notes.note_title")}
+          />
+          <textarea
+            rows={3}
+            value={draftDescription}
+            placeholder={t("notes.description")}
+            onChange={(event) => setDraftDescription(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                void submit();
+              }
+            }}
+            disabled={saving}
+            aria-label={t("notes.description")}
+          />
+          <div className="note-composer-actions">
+            <span className="hint">{t("notes.submit_hint")}</span>
+            <button type="button" disabled={saving} onClick={reset}>{t("common.cancel")}</button>
+            <button type="submit" className="primary" disabled={saving || !draftTitle.trim()}>
+              <Icon name="save" aria-hidden /> {t("common.save")}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {notes.length === 0 && !composing ? (
+        <div className="notes-empty">
+          <Icon name="sticky_note_2" aria-hidden />
+          <strong>{t("notes.none")}</strong>
+          <span>{t("notes.empty_hint")}</span>
+        </div>
+      ) : (
+        <ol className="notes-timeline">
+          {visible.map((note) => (
+            <li key={note.id} className={`note-item is-${NOTE_TYPES.includes(note.type as typeof NOTE_TYPES[number]) ? note.type : "notice"}`}>
+              <span className="note-item-icon" aria-hidden>
+                <Icon name={NOTE_TYPE_ICONS[note.type] ?? "sticky_note_2"} />
+              </span>
+              <article className="note-item-card">
+                <header>
+                  <strong className="note-item-title">{note.title}</strong>
+                  <span className="note-item-type">{noteTypeLabel(t, note.type)}</span>
+                  <button
+                    type="button"
+                    className="icon-button note-item-delete"
+                    disabled={busy}
+                    aria-label={t("notes.delete")}
+                    title={t("notes.delete")}
+                    onClick={() => void remove(note)}
+                  >
+                    <Icon name="delete" aria-hidden />
+                  </button>
+                </header>
+                {note.description && <p className="note-item-body">{note.description}</p>}
+                <footer>
+                  {note.username && (
+                    <span className="note-item-author">
+                      <span className="note-item-avatar" aria-hidden>{note.username.slice(0, 1).toUpperCase()}</span>
+                      {note.username}
+                    </span>
+                  )}
+                  <time dateTime={note.created_at} title={new Date(note.created_at).toLocaleString(locale)}>
+                    {relativeTime(note.created_at, locale)}
+                  </time>
+                </footer>
+              </article>
+            </li>
+          ))}
+        </ol>
       )}
     </div>
   );
