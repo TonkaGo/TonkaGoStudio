@@ -510,6 +510,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"login.loading": "Loading …",
 	"login.logout_csrf_missing": "Cannot log out: CSRF token missing.",
 	"login.password": "Password",
+	"login.submit": "Sign in",
+	"login.submitting": "Signing in …",
 	"login.two_factor_hint": "Second factor required. Enter the code from your email or use your passkey.",
 	"login.username": "Username",
 	"login.verify": "Verify",
