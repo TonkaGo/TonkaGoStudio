@@ -19,7 +19,7 @@ interface Entry {
 type SectionKey = "classes" | "fieldcollections";
 const SECTIONS: SectionKey[] = ["classes", "fieldcollections"];
 
-// SchemaBulkModals: the ReferenceCMS-style mass export/import dialogs,
+// SchemaBulkModals: the mass export/import dialogs,
 // mounted once (StudioLayout) and opened from the administration
 // navigation and the "Mehr" menus — a modal over the current view.
 // Export: selection lists (classes, field collections, their select
