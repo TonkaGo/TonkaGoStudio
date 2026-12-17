@@ -99,6 +99,8 @@ export function ObjectTab({ objectId }: Props) {
   });
 
   const [, setTranslationError] = useState<string | null>(null);
+  // Folder view: host element of the action footer below the panel.
+  const [folderFooterHost, setFolderFooterHost] = useState<HTMLElement | null>(null);
   const [detail, setDetail] = useState<ObjectDetail | null>(null);
   const [folders, setFolders] = useState<{ id: number; path: string }[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
@@ -471,12 +473,7 @@ export function ObjectTab({ objectId }: Props) {
           {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
           <div id="object-panel-content" role="tabpanel">
             {activePanel === "edit" && (
-              <>
-                <p className="hint">
-                  <Icon name="folder" aria-hidden /> {detail.object.path}
-                </p>
-                <ObjectGridTab folderId={objectId} embedded />
-              </>
+              <ObjectGridTab folderId={objectId} embedded footerHost={folderFooterHost} />
             )}
             {(activePanel === "eigenschaften" || activePanel === "tags" || activePanel === "notizen" ||
               activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
@@ -487,6 +484,7 @@ export function ObjectTab({ objectId }: Props) {
             )}
           </div>
         </div>
+        <div ref={setFolderFooterHost} />
       </div>
     );
   }
