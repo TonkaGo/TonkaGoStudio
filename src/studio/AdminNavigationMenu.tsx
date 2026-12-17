@@ -104,6 +104,14 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
       ],
     },
     {
+      key: "seo",
+      title: t("layout.group_seo"),
+      icon: "travel_explore",
+      links: [
+        { label: t("seo.robots_title"), title: t("seo.robots_title"), kind: "seo-robots", ref: 0 },
+      ],
+    },
+    {
       key: "maintenance",
       title: t("layout.group_maintenance"),
       icon: "build",

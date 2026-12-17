@@ -8,6 +8,7 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { listLanguages, type Language } from "../../../api/languages";
@@ -187,7 +188,7 @@ export function WebsiteSettingsPage() {
     load();
   };
 
-  const columns: GridColumn<Row>[] = [
+  const allColumns: GridColumn<Row>[] = [
     {
       key: "type",
       header: t("website.type"),
@@ -201,7 +202,7 @@ export function WebsiteSettingsPage() {
         { value: "object", label: t("website.type_object") },
       ],
     },
-    { key: "name", header: t("website.name"), width: 220, editable: true, mono: true, placeholder: t("website.name") },
+    { key: "name", required: true, header: t("website.name"), width: 220, editable: true, mono: true, placeholder: t("website.name") },
     {
       key: "language",
       header: t("website.language"),
@@ -230,8 +231,11 @@ export function WebsiteSettingsPage() {
 
   const selectedRows = rows.filter((row) => selected.has(String(row.id)));
 
+  const profile = useColumnProfile("website-settings", allColumns);
+
   return (
     <AdminWorkspace
+      extraActions={profile.control}
       meta={t("common.entries_count", { count: rows.length })}
       search={
         <StudioSearchInput
@@ -266,7 +270,7 @@ export function WebsiteSettingsPage() {
       <DataGrid
         ariaLabel={t("website.title")}
         rows={gridRows}
-        columns={columns}
+        columns={profile.columns}
         rowKey={(row) => String(row.id)}
         storageKey="website-settings"
         loading={loading}

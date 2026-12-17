@@ -30,7 +30,8 @@ import { deleteSequential, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
-import { DataGrid, type GridCellType, type GridColumn, type SortState } from "../../ui/DataGrid";
+import { DataGrid, type GridCellType, type GridColumn, type SortState } from "../../ui/DataGrid";import { useGridProfileStore } from "../../ui/gridProfile";
+
 import { Icon } from "../../ui/Icon";
 import { PageHead } from "../../ui/PageHead";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
@@ -134,35 +135,51 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
   const folderId = folderIdProp ?? tabFolderId;
   const [folderPath, setFolderPath] = useState<string | null>(null);
 
-  // Per-user column choice (persisted per class in localStorage).
+  // Per-user column choice per class: stored in the user's profile (so it
+  // follows the user across browsers). A choice made before in this
+  // browser's localStorage is moved into the profile once.
   const [selectedColumnKeys, setSelectedColumnKeys] = useState<string[]>([]);
+  const profileKey = classKey ? `objects.${classKey.toLowerCase().replace(/[^a-z0-9._-]/g, "-")}`.slice(0, 64) : "";
+  const profileLayout = useGridProfileStore((state) => (profileKey ? state.layouts[profileKey] : undefined));
+  const profileLoaded = useGridProfileStore((state) => state.loaded);
+  const legacyKey = `tonkago:grid:object:${classKey}:columns`;
+
+  useEffect(() => {
+    void useGridProfileStore.getState().load();
+  }, []);
 
   useEffect(() => {
     if (!classKey) {
       setSelectedColumnKeys([]);
       return;
     }
+    if (profileLayout) {
+      setSelectedColumnKeys(profileLayout);
+      return;
+    }
+    if (!profileLoaded) return;
     try {
-      const stored = window.localStorage.getItem(`tonkago:grid:object:${classKey}:columns`);
+      const stored = window.localStorage.getItem(legacyKey);
       if (stored) {
-        setSelectedColumnKeys(JSON.parse(stored) as string[]);
-        return;
+        const keys = JSON.parse(stored) as string[];
+        if (Array.isArray(keys) && keys.length > 0) {
+          setSelectedColumnKeys(keys);
+          void useGridProfileStore.getState().save(csrfToken ?? "", profileKey, keys)
+            .then(() => window.localStorage.removeItem(legacyKey))
+            .catch(() => undefined);
+          return;
+        }
       }
     } catch {
       // Ignore corrupt entries.
     }
     setSelectedColumnKeys([]);
-  }, [classKey]);
+  }, [classKey, profileKey, profileLayout, profileLoaded, legacyKey, csrfToken]);
 
   const persistColumns = (keys: string[]) => {
     setSelectedColumnKeys(keys);
-    try {
-      if (classKey) {
-        window.localStorage.setItem(`tonkago:grid:object:${classKey}:columns`, JSON.stringify(keys));
-      }
-    } catch {
-      // Storage unavailable — the choice just does not persist.
-    }
+    if (!profileKey || keys.length === 0) return;
+    void useGridProfileStore.getState().save(csrfToken ?? "", profileKey, keys).catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(() => {
