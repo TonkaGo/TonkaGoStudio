@@ -7,12 +7,11 @@ import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { apiJson } from "../../../api/client";
-import { assetContentURL, assetGrid, listAssetChildren, renameAsset, setAssetLocked, type Asset } from "../../../api/assets";
+import { assetGrid, renameAsset, type Asset } from "../../../api/assets";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
 import { deleteAssetWithForcePrompt } from "../../shared/deleteWithForce";
-import { pickAndReplaceAsset, clearAssetThumbnailsWithFeedback, ShareAssetDialog } from "../../shared/assetActions";
 import { messageOf } from "../../shared/messages";
 import { AssetThumb } from "../../ui/AssetThumb";
 import { FolderPreview } from "../../ui/FolderPreview";
@@ -20,15 +19,13 @@ import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { DataGrid, type GridColumn, type SortState } from "../../ui/DataGrid";
 import { Icon } from "../../ui/Icon";
 import { PageHead } from "../../ui/PageHead";
-import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
+import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
-import { TreeContextMenu, notifyTreeChanged, type MenuItem } from "../../tree/SidebarSection";
-import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "../../tree/clipboardActions";
-import { useClipboardEntry } from "../../tree/clipboardStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
+import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { useColumnProfile } from "../../ui/useColumnProfile";
-import { locateInTree as locateElement } from "../../tree/locate";
+import { useAssetMenu } from "./useAssetMenu";
 
 // thumbnailURL serves the small thumbnail of an image asset via the
 // admin API (requires authentication, no public reference check).
@@ -121,9 +118,7 @@ export function AssetGridTab() {
   // component) as the asset navigation, so grid rows behave like
   // tree nodes: open, rename, lock, copy/cut/paste, download,
   // locate in tree, delete (with the shared force prompt).
-  const [menu, setMenu] = useState<{ asset: Asset; x: number; y: number } | null>(null);
-  const [shareAsset, setShareAsset] = useState<Asset | null>(null);
-  const clipboard = useClipboardEntry("asset");
+  const assetMenu = useAssetMenu(() => void load());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -188,121 +183,13 @@ export function AssetGridTab() {
     void load();
   };
 
-  const renameFromMenu = async (asset: Asset) => {
-    const newName = await uiPrompt(t("tree.rename_prompt"), asset.filename, { title: t("common.rename") });
-    if (!newName || newName === asset.filename) {
-      return;
-    }
-    try {
-      await renameAsset(csrfToken ?? "", asset.id, newName);
-      notifyTreeChanged();
-      void load();
-    } catch (err) {
-      void uiAlert(messageOf(err), { title: t("tree.rename_failed") });
-    }
-  };
-
-  const toggleLockFromMenu = async (asset: Asset) => {
-    try {
-      await setAssetLocked(csrfToken ?? "", asset.id, !asset.locked);
-      notifyTreeChanged();
-      void load();
-    } catch (err) {
-      void uiAlert(messageOf(err), { title: t("tree.lock_failed") });
-    }
-  };
-
-  const removeFromMenu = async (asset: Asset) => {
-    let message = t("tree.delete_confirm", { path: asset.path });
-    if (asset.type === "folder") {
-      try {
-        const children = await listAssetChildren(asset.id);
-        if (children.length > 0) {
-          message =
-            t("tree.delete_confirm_with_children", { path: asset.path }) +
-            "\n" +
-            (children.length === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count: children.length }));
-        }
-      } catch {
-        // Keep the plain confirmation when the child list cannot load.
-      }
-    }
-    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
-      return;
-    }
-    try {
-      await deleteAssetWithForcePrompt(csrfToken ?? "", asset.id);
-      notifyTreeChanged();
-      void load();
-    } catch (err) {
-      void uiAlert(messageOf(err), { title: t("tree.delete_failed") });
-    }
-  };
-
-  const locateInTree = (asset: Asset) => {
-    locateElement("asset", asset.id);
-  };
-
-  const menuItems = (asset: Asset): MenuItem[] => [
-    { label: t("common.edit"), icon: "edit", action: () => openTab({ kind: "asset", title: asset.path || asset.filename, ref: asset.id }) },
-    { label: t("common.rename"), icon: "edit", action: () => void renameFromMenu(asset) },
-    {
-      label: asset.locked ? t("tree.unlock") : t("tree.lock"),
-      icon: asset.locked ? "lock_open" : "lock",
-      action: () => void toggleLockFromMenu(asset),
-    },
-    { label: "", separator: true },
-    { label: t("tree.copy"), icon: "content_copy", action: () => copyToClipboard("asset", asset.id, asset.filename || asset.path) },
-    { label: t("tree.cut"), icon: "content_cut", action: () => cutToClipboard("asset", asset.id, asset.filename || asset.path) },
-    {
-      label: t("tree.paste"),
-      icon: "content_paste",
-      disabled: clipboard == null || asset.type !== "folder",
-      action: () => {
-        void pasteFromClipboard(csrfToken ?? "", "asset", asset.type === "folder" ? asset.id : null).then(() => {
-          notifyTreeChanged();
-          void load();
-        });
-      },
-    },
-    { label: "", separator: true },
-    { label: t("assets.download"), icon: "download", action: () => window.open(`${assetContentURL(asset.id)}?download=1`, "_blank", "noopener") },
-    { label: t("elements.locate_in_tree"), icon: "account_tree", action: () => locateInTree(asset) },
-    ...(asset.type !== "folder"
-      ? [{
-          label: t("assets.upload_new_version"),
-          icon: "upload",
-          action: () => void pickAndReplaceAsset(asset).then((ok) => {
-            if (ok) {
-              notifyTreeChanged();
-              void load();
-            }
-          }),
-        }]
-      : []),
-    ...(asset.type === "image" || asset.type === "video"
-      ? [{
-          label: t("assets.clear_thumbnails"),
-          icon: "refresh",
-          action: () => void clearAssetThumbnailsWithFeedback(csrfToken ?? "", asset.id).then((ok) => {
-            if (ok) {
-              void load();
-            }
-          }),
-        }]
-      : []),
-    { label: t("assets.share_via_notification"), icon: "send", action: () => setShareAsset(asset) },
-    { label: "", separator: true },
-    { label: t("common.delete"), icon: "delete", danger: true, action: () => void removeFromMenu(asset) },
-  ];
-
   const openAsset = (asset: Asset) => openTab({ kind: "asset", title: asset.path || asset.filename, ref: asset.id });
 
   const showMenu = (asset: Asset, x: number, y: number) => {
     if (!selected.has(String(asset.id))) {
       setSelected(new Set([String(asset.id)]));
     }
-    setMenu({ asset, x, y });
+    assetMenu.open(asset, x, y);
   };
 
   // renameInline saves the file name typed into the cell; a failure
@@ -474,10 +361,7 @@ export function AssetGridTab() {
         </button>
         <span className="hint">{t("grid.edit_hint")}</span>
       </div>
-      {menu && (
-        <TreeContextMenu x={menu.x} y={menu.y} items={menuItems(menu.asset)} onClose={() => setMenu(null)} />
-      )}
-      {shareAsset && <ShareAssetDialog asset={shareAsset} onClose={() => setShareAsset(null)} />}
+      {assetMenu.element}
     </div>
   );
 }

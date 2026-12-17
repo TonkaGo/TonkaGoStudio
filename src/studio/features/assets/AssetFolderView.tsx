@@ -12,6 +12,7 @@ import { FolderOverview, type FolderOverviewItem } from "../../ui/FolderOverview
 import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { formatSize, thumbnailURL } from "./AssetGridTab";
+import { useAssetMenu } from "./useAssetMenu";
 
 const ASSET_TYPE_KEYS: Record<string, string> = {
   folder: "folder.asset_type_folder",
@@ -26,10 +27,11 @@ export function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPo
   const openTab = useOpenTab();
   const [children, setChildren] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reloadTick, setReloadTick] = useState(0);
+  const menu = useAssetMenu(() => setReloadTick((tick) => tick + 1));
 
   useEffect(() => {
     let cancelled = false;
-    setChildren([]);
     setLoading(true);
     void listAssetChildren(asset.id)
       .then((rows) => {
@@ -42,7 +44,7 @@ export function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPo
     return () => {
       cancelled = true;
     };
-  }, [asset.id]);
+  }, [asset.id, reloadTick]);
 
   const items: FolderOverviewItem[] = children.map((child) => {
     const extension = child.filename.includes(".") ? child.filename.split(".").pop()?.toUpperCase() : "";
@@ -68,6 +70,7 @@ export function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPo
   });
 
   return (
+    <>
     <FolderOverview
       kind="asset"
       name={asset.filename || "/"}
@@ -76,6 +79,12 @@ export function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPo
       loading={loading}
       emptyText={t("assets.empty_folder_hint")}
       onOpen={(item) => openTab({ kind: "asset", title: item.sub || item.name, ref: item.id })}
+      onItemContextMenu={(item, event) => {
+        const child = children.find((candidate) => candidate.id === item.id);
+        if (child) menu.open(child, event.clientX, event.clientY);
+      }}
     />
+    {menu.element}
+    </>
   );
 }
