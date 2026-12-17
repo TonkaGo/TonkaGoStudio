@@ -37,6 +37,7 @@ import { useGridProfileStore } from "../../ui/gridProfile";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 
 import { Icon } from "../../ui/Icon";
+import { isFieldLocked, useAdminModeStore } from "../../ui/adminModeStore";
 import { PageHead } from "../../ui/PageHead";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
@@ -268,6 +269,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
   };
 
   // Names of referenced elements, loaded for the visible rows only.
+  const adminMode = useAdminModeStore((state) => state.on);
   const [refLabels, setRefLabels] = useState<RefLabels>({});
   const requestedRefs = useRef(new Set<string>());
 
@@ -278,7 +280,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
       const options = field.type === "select" && !field.options_provider
         ? [{ value: "", label: "—" }, ...(field.options ?? []).map((option) => ({ value: option, label: option }))]
         : undefined;
-      const editable = !!inline && (field.type !== "select" || !!options) && (!field.localized || !!language);
+      const editable = !!inline && (field.type !== "select" || !!options) && (!field.localized || !!language) && (!isFieldLocked(field) || adminMode);
       return {
         key: `${FIELD_PREFIX}${field.name}`,
         label: field.title || field.name.replace(/_/g, " "),
@@ -317,7 +319,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
       { key: "created_at", header: t("common.created_at"), width: 160, render: dateCell },
       { key: "updated_at", header: t("common.modified"), width: 160, render: dateCell },
     ];
-  }, [fieldColumns, language, t, refLabels]);
+  }, [fieldColumns, language, t, refLabels, adminMode]);
 
   // Per-user column choice per class (fixed and field columns), stored in the
   // profile on the server. A choice made before in this browser's

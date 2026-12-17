@@ -66,6 +66,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       type: "input",
       required: true,
       localized: true,
+      locked: false,
       options: "",
     options_provider: "",
     max_items: 0,
@@ -218,6 +219,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
         type,
         required: false,
         localized: false,
+        locked: false,
         options: "",
     options_provider: "",
     max_items: 0,
@@ -246,6 +248,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       };
       if (field.required) definition.required = true;
       if (field.localized) definition.localized = true;
+      if (field.locked) definition.locked = true;
       const options = splitList(field.options);
       if (options.length > 0) definition.options = options;
       if (field.options_provider.trim() !== "") definition.options_provider = field.options_provider.trim();
@@ -474,6 +477,7 @@ export function toEditable(field: ClassField): EditableField {
     type: field.type,
     required: field.required ?? false,
     localized: field.localized ?? false,
+    locked: field.locked ?? false,
     options: (field.options ?? []).join(", "),
     options_provider: field.options_provider ?? "",
     max_items: field.max_items ?? 0,

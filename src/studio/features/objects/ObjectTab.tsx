@@ -34,6 +34,8 @@ import { CountryPicker } from "../../ui/CountryPicker";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
+import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
+import { isFieldLocked, useAdminModeStore } from "../../ui/adminModeStore";
 import { collectionEntryString, flattenData, flattenLocalized, parseCollectionEntryValue, parseDateRangeValue, parseQuantityValue, sliderBoundsOf, translateLayoutText } from "./objectFieldValues";
 import { EditorShell } from "../../ui/EditorShell";
 import { locateInTree as locateElement } from "../../tree/locate";
@@ -77,6 +79,9 @@ const InheritanceContext = createContext<InheritanceControls | null>(null);
 export function ObjectTab({ objectId }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const canAdminMode = useAuthStore((state) => state.hasPermission("objects.admin_mode"));
+  const adminMode = useAdminModeStore((state) => state.on);
+  const setAdminMode = useAdminModeStore((state) => state.set);
   const openTab = useOpenTab();
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
   const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === state.activeKey && tab.dirty));
@@ -472,6 +477,7 @@ export function ObjectTab({ objectId }: Props) {
 
           {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
           <div id="object-panel-content" role="tabpanel">
+          {adminMode && <p className="hint object-admin-mode" role="status"><Icon name="admin_panel_settings" aria-hidden /> {t("objects.admin_mode_banner")}</p>}
             {activePanel === "edit" && (
               <ObjectGridTab folderId={objectId} embedded footerHost={folderFooterHost} />
             )}
@@ -565,6 +571,16 @@ export function ObjectTab({ objectId }: Props) {
               )}
             </>
           )}
+          {canAdminMode && (
+            <FooterMoreMenu
+              label={t("documents.more")}
+              items={[{
+                label: adminMode ? t("objects.admin_mode_off") : t("objects.admin_mode_on"),
+                icon: adminMode ? "lock" : "admin_panel_settings",
+                onClick: () => setAdminMode(!adminMode),
+              }]}
+            />
+          )}
       </ActionFooter>
     </>}>
       <div className="object-panel-content">
@@ -573,6 +589,7 @@ export function ObjectTab({ objectId }: Props) {
         
         {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
         <div id="object-panel-content" role="tabpanel">
+          {adminMode && <p className="hint object-admin-mode" role="status"><Icon name="admin_panel_settings" aria-hidden /> {t("objects.admin_mode_banner")}</p>}
         <div hidden={activePanel !== "edit"}>
         {isCreate && <h2>{t("objects.new_node")}</h2>}
         {isCreate && (
@@ -786,6 +803,7 @@ function ObjectLayoutNode({
   onChange: (field: ClassField, value: string) => void;
 }) {
   const t = useT();
+  const adminMode = useAdminModeStore((state) => state.on);
   const [activeTab, setActiveTab] = useState(0);
   // Panel/group containers fold like the page settings sections:
   // open by default, the chevron in the legend toggles them.
@@ -823,7 +841,7 @@ function ObjectLayoutNode({
         : undefined;
       return (
         <>
-        <fieldset disabled={wholeNull} style={{ display: "contents" }}>
+        <fieldset disabled={wholeNull || (isFieldLocked(field) && !adminMode)} style={{ display: "contents" }} title={isFieldLocked(field) && !adminMode ? t("objects.field_locked") : undefined}>
         <FieldInput
           field={field}
           labelText={translateLayoutText(field.title_key, field.title || field.name, translations)}
