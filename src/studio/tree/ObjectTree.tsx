@@ -32,6 +32,10 @@ interface TreeNodeProps {
   onLocateHandled?: () => void;
 }
 
+// Id of the object whose drag started in this tree; a drop is accepted
+// only for that id, so drags from other pages or windows are ignored.
+let activeObjectDrag: number | null = null;
+
 function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncestors, onLocateHandled }: TreeNodeProps) {
   const t = useT();
   const [children, setChildren] = useState<ObjectNode[] | null>(null);
@@ -294,7 +298,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
       ref={locateRef}
       className={isLocateTarget ? "tree-locate-target" : undefined}
       onDragOver={(event) => {
-        if (node.type === "folder") {
+        if (node.type === "folder" && activeObjectDrag !== null) {
           event.preventDefault();
           setDragOver(true);
         }
@@ -304,8 +308,11 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
         if (node.type === "folder") {
           event.preventDefault();
           setDragOver(false);
+          // Only a drag started in this studio window counts: a foreign
+          // page can put any id into dataTransfer.
           const sourceId = Number(event.dataTransfer.getData("text/tonkago-object"));
-          if (sourceId) {
+          if (sourceId && sourceId === activeObjectDrag) {
+            activeObjectDrag = null;
             void drop(sourceId);
           }
         }
@@ -323,6 +330,10 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
           onDragStart={(event) => {
             event.dataTransfer.setData("text/tonkago-object", String(node.id));
             event.dataTransfer.effectAllowed = "copyMove";
+            activeObjectDrag = node.id;
+          }}
+          onDragEnd={() => {
+            activeObjectDrag = null;
           }}
           className={`tree-label ${node.locked ? "tree-locked" : ""}`}
           title={node.inherit_parent ? t("tree.inherit_hint") : node.path || node.key}
