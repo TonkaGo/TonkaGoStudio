@@ -142,6 +142,7 @@ export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: 
           route: item.route,
           icon: item.icon || "extension",
           railKey: pluginRailKey(plugin.key, item.key),
+          group: item.group || "",
         }))
       : [{
           label: plugin.name,
@@ -149,6 +150,7 @@ export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: 
           route: `/admin/plugins/${plugin.key}`,
           icon: "extension",
           railKey: pluginRailKey(plugin.key),
+          group: "",
         }],
   );
 }
@@ -266,15 +268,22 @@ export function AdminNavigationMenu({
       action: () => void clearCache(),
       pinKey: undefined,
     });
-    const extensionLinks: AdminLink[] = [
-      ...pluginNavigationLinks(plugins, moduleNav).map((plugin) => ({
+    // Plugin entries with a known `group` join that studio group (e.g.
+    // SEO); only entries without a valid assignment land in Extensions.
+    const extensionLinks: AdminLink[] = [];
+    for (const plugin of pluginNavigationLinks(plugins, moduleNav)) {
+      const link: AdminLink = {
         label: plugin.label,
         title: plugin.title,
         kind: "plugin" as TabKind,
         ref: plugin.route,
         icon: plugin.icon,
         pinKey: plugin.railKey,
-      })),
+      };
+      const target = plugin.group ? base.find((group) => group.key === plugin.group) : undefined;
+      (target ? target.links : extensionLinks).push(link);
+    }
+    extensionLinks.push(
       ...moduleNav.map((entry) => ({
         label: entry.label,
         title: entry.label,
@@ -283,9 +292,10 @@ export function AdminNavigationMenu({
         icon: entry.icon || "extension",
         pinKey: `module:${entry.module}`,
       })),
-    ];
+    );
+    // Extensions only exists while it has entries.
     return [...base, { key: "extensions", title: t("layout.extensions"), icon: "extension", links: extensionLinks }]
-      .filter((group) => group.links.length > 0 || group.key === "extensions");
+      .filter((group) => group.links.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, hasPermission, plugins, moduleNav]);
 
