@@ -660,7 +660,9 @@ function DependencyView({
     return (
       <div className="dependencies-side">
         <h4 className="dependencies-side-title">
-          <Icon name={icon} aria-hidden /> {t(titleKey)}
+          <span className="dependencies-side-icon" aria-hidden><Icon name={icon} aria-hidden /></span>
+          <span className="dependencies-side-label">{t(titleKey)}</span>
+          <span className="studio-pill">{rows.length}</span>
         </h4>
         <table className="grid-table dependencies-table">
           <thead>
