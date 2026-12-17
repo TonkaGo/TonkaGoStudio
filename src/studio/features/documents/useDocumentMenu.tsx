@@ -3,6 +3,7 @@
 // locate, copy/cut/paste, rename, publish state, lock, convert,
 // dependencies, delete. Creating and home-site handling stay in the tree.
 import { useState, type ReactNode } from "react";
+import { openDocumentPage } from "../../documentPath";
 
 import { convertDocument, deleteDocument, lockDocument, renameDocument, unpublishDocument, type Document } from "../../../api/documents";
 import { useAuthStore } from "../../auth/authStore";
@@ -72,7 +73,7 @@ export function useDocumentMenu(onChanged: () => void): { open: (document: Docum
       { label: t("elements.locate_in_tree"), icon: "account_tree", action: () => locateInTree("document", doc.id) },
     ];
     if (!isFolder) {
-      items.push({ label: t("tree.open_new_window"), icon: "open_in_new", action: () => window.open(doc.path, "_blank", "noopener") });
+      items.push({ label: t("tree.open_new_window"), icon: "open_in_new", action: () => openDocumentPage(doc.path) });
     }
     items.push(
       { label: "", separator: true },

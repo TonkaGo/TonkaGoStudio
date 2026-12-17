@@ -3,6 +3,7 @@
 // Seite/Snippet/Link/Ordner, rename, lock, delete, Zur Startseite
 // umwandeln) and refresh on tree changes.
 import { t, useT } from "../i18n";
+import { openDocumentPage } from "../documentPath";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
@@ -366,7 +367,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     {
       label: t("tree.open_new_window"),
       icon: "open_in_new",
-      action: () => window.open(document.path, "_blank", "noopener"),
+      action: () => openDocumentPage(document.path),
     },
     { label: "", separator: true },
     {

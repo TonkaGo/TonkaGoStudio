@@ -83,6 +83,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
     await api.logout(token);
     set({ user: null, csrfToken: null, permissions: [], openTabs: [], activeTab: null, persistTabs: true, ready: true });
+    // Tabs, uploads, the error log and other per-user stores live in
+    // memory: a reload drops all of them, so nothing of this user
+    // stays visible to the next one in this browser tab.
+    window.location.reload();
   },
 
   refresh: async () => {
@@ -99,6 +103,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return Boolean(state.user?.is_admin) || state.permissions.includes(permission);
   },
 }));
+
+// A different user signing in within the same page (after the session
+// expired) must not inherit the previous user's in-memory state:
+// reload to start clean under the new session.
+let lastUserId: number | null = null;
+useAuthStore.subscribe((state) => {
+  const id = state.user?.id ?? null;
+  if (id === null) return;
+  if (lastUserId !== null && id !== lastUserId) {
+    window.location.reload();
+    return;
+  }
+  lastUserId = id;
+});
 
 // Re-read the CSRF token when a request was rejected with 401 but a
 // session still exists (token rotation safety net).
