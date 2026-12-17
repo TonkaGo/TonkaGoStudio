@@ -288,9 +288,15 @@ export function AdminNavigationMenu({
       icon: entry.icon,
       pinKey: entry.railKey,
     });
+    const builtinFor = (entry: (typeof entries)[number]): AdminGroup | undefined => {
+      // Kinder erben die eingebaute Gruppe ihres Elterneintrags.
+      const parent = entry.parent ? entries.find((other) => other.plugin === entry.plugin && other.itemKey === entry.parent) : undefined;
+      const key = entry.group || parent?.group;
+      return key ? base.find((group) => group.key === key) : undefined;
+    };
     const pluginGroups = new Map<string, AdminGroup>();
     for (const entry of entries) {
-      if (!entry.parent && entry.itemKey && entries.some((other) => other.plugin === entry.plugin && other.parent === entry.itemKey)) {
+      if (!entry.parent && entry.itemKey && !builtinFor(entry) && entries.some((other) => other.plugin === entry.plugin && other.parent === entry.itemKey)) {
         pluginGroups.set(`${entry.plugin}:${entry.itemKey}`, {
           key: `plugin:${entry.plugin}:${entry.itemKey}`,
           title: entry.label,
@@ -300,7 +306,7 @@ export function AdminNavigationMenu({
       }
     }
     for (const entry of entries) {
-      const builtin = entry.group ? base.find((group) => group.key === entry.group) : undefined;
+      const builtin = builtinFor(entry);
       if (builtin) {
         builtin.links.push(toLink(entry));
         continue;
