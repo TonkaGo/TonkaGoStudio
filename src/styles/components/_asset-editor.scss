@@ -1012,6 +1012,54 @@
   }
 }
 
+// Error banner of the AI bar (missing provider, failed request,
+// missing prompt/mask): orange, right above the prompt, closable.
+.image-ai-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-warning-border);
+  border-left-width: 4px;
+  border-radius: var(--tonkago-radius-sm);
+  background: var(--tonkago-color-warning-surface);
+  color: var(--tonkago-color-text);
+  font-size: var(--tonkago-font-size-sm);
+  line-height: 1.4;
+
+  > .material-symbol {
+    flex: none;
+    color: var(--tonkago-color-warning);
+    font-size: 20px;
+  }
+
+  .image-ai-alert-text {
+    flex: 1;
+    min-width: 0;
+    padding-top: 1px;
+    overflow-wrap: anywhere;
+  }
+
+  .image-ai-alert-close {
+    flex: none;
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--tonkago-color-text-muted);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--tonkago-color-text);
+    }
+
+    .material-symbol {
+      font-size: 18px;
+    }
+  }
+}
+
 .image-editor-stage {
   > canvas.image-ai-mask {
     position: absolute;
