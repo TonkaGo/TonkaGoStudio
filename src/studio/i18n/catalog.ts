@@ -1928,5 +1928,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"documents.ai_theme_discard": "Discard",
 	"documents.ai_theme_apply": "Apply",
 	"documents.ai_theme_undo": "Undo",
+	"documents.ai_theme_download_only": "Download only",
+	"documents.ai_theme_download": "Download file",
+	"documents.ai_panel_modes": "AI mode",
 	"documents.ai_builder_request": "Request",
 };

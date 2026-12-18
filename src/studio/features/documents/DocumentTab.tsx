@@ -52,7 +52,7 @@ import { EditorShell } from "../../ui/EditorShell";
 import { createAutosaveQueue } from "./autosaveQueue";
 import { ReloadButton } from "../../ui/ReloadButton";
 import { useSdkStore } from "../../sdk/sdkStore";
-import { DocumentPromptPanel } from "./DocumentPromptPanel";
+import { DocumentPanelGroup, panelGroups } from "./DocumentPromptPanel";
 import { locateInTree as locateElement } from "../../tree/locate";
 
 // Link target modes of a link document (editor-style): external URL,
@@ -911,7 +911,7 @@ export function DocumentTab({ documentId }: Props) {
         { key: "language", icon: "language", label: t("documents.language") },
         { key: "seo", icon: "search", label: t("documents.seo") },
         { key: "navigation", icon: "menu", label: t("documents.navigation") },
-        ...(isDocument ? documentPanels.map((panel) => ({ key: `panel:${panel.key}`, icon: panel.icon ?? "auto_awesome", label: panel.label })) : []),
+        ...(isDocument ? panelGroups(documentPanels).map((group) => ({ key: `panel:${group.key}`, icon: group.icon, label: group.label })) : []),
       ];
   const selectedSection = settingsSections.some((item) => item.key === settingsSection)
     ? settingsSection
@@ -1101,17 +1101,17 @@ export function DocumentTab({ documentId }: Props) {
                   label: item.label,
                   icon: item.icon,
                   content: item.key.startsWith("panel:") ? (() => {
-                    const panel = documentPanels.find((entry) => `panel:${entry.key}` === item.key);
-                    return panel ? (
-                      <DocumentPromptPanel
-                        spec={panel}
+                    const group = panelGroups(documentPanels).find((entry) => `panel:${entry.key}` === item.key);
+                    return group ? (
+                      <DocumentPanelGroup
+                        panels={group.panels}
                         documentId={documentId}
                         language={document.language ?? ""}
                         areas={areas}
                         areaRules={areaRules}
                         brickTypes={brickTypes}
                         prepare={saveDocument}
-                        onChanged={async () => {
+                        onChanged={async (panel) => {
                           await refreshDocument();
                           if (panel.mode === "page") setBrickTypesVersion((current) => current + 1);
                           setReloadKey((current) => current + 1);
