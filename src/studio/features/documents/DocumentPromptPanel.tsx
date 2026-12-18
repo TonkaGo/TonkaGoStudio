@@ -9,6 +9,7 @@
 //     that changes nothing until the user applies it; undo restores.
 import { useT } from "../../i18n";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import type { DocumentPanelProposal, DocumentPanelRequest, DocumentPanelResponse, ModuleDocumentPanelSpec } from "../../sdk/sdkStore";
 import { Icon } from "../../ui/Icon";
@@ -48,12 +49,13 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
   const [status, setStatus] = useState("");
 
   const structure = (): Pick<DocumentPanelRequest, "areas" | "bricks"> => ({
-    areas: areas.map((name) => ({ name, allowed: areaRules[name]?.allowed ?? null, limit: areaRules[name]?.limit ?? 0 })),
+    areas: (areas ?? []).map((name) => ({ name, allowed: areaRules[name]?.allowed ?? null, limit: areaRules[name]?.limit ?? 0 })),
     bricks: brickTypes.map((brick) => ({
       key: brick.key,
       label: brick.label,
       description: brick.description,
-      fields: brick.fields.map((field) => ({
+      // Bricks without fields arrive as null (Go nil slice).
+      fields: (brick.fields ?? []).map((field) => ({
         name: field.name,
         type: field.type,
         label: field.label,
@@ -212,7 +214,10 @@ interface ProposalCardProps {
 
 function ProposalCard({ proposal, busy, onDecide }: ProposalCardProps) {
   const t = useT();
-  const safe = proposal.review.ok && !proposal.blocked;
+  const findings = proposal.review?.findings ?? [];
+  const files = proposal.files ?? [];
+  const safe = Boolean(proposal.review?.ok) && !proposal.blocked;
+  const writable = files.some((file) => !file.download);
   const statusLabel: Record<string, string> = {
     pending: t("documents.ai_theme_status_pending"),
     applied: t("documents.ai_theme_status_applied"),
@@ -228,22 +233,29 @@ function ProposalCard({ proposal, busy, onDecide }: ProposalCardProps) {
         <Icon name={safe ? "verified_user" : "gpp_bad"} aria-hidden />
         <span>{safe ? t("documents.ai_theme_review_ok") : t("documents.ai_theme_review_blocked")}</span>
       </div>
-      {proposal.review.findings.length > 0 && (
+      {findings.length > 0 && (
         <ul className="document-proposal-findings">
-          {proposal.review.findings.map((finding, index) => <li key={index}>{finding}</li>)}
+          {findings.map((finding, index) => <li key={index}>{finding}</li>)}
         </ul>
       )}
       <ul className="document-proposal-files">
-        {proposal.files.map((file) => (
+        {files.map((file) => (
           <li key={file.path}>
             <details>
               <summary>
-                <span className={`document-proposal-change ${changeClass(file.change)}`}>{changeLabel(file.change)}</span>
+                <span className={`document-proposal-change ${file.download ? "is-download" : changeClass(file.change)}`}>
+                  {file.download ? t("documents.ai_theme_download_only") : changeLabel(file.change)}
+                </span>
                 <code>{file.path}</code>
                 <span className="document-proposal-stats">+{file.added} −{file.removed}</span>
               </summary>
+              {file.download && (
+                <button type="button" className="ghost document-proposal-download" disabled={!safe} onClick={() => downloadFile(file.path, file.content ?? "")}>
+                  <Icon name="download" aria-hidden /> {t("documents.ai_theme_download")}
+                </button>
+              )}
               <pre className="document-proposal-diff">
-                {file.diff.split("\n").map((line, index) => (
+                {(file.diff ?? "").split("\n").map((line, index) => (
                   <span key={index} className={line.startsWith("+ ") ? "is-add" : line.startsWith("- ") ? "is-del" : undefined}>{line + "\n"}</span>
                 ))}
               </pre>
@@ -258,9 +270,11 @@ function ProposalCard({ proposal, busy, onDecide }: ProposalCardProps) {
             <button type="button" className="ghost" disabled={busy} onClick={() => onDecide("discard")}>
               <Icon name="close" aria-hidden /> {t("documents.ai_theme_discard")}
             </button>
-            <button type="button" className="primary" disabled={busy || proposal.blocked} onClick={() => onDecide("apply")}>
-              <Icon name="check" aria-hidden /> {t("documents.ai_theme_apply")}
-            </button>
+            {writable && (
+              <button type="button" className="primary" disabled={busy || proposal.blocked} onClick={() => onDecide("apply")}>
+                <Icon name="check" aria-hidden /> {t("documents.ai_theme_apply")}
+              </button>
+            )}
           </>
         )}
         {proposal.status === "applied" && (
@@ -270,5 +284,89 @@ function ProposalCard({ proposal, busy, onDecide }: ProposalCardProps) {
         )}
       </div>
     </div>
+  );
+}
+
+// downloadFile offers a proposed file (never written by the studio) as a
+// download; the browser saves it under its base name.
+function downloadFile(path: string, content: string) {
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = path.split("/").pop() || "proposal.txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export interface PanelGroup {
+  key: string;
+  label: string;
+  icon: string;
+  panels: ModuleDocumentPanelSpec[];
+}
+
+// panelGroups merges panels with the same group into one sidebar
+// section (order of first appearance); ungrouped panels stay single.
+export function panelGroups(panels: ModuleDocumentPanelSpec[]): PanelGroup[] {
+  const groups: PanelGroup[] = [];
+  for (const panel of panels) {
+    const key = panel.group || panel.key;
+    const existing = groups.find((group) => group.key === key);
+    if (existing) {
+      existing.panels.push(panel);
+      continue;
+    }
+    groups.push({
+      key,
+      label: (panel.group && panel.groupLabel) || panel.label,
+      icon: (panel.group && panel.groupIcon) || panel.icon || "auto_awesome",
+      panels: [panel],
+    });
+  }
+  return groups;
+}
+
+interface GroupProps extends Omit<Props, "spec" | "onChanged"> {
+  panels: ModuleDocumentPanelSpec[];
+  onChanged: (panel: ModuleDocumentPanelSpec) => Promise<void>;
+}
+
+// DocumentPanelGroup shows one panel, or several panels of a group with a
+// mode switch. Every panel stays mounted, so each mode keeps its log.
+export function DocumentPanelGroup({ panels, onChanged, ...rest }: GroupProps) {
+  const t = useT();
+  const [active, setActive] = useState(panels[0]?.key ?? "");
+  const current = panels.some((panel) => panel.key === active) ? active : panels[0]?.key;
+  let switcher: ReactNode = null;
+  if (panels.length > 1) {
+    switcher = (
+      <div className="document-panel-modes" role="tablist" aria-label={t("documents.ai_panel_modes")}>
+        {panels.map((panel) => (
+          <button
+            key={panel.key}
+            type="button"
+            role="tab"
+            aria-selected={panel.key === current}
+            className={panel.key === current ? "is-active" : undefined}
+            onClick={() => setActive(panel.key)}
+          >
+            <Icon name={panel.icon ?? "auto_awesome"} aria-hidden /> {panel.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <>
+      {switcher}
+      {panels.map((panel) => (
+        <div key={panel.key} hidden={panel.key !== current}>
+          <DocumentPromptPanel spec={panel} {...rest} onChanged={() => onChanged(panel)} />
+        </div>
+      ))}
+    </>
   );
 }

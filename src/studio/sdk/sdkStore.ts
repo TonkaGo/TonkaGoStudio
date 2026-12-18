@@ -111,7 +111,10 @@ export interface DocumentPanelProposal {
   status: string;
   blocked: boolean;
   review: { ok: boolean; findings: string[] };
-  files: { path: string; change: string; added: number; removed: number; diff: string }[];
+  // download marks a file the bundle only offers for download (e.g. Go
+  // controllers, frontend sources): applying never writes it; content
+  // carries the proposed text.
+  files: { path: string; change: string; added: number; removed: number; diff: string; download?: boolean; content?: string }[];
 }
 
 export interface DocumentPanelResponse {
@@ -133,6 +136,11 @@ export interface ModuleDocumentPanelSpec {
   mode?: "areas" | "page";
   // permission hides the panel for users without this global right.
   permission?: string;
+  // Panels with the same group form one sidebar section with a mode
+  // switch (label = the mode name); groupLabel/groupIcon title it.
+  group?: string;
+  groupLabel?: string;
+  groupIcon?: string;
   send: (payload: DocumentPanelRequest) => Promise<DocumentPanelResponse>;
 }
 
