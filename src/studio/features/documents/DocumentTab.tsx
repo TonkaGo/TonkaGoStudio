@@ -230,7 +230,9 @@ export function DocumentTab({ documentId }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [settingsSection, setSettingsSection] = useState("content");
   // Bundle prompt panels (Integration.DocumentPanels), e.g. AI page builder.
-  const documentPanels = useSdkStore((state) => state.documentPanels);
+  const allDocumentPanels = useSdkStore((state) => state.documentPanels);
+  const hasPermission = useAuthStore((state) => state.hasPermission);
+  const documentPanels = allDocumentPanels.filter((panel) => !panel.permission || hasPermission(panel.permission));
   const [brickArea, setBrickArea] = useState("");
 
   const editorRef = useRef<IframeLayoutEditorHandle>(null);
@@ -357,6 +359,8 @@ export function DocumentTab({ documentId }: Props) {
   // editor after each preview load.
   const [areaRules, setAreaRules] = useState<Record<string, AreaRule>>({});
   const [brickTypes, setBrickTypes] = useState<BrickTypeView[]>([]);
+  // Bumped after theme files changed (new bricks appear in the palette).
+  const [brickTypesVersion, setBrickTypesVersion] = useState(0);
   // Resume offer for an autosave draft with work the plain working
   // chain lacks (rule 3, §5.7); the value is the draft's updated_at.
   const [draftOffer, setDraftOffer] = useState<string | null>(null);
@@ -401,7 +405,7 @@ export function DocumentTab({ documentId }: Props) {
       .then((body: BrickTypeView[]) => { if (active) setBrickTypes(body ?? []); })
       .catch((err) => { if (active) pushErrorToast(messageOf(err));; });
     return () => { active = false; };
-  }, [studioLanguage]);
+  }, [studioLanguage, brickTypesVersion]);
   const [areaData, setAreaData] = useState<Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }>>({});
   const [busy, setBusy] = useState(false);
   const [emailBodyDirty, setEmailBodyDirty] = useState(false);
@@ -1109,6 +1113,7 @@ export function DocumentTab({ documentId }: Props) {
                         prepare={saveDocument}
                         onChanged={async () => {
                           await refreshDocument();
+                          if (panel.mode === "page") setBrickTypesVersion((current) => current + 1);
                           setReloadKey((current) => current + 1);
                         }}
                       />

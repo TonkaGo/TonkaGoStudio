@@ -99,11 +99,25 @@ export interface DocumentPanelRequest {
   areas: { name: string; allowed: string[] | null; limit: number }[];
   bricks: { key: string; label: string; description?: string; fields: { name: string; type: string; label?: string; options?: string[] }[] }[];
   history: { role: "user" | "assistant"; text: string }[];
+  // Proposal decisions of a "page" panel (apply/discard/undo).
+  action?: "apply" | "discard" | "undo";
+  proposal?: string;
+}
+
+// DocumentPanelProposal is a file change set a "page" panel proposes;
+// nothing changes until the user applies it.
+export interface DocumentPanelProposal {
+  id: string;
+  status: string;
+  blocked: boolean;
+  review: { ok: boolean; findings: string[] };
+  files: { path: string; change: string; added: number; removed: number; diff: string }[];
 }
 
 export interface DocumentPanelResponse {
   message?: string;
   changed?: boolean;
+  proposal?: DocumentPanelProposal;
 }
 
 // ModuleDocumentPanelSpec is one prompt panel in the settings sidebar
@@ -114,6 +128,11 @@ export interface ModuleDocumentPanelSpec {
   icon?: string;
   description?: string;
   placeholder?: string;
+  // "areas" (default): one request per brick area; "page": one request
+  // for the page, answered with a file proposal.
+  mode?: "areas" | "page";
+  // permission hides the panel for users without this global right.
+  permission?: string;
   send: (payload: DocumentPanelRequest) => Promise<DocumentPanelResponse>;
 }
 
