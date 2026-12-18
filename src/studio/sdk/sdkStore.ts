@@ -136,6 +136,48 @@ export interface ModuleDocumentPanelSpec {
   send: (payload: DocumentPanelRequest) => Promise<DocumentPanelResponse>;
 }
 
+// ImageToolRequest is what an image-editor tool sends to its bundle:
+// generate a preview from a prompt/preset (+ optional mask PNG as a data
+// URL, painted area opaque, same aspect as the image), apply a preview
+// as a new asset version, or discard it.
+export interface ImageToolRequest {
+  action: "generate" | "apply" | "discard";
+  asset_id: number;
+  prompt?: string;
+  preset?: string;
+  mask?: string;
+  token?: string;
+}
+
+export interface ImageToolResponse {
+  message?: string;
+  token?: string;
+  // Same-origin URL inside the bundle prefix (checked by the module).
+  preview_url?: string;
+  width?: number;
+  height?: number;
+}
+
+export interface ModuleImageToolPreset {
+  key: string;
+  label: string;
+  icon?: string;
+  needsMask?: boolean;
+}
+
+// ModuleImageToolSpec is one tool of the image editor toolbar
+// (declarative: Integration.ImageTools).
+export interface ModuleImageToolSpec {
+  key: string;
+  label: string;
+  icon?: string;
+  description?: string;
+  placeholder?: string;
+  permission?: string;
+  presets: ModuleImageToolPreset[];
+  send: (payload: ImageToolRequest) => Promise<ImageToolResponse>;
+}
+
 interface SdkState {
   tabs: Record<string, ModuleTabSpec>;
   nav: ModuleNavSpec[];
@@ -144,6 +186,7 @@ interface SdkState {
   editorActions: ModuleEditorActionSpec[];
   wysiwygActions: ModuleWysiwygActionSpec[];
   documentPanels: ModuleDocumentPanelSpec[];
+  imageTools: ModuleImageToolSpec[];
   registerTab: (spec: ModuleTabSpec) => void;
   registerNav: (spec: ModuleNavSpec) => void;
   registerContextMenu: (spec: ModuleMenuSpec) => void;
@@ -151,6 +194,7 @@ interface SdkState {
   registerEditorAction: (spec: ModuleEditorActionSpec) => void;
   registerWysiwygAction: (spec: ModuleWysiwygActionSpec) => void;
   registerDocumentPanel: (spec: ModuleDocumentPanelSpec) => void;
+  registerImageTool: (spec: ModuleImageToolSpec) => void;
   // reset clears every registry before a module reload.
   reset: () => void;
 }
@@ -163,6 +207,7 @@ export const useSdkStore = create<SdkState>((set) => ({
   editorActions: [],
   wysiwygActions: [],
   documentPanels: [],
+  imageTools: [],
 
   registerTab: (spec) => {
     if (!spec.kind || !spec.title || typeof spec.render !== "function") {
@@ -227,5 +272,15 @@ export const useSdkStore = create<SdkState>((set) => ({
     }));
   },
 
-  reset: () => set({ tabs: {}, nav: [], menus: [], widgets: {}, editorActions: [], wysiwygActions: [], documentPanels: [] }),
+  registerImageTool: (spec) => {
+    if (!spec.key || !spec.label || typeof spec.send !== "function") {
+      return;
+    }
+    const presets = Array.isArray(spec.presets) ? spec.presets.filter((preset) => preset && preset.key && preset.label) : [];
+    set((state) => ({
+      imageTools: [...state.imageTools.filter((entry) => entry.key !== spec.key), { ...spec, presets }],
+    }));
+  },
+
+  reset: () => set({ tabs: {}, nav: [], menus: [], widgets: {}, editorActions: [], wysiwygActions: [], documentPanels: [], imageTools: [] }),
 }));

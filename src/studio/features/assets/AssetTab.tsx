@@ -552,6 +552,14 @@ export function AssetTab({ assetId }: Props) {
               busy={busy || asset.locked}
               onChange={setEditOp}
               onSave={() => void saveEdit()}
+              onReplaced={(message) => {
+                useToastStore.getState().push(message, "success");
+                setDirty(activeKey, false);
+                setEditOp(null);
+                setEditNonce((current) => current + 1);
+                setReloadNonce((current) => current + 1);
+                load();
+              }}
             />
           )}
 

@@ -3,7 +3,10 @@
 // the edited orientation, so the crop addresses exactly the pixels the
 // server cuts (it applies rotation and mirroring before the crop). The
 // result is stored as a new asset version; the original stays in the
-// version history.
+// version history. Bundles add image tools (Integration.ImageTools, e.g.
+// AI editing): a toolbar button opens a prompt bar above the canvas,
+// the area is marked with a brush on the image itself and the preview
+// replaces the canvas until it is applied (new version) or discarded.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useT } from "../../i18n";
@@ -12,6 +15,22 @@ import { Icon } from "../../ui/Icon";
 import { AssetTypePlaceholder } from "../../ui/AssetThumb";
 import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
 import { clampRect, type Rect } from "../documents/imageEditableGeometry";
+import { useSdkStore, type ModuleImageToolPreset } from "../../sdk/sdkStore";
+import { useAuthStore } from "../../auth/authStore";
+import { ImageAiBar } from "./ImageAiBar";
+
+function loadPreview(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const element = new Image();
+    element.onload = () => resolve(element);
+    element.onerror = () => reject(new Error("preview"));
+    element.src = url;
+  });
+}
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
 
 export interface ImageEditOperation {
   rotate: number;
@@ -65,9 +84,11 @@ interface Props {
   /** Current edit (null = nothing changed), reported on every change. */
   onChange: (operation: ImageEditOperation | null) => void;
   onSave: () => void;
+  /** An image tool stored a new version (reload the asset). */
+  onReplaced?: (message: string) => void;
 }
 
-export function ImageEditor({ assetId, label, version = "", busy, onChange, onSave }: Props) {
+export function ImageEditor({ assetId, label, version = "", busy, onChange, onSave, onReplaced }: Props) {
   const t = useT();
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [failed, setFailed] = useState(false);
@@ -81,6 +102,26 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
   const [drag, setDrag] = useState<Drag | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+
+  // --- bundle image tools (AI editing) ---
+  const allTools = useSdkStore((state) => state.imageTools);
+  const hasPermission = useAuthStore((state) => state.hasPermission);
+  const tools = allTools.filter((tool) => !tool.permission || hasPermission(tool.permission));
+  const [toolKey, setToolKey] = useState<string | null>(null);
+  const tool = tools.find((entry) => entry.key === toolKey) ?? null;
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMessage, setAiMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [aiPreview, setAiPreview] = useState<{ token: string; image: HTMLImageElement } | null>(null);
+  const [aiCompare, setAiCompare] = useState(false);
+  const [brush, setBrush] = useState(36);
+  const [eraser, setEraser] = useState(false);
+  const [hasMask, setHasMask] = useState(false);
+  const [painting, setPainting] = useState(false);
+  const maskRef = useRef<HTMLCanvasElement>(null);
+  const lastPaint = useRef<Point | null>(null);
+  const previewToken = useRef<string>("");
+  previewToken.current = aiPreview?.token ?? "";
 
   useEffect(() => {
     setFailed(false);
@@ -98,24 +139,44 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
   const editedWidth = quarter ? naturalHeight : naturalWidth;
   const editedHeight = quarter ? naturalWidth : naturalHeight;
 
-  // Preview in the edited orientation (scaled down for large files).
+  // Preview in the edited orientation (scaled down for large files). An
+  // image-tool preview replaces the picture (tools need an unrotated,
+  // unchanged image, so rotation and mirroring are off then).
+  const shown = aiPreview && !aiCompare ? aiPreview.image : image;
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !image || !editedWidth) return;
-    const scale = Math.min(1, PREVIEW_MAX / Math.max(editedWidth, editedHeight));
-    canvas.width = Math.max(1, Math.round(editedWidth * scale));
-    canvas.height = Math.max(1, Math.round(editedHeight * scale));
+    if (!canvas || !shown || !editedWidth) return;
+    const sourceWidth = shown === image ? naturalWidth : shown.naturalWidth;
+    const sourceHeight = shown === image ? naturalHeight : shown.naturalHeight;
+    const outWidth = shown === image ? editedWidth : sourceWidth;
+    const outHeight = shown === image ? editedHeight : sourceHeight;
+    const scale = Math.min(1, PREVIEW_MAX / Math.max(outWidth, outHeight));
+    const width = Math.max(1, Math.round(outWidth * scale));
+    const height = Math.max(1, Math.round(outHeight * scale));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const mask = maskRef.current;
+    if (mask && (mask.width !== width || mask.height !== height)) {
+      mask.width = width;
+      mask.height = height;
+      setHasMask(false);
+    }
     const context = canvas.getContext("2d");
     if (!context) return;
+    context.clearRect(0, 0, width, height);
     context.save();
-    context.translate(canvas.width / 2, canvas.height / 2);
-    context.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-    context.rotate((rotate * Math.PI) / 180);
-    const drawWidth = naturalWidth * scale;
-    const drawHeight = naturalHeight * scale;
-    context.drawImage(image, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+    context.translate(width / 2, height / 2);
+    if (shown === image) {
+      context.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+      context.rotate((rotate * Math.PI) / 180);
+    }
+    const drawWidth = sourceWidth * scale;
+    const drawHeight = sourceHeight * scale;
+    context.drawImage(shown, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
     context.restore();
-  }, [image, rotate, flipH, flipV, editedWidth, editedHeight, naturalWidth, naturalHeight]);
+  }, [shown, image, rotate, flipH, flipV, editedWidth, editedHeight, naturalWidth, naturalHeight, toolKey]);
 
   const aspect = useMemo(() => {
     const preset = ASPECTS.find((item) => item.key === aspectKey)?.value ?? null;
@@ -201,6 +262,116 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
     setTargetHeight(0);
   };
 
+  // --- image tools ---
+  const clearMask = () => {
+    const mask = maskRef.current;
+    mask?.getContext("2d")?.clearRect(0, 0, mask.width, mask.height);
+    setHasMask(false);
+  };
+  const dropPreview = () => {
+    const token = previewToken.current;
+    if (tool && token) void tool.send({ action: "discard", asset_id: assetId, token }).catch(() => undefined);
+    setAiPreview(null);
+    setAiCompare(false);
+  };
+  const openTool = (key: string) => {
+    if (toolKey === key) {
+      dropPreview();
+      clearMask();
+      setToolKey(null);
+      setAiMessage(null);
+      return;
+    }
+    setCrop(null);
+    setAiMessage(null);
+    setToolKey(key);
+  };
+  // Leaving the editor drops an unapplied preview on the server.
+  useEffect(() => () => {
+    const token = previewToken.current;
+    const active = useSdkStore.getState().imageTools.find((entry) => entry.key === toolKey);
+    if (active && token) void active.send({ action: "discard", asset_id: assetId, token }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const generate = async (preset?: ModuleImageToolPreset) => {
+    if (!tool || aiBusy) return;
+    const prompt = aiPrompt.trim();
+    if (!preset && !prompt) {
+      setAiMessage({ text: t("assets.ai_prompt_required"), error: true });
+      return;
+    }
+    if (preset?.needsMask && !hasMask) {
+      setAiMessage({ text: t("assets.ai_mask_required"), error: true });
+      return;
+    }
+    setAiBusy(true);
+    setAiMessage(null);
+    try {
+      const mask = hasMask && maskRef.current ? maskRef.current.toDataURL("image/png") : undefined;
+      // A follow-up prompt continues from the shown preview.
+      const base = previewToken.current || undefined;
+      const response = await tool.send({ action: "generate", asset_id: assetId, prompt, preset: preset?.key, mask, token: base });
+      if (!response.token || !response.preview_url) {
+        throw new Error(response.message || t("assets.ai_no_result"));
+      }
+      const preview = await loadPreview(response.preview_url);
+      if (base && base !== response.token) void tool.send({ action: "discard", asset_id: assetId, token: base }).catch(() => undefined);
+      setAiPreview({ token: response.token, image: preview });
+      setAiCompare(false);
+      clearMask();
+      setAiMessage(response.message ? { text: response.message, error: false } : null);
+    } catch (err) {
+      setAiMessage({ text: errorText(err), error: true });
+    } finally {
+      setAiBusy(false);
+    }
+  };
+  const applyPreview = async () => {
+    if (!tool || !aiPreview) return;
+    setAiBusy(true);
+    try {
+      const response = await tool.send({ action: "apply", asset_id: assetId, token: aiPreview.token });
+      setAiPreview(null);
+      setToolKey(null);
+      onReplaced?.(response.message || t("assets.ai_applied"));
+    } catch (err) {
+      setAiMessage({ text: errorText(err), error: true });
+    } finally {
+      setAiBusy(false);
+    }
+  };
+  const discardPreview = () => {
+    dropPreview();
+    setAiMessage(null);
+  };
+  const canvasPoint = (event: { clientX: number; clientY: number }): Point => {
+    const canvas = canvasRef.current;
+    const rect = canvas?.getBoundingClientRect();
+    if (!canvas || !rect || !rect.width || !rect.height) return { x: 0, y: 0 };
+    return { x: ((event.clientX - rect.left) / rect.width) * canvas.width, y: ((event.clientY - rect.top) / rect.height) * canvas.height };
+  };
+  const paint = (from: Point, to: Point) => {
+    const mask = maskRef.current;
+    const canvas = canvasRef.current;
+    const context = mask?.getContext("2d");
+    if (!mask || !canvas || !context) return;
+    const rect = canvas.getBoundingClientRect();
+    const scale = rect.width ? canvas.width / rect.width : 1;
+    context.save();
+    context.globalCompositeOperation = eraser ? "destination-out" : "source-over";
+    context.strokeStyle = "#e11d48";
+    context.fillStyle = "#e11d48";
+    context.lineWidth = brush * scale;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.beginPath();
+    context.moveTo(from.x, from.y);
+    context.lineTo(to.x, to.y);
+    context.stroke();
+    context.restore();
+    if (!eraser) setHasMask(true);
+  };
+
   // --- crop interaction (percent of the edited image) ---
   const stagePoint = (event: { clientX: number; clientY: number }): Point => {
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -237,6 +408,14 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
     event.preventDefault();
     stageRef.current?.focus({ preventScroll: true });
     capture(event);
+    if (tool) {
+      if (aiBusy || aiCompare) return;
+      const point = canvasPoint(event);
+      lastPaint.current = point;
+      setPainting(true);
+      paint(point, point);
+      return;
+    }
     const point = stagePoint(event);
     if (crop && point.x >= crop.x && point.x <= crop.x + crop.w && point.y >= crop.y && point.y <= crop.y + crop.h) {
       setDrag({ type: "move", start: point, origin: crop });
@@ -252,6 +431,13 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
     setDrag({ type: "resize", handle, origin: crop });
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (tool) {
+      if (!painting || !lastPaint.current) return;
+      const point = canvasPoint(event);
+      paint(lastPaint.current, point);
+      lastPaint.current = point;
+      return;
+    }
     if (!drag) return;
     const point = stagePoint(event);
     if (drag.type === "draw") setDrag({ ...drag, current: point });
@@ -264,6 +450,11 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
     } else setCrop(clampRect(resized(drag.origin, drag.handle, point)));
   };
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (tool) {
+      setPainting(false);
+      lastPaint.current = null;
+      return;
+    }
     if (drag?.type === "draw") {
       const rect = drawn(drag.start, stagePoint(event));
       if (rect.w >= 1 && rect.h >= 1) setCrop(clampRect(rect));
@@ -271,6 +462,13 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
     setDrag(null);
   };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (tool) {
+      if (event.key === "Escape" || event.key === "Delete") {
+        event.preventDefault();
+        clearMask();
+      }
+      return;
+    }
     if (!crop) return;
     const step = event.shiftKey ? 5 : 0.5;
     const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
@@ -322,14 +520,45 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
     <div className="image-editor-layout">
       <div className="image-editor-main">
         <div className="image-editor-toolbar" role="toolbar" aria-label={t("assets.edit_tools")}>
-          <button type="button" onClick={() => turn(false)} title={t("assets.rotate_left")} aria-label={t("assets.rotate_left")}><Icon name="rotate_left" aria-hidden /></button>
-          <button type="button" onClick={() => turn(true)} title={t("assets.rotate_right")} aria-label={t("assets.rotate_right")}><Icon name="rotate_right" aria-hidden /></button>
+          <button type="button" disabled={!!tool} onClick={() => turn(false)} title={t("assets.rotate_left")} aria-label={t("assets.rotate_left")}><Icon name="rotate_left" aria-hidden /></button>
+          <button type="button" disabled={!!tool} onClick={() => turn(true)} title={t("assets.rotate_right")} aria-label={t("assets.rotate_right")}><Icon name="rotate_right" aria-hidden /></button>
           <span className="image-editor-sep" aria-hidden="true" />
-          <button type="button" aria-pressed={flipH} onClick={() => mirror(true)} title={t("assets.flip_horizontal")} aria-label={t("assets.flip_horizontal")}><Icon name="flip" aria-hidden /></button>
-          <button type="button" aria-pressed={flipV} onClick={() => mirror(false)} title={t("assets.flip_vertical")} aria-label={t("assets.flip_vertical")}><Icon name="flip" className="is-vertical" aria-hidden /></button>
+          <button type="button" disabled={!!tool} aria-pressed={flipH} onClick={() => mirror(true)} title={t("assets.flip_horizontal")} aria-label={t("assets.flip_horizontal")}><Icon name="flip" aria-hidden /></button>
+          <button type="button" disabled={!!tool} aria-pressed={flipV} onClick={() => mirror(false)} title={t("assets.flip_vertical")} aria-label={t("assets.flip_vertical")}><Icon name="flip" className="is-vertical" aria-hidden /></button>
+          {tools.length > 0 && <span className="image-editor-sep" aria-hidden="true" />}
+          {tools.map((entry) => (
+            <button key={entry.key} type="button" aria-pressed={toolKey === entry.key}
+              disabled={!image || aiBusy || (changed && toolKey !== entry.key)}
+              title={changed && toolKey !== entry.key ? t("assets.ai_pending_changes") : entry.description || entry.label}
+              onClick={() => openTool(entry.key)}>
+              <Icon name={entry.icon || "auto_awesome"} aria-hidden /> {entry.label}
+            </button>
+          ))}
           <span className="image-editor-sep" aria-hidden="true" />
-          <button type="button" disabled={!changed} onClick={reset} title={t("assets.edit_reset")}><Icon name="restart_alt" aria-hidden /> {t("assets.edit_reset")}</button>
+          <button type="button" disabled={!changed || !!tool} onClick={reset} title={t("assets.edit_reset")}><Icon name="restart_alt" aria-hidden /> {t("assets.edit_reset")}</button>
         </div>
+        {tool && (
+          <ImageAiBar
+            tool={tool}
+            prompt={aiPrompt}
+            onPrompt={setAiPrompt}
+            busy={aiBusy}
+            message={aiMessage}
+            hasPreview={!!aiPreview}
+            hasMask={hasMask}
+            brush={brush}
+            onBrush={setBrush}
+            eraser={eraser}
+            onEraser={setEraser}
+            onClearMask={clearMask}
+            onGenerate={(preset) => void generate(preset)}
+            onCompare={setAiCompare}
+            onDiscard={discardPreview}
+            onApply={() => void applyPreview()}
+            onClose={() => openTool(tool.key)}
+            locked={busy}
+          />
+        )}
         <div className="image-feature-canvas image-editor-canvas">
           {failed ? (
             <AssetErrorPlaceholder label={label} large />
@@ -338,9 +567,9 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
           ) : (
             <div
               ref={stageRef}
-              className={`image-feature-stage image-editor-stage${drag ? " is-dragging" : ""}`}
+              className={`image-feature-stage image-editor-stage${drag ? " is-dragging" : ""}${tool ? " is-painting" : ""}${aiBusy ? " is-ai-busy" : ""}`}
               tabIndex={0}
-              aria-label={t("assets.crop_hint_drag")}
+              aria-label={tool ? t("assets.ai_hint_mark") : t("assets.crop_hint_drag")}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -348,7 +577,8 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
               onKeyDown={onKeyDown}
             >
               <canvas ref={canvasRef} />
-              {shownCrop && shownCrop.w > 0 && shownCrop.h > 0 && (
+              <canvas ref={maskRef} className="image-ai-mask" hidden={!tool || aiCompare} aria-hidden="true" />
+              {!tool && shownCrop && shownCrop.w > 0 && shownCrop.h > 0 && (
                 <div className="image-feature-window is-crop" style={{ left: `${shownCrop.x}%`, top: `${shownCrop.y}%`, width: `${shownCrop.w}%`, height: `${shownCrop.h}%` }}>
                   {drag?.type !== "draw" && HANDLES.map((handle) => (
                     <span key={handle} className={`image-feature-handle is-${handle}`} onPointerDown={(event) => onHandleDown(event, handle)} />
@@ -358,10 +588,10 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
             </div>
           )}
         </div>
-        <p className="image-feature-hint"><Icon name="info" aria-hidden /> {t("assets.crop_hint_drag")}</p>
+        <p className="image-feature-hint"><Icon name="info" aria-hidden /> {tool ? t("assets.ai_hint_mark") : t("assets.crop_hint_drag")}</p>
       </div>
 
-      <aside className="image-feature-panel">
+      <aside className={`image-feature-panel${tool ? " is-disabled" : ""}`} aria-disabled={!!tool}>
         <section className="image-feature-card">
           <h3><Icon name="crop" aria-hidden /> {t("assets.crop_title")}</h3>
           <div className="image-editor-aspects" role="radiogroup" aria-label={t("assets.aspect_ratio")}>

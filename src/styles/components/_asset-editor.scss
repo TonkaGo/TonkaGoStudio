@@ -909,3 +909,163 @@
     gap: 6px;
   }
 }
+
+// Image tools of bundles (ImageAiBar.tsx), e.g. AI editing: prompt bar
+// inside the editor's main column, mask brush painted on the canvas,
+// preview shown on the same canvas.
+.image-ai-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-2);
+  border: 1px solid color-mix(in srgb, var(--tonkago-color-primary) 35%, var(--tonkago-color-border));
+  border-radius: var(--tonkago-radius-md);
+  background: color-mix(in srgb, var(--tonkago-color-primary) 5%, var(--tonkago-color-surface));
+
+  &.is-busy .image-ai-prompt {
+    opacity: 0.7;
+  }
+}
+
+.image-ai-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--tonkago-space-2);
+
+  &.is-tools,
+  &.is-result {
+    align-items: center;
+  }
+
+  &.is-result {
+    justify-content: flex-end;
+    padding-top: var(--tonkago-space-2);
+    border-top: 1px solid var(--tonkago-color-border);
+  }
+}
+
+.image-ai-prompt {
+  flex: 1 1 18rem;
+  min-height: 2.6rem;
+  resize: vertical;
+}
+
+.image-ai-main-actions {
+  display: flex;
+  gap: var(--tonkago-space-1);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: var(--tonkago-control-height);
+    white-space: nowrap;
+  }
+}
+
+.image-ai-presets,
+.image-ai-brush {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+
+  .image-editor-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    &[aria-pressed="true"] {
+      border-color: var(--tonkago-color-primary);
+      color: var(--tonkago-color-primary);
+      background: color-mix(in srgb, var(--tonkago-color-primary) 12%, var(--tonkago-color-surface));
+    }
+  }
+}
+
+.image-ai-brush {
+  margin-left: auto;
+}
+
+.image-ai-brush-size input {
+  width: 6.5rem;
+  vertical-align: middle;
+}
+
+.image-ai-note {
+  margin-right: auto;
+  font-size: 0.82rem;
+  color: var(--tonkago-color-text-muted);
+}
+
+.image-ai-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--tonkago-color-text-muted);
+
+  &.is-error {
+    color: var(--tonkago-color-danger);
+  }
+}
+
+.image-editor-stage {
+  > canvas.image-ai-mask {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  &.is-painting {
+    cursor: cell;
+  }
+
+  &.is-ai-busy::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+    background-size: 250% 100%;
+    animation: image-ai-shimmer 1.4s linear infinite;
+    pointer-events: none;
+  }
+}
+
+.image-feature-panel.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.is-spinning {
+  animation: image-ai-spin 1s linear infinite;
+}
+
+@keyframes image-ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes image-ai-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-spinning,
+  .image-editor-stage.is-ai-busy::after {
+    animation: none;
+  }
+}
