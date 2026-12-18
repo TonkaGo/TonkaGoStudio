@@ -55,9 +55,13 @@ const parseCatalog = (file) => {
     .filter((cells) => cells[0] === "studio" && cells[1] && cells[2])
     .map((cells) => [cells[1], cells[2]]);
 };
-if (existsSync(catalogPath)) {
-  entries.push(...parseCatalog(catalogPath));
+if (!existsSync(catalogPath)) {
+  // A build without the core catalogs (e.g. a Dockerfile that copies only
+  // studio/) keeps the committed file instead of writing an empty one.
+  console.warn(`catalog: ${catalogPath} not found, keeping the committed catalog.ts`);
+  process.exit(0);
 }
+entries.push(...parseCatalog(catalogPath));
 // The German catalog is the source mapping; until the English catalog
 // is complete (background agents fill the remaining languages), missing
 // keys fall back to the German text so no raw keys are visible. The
