@@ -19,6 +19,8 @@ import { useRailPins } from "./railPins";
 import { NotificationBell } from "./ui/NotificationBell";
 import { ProfileMenu } from "./ui/ProfileMenu";
 import { Icon } from "./ui/Icon";
+import { SidebarResizer } from "./ui/SidebarResizer";
+import { treeWidth } from "./ui/sidebarWidth";
 import { SearchModal } from "./ui/SearchModal";
 import { UploadProgressModal } from "./UploadProgressModal";
 import { PluginBridgeHost } from "./PluginBridgeHost";
@@ -309,6 +311,7 @@ export function StudioLayout() {
             </div>
           </aside>
         )}
+        {area === "content" && panelOpen && <SidebarResizer panel={treeWidth} side="right" />}
         <AdminNavigationMenu
           open={adminMenuOpen}
           anchor={adminButtonRef.current}

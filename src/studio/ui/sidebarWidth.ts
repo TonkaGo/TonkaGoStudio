@@ -1,40 +1,48 @@
-// Width of the settings sidebar: one value for every sidebar of the
-// studio, kept per browser. It lives in a CSS variable on the root
-// element, so all open tabs follow a change at once.
+// Widths of the resizable side panels: the settings sidebar (one value for
+// every editor) and the element tree. They are kept per browser and live
+// in CSS variables on the root element, so all open tabs follow at once.
 
-const KEY = "tonkago.sidebar-width";
-const VARIABLE = "--studio-sidebar-width";
+export class PanelWidth {
+  constructor(
+    private readonly key: string,
+    private readonly variable: string,
+    readonly min: number,
+    readonly initial: number,
+    private readonly limit: number,
+    private readonly share: number,
+  ) {}
 
-export const SIDEBAR_MIN = 272;
-export const SIDEBAR_DEFAULT = 336;
+  // The content next to the panel always keeps some room.
+  max(): number {
+    return Math.max(this.min, Math.min(this.limit, Math.round(window.innerWidth * this.share)));
+  }
 
-// The content next to the sidebar always keeps some room.
-export function sidebarMax(): number {
-  return Math.max(SIDEBAR_MIN, Math.min(1100, Math.round(window.innerWidth * 0.65)));
-}
+  clamp(width: number): number {
+    return Math.round(Math.min(this.max(), Math.max(this.min, width)));
+  }
 
-export function clampSidebarWidth(width: number, max = sidebarMax()): number {
-  return Math.round(Math.min(max, Math.max(SIDEBAR_MIN, width)));
-}
+  stored(): number {
+    try {
+      const value = Number(window.localStorage.getItem(this.key));
+      return Number.isFinite(value) && value > 0 ? this.clamp(value) : this.initial;
+    } catch {
+      return this.initial; // storage blocked: the default is fine
+    }
+  }
 
-export function storedSidebarWidth(): number {
-  try {
-    const value = Number(window.localStorage.getItem(KEY));
-    return Number.isFinite(value) && value > 0 ? clampSidebarWidth(value) : SIDEBAR_DEFAULT;
-  } catch {
-    return SIDEBAR_DEFAULT; // storage blocked: the default is fine
+  show(width: number): void {
+    document.documentElement.style.setProperty(this.variable, `${width}px`);
+  }
+
+  store(width: number): void {
+    this.show(width);
+    try {
+      window.localStorage.setItem(this.key, String(width));
+    } catch {
+      // Not persisted; the width still applies until the next reload.
+    }
   }
 }
 
-export function showSidebarWidth(width: number): void {
-  document.documentElement.style.setProperty(VARIABLE, `${width}px`);
-}
-
-export function storeSidebarWidth(width: number): void {
-  showSidebarWidth(width);
-  try {
-    window.localStorage.setItem(KEY, String(width));
-  } catch {
-    // Not persisted; the width still applies until the next reload.
-  }
-}
+export const settingsSidebarWidth = new PanelWidth("tonkago.sidebar-width", "--studio-sidebar-width", 272, 336, 1100, 0.65);
+export const treeWidth = new PanelWidth("tonkago.tree-width", "--studio-tree-width", 200, 288, 800, 0.4);

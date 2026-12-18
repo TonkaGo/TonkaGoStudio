@@ -69,6 +69,8 @@ Abhängigkeiten, Notizen und Tags. Welche erscheinen, hängt vom Element ab.
 
 Den linken Rand der rechten Seitenleiste ziehen, um sie breiter oder schmaler zu
 machen. Die Breite gilt für alle Editoren; ein Doppelklick stellt sie zurück.
+Der Baum links lässt sich genauso an seinem rechten Rand ziehen. Beide Breiten
+merkt sich der Browser.
 
 Rechts finden sich ausserdem Sprache, SEO und Navigation der Seite. Das Auge in
 der Symbolleiste öffnet die Vorschau in Handy-, Tablet- und Desktop-Grösse.
