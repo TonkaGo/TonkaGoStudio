@@ -712,6 +712,7 @@ export function ObjectTab({ objectId }: Props) {
             fields={detail?.class_definition?.fields ?? []}
             currentData={state.data}
             onRestore={(version) => void restore(version)}
+            onDeleted={(number) => setDetail((current) => current && { ...current, versions: current.versions.filter((version) => version.number !== number) })}
             busy={busy}
           />
         )}

@@ -41,16 +41,20 @@ interface Props {
   areas: string[];
   areaRules: Record<string, AreaRule>;
   brickTypes: BrickTypeView[];
-  // prepare saves the current editor state first (the bundle builds on
-  // the saved working draft); false aborts the run.
+  // prepare puts the current editor state into the user's private draft
+  // (no version; the bundle builds on it); false aborts the run.
   prepare: () => Promise<boolean>;
-  // onChanged reloads the page data and the editor preview.
-  onChanged: () => Promise<void>;
+  // onChanged takes over the changed area as unsaved changes and reloads
+  // the editor preview.
+  onChanged: (area: string) => Promise<void>;
+  // undo restores the content from before the last request.
+  undo: () => Promise<void>;
 }
 
 const ALL = "*";
 
-export function DocumentPromptPanel({ spec, documentId, language, areas, areaRules, brickTypes, prepare, onChanged }: Props) {
+export function DocumentPromptPanel({ spec, documentId, language, areas, areaRules, brickTypes, prepare, onChanged, undo }: Props) {
+  const [undoable, setUndoable] = useState(false);
   const t = useT();
   const pageMode = spec.mode === "page";
   const [prompt, setPrompt] = useState("");
@@ -107,12 +111,14 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
       key: brick.key,
       label: brick.label,
       description: brick.description,
-      // Bricks without fields arrive as null (Go nil slice).
-      fields: (brick.fields ?? []).map((field) => ({
+      // Bricks without fields arrive as null (Go nil slice). Image lists
+      // (gallery, slider) are settings, but content as well.
+      fields: [...(brick.fields ?? []), ...(brick.settings ?? []).filter((field) => field.type === "assetlist")].map((field) => ({
         name: field.name,
         type: field.type,
         label: field.label,
         options: field.options?.map((option) => option.value),
+        asset_types: field.allowed_asset_types,
       })),
     })),
   });
@@ -140,13 +146,14 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
         setStatus(t("documents.ai_theme_working"));
         const response = await spec.send({ id: documentId, prompt: text, area: "", language, history, run: id, ...structure() });
         reply(response);
-        if (response.changed) await onChanged();
+        if (response.changed) await onChanged("");
         return;
       }
       if (!(await prepare())) {
-        setMessages((current) => [...current, { role: "error", text: t("documents.ai_builder_unsaved") }]);
+        setMessages((current) => [...current, { role: "error", text: t("documents.ai_builder_handover_failed") }]);
         return;
       }
+      setUndoable(false);
       const targets = target === ALL ? areas : [target];
       const pageStructure = structure();
       for (const area of targets) {
@@ -154,7 +161,8 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
         const response = await spec.send({ id: documentId, prompt: text, area, language, history, run: id, ...pageStructure });
         reply(response);
         if (response.changed) {
-          await onChanged();
+          await onChanged(area);
+          setUndoable(true);
         }
       }
     } catch (err) {
@@ -179,7 +187,7 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
       }
       const text = typeof response.message === "string" ? response.message.slice(0, 2000) : "";
       if (text) setMessages((current) => [...current, { role: "assistant", text }]);
-      if (response.changed) await onChanged();
+      if (response.changed) await onChanged("");
     } catch (err) {
       setMessages((current) => [...current, { role: "error", text: err instanceof Error ? err.message : String(err) }]);
     } finally {
@@ -263,8 +271,22 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
         <button type="button" className="primary document-prompt-send" disabled={busy || prompt.trim() === "" || (!pageMode && areas.length === 0)} onClick={() => void run()}>
           <Icon name={busy ? "hourglass_top" : spec.icon ?? "auto_awesome"} aria-hidden /> {busy ? t("documents.ai_builder_busy") : t("documents.ai_builder_send")}
         </button>
+        {undoable && (
+          <button
+            type="button"
+            className="document-prompt-undo"
+            disabled={busy}
+            onClick={() => {
+              setUndoable(false);
+              setMessages((current) => [...current, { role: "assistant", text: t("documents.ai_builder_undone") }]);
+              void undo();
+            }}
+          >
+            <Icon name="undo" aria-hidden /> {t("documents.ai_builder_undo")}
+          </button>
+        )}
         <p className="hint sidebar-hint">
-          <Icon name={pageMode ? "verified_user" : "draft"} aria-hidden /> {t(pageMode ? "documents.ai_theme_hint" : "documents.ai_builder_draft_hint")}
+          <Icon name={pageMode ? "verified_user" : "draft"} aria-hidden /> {t(pageMode ? "documents.ai_theme_hint" : "documents.ai_builder_unsaved_hint")}
         </p>
       </SidebarGroup>
     </div>
@@ -396,7 +418,7 @@ export function panelGroups(panels: ModuleDocumentPanelSpec[]): PanelGroup[] {
 
 interface GroupProps extends Omit<Props, "spec" | "onChanged"> {
   panels: ModuleDocumentPanelSpec[];
-  onChanged: (panel: ModuleDocumentPanelSpec) => Promise<void>;
+  onChanged: (panel: ModuleDocumentPanelSpec, area: string) => Promise<void>;
 }
 
 // DocumentPanelGroup shows one panel, or several panels of a group with a
@@ -429,7 +451,7 @@ export function DocumentPanelGroup({ panels, onChanged, ...rest }: GroupProps) {
       {switcher}
       {panels.map((panel) => (
         <div key={panel.key} hidden={panel.key !== current}>
-          <DocumentPromptPanel spec={panel} {...rest} onChanged={() => onChanged(panel)} />
+          <DocumentPromptPanel spec={panel} {...rest} onChanged={(area) => onChanged(panel, area)} />
         </div>
       ))}
     </>

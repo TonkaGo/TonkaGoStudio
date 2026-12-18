@@ -460,11 +460,17 @@ export async function restoreAssetVersion(csrfToken: string, id: number, version
   await apiFetch(`/assets/${id}/versions/${version}/restore`, { method: "POST" }, csrfToken);
 }
 
+export async function deleteAssetVersion(csrfToken: string, id: number, version: number): Promise<void> {
+  await apiFetch(`/assets/${id}/versions/${version}`, { method: "DELETE" }, csrfToken);
+}
+
 export interface AssetMetadata {
   alt?: Record<string, string>;
   /** Localized; a plain string (legacy) applies to every language. */
   title?: LocalizedAssetText;
   copyright?: string;
+  /** Where an imported image came from. */
+  source_url?: string;
   focus_x?: number;
   focus_y?: number;
   seo_description?: LocalizedAssetText;

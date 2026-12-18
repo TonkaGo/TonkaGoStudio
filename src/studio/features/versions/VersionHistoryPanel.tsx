@@ -9,16 +9,18 @@ import { useT, useI18nStore } from "../../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 
 import {
+  deleteDocumentVersion,
   listDocumentVersions,
   publishDocumentVersion,
 } from "../../../api/documents";
 import {
   assetVersionContentURL,
+  deleteAssetVersion,
   listAssetVersions,
   restoreAssetVersion,
   type AssetVersionRow,
 } from "../../../api/assets";
-import { getObjectVersionData } from "../../../api/endpoints";
+import { deleteObjectVersion, getObjectVersionData } from "../../../api/endpoints";
 import type { ClassField, Version } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
@@ -44,12 +46,17 @@ interface ShellProps {
   loadVersions: () => Promise<VersionListItem[]>;
   renderPreview: (item: VersionListItem) => ReactNode;
   renderActions?: (item: VersionListItem) => ReactNode;
+  // onDelete removes one version on the server (save right needed).
+  onDelete: (csrfToken: string, number: number) => Promise<void>;
+  busy?: boolean;
   emptyText: string;
   reloadKey?: unknown;
 }
 
-function VersionHistoryShell({ loadVersions, renderPreview, renderActions, emptyText, reloadKey }: ShellProps) {
+function VersionHistoryShell({ loadVersions, renderPreview, renderActions, onDelete, busy, emptyText, reloadKey }: ShellProps) {
   const t = useT();
+  const csrfToken = useAuthStore((state) => state.csrfToken);
+  const [deleting, setDeleting] = useState(false);
   const language = useI18nStore((state) => state.language);
   const locale = language || undefined;
   const [versions, setVersions] = useState<VersionListItem[]>([]);
@@ -79,6 +86,31 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, empty
   }, [reloadKey]);
 
   const selectedItem = versions.find((v) => v.number === selected) ?? null;
+
+  // The newest version is the working state and the live one is online:
+  // the server keeps both, so they have no delete button.
+  const deletable = (item: VersionListItem) => !item.isLive && item.number !== versions[0]?.number;
+
+  const remove = async (item: VersionListItem) => {
+    if (!(await uiConfirm(t("versions.delete_confirm", { number: item.number }), { title: t("versions.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await onDelete(csrfToken ?? "", item.number);
+      const index = versions.findIndex((version) => version.number === item.number);
+      const rest = versions.filter((version) => version.number !== item.number);
+      const next = rest[Math.min(index, rest.length - 1)]?.number ?? null;
+      setVersions(rest);
+      setSelected(next);
+      setExpandedNumber(next);
+      useToastStore.getState().push(t("versions.deleted", { number: item.number }), "success");
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleHeaderClick = (item: VersionListItem) => {
     if (expandedNumber === item.number) {
@@ -132,6 +164,11 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, empty
                     <div className="document-version-actions">
                       <span className="document-version-id">ID: {version.number}</span>
                       {renderActions?.(version)}
+                      {deletable(version) && (
+                        <button type="button" className="is-danger" disabled={busy || deleting} onClick={() => void remove(version)}>
+                          <Icon name="delete" aria-hidden /> {t("common.delete")}
+                        </button>
+                      )}
                       {version.note && <p className="document-version-note">{version.note}</p>}
                     </div>
                   )}
@@ -268,6 +305,8 @@ export function DocumentVersionsPanel({
       loadVersions={loadVersions}
       reloadKey={reloadKey}
       emptyText={t("documents.no_versions")}
+      onDelete={(token, number) => deleteDocumentVersion(token, documentId, number)}
+      busy={busy || documentBusy}
       renderPreview={(item) => <DocumentVersionPreview documentId={documentId} number={item.number} title={title} />}
       renderActions={(item) => (
         <>
@@ -453,6 +492,8 @@ export function AssetVersionsPanel({
       loadVersions={loadVersions}
       reloadKey={reloadKey}
       emptyText={t("assets.no_versions")}
+      onDelete={(token, number) => deleteAssetVersion(token, assetId, number)}
+      busy={busy}
       renderPreview={(item) => {
         const row = rows.find((r) => r.version === item.number);
         return row ? (
@@ -570,6 +611,7 @@ export function ObjectVersionsPanel({
   fields,
   currentData,
   onRestore,
+  onDeleted,
   busy,
 }: {
   objectId: number;
@@ -577,6 +619,7 @@ export function ObjectVersionsPanel({
   fields: ClassField[];
   currentData: Record<string, unknown>;
   onRestore: (version: Version) => void | Promise<void>;
+  onDeleted: (number: number) => void;
   busy?: boolean;
 }) {
   const t = useT();
@@ -601,6 +644,11 @@ export function ObjectVersionsPanel({
       loadVersions={loadVersions}
       reloadKey={`${versions.length}:${versions[0]?.number ?? 0}`}
       emptyText={t("objects.no_versions")}
+      onDelete={async (token, number) => {
+        await deleteObjectVersion(token, objectId, number);
+        onDeleted(number);
+      }}
+      busy={busy}
       renderPreview={(item) => (
         <ObjectVersionPreview objectId={objectId} number={item.number} fields={fields} currentData={currentData} />
       )}

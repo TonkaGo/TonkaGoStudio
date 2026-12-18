@@ -204,6 +204,10 @@ export async function restoreDocumentVersion(csrfToken: string, id: number, vers
 // publishDocumentVersion publishes one old version directly
 // (editor-style "Version veröffentlichen"): the snapshot becomes
 // live in one step.
+export async function deleteDocumentVersion(csrfToken: string, id: number, version: number): Promise<void> {
+  await apiFetch(`/documents/${id}/versions/${version}`, { method: "DELETE" }, csrfToken);
+}
+
 export async function publishDocumentVersion(csrfToken: string, id: number, version: number): Promise<{ version: number }> {
   return apiJson<{ version: number }>(`/documents/${id}/versions/${version}/publish`, {
     method: "POST",

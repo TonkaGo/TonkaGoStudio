@@ -225,6 +225,12 @@ export function AssetMetadataPanel({
               <span className="studio-field-label">Copyright</span>
               <input value={metadata.copyright ?? ""} onChange={(event) => onPatch({ copyright: event.target.value })} />
               <span className="studio-field-hint">{t("assets.meta_copyright_hint")}</span>
+              {metadata.source_url && /^https?:\/\//.test(metadata.source_url) && (
+                <span className="studio-field-hint">
+                  {t("assets.meta_source")}:{" "}
+                  <a href={metadata.source_url} target="_blank" rel="noreferrer noopener">{metadata.source_url}</a>
+                </span>
+              )}
             </label>
           </div>
         </section>
