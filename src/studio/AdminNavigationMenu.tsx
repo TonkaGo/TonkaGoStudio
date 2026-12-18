@@ -120,6 +120,7 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
         { label: t("redirects.title"), title: t("redirects.title"), kind: "redirects", ref: 0 },
         { label: t("routes.title"), title: t("routes.title"), kind: "routes", ref: 0 },
         { label: t("settings.section_cronjobs"), title: t("settings.section_cronjobs"), kind: "cronjobs", ref: 0 },
+        { label: t("eventlog.title"), title: t("eventlog.title"), kind: "eventlog", ref: 0 },
       ],
     },
   ];

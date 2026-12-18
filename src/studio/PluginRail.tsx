@@ -45,6 +45,7 @@ export const ADMIN_RAIL_SPECS: AdminRailSpec[] = [
   { kind: "notes", labelKey: "notes.overview_title", icon: "sticky_note_2", permission: "" },
   { kind: "recyclebin", labelKey: "recyclebin.title", icon: "delete_sweep", permission: "" },
   { kind: "cronjobs", labelKey: "settings.section_cronjobs", icon: "schedule", permission: "settings.manage" },
+  { kind: "eventlog", labelKey: "eventlog.title", icon: "bolt", permission: "events.view" },
   { kind: "redirects", labelKey: "redirects.title", icon: "alt_route", permission: "settings.manage" },
   { kind: "routes", labelKey: "routes.title", icon: "signpost", permission: "settings.manage" },
   { kind: "seo-robots", labelKey: "seo.robots_title", icon: "manage_search", permission: "settings.manage" },

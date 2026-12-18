@@ -28,6 +28,7 @@ import { FieldCollectionsPage } from "../features/schema/FieldCollectionsPage";
 import { SelectOptionsPage } from "../features/schema/SelectOptionsPage";
 import { QuantityValuesPage } from "../features/schema/QuantityValuesPage";
 import { EmailLogTab } from "../features/administration/EmailLogTab";
+import { EventLogTab } from "../features/administration/EventLogTab";
 import { NotesOverviewTab } from "../features/administration/NotesOverviewTab";
 import { TranslationsTab } from "../features/translations/TranslationsTab";
 import { ProfilePage } from "../features/profile/ProfilePage";
@@ -204,6 +205,7 @@ export function WorkspaceTabs() {
         {active?.kind === "selectoptions" && <SelectOptionsPage />}
         {active?.kind === "quantityvalues" && <QuantityValuesPage />}
         {active?.kind === "emails" && <EmailLogTab />}
+        {active?.kind === "eventlog" && <EventLogTab />}
         {active?.kind === "notes" && <NotesOverviewTab />}
         {active?.kind === "seo-robots" && <RobotsPage />}
         {active?.kind === "settings" && <SettingsTab />}
