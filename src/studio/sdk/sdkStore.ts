@@ -41,6 +41,10 @@ export interface ModuleNavSpec {
   // parent groups the entry under the extensions section (same value
   // as the manifest navigation parent).
   parent?: string;
+  // group places the entry in a built-in menu group ("media",
+  // "communication", "seo", ...; same keys as the manifest navigation);
+  // without a known group it lands in Extensions.
+  group?: string;
 }
 
 export interface ModuleMenuSpec {

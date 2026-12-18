@@ -319,16 +319,17 @@ export function AdminNavigationMenu({
       }
       if (!pluginGroups.has(`${entry.plugin}:${entry.itemKey}`)) extensionLinks.push(toLink(entry));
     }
-    extensionLinks.push(
-      ...moduleNav.map((entry) => ({
+    for (const entry of moduleNav) {
+      const target = entry.group ? base.find((group) => group.key === entry.group)?.links : undefined;
+      (target ?? extensionLinks).push({
         label: entry.label,
         title: entry.label,
         kind: "module" as TabKind,
         ref: entry.module,
         icon: entry.icon || "extension",
         pinKey: `module:${entry.module}`,
-      })),
-    );
+      });
+    }
     // Extensions only exists while it has entries.
     return [...base, ...pluginGroups.values(), { key: "extensions", title: t("layout.extensions"), icon: "extension", links: extensionLinks }]
       .filter((group) => group.links.length > 0);
