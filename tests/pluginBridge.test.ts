@@ -109,6 +109,7 @@ describe("plugin bridge", () => {
       session: () => ({ user_id: 7, username: "admin", display_name: "Admin", is_admin: true, perspective: "content", permissions: [] }),
       toast: () => {},
       refreshTrees: () => {},
+      confirm: async () => false,
       openElement: () => {},
       selectElement: async () => null,
     });
@@ -128,6 +129,7 @@ describe("plugin bridge", () => {
       session: () => null,
       toast: (message) => calls.push(`toast:${message}`),
       refreshTrees: () => calls.push("refresh"),
+      confirm: async () => false,
       openElement: (kind, id) => calls.push(`open:${kind}:${id}`),
       selectElement: async () => null,
     });
@@ -144,6 +146,7 @@ describe("plugin bridge", () => {
       session: () => null,
       toast: () => {},
       refreshTrees: () => {},
+      confirm: async () => false,
       openElement: () => {},
       selectElement: async () => null,
     });
@@ -169,6 +172,7 @@ describe("plugin bridge", () => {
       session: () => null,
       toast: () => {},
       refreshTrees: () => {},
+      confirm: async () => false,
       openElement: () => {
         opened += 1;
       },
@@ -184,6 +188,29 @@ describe("plugin bridge", () => {
     stop();
   });
 
+  test("confirm asks the studio and returns the answer", async () => {
+    installFakeWindow();
+    const asked: unknown[] = [];
+    const stop = initPluginBridge({
+      session: () => null,
+      toast: () => {},
+      refreshTrees: () => {},
+      confirm: async (message, options) => {
+        asked.push([message, options]);
+        return true;
+      },
+      openElement: () => {},
+      selectElement: async () => null,
+    });
+    const replies = deliverToHost({ action: "confirm", nonce: "q1", payload: { message: "Löschen?", confirm_label: "Ja", danger: true } });
+    const invalid = deliverToHost({ action: "confirm", nonce: "q2", payload: {} });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(asked).toEqual([["Löschen?", { title: undefined, confirmLabel: "Ja", danger: true }]]);
+    expect(replies).toEqual([{ ok: true, payload: true, message: undefined }]);
+    expect(invalid[0].ok).toBe(false);
+    stop();
+  });
+
   test("selector answers resolve with the picked element", async () => {
     installFakeWindow();
     let resolveSelection: (picked: { kind: string; id: number; path: string } | null) => void = () => {};
@@ -191,6 +218,7 @@ describe("plugin bridge", () => {
       session: () => null,
       toast: () => {},
       refreshTrees: () => {},
+      confirm: async () => false,
       openElement: () => {},
       selectElement: () => new Promise((resolve) => { resolveSelection = resolve; }),
     });
