@@ -114,6 +114,19 @@
     background-color: transparent;
     box-shadow: none;
     color: var(--tonkago-color-text);
+    // The global control padding (0.4rem) would push the text off
+    // centre inside the fixed-height field.
+    padding-block: 0;
+    line-height: calc(var(--tonkago-control-height) - 2px);
+  }
+
+  select {
+    appearance: none;
+    padding-inline: 0.25rem 1.9rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.6rem center;
+    background-repeat: no-repeat;
+    cursor: pointer;
   }
 
   &:focus-within {
@@ -225,6 +238,16 @@
   padding: var(--tonkago-space-4);
 }
 
+// Same rule for flat pages: the body inset is the only top gap.
+.admin-workspace-body > *,
+.admin-workspace-body > * > :first-child {
+  margin-top: 0;
+}
+
+.admin-workspace-body > .user-form {
+  margin-block: 0;
+}
+
 .admin-workspace-body-flush {
   padding: 0;
 }
@@ -260,6 +283,34 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+}
+
+// "New" row above the list: quiet dashed add action instead of a big
+// primary button in the page head.
+.settings-workspace-create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tonkago-space-1);
+  width: 100%;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px dashed var(--tonkago-color-border-strong);
+  border-radius: var(--tonkago-radius-md);
+  background: transparent;
+  color: var(--tonkago-color-primary);
+  font-weight: 600;
+  cursor: pointer;
+
+  .material-symbol {
+    font-size: 1.1rem;
+  }
+
+  &:hover {
+    border-style: solid;
+    border-color: var(--tonkago-color-primary);
+    background: color-mix(in srgb, var(--tonkago-color-primary) 7%, transparent);
   }
 }
 
@@ -436,6 +487,32 @@
   padding: 0;
 }
 
+// The body (or the editor card) already provides the inset: the first
+// block inside must not add its own top margin (standalone forms such
+// as .user-form carry margin: space-3 0), else the top gap doubles.
+.settings-workspace-body > *,
+.settings-editor > *,
+.settings-editor > * > :first-child {
+  margin-top: 0;
+}
+
+.settings-workspace-body > .user-form,
+.settings-editor .user-form {
+  margin-block: 0;
+}
+
+// The flush editors keep an inset of their own and no inner scroll
+// container: the workspace body scrolls, so popovers (icon picker,
+// selects) can extend the scroll area instead of being clipped.
+.settings-editor-flush .class-panel-content {
+  overflow: visible;
+  padding: var(--tonkago-space-4);
+
+  > .class-layout-editor {
+    margin-top: 0;
+  }
+}
+
 @include narrow {
   .settings-workspace-list {
     width: 13rem;
@@ -555,7 +632,7 @@
 
 .studio-setting {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--tonkago-space-3);
 
@@ -571,7 +648,6 @@
 
   .studio-switch {
     flex: none;
-    margin-top: 0.1rem;
   }
 }
 

@@ -98,7 +98,18 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
       key: "communication",
       title: t("layout.group_communication"),
       icon: "mail",
-      links: [{ label: t("emaillog.title"), title: t("emaillog.title"), kind: "emails", ref: 0 }],
+      links: [
+        { label: t("emaillog.title"), title: t("emaillog.title"), kind: "emails", ref: 0 },
+        { label: t("notes.overview_title"), title: t("notes.overview_title"), kind: "notes", ref: 0 },
+      ],
+    },
+    {
+      key: "seo",
+      title: t("layout.group_seo"),
+      icon: "travel_explore",
+      links: [
+        { label: t("seo.robots_title"), title: t("seo.robots_title"), kind: "seo-robots", ref: 0 },
+      ],
     },
     {
       key: "maintenance",
@@ -107,6 +118,7 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
       links: [
         { label: t("recyclebin.title"), title: t("recyclebin.title"), kind: "recyclebin", ref: 0 },
         { label: t("redirects.title"), title: t("redirects.title"), kind: "redirects", ref: 0 },
+        { label: t("routes.title"), title: t("routes.title"), kind: "routes", ref: 0 },
         { label: t("settings.section_cronjobs"), title: t("settings.section_cronjobs"), kind: "cronjobs", ref: 0 },
       ],
     },

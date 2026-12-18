@@ -11,7 +11,7 @@ import {
   useT,
 } from "../i18n";
 import { FormEvent, useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import * as api from "../../api/endpoints";
 import type { LoginOptions } from "../../api/types";
@@ -30,6 +30,13 @@ export function LoginView() {
   const clearPendingTwoFactor = useAuthStore((state) => state.clearPendingTwoFactor);
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
+  // Deeplinks: AuthGuard remembers the requested page; after the login
+  // the studio opens it (same-origin studio paths only).
+  const location = useLocation();
+  const requested = (location.state as { from?: unknown } | null)?.from;
+  const target = typeof requested === "string" && requested.startsWith("/") && !requested.startsWith("//") && !requested.startsWith("/login")
+    ? requested
+    : "/";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -70,7 +77,7 @@ export function LoginView() {
   };
 
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={target} replace />;
   }
 
   const fail = (err: unknown) => {
@@ -83,7 +90,7 @@ export function LoginView() {
     setError(null);
     try {
       const result = await login(username, password);
-      if (result === "ok") navigate("/", { replace: true });
+      if (result === "ok") navigate(target, { replace: true });
     } catch (err) {
       fail(err);
     } finally {
@@ -97,7 +104,7 @@ export function LoginView() {
     setError(null);
     try {
       await verifyEmailCode(code);
-      navigate("/", { replace: true });
+      navigate(target, { replace: true });
     } catch (err) {
       fail(err);
     } finally {
@@ -110,7 +117,7 @@ export function LoginView() {
     setError(null);
     try {
       await loginWithPasskey(username);
-      navigate("/", { replace: true });
+      navigate(target, { replace: true });
     } catch (err) {
       fail(err);
     } finally {

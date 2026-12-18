@@ -20,6 +20,7 @@ import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 import { useOpenTab } from "../workspace/tabRoutes";
+import { takePendingLocate } from "./locate";
 
 interface TreeNodeProps {
   node: ObjectNode;
@@ -402,6 +403,7 @@ export function ObjectTree() {
   const [locateAncestors, setLocateAncestors] = useState<ObjectNode[] | null>(null);
   useEffect(() => {
     const onLocate = (event: Event) => {
+      takePendingLocate("object");
       const id = Number((event as CustomEvent<{ id?: number }>).detail?.id);
       if (!Number.isInteger(id) || id <= 0) {
         return;
@@ -422,6 +424,10 @@ export function ObjectTree() {
       })();
     };
     window.addEventListener("tonkago:tree-locate-object", onLocate);
+    // A request made while this tree was not mounted (other section
+    // open) waits in tree/locate and is handled now.
+    const waiting = takePendingLocate("object");
+    if (waiting !== null) onLocate(new CustomEvent("tonkago:tree-locate-object", { detail: { id: waiting } }));
     return () => window.removeEventListener("tonkago:tree-locate-object", onLocate);
   }, []);
   const clearLocate = useCallback(() => {

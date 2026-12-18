@@ -31,10 +31,11 @@ import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
+import { takePendingLocate } from "./locate";
 
 // pickUploadFiles opens a native file picker (multiple files) and
 // resolves with the selected files.
-function pickUploadFiles(): Promise<File[]> {
+export function pickUploadFiles(): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -107,7 +108,7 @@ async function filesFromDataTransfer(dataTransfer: DataTransfer): Promise<Array<
 // pickUploadFolder opens a native folder picker (webkitdirectory); the
 // selected folder arrives as individual files with their relative path
 // in webkitRelativePath.
-function pickUploadFolder(): Promise<File[]> {
+export function pickUploadFolder(): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -134,7 +135,7 @@ function pickUploadFolder(): Promise<File[]> {
 // folder (webkitRelativePath) recreate their subfolders on the server
 // like the file manager on the PC does. Oversized files are rejected
 // client-side with a clear message.
-async function uploadFilesTo(
+export async function uploadFilesTo(
   files: FileList | File[] | null,
   parentId: number | null,
   done: () => void,
@@ -679,6 +680,7 @@ export function AssetTree() {
 
   useEffect(() => {
     const locate = (event: Event) => {
+      takePendingLocate("asset");
       const id = (event as CustomEvent<{ id?: unknown }>).detail?.id;
       if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) return;
       void (async () => {
@@ -697,6 +699,10 @@ export function AssetTree() {
       })();
     };
     window.addEventListener("tonkago:locate-asset", locate);
+    // A request made while this tree was not mounted (other section
+    // open) waits in tree/locate and is handled now.
+    const waiting = takePendingLocate("asset");
+    if (waiting !== null) locate(new CustomEvent("tonkago:locate-asset", { detail: { id: waiting } }));
     return () => window.removeEventListener("tonkago:locate-asset", locate);
   }, []);
 

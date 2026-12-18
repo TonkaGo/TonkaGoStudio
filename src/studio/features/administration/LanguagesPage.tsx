@@ -135,7 +135,7 @@ export function LanguagesPage({ initialCode }: { initialCode?: string } = {}) {
     >
       {(active, open) =>
         open.map((id) => (
-          <div key={String(id)} className="settings-editor" hidden={String(id) !== String(active)}>
+          <div key={String(id)} className="settings-editor settings-editor-flush" hidden={String(id) !== String(active)}>
             <LanguageTab
               code={String(id) === "new" ? "" : String(id)}
               embedded

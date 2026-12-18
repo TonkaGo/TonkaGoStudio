@@ -157,6 +157,12 @@
       box-shadow: inset 0 0 0 2px var(--tonkago-color-primary);
     }
 
+    // A dragged tree element is over a cell that takes it.
+    &.is-drop-target {
+      background: color-mix(in srgb, var(--tonkago-color-primary) 10%, var(--tonkago-color-surface));
+      box-shadow: inset 0 0 0 2px var(--tonkago-color-primary);
+    }
+
     &.is-editing {
       padding: 0;
       overflow: visible;
@@ -326,6 +332,50 @@
   color: var(--tonkago-color-danger);
 }
 
+// Notes overview: element link with kind icon, clipped description.
+.notes-overview-element {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+
+  .material-symbol {
+    flex: none;
+    font-size: 1.05rem;
+    color: var(--tonkago-color-text-muted);
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.notes-overview-text {
+  color: var(--tonkago-color-text-muted);
+}
+
 .data-grid .studio-pill .material-symbol {
   font-size: 0.85rem;
+}
+
+// Linked element in a cell (website settings): kind icon + path.
+.data-grid-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+
+  .material-symbol {
+    flex: none;
+    font-size: 1.05rem;
+    color: var(--tonkago-color-primary);
+  }
+
+  span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

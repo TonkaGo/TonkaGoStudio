@@ -36,6 +36,7 @@ import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
 import { collectionEntryString, flattenData, flattenLocalized, parseCollectionEntryValue, parseDateRangeValue, parseQuantityValue, sliderBoundsOf, translateLayoutText } from "./objectFieldValues";
 import { EditorShell } from "../../ui/EditorShell";
+import { locateInTree as locateElement } from "../../tree/locate";
 export { collectionEntryString, parseCollectionEntryValue, parseDateRangeValue, parseQuantityValue, sliderBoundsOf } from "./objectFieldValues";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection;
@@ -98,6 +99,8 @@ export function ObjectTab({ objectId }: Props) {
   });
 
   const [, setTranslationError] = useState<string | null>(null);
+  // Folder view: host element of the action footer below the panel.
+  const [folderFooterHost, setFolderFooterHost] = useState<HTMLElement | null>(null);
   const [detail, setDetail] = useState<ObjectDetail | null>(null);
   const [folders, setFolders] = useState<{ id: number; path: string }[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
@@ -413,11 +416,7 @@ export function ObjectTab({ objectId }: Props) {
   const jumpToID = (target: number) => {
     openObjectTab(target, `ID ${target}`);
   };
-  const locateInTree = () => {
-    window.dispatchEvent(
-      new CustomEvent("tonkago:tree-locate-object", { detail: { id: objectId } }),
-    );
-  };
+  const locateInTree = () => locateElement("object", objectId);
 
   // Bundle editor actions (declarative integration + native SDK):
   // the footer renders one button per registration; endpoints and
@@ -459,6 +458,7 @@ export function ObjectTab({ objectId }: Props) {
             controlsId="object-panel-content"
           />
           <ElementIdJump
+            kind="object"
             elementId={objectId}
             path={detail.object.path}
             onJump={jumpToID}
@@ -473,12 +473,7 @@ export function ObjectTab({ objectId }: Props) {
           {editLock.foreignHolder && <EditLockBanner holder={editLock.foreignHolder} onTakeover={editLock.takeover} />}
           <div id="object-panel-content" role="tabpanel">
             {activePanel === "edit" && (
-              <>
-                <p className="hint">
-                  <Icon name="folder" aria-hidden /> {detail.object.path}
-                </p>
-                <ObjectGridTab folderId={objectId} embedded />
-              </>
+              <ObjectGridTab folderId={objectId} embedded footerHost={folderFooterHost} />
             )}
             {(activePanel === "eigenschaften" || activePanel === "tags" || activePanel === "notizen" ||
               activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
@@ -489,6 +484,7 @@ export function ObjectTab({ objectId }: Props) {
             )}
           </div>
         </div>
+        <div ref={setFolderFooterHost} />
       </div>
     );
   }
@@ -505,6 +501,7 @@ export function ObjectTab({ objectId }: Props) {
             controlsId="object-panel-content"
           />
           <ElementIdJump
+            kind="object"
             elementId={objectId}
             path={detail?.object.path}
             onJump={jumpToID}

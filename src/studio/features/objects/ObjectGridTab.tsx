@@ -7,6 +7,9 @@
 // CSV export/import and batch delete stay in the toolbar.
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ActionFooter } from "../../ui/ActionFooter";
+import { ReloadButton } from "../../ui/ReloadButton";
 
 import {
   deleteObject,
@@ -28,11 +31,15 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { DataGrid, type GridCellType, type GridColumn, type SortState } from "../../ui/DataGrid";
+import { useGridProfileStore } from "../../ui/gridProfile";
+import { useColumnProfile } from "../../ui/useColumnProfile";
+
 import { Icon } from "../../ui/Icon";
 import { PageHead } from "../../ui/PageHead";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { Modal } from "../../ui/Modal";
+import { useObjectMenu } from "./useObjectMenu";
 
 // Field types that render well in a table; blocks and structured
 // fields are skipped.
@@ -94,7 +101,12 @@ function withField(data: Record<string, unknown>, field: ClassField, language: s
   return next;
 }
 
-export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { folderId?: number; embedded?: boolean } = {}) {
+/**
+ * footerHost: embedded in a folder tab, the action footer (reload,
+ * folder path, pager) renders into this element below the scrolling
+ * panel instead of inside the grid.
+ */
+export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footerHost = null }: { folderId?: number; embedded?: boolean; footerHost?: HTMLElement | null } = {}) {
   const t = useT();
   const openTab = useOpenTab();
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -114,7 +126,6 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
-  const [showColumns, setShowColumns] = useState(false);
   // folderId scopes the listing to one folder's subtree. Embedded
   // in the object tab it comes from the prop; standalone it comes
   // from the workspace tab ref (/admin/objects-grid/<folderId>).
@@ -126,36 +137,6 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   const folderId = folderIdProp ?? tabFolderId;
   const [folderPath, setFolderPath] = useState<string | null>(null);
 
-  // Per-user column choice (persisted per class in localStorage).
-  const [selectedColumnKeys, setSelectedColumnKeys] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (!classKey) {
-      setSelectedColumnKeys([]);
-      return;
-    }
-    try {
-      const stored = window.localStorage.getItem(`tonkago:grid:object:${classKey}:columns`);
-      if (stored) {
-        setSelectedColumnKeys(JSON.parse(stored) as string[]);
-        return;
-      }
-    } catch {
-      // Ignore corrupt entries.
-    }
-    setSelectedColumnKeys([]);
-  }, [classKey]);
-
-  const persistColumns = (keys: string[]) => {
-    setSelectedColumnKeys(keys);
-    try {
-      if (classKey) {
-        window.localStorage.setItem(`tonkago:grid:object:${classKey}:columns`, JSON.stringify(keys));
-      }
-    } catch {
-      // Storage unavailable — the choice just does not persist.
-    }
-  };
 
   useEffect(() => {
     void listClasses()
@@ -197,17 +178,6 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
   // Offered dynamic columns: grid-friendly fields of the selected class.
   const fieldColumns = useMemo(() => classFields.filter((field) => GRID_FIELD_TYPES.has(field.type)), [classFields]);
 
-  // Visible columns: the user's choice, else the first six fields.
-  const visibleFields = useMemo<ClassField[]>(() => {
-    if (selectedColumnKeys.length > 0) {
-      const wanted = new Set(selectedColumnKeys);
-      const filtered = fieldColumns.filter((field) => wanted.has(field.name));
-      if (filtered.length > 0) return filtered;
-    }
-    return fieldColumns.slice(0, 6);
-  }, [fieldColumns, selectedColumnKeys]);
-
-  const hasLocalized = visibleFields.some((field) => field.localized);
 
   const order = sort ? `${sort.key.startsWith(FIELD_PREFIX) ? sort.key.slice(FIELD_PREFIX.length) : sort.key} ${sort.dir}` : "";
 
@@ -238,10 +208,6 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     void load();
   }, [load]);
 
-  const toggleColumn = (name: string) => {
-    const current = selectedColumnKeys.length > 0 ? selectedColumnKeys : visibleFields.map((field) => field.name);
-    persistColumns(current.includes(name) ? current.filter((candidate) => candidate !== name) : [...current, name]);
-  };
 
   // commitField saves one cell: reload the object for its latest
   // version, change just this field, save. Inherited objects store
@@ -264,9 +230,9 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     )));
   };
 
-  const columns = useMemo<GridColumn<ObjectGridRow>[]>(() => {
+  const allColumns = useMemo<GridColumn<ObjectGridRow>[]>(() => {
     const dateCell = (_row: ObjectGridRow, value: unknown) => (value ? new Date(String(value)).toLocaleString() : "");
-    const dynamic = visibleFields.map<GridColumn<ObjectGridRow>>((field) => {
+    const dynamic = fieldColumns.map<GridColumn<ObjectGridRow>>((field, index) => {
       const inline = INLINE_TYPES[field.type];
       const options = field.type === "select" && !field.options_provider
         ? [{ value: "", label: "—" }, ...(field.options ?? []).map((option) => ({ value: option, label: option }))]
@@ -274,6 +240,8 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
       const editable = !!inline && (field.type !== "select" || !!options) && (!field.localized || !!language);
       return {
         key: `${FIELD_PREFIX}${field.name}`,
+        label: field.title || field.name.replace(/_/g, " "),
+        hidden: index >= 6,
         header: (
           <span title={field.localized ? `${field.name} · ${language.toUpperCase()}` : field.name}>
             {field.title || field.name.replace(/_/g, " ")}
@@ -291,7 +259,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     });
     return [
       { key: "id", header: "ID", width: 70, mono: true, align: "end" },
-      { key: "key", header: t("objects.key"), width: 180, mono: true },
+      { key: "key", header: t("objects.key"), required: true, width: 180, mono: true },
       { key: "path", header: t("objects.path_column"), width: 260, mono: true },
       { key: "class", header: t("objects.class_column"), width: 130 },
       ...dynamic,
@@ -308,10 +276,42 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
       { key: "created_at", header: t("common.created_at"), width: 160, render: dateCell },
       { key: "updated_at", header: t("common.modified"), width: 160, render: dateCell },
     ];
-  }, [visibleFields, language, t]);
+  }, [fieldColumns, language, t]);
+
+  // Per-user column choice per class (fixed and field columns), stored in the
+  // profile on the server. A choice made before in this browser's
+  // localStorage (field names only) is moved into the profile once.
+  const profileKey = `obj.${(classKey || "all").toLowerCase().replace(/[^a-z0-9._-]/g, "-")}`.slice(0, 64);
+  const profile = useColumnProfile(profileKey, allColumns);
+  const columns = profile.columns;
+  const profileLoaded = useGridProfileStore((state) => state.loaded);
+  const hasProfileLayout = useGridProfileStore((state) => profileKey in state.layouts);
+  useEffect(() => {
+    if (!classKey || !profileLoaded || hasProfileLayout) return;
+    const legacyKey = `tonkago:grid:object:${classKey}:columns`;
+    try {
+      const stored = window.localStorage.getItem(legacyKey);
+      const names = stored ? (JSON.parse(stored) as unknown) : null;
+      if (!Array.isArray(names) || names.length === 0 || fieldColumns.length === 0) return;
+      const fixed = allColumns.filter((column) => !column.key.startsWith(FIELD_PREFIX)).map((column) => column.key);
+      const wanted = new Set(names.map((name) => `${FIELD_PREFIX}${String(name)}`));
+      const keys = allColumns.map((column) => column.key).filter((key) => fixed.includes(key) || wanted.has(key));
+      void useGridProfileStore.getState().save(csrfToken ?? "", profileKey, keys)
+        .then(() => window.localStorage.removeItem(legacyKey))
+        .catch(() => undefined);
+    } catch {
+      // Ignore corrupt entries.
+    }
+  }, [classKey, profileLoaded, hasProfileLayout, fieldColumns, allColumns, profileKey, csrfToken]);
+  const visibleFields = useMemo(
+    () => fieldColumns.filter((field) => columns.some((column) => column.key === `${FIELD_PREFIX}${field.name}`)),
+    [fieldColumns, columns],
+  );
+  const hasLocalized = visibleFields.some((field) => field.localized);
 
   const fieldByKey = useMemo(() => new Map(visibleFields.map((field) => [`${FIELD_PREFIX}${field.name}`, field])), [visibleFields]);
 
+  const objectMenu = useObjectMenu(() => void load());
   const openObject = (row: ObjectGridRow) => openTab({ kind: "object", title: row.path, ref: row.id });
 
   // batchDelete removes the selected objects sequentially.
@@ -418,6 +418,28 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
     />
   );
 
+  const pagination = (
+    <>
+      <button type="button" className="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+        <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
+      </button>
+      <span>
+        {t("common.page")} {page} / {pages}
+      </span>
+      <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+        {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
+      </button>
+      <StudioSelect
+        value={String(perPage)}
+        options={PER_PAGE_OPTIONS.map((size) => ({ value: String(size), label: `${size} / ${t("common.page")}` }))}
+        onChange={(value) => {
+          setPage(1);
+          setPerPage(Number(value));
+        }}
+      />
+    </>
+  );
+
   return (
     <div className={`grid-tab object-grid${embedded ? " is-embedded" : ""}`}>
       {!embedded && (
@@ -428,7 +450,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
           search={search}
         />
       )}
-      {folderPath && (
+      {folderPath && !embedded && (
         <p className="grid-folder-scope">
           <Icon name="folder" aria-hidden /> {t("objects.grid_in_folder", { path: folderPath })}{" "}
           {!embedded && (
@@ -461,11 +483,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
         {embedded && search}
         {embedded && <span className="grid-total">{t("common.entries_count", { count: total })}</span>}
         <span className="grid-spacer" />
-        {fieldColumns.length > 0 && (
-          <button type="button" className="ghost" aria-pressed={showColumns} onClick={() => setShowColumns(!showColumns)}>
-            <Icon name="view_column" aria-hidden /> {t("objects.columns")}
-          </button>
-        )}
+        {profile.control}
         <button type="button" className="ghost" disabled={exportBusy} onClick={openExport}>
           <Icon name="download" aria-hidden /> {t("common.export")}
         </button>
@@ -533,21 +551,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
           )}
         </div>
       )}
-      {showColumns && fieldColumns.length > 0 && (
-        <div className="grid-columns-panel">
-          <strong>{t("objects.choose_columns")}</strong>
-          {fieldColumns.map((field) => (
-            <label key={field.name} className="checkbox">
-              <input
-                type="checkbox"
-                checked={visibleFields.some((visible) => visible.name === field.name)}
-                onChange={() => toggleColumn(field.name)}
-              />
-              {field.title || field.name.replace(/_/g, " ")}
-            </label>
-          ))}
-        </div>
-      )}
+      {objectMenu.element}
       <DataGrid<ObjectGridRow>
         rows={rows}
         columns={columns}
@@ -562,6 +566,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
           setSort(next);
         }}
         onRowOpen={openObject}
+        onRowContextMenu={(row, event) => objectMenu.open(row, event.clientX, event.clientY)}
         onCellCommit={(row, key, value) => {
           const field = fieldByKey.get(key);
           return field ? commitField(row, field, value) : undefined;
@@ -573,26 +578,29 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false }: { fo
         )}
         empty={t("objects.none_found")}
       />
-      <div className="grid-pagination">
-        <button type="button" className="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
-        </button>
-        <span>
-          {t("common.page")} {page} / {pages}
-        </span>
-        <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-          {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
-        </button>
-        <StudioSelect
-          value={String(perPage)}
-          options={PER_PAGE_OPTIONS.map((size) => ({ value: String(size), label: `${size} / ${t("common.page")}` }))}
-          onChange={(value) => {
-            setPage(1);
-            setPerPage(Number(value));
-          }}
-        />
-        <span className="hint">{t("grid.edit_hint")}</span>
-      </div>
+      {embedded ? (
+        // Folder view: the shared action footer with reload + folder path.
+        footerHost && createPortal(<ActionFooter
+          label={t("objects.grid_title")}
+          info={
+            <>
+              <ReloadButton onReload={() => void load()} />
+              {folderPath && (
+                <span className="data-grid-status">
+                  <Icon name="folder" aria-hidden /> {folderPath}
+                </span>
+              )}
+            </>
+          }
+        >
+          {pagination}
+        </ActionFooter>, footerHost)
+      ) : (
+        <div className="grid-pagination">
+          {pagination}
+          <span className="hint">{t("grid.edit_hint")}</span>
+        </div>
+      )}
     </div>
   );
 }
