@@ -45,6 +45,18 @@ function emptyDraft() {
   };
 }
 
+// permissionGroups splits the catalog into the core rights (no group,
+// first) and one section per bundle group, keeping the server order.
+function permissionGroups(catalog: RolePermission[]): [string, RolePermission[]][] {
+  const groups = new Map<string, RolePermission[]>([["", []]]);
+  for (const entry of catalog) {
+    const group = entry.group ?? "";
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group)!.push(entry);
+  }
+  return [...groups.entries()].filter(([, entries]) => entries.length > 0);
+}
+
 export interface RoleActions {
   save: () => void;
   discard: () => void;
@@ -300,21 +312,26 @@ export function RolesTab({
                   />
                 </label>
               </section>
-              <section className="roles-card">
-              <h4>{t("roles.global_rights")}</h4>
-              <div className="permission-grid">
-                {catalog.map((permission) => (
-                  <label key={permission.key} className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={draft.permissions.includes(permission.key)}
-                      onChange={() => togglePermission(permission.key)}
-                    />
-                    {permission.label} <span className="tree-hint">({permission.key})</span>
-                  </label>
-                ))}
-              </div>
-              </section>
+              {permissionGroups(catalog).map(([group, entries]) => (
+                <section key={group || "core"} className="roles-card">
+                  <h4>{group || t("roles.global_rights")}</h4>
+                  <div className="permission-grid">
+                    {entries.map((permission) => (
+                      <label key={permission.key} className="checkbox" title={permission.description || undefined}>
+                        <input
+                          type="checkbox"
+                          checked={draft.permissions.includes(permission.key)}
+                          onChange={() => togglePermission(permission.key)}
+                        />
+                        <span>
+                          {permission.label} <span className="tree-hint">({permission.key})</span>
+                          {permission.description && <span className="permission-description">{permission.description}</span>}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+              ))}
               {classes.length > 0 && (
                 <section className="roles-card">
                   <h4>{t("roles.allowed_classes")}</h4>

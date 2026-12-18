@@ -166,6 +166,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: var(--tonkago-space-1);
+
+  .permission-description {
+    display: block;
+    color: var(--tonkago-color-text-muted, #64748b);
+    font-size: 0.85em;
+  }
 }
 
 
