@@ -38,12 +38,19 @@ export interface PickedElement {
   path: string;
 }
 
+export interface ConfirmOptions {
+  title?: string;
+  confirmLabel?: string;
+  danger?: boolean;
+}
+
 interface BridgeHost {
   session: () => BridgeSession | null;
   toast: (message: string, kind: string) => void;
   refreshTrees: () => void;
   openElement: (kind: string, id: number) => void;
   selectElement: (kinds: string[]) => Promise<PickedElement | null>;
+  confirm: (message: string, options: ConfirmOptions) => Promise<boolean>;
 }
 
 let host: BridgeHost | null = null;
@@ -101,6 +108,24 @@ export function initPluginBridge(bridgeHost: BridgeHost): () => void {
         }
         host?.toast(message, typeof payload.kind === "string" ? payload.kind : "info");
         respondWith(true);
+        break;
+      }
+      case "confirm": {
+        // Plugin frames are sandboxed without modals, so window.confirm
+        // never shows there; the studio asks in its own dialog.
+        const payload = (request.payload ?? {}) as { message?: unknown; title?: unknown; confirm_label?: unknown; danger?: unknown };
+        if (typeof payload.message !== "string" || !payload.message || !host) {
+          respondWith(false, null, "confirm requires a message");
+          break;
+        }
+        host
+          .confirm(payload.message, {
+            title: typeof payload.title === "string" ? payload.title : undefined,
+            confirmLabel: typeof payload.confirm_label === "string" ? payload.confirm_label : undefined,
+            danger: payload.danger === true,
+          })
+          .then((confirmed) => respondWith(true, confirmed))
+          .catch((err: unknown) => respondWith(false, null, String(err)));
         break;
       }
       case "refresh":

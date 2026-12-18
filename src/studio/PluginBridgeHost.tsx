@@ -10,6 +10,7 @@ import { useOpenTab } from "./workspace/tabRoutes";
 import { initPluginBridge, type BridgeSession, type PickedElement } from "./pluginBridge";
 import { ElementSelector, type ElementSelectorKind } from "./ui/ElementSelector";
 import { useToastStore } from "./ui/toastStore";
+import { uiConfirm } from "./ui/dialogs";
 
 interface SelectRequest {
   kinds: ElementSelectorKind[];
@@ -43,6 +44,7 @@ export function PluginBridgeHost() {
       toast: (message, kind) => {
         useToastStore.getState().push(message, kind);
       },
+      confirm: (message, options) => uiConfirm(message, options),
       refreshTrees: () => {
         // Same signal the SSE hub uses; every open tree reloads.
         window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));

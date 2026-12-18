@@ -85,12 +85,28 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
     case "profile":
       return "/admin/profile";
     case "plugin":
-      return `/admin/plugin-view/${encodeURIComponent(String(tab.ref))}`;
+      return pluginViewPath(String(tab.ref));
     case "module":
       return `/admin/module/${encodeURIComponent(String(tab.ref))}`;
     default:
       return "/admin";
   }
+}
+
+const PLUGIN_ROUTE_PREFIX = "/admin/plugins/";
+
+// pluginViewPath is the studio URL of a plugin tab: the plugin route
+// without its fixed prefix, e.g. /admin/plugin-view/ai/providers.
+function pluginViewPath(route: string): string {
+  if (!route.startsWith(PLUGIN_ROUTE_PREFIX)) return `/admin/plugin-view/${encodeURIComponent(route)}`;
+  const segments = route.slice(PLUGIN_ROUTE_PREFIX.length).split("/");
+  return `/admin/plugin-view/${segments.map(encodeURIComponent).join("/")}`;
+}
+
+// pluginRouteFromSegments is the inverse. A single segment starting with
+// "/" is the former fully encoded form; those bookmarks keep working.
+function pluginRouteFromSegments(segments: string[]): string {
+  return segments[0].startsWith("/") ? segments[0] : PLUGIN_ROUTE_PREFIX + segments.join("/");
 }
 
 // tabFromPath parses an admin URL back into a tab target.
@@ -195,7 +211,7 @@ export function tabFromPath(pathname: string): TabTarget | null {
     case "plugin-view":
       if (second) {
         try {
-          const route = decodeURIComponent(second);
+          const route = pluginRouteFromSegments(rest.slice(1).map(decodeURIComponent));
           // Only registered plugin routes may open in the admin shell;
           // anything else (javascript:, external hosts) is refused so a
           // crafted admin URL cannot script the admin origin.

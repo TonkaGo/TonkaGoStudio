@@ -96,7 +96,7 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   `tests/object-inheritance-ui-browser.html`.
 - **Erweiterungen:** Kompilierte Bundles liefern Navigationseinträge und
   eigene Workspace-Tabs als native Studio-Module oder mit sandboxed Iframe. Die Studio-URL
-  `/admin/plugin-view/<kodierte-Plugin-Route>` ist von der tatsächlichen
+  `/admin/plugin-view/<bundle>/<unterseite>` ist von der tatsächlichen
   Plugin-Route getrennt, sodass Neuladen die SPA statt des Iframe-Inhalts
   lädt. Native Module definieren ihre Untertabs selbst über das Studio-SDK;
   mit `replacesPlugin` kann ein registrierter nativer Menüeintrag die
