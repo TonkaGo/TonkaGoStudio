@@ -60,6 +60,9 @@ export function TokenListField({
     setOverIndex(index);
   };
   const onRowDrop = (event: DragEvent<HTMLDivElement>, index: number) => {
+    // Foreign drags (elements from the studio trees) belong to the
+    // enclosing drop zone of the field.
+    if (dragIndex === null) return;
     event.preventDefault();
     // Internal reorder drops must not reach enclosing drop zones
     // (reference fields accept tree drags on the same area).

@@ -18,7 +18,9 @@ import { ThumbnailsTab } from "../features/thumbnails/ThumbnailsTab";
 import { VideoThumbnailsTab } from "../features/thumbnails/VideoThumbnailsTab";
 import { RecycleBinTab } from "../features/administration/RecycleBinTab";
 import { RedirectsPage } from "../features/administration/RedirectsPage";
+import { RoutesPage } from "../features/administration/RoutesPage";
 import { WebsiteSettingsPage } from "../features/administration/WebsiteSettingsPage";
+import { RobotsPage } from "../features/seo/RobotsPage";
 import { RolesPage } from "../features/administration/RolesPage";
 import { TagsTab } from "../features/administration/TagsTab";
 import { PredefinedPropertiesTab } from "../features/administration/PredefinedPropertiesTab";
@@ -26,6 +28,7 @@ import { FieldCollectionsPage } from "../features/schema/FieldCollectionsPage";
 import { SelectOptionsPage } from "../features/schema/SelectOptionsPage";
 import { QuantityValuesPage } from "../features/schema/QuantityValuesPage";
 import { EmailLogTab } from "../features/administration/EmailLogTab";
+import { NotesOverviewTab } from "../features/administration/NotesOverviewTab";
 import { TranslationsTab } from "../features/translations/TranslationsTab";
 import { ProfilePage } from "../features/profile/ProfilePage";
 import { UsersPage } from "../features/administration/UsersPage";
@@ -201,6 +204,8 @@ export function WorkspaceTabs() {
         {active?.kind === "selectoptions" && <SelectOptionsPage />}
         {active?.kind === "quantityvalues" && <QuantityValuesPage />}
         {active?.kind === "emails" && <EmailLogTab />}
+        {active?.kind === "notes" && <NotesOverviewTab />}
+        {active?.kind === "seo-robots" && <RobotsPage />}
         {active?.kind === "settings" && <SettingsTab />}
         {active?.kind === "cronjobs" && <CronJobsTab />}
         {active?.kind === "translations" && <TranslationsTab />}
@@ -208,6 +213,7 @@ export function WorkspaceTabs() {
         {active?.kind === "video-thumbnails" && <VideoThumbnailsTab configRef={active.ref} />}
         {active?.kind === "recyclebin" && <RecycleBinTab />}
         {active?.kind === "redirects" && <RedirectsPage />}
+        {active?.kind === "routes" && <RoutesPage />}
         {active?.kind === "website-settings" && <WebsiteSettingsPage />}
         {active?.kind === "profile" && <ProfilePage />}
         {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}

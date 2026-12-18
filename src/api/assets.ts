@@ -23,6 +23,15 @@ export interface Asset {
   child_count?: number;
   metadata: Record<string, unknown> | null;
   updated_at: string;
+  // Grid only: storage footprint (folders sum everything below them).
+  usage?: AssetUsage;
+}
+
+export interface AssetUsage {
+  size_bytes: number;
+  version_count: number;
+  // All versions, video renditions and thumbnail caches.
+  storage_bytes: number;
 }
 
 export interface AssetVersionRow {

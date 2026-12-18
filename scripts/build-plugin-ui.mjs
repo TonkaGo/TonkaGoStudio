@@ -1,0 +1,25 @@
+// Builds /admin/plugin-ui.css: the studio design for bundle pages
+// (plugin iframes). Runs after `vite build` (which empties dist/) and
+// writes dist/plugin-ui.css plus the icon font in dist/plugin-ui/.
+// The core serves both from the admin dist dir (internal/admin/spa.go).
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import * as sass from "sass";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const out = join(root, "dist");
+
+export function compilePluginUi() {
+  return sass.compile(join(root, "src/styles/plugin-ui.scss"), { style: "compressed" }).css;
+}
+
+if (import.meta.main ?? process.argv[1] === fileURLToPath(import.meta.url)) {
+  mkdirSync(join(out, "plugin-ui"), { recursive: true });
+  writeFileSync(join(out, "plugin-ui.css"), compilePluginUi() + "\n");
+  copyFileSync(
+    join(root, "src/studio/ui/material-symbols-outlined.woff2"),
+    join(out, "plugin-ui/material-symbols-outlined.woff2"),
+  );
+  console.log("plugin-ui.css written to dist/");
+}

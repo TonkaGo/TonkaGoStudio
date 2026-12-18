@@ -133,11 +133,17 @@ function nodeTypeIcon(node: SelectorNode): string {
   }
 }
 
-const DRAG_TYPES: Record<ElementSelectorKind, string> = {
+// MIME types the studio trees set when an element is dragged.
+export const DRAG_TYPES: Record<ElementSelectorKind, string> = {
   document: "text/tonkago-document",
   asset: "text/tonkago-asset",
   object: "text/tonkago-object",
 };
+
+/** The first allowed element kind a drag carries, or null. */
+export function draggedElementKind(types: readonly string[], allowed: readonly ElementSelectorKind[]): ElementSelectorKind | null {
+  return allowed.find((candidate) => types.includes(DRAG_TYPES[candidate])) ?? null;
+}
 
 // A row the table can open: folders, and pages or objects with children.
 function isNavigable(node: SelectorNode): boolean {
@@ -342,8 +348,7 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
   // Drag & drop from the studio trees (the sidebar stays usable next to
   // the dialog): the dropped element is loaded, checked against the
   // picker filters and picked like a double-click.
-  const draggedKind = (types: readonly string[]): ElementSelectorKind | null =>
-    allowed.find((candidate) => types.includes(DRAG_TYPES[candidate])) ?? null;
+  const draggedKind = (types: readonly string[]) => draggedElementKind(types, allowed);
   const dropElement = async (dropKind: ElementSelectorKind, id: number) => {
     setDropError(null);
     try {

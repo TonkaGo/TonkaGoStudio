@@ -105,6 +105,11 @@ button.icon-button {
     background: var(--tonkago-color-primary-soft);
     color: var(--tonkago-color-primary-hover);
   }
+
+  &.is-warning {
+    background: var(--tonkago-color-warning-surface, #fef3c7);
+    color: var(--tonkago-color-warning, #b45309);
+  }
 }
 
 // Empty state: icon, message and an optional call to action,

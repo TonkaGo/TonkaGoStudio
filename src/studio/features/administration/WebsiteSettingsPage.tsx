@@ -8,16 +8,26 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { listLanguages, type Language } from "../../../api/languages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { ReloadButton } from "../../ui/ReloadButton";
+import {
+  LinkedElement,
+  WebsiteValueEditor,
+  draggedLinkID,
+  draggedLinkKind,
+  isLinkType,
+  type WebsiteSettingType,
+} from "./WebsiteSettingValue";
 
 interface WebsiteSetting {
   id: number;
   site_id: number | null;
   name: string;
-  type: "text" | "document";
+  type: WebsiteSettingType;
   language: string | null;
   value: string;
 }
@@ -46,7 +56,7 @@ const payloadOf = (row: Row) => ({
 
 /**
  * Website-Einstellungen (Verwaltungsbereich): typisierte Werte
- * (Text/Dokument) mit Site-Bezug — lesbar in Templates (.Doc.Website),
+ * (Text oder Verknüpfung mit Seite/Asset/Objekt) mit Site-Bezug — lesbar in Templates (.Doc.Website),
  * Controllern und Bundles; die API braucht settings.manage und es
  * gibt keinen öffentlichen Endpunkt. Editierbare Tabelle wie die
  * Weiterleitungen: jede Zelle speichert sofort, neue Einträge
@@ -101,15 +111,24 @@ export function WebsiteSettingsPage() {
     [languages, t],
   );
 
-  const commit = async (row: Row, key: string, value: unknown) => {
+  const commit = (row: Row, key: string, value: unknown) => {
     const patch: Partial<Row> = {};
     switch (key) {
       case "site_id": patch.site_id = value === "" ? null : Number(value); break;
       case "language": patch.language = value === "" ? null : String(value); break;
-      case "type": patch.type = value as Row["type"]; break;
+      case "type":
+        patch.type = value as Row["type"];
+        // A value of another kind (text, or the id of a different
+        // element kind) would not fit the new type.
+        if (patch.type !== row.type) patch.value = "";
+        break;
       case "name": patch.name = String(value ?? "").trim(); break;
       default: patch.value = String(value ?? "");
     }
+    return apply(row, { ...patch }, key);
+  };
+
+  const apply = async (row: Row, patch: Partial<Row>, key: string) => {
     const next: Row = { ...row, ...patch };
     if (row.draft) {
       if (!next.name) {
@@ -129,6 +148,20 @@ export function WebsiteSettingsPage() {
     } catch (err) {
       setRows((current) => current.map((candidate) => (candidate.id === row.id ? row : candidate)));
       throw err;
+    }
+  };
+
+  // An element dropped from a tree into the value cell links it; a
+  // text row switches to the kind of the dropped element.
+  const dropLink = async (row: Row, data: DataTransfer) => {
+    const kind = draggedLinkKind(Array.from(data.types));
+    if (!kind) return;
+    const id = draggedLinkID(data, kind);
+    if (!id) return;
+    try {
+      await apply(row, { type: kind, value: String(id) }, "value");
+    } catch (err) {
+      pushErrorToast(messageOf(err));
     }
   };
 
@@ -155,7 +188,7 @@ export function WebsiteSettingsPage() {
     load();
   };
 
-  const columns: GridColumn<Row>[] = [
+  const allColumns: GridColumn<Row>[] = [
     {
       key: "type",
       header: t("website.type"),
@@ -165,9 +198,11 @@ export function WebsiteSettingsPage() {
       options: [
         { value: "text", label: t("website.type_text") },
         { value: "document", label: t("website.type_document") },
+        { value: "asset", label: t("website.type_asset") },
+        { value: "object", label: t("website.type_object") },
       ],
     },
-    { key: "name", header: t("website.name"), width: 220, editable: true, mono: true, placeholder: t("website.name") },
+    { key: "name", required: true, header: t("website.name"), width: 220, editable: true, mono: true, placeholder: t("website.name") },
     {
       key: "language",
       header: t("website.language"),
@@ -181,24 +216,27 @@ export function WebsiteSettingsPage() {
     {
       key: "value",
       header: t("website.value"),
-      width: 320,
+      width: 360,
       editable: true,
-      render: (row) => (row.value ? `${row.value}${row.type === "document" ? ` (${t("website.document_id")})` : ""}` : null),
+      editor: (props) => <WebsiteValueEditor {...props} />,
+      render: (row) => (isLinkType(row.type) ? <LinkedElement kind={row.type} value={row.value} /> : row.value || null),
       placeholder: t("website.value"),
+      drop: {
+        accepts: (_row, types) => draggedLinkKind(types) !== null,
+        onDrop: dropLink,
+      },
     },
     { key: "site_id", header: t("redirects.source_site"), width: 160, type: "select", editable: true, options: siteOptions, value: (row) => (row.site_id === null ? "" : String(row.site_id)) },
   ];
 
   const selectedRows = rows.filter((row) => selected.has(String(row.id)));
 
+  const profile = useColumnProfile("website-settings", allColumns);
+
   return (
     <AdminWorkspace
+      extraActions={profile.control}
       meta={t("common.entries_count", { count: rows.length })}
-      actions={
-        <button type="button" className="primary" onClick={addDraft}>
-          <Icon name="add" aria-hidden /> {t("website.new")}
-        </button>
-      }
       search={
         <StudioSearchInput
           value={query}
@@ -211,10 +249,11 @@ export function WebsiteSettingsPage() {
       footerLabel={t("website.title")}
       footerInfo={
         <>
-          <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} onClick={load}>
-            <Icon name="refresh" aria-hidden />
+          <button type="button" onClick={addDraft}>
+            <Icon name="add" aria-hidden /> {t("website.new")}
           </button>
-          <span className="data-grid-status">{t("grid.edit_hint")}</span>
+          <ReloadButton onReload={load} />
+          <span className="data-grid-status">{t("website.drop_hint_footer")}</span>
         </>
       }
       footerActions={
@@ -231,7 +270,7 @@ export function WebsiteSettingsPage() {
       <DataGrid
         ariaLabel={t("website.title")}
         rows={gridRows}
-        columns={columns}
+        columns={profile.columns}
         rowKey={(row) => String(row.id)}
         storageKey="website-settings"
         loading={loading}

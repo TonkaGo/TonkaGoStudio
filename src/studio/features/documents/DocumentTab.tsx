@@ -12,16 +12,19 @@ import {
   getDocumentDraft,
   listDocumentAreas,
   listDocumentTranslations,
+  listSites,
   linkDocumentTranslation,
   publishDocument,
   restoreDocumentVersion,
   unlinkDocumentTranslation,
   updateDocumentSettings,
   type Document,
+  type DocumentSite,
 } from "../../../api/documents";
+import { publicDocumentURL } from "../../shared/publicUrl";
 import { listLanguages, type Language } from "../../../api/languages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
-import { IframeLayoutEditor, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
+import { IframeLayoutEditor, type AreaRule, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
 import { DocumentVersionsPanel } from "./DocumentVersionsPanel";
 import { DocumentFolderView } from "./DocumentFolderView";
 import { DocumentMoreMenu } from "./DocumentMoreMenu";
@@ -35,7 +38,8 @@ import { LanguagePicker } from "../../ui/LanguagePicker";
 import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { SectionSubnav } from "../../ui/SectionSubnav";
-import { SettingsSidebar } from "../../ui/SettingsSidebar";
+import { SettingsSidebar, SidebarFact, SidebarGroup } from "../../ui/SettingsSidebar";
+import { StudioField, StudioSearchInput, StudioSwitch } from "../../ui/StudioFormElements";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
@@ -45,6 +49,8 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { EditorShell } from "../../ui/EditorShell";
 import { createAutosaveQueue } from "./autosaveQueue";
+import { ReloadButton } from "../../ui/ReloadButton";
+import { locateInTree as locateElement } from "../../tree/locate";
 
 // Link target modes of a link document (editor-style): external URL,
 // mailto: address or an internal reference to a document/asset by ID —
@@ -61,11 +67,11 @@ type PreviewDevice = "mobile-landscape" | "mobile-portrait" | "tablet" | "deskto
 class EditableValidationError extends Error {}
 
 const DEFAULT_TEMPLATE = "site/documents/default.html";
-const previewDevices = (t: (text: string) => string): { key: PreviewDevice; label: string; title: string }[] => [
-  { key: "mobile-landscape", label: t("documents.device_mobile_landscape"), title: t("documents.device_mobile_landscape_title") },
-  { key: "mobile-portrait", label: t("documents.device_mobile_portrait"), title: t("documents.device_mobile_portrait_title") },
-  { key: "tablet", label: t("documents.device_tablet"), title: t("documents.device_tablet_title") },
-  { key: "desktop", label: t("documents.device_desktop"), title: t("documents.device_desktop_title") },
+const previewDevices = (t: (text: string) => string): { key: PreviewDevice; label: string; title: string; icon: string }[] => [
+  { key: "mobile-landscape", label: t("documents.device_mobile_landscape"), title: t("documents.device_mobile_landscape_title"), icon: "stay_current_landscape" },
+  { key: "mobile-portrait", label: t("documents.device_mobile_portrait"), title: t("documents.device_mobile_portrait_title"), icon: "smartphone" },
+  { key: "tablet", label: t("documents.device_tablet"), title: t("documents.device_tablet_title"), icon: "tablet_mac" },
+  { key: "desktop", label: t("documents.device_desktop"), title: t("documents.device_desktop_title"), icon: "desktop_windows" },
 ];
 
 // DocumentSettings is the settings form state of a document tab (SEO,
@@ -180,6 +186,12 @@ export function DocumentTab({ documentId }: Props) {
   const openTab = useOpenTab();
   const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === tabKey && tab.dirty));
   const { foreignHolder, takeover } = useEditLock("document", documentId);
+  // Sites (root path + main domain) for the shareable URL in the copy
+  // menu ("Copy full path").
+  const [sites, setSites] = useState<DocumentSite[]>([]);
+  useEffect(() => {
+    void listSites().then(setSites).catch(() => setSites([]));
+  }, []);
   // Success feedback goes through the global toast stack instead of
   // an inline banner, so saving never shifts the editor layout down.
   const pushToast = useToastStore((state) => state.push);
@@ -226,11 +238,7 @@ export function DocumentTab({ documentId }: Props) {
   const jumpToID = (target: number) => {
     openTab({ kind: "document", title: `ID ${target}`, ref: target });
   };
-  const locateInTree = () => {
-    window.dispatchEvent(
-      new CustomEvent("tonkago:tree-locate-document", { detail: { id: documentId } }),
-    );
-  };
+  const locateInTree = () => locateElement("document", documentId);
  // Footer "Mehr" menu (editor-style): translation linking plus
   // window actions, opened upwards from the action footer.
   const [moreOpen, setMoreOpen] = useState(false);
@@ -340,6 +348,9 @@ export function DocumentTab({ documentId }: Props) {
   // name → row with type and data; the iframe editor patches them.
   const [flatEditables, setFlatEditables] = useState<Record<string, { name: string; type: string; data: Record<string, unknown> }>>({});
   const [areas, setAreas] = useState<string[]>(["content"]);
+  // Template rules per area (allowed bricks, limit), reported by the
+  // editor after each preview load.
+  const [areaRules, setAreaRules] = useState<Record<string, AreaRule>>({});
   const [brickTypes, setBrickTypes] = useState<BrickTypeView[]>([]);
   // Resume offer for an autosave draft with work the plain working
   // chain lacks (rule 3, §5.7); the value is the draft's updated_at.
@@ -873,7 +884,7 @@ export function DocumentTab({ documentId }: Props) {
     ...(isFolder ? [] : [{ key: "edit" as const, label: t("common.edit"), icon: "edit" }]),
     ...(isDocument ? [{ key: "preview" as const, label: t("common.preview"), icon: "visibility" }] : []),
     { key: "eigenschaften", label: t("extras.properties"), icon: "tune" },
-    ...(isDocument ? [{ key: "versionen" as const, label: "Versionen", icon: "history" }] : []),
+    ...(isDocument ? [{ key: "versionen" as const, label: t("documents.versions"), icon: "history" }] : []),
     ...(isFolder ? [] : [{ key: "zeitplan" as const, label: t("extras.schedule"), icon: "schedule" }]),
     { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
     { key: "notizen", label: t("extras.notes"), icon: "notes" },
@@ -906,23 +917,16 @@ export function DocumentTab({ documentId }: Props) {
           controlsId="document-panel-content"
         />
         <ElementIdJump
+          kind="document"
           elementId={documentId}
-          path={document.path}
+          path={typeof window === "undefined" ? document.path : publicDocumentURL(document.path, sites, window.location)}
           onJump={jumpToID}
           onLocate={locateInTree}
         />
       </div>
     </>} footer={<>
       <ActionFooter label={t("documents.actions")} info={<>
-          <button
-            type="button"
-            className="document-footer-reload"
-            aria-label={t("documents.reload_preview")}
-            title={t("documents.reload_preview")}
-            onClick={() => setReloadKey((current) => current + 1)}
-          >
-            <Icon name="refresh" aria-hidden />
-          </button>
+          <ReloadButton label={t("documents.reload_preview")} onReload={() => setReloadKey((current) => current + 1)} />
           <DocumentMoreMenu
             open={moreOpen}
             onToggle={() => setMoreOpen((current) => !current)}
@@ -1004,6 +1008,8 @@ export function DocumentTab({ documentId }: Props) {
                   reloadKey={reloadKey}
                   brickTypes={brickTypes}
                   editablesVisible={editablesVisible}
+                  onAreaRules={setAreaRules}
+                  emailPlaceholders={document.type === "email"}
                 />
               )}
               {document.type === "link" && (
@@ -1029,6 +1035,8 @@ export function DocumentTab({ documentId }: Props) {
                     reloadKey={reloadKey}
                     brickTypes={brickTypes}
                     editablesVisible={editablesVisible}
+                    onAreaRules={setAreaRules}
+                    emailPlaceholders={document.type === "email"}
                   />
                 ) : <label className="email-body-editor">
                   {t("documents.mail_body")}
@@ -1080,38 +1088,19 @@ export function DocumentTab({ documentId }: Props) {
                   label: item.label,
                   icon: item.icon,
                   content: item.key === "blocks" ? (
-                    <>
-                      <h3>{t("documents.add_areas")}</h3>
-                      <p className="hint">{t("documents.drop_block_hint")}</p>
-                      <label>
-                        {t("documents.target_area")}
-                        <StudioSelect value={selectedArea} options={areas.map((area) => ({ value: area, label: area }))} onChange={setBrickArea} />
-                      </label>
-                      {brickTypes.length === 0 && <p className="hint">{t("documents.no_bricks")}</p>}
-                      <div className="document-brick-palette">
-                        {brickTypes.map((brick) => (
-                          <button
-                            key={brick.key}
-                            type="button"
-                            draggable
-                            title={brick.description || brick.label}
-                            onDragStart={(event) => {
-                              event.dataTransfer.setData("text/tonkago-brick-type", brick.key);
-                              event.dataTransfer.effectAllowed = "copy";
-                            }}
-                            onClick={() => {
-                              if (!selectedArea || !editorRef.current?.addBrick(selectedArea, brick.key)) {
-                                pushErrorToast(t("documents.target_area_unavailable"));
-                                return;
-                              }
-                            }}
-                          >
-                            <Icon name="add" />
-                            <span>{brick.label || brick.key}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </>
+                    <BrickPalette
+                      areas={areas}
+                      selectedArea={selectedArea}
+                      rule={areaRules[selectedArea]}
+                      placed={areaData[`areas:${selectedArea}`]?.bricks.length ?? 0}
+                      brickTypes={brickTypes}
+                      onAreaChange={setBrickArea}
+                      onAdd={(key) => {
+                        if (!selectedArea || !editorRef.current?.addBrick(selectedArea, key)) {
+                          pushErrorToast(t("documents.target_area_unavailable"));
+                        }
+                      }}
+                    />
                   ) : (
                     <DocumentSettingsSidebar
                       document={document}
@@ -1164,19 +1153,22 @@ export function DocumentTab({ documentId }: Props) {
         )}
       </div>
       {activePanel === "preview" && isDocument && (
-        <div className="document-preview-toolbar" role="group" aria-label={t("documents.preview_size")}>
-          {previewDevices(t).map((device) => (
-            <button
-              key={device.key}
-              type="button"
-              aria-pressed={previewDevice === device.key}
-              title={device.title}
-              className={previewDevice === device.key ? "document-preview-size-active" : ""}
-              onClick={() => setPreviewDevice(device.key)}
-            >
-              {device.label}
-            </button>
-          ))}
+        <div className="document-preview-toolbar">
+          <div className="document-preview-devices" role="group" aria-label={t("documents.preview_size")}>
+            {previewDevices(t).map((device) => (
+              <button
+                key={device.key}
+                type="button"
+                aria-pressed={previewDevice === device.key}
+                title={device.title}
+                className={previewDevice === device.key ? "document-preview-size-active" : ""}
+                onClick={() => setPreviewDevice(device.key)}
+              >
+                <Icon name={device.icon} aria-hidden />
+                <span>{device.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {draftOffer && (
@@ -1199,6 +1191,134 @@ export function DocumentTab({ documentId }: Props) {
   );
 }
 
+// Icon per brick key (bricks carry no icon of their own); unknown
+// project bricks fall back to a neutral block symbol.
+const BRICK_ICONS: Record<string, string> = {
+  button: "smart_button",
+  gallery: "photo_library",
+  grid: "grid_view",
+  headline: "title",
+  image: "image",
+  link: "link",
+  slider: "view_carousel",
+  text: "notes",
+  richtext: "article",
+  wysiwyg: "edit_note",
+  video: "movie",
+};
+
+const KNOWN_BRICK_CATEGORIES = ["text", "media", "layout", "navigation", "form", "commerce"];
+
+function brickIcon(key: string): string {
+  return BRICK_ICONS[key] ?? BRICK_ICONS[key.split(/[/_-]/).pop() ?? ""] ?? "widgets";
+}
+
+function BrickPalette({
+  areas,
+  selectedArea,
+  rule,
+  placed,
+  brickTypes: allBrickTypes,
+  onAreaChange,
+  onAdd,
+}: {
+  areas: string[];
+  selectedArea: string;
+  rule?: AreaRule;
+  placed: number;
+  brickTypes: BrickTypeView[];
+  onAreaChange: (area: string) => void;
+  onAdd: (key: string) => void;
+}) {
+  const t = useT();
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  // The template decides which bricks an area takes and how many.
+  const brickTypes = rule?.allowed ? allBrickTypes.filter((brick) => rule.allowed?.includes(brick.key)) : allBrickTypes;
+  const full = !!rule && rule.limit > 0 && placed >= rule.limit;
+  const visible = needle
+    ? brickTypes.filter((brick) => `${brick.label} ${brick.key} ${brick.description ?? ""}`.toLowerCase().includes(needle))
+    : brickTypes;
+  // Group by brick.json category in first-seen order; bricks without
+  // one share a trailing group.
+  const groups: { category: string; bricks: BrickTypeView[] }[] = [];
+  for (const brick of visible) {
+    const category = brick.category?.trim() ?? "";
+    let group = groups.find((entry) => entry.category === category);
+    if (!group) {
+      group = { category, bricks: [] };
+      groups.push(group);
+    }
+    group.bricks.push(brick);
+  }
+  groups.sort((a, b) => Number(a.category === "") - Number(b.category === ""));
+  const categoryLabel = (category: string) => {
+    if (!category) return t("documents.brick_category_other");
+    if (KNOWN_BRICK_CATEGORIES.includes(category)) return t(`documents.brick_category_${category}`);
+    return category.charAt(0).toUpperCase() + category.slice(1);
+  };
+  const renderItem = (brick: BrickTypeView) => (
+    <button
+      key={brick.key}
+      type="button"
+      className="brick-palette-item"
+      draggable={!full}
+      disabled={full}
+      title={brick.description || brick.label}
+      onDragStart={(event) => {
+        event.dataTransfer.setData("text/tonkago-brick-type", brick.key);
+        event.dataTransfer.effectAllowed = "copy";
+      }}
+      onClick={() => onAdd(brick.key)}
+    >
+      <span className="brick-palette-icon"><Icon name={brick.icon || brickIcon(brick.key)} aria-hidden /></span>
+      <span className="brick-palette-text">
+        <strong>{brick.label || brick.key}</strong>
+        {brick.description && <small>{brick.description}</small>}
+      </span>
+      <Icon name="drag_indicator" className="brick-palette-grip" aria-hidden />
+    </button>
+  );
+  return (
+    <>
+      <SidebarGroup>
+        <StudioField label={t("documents.target_area")}>
+          <StudioSelect value={selectedArea} options={areas.map((area) => ({ value: area, label: area }))} onChange={onAreaChange} />
+          {rule && rule.limit > 0 && <p className="hint">{t("documents.area_limit_hint", { placed: String(placed), limit: String(rule.limit) })}</p>}
+        </StudioField>
+        {brickTypes.length > 6 && (
+          <StudioSearchInput
+            value={query}
+            placeholder={t("common.search")}
+            aria-label={t("common.search")}
+            clearLabel={t("common.search")}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        )}
+      </SidebarGroup>
+      <SidebarGroup title={t("documents.bricks_title")} aside={<span className="studio-pill">{visible.length}</span>}>
+        {brickTypes.length === 0 && <p className="hint">{t("documents.no_bricks")}</p>}
+        {groups.map((group) => (
+          <div key={group.category || "_"} className="brick-palette-group">
+            {groups.length > 1 && <h4 className="brick-palette-group-title">{categoryLabel(group.category)}</h4>}
+            <div className="brick-palette">
+              {group.bricks.map((brick) => renderItem(brick))}
+            </div>
+          </div>
+        ))}
+        <p className="hint sidebar-hint"><Icon name="info" aria-hidden /> {t("documents.drop_block_hint")}</p>
+      </SidebarGroup>
+    </>
+  );
+}
+
+// Character counter for SEO fields: neutral up to the recommendation,
+// warning above it.
+function LengthHint({ value, max }: { value: string; max: number }) {
+  const length = value.length;
+  return <span className={`sidebar-counter${length > max ? " is-over" : ""}`}>{length} / {max}</span>;
+}
+
 function DocumentSettingsSidebar({
   document,
   settings,
@@ -1219,13 +1339,30 @@ function DocumentSettingsSidebar({
   section: string;
 }) {
   const t = useT();
-  return (
-    <>
-      {document.type === "email" ? (
-        <section className="document-settings-panel">
-          <h3>{t("documents.email_settings")}</h3>
-          <label>
-            {t("documents.email_template")}
+  const controllerOptions = [
+    { value: "", label: t("documents.controller_default") },
+    ...documentControllers.filter((c) => c.key !== settings.template).map((c) => ({ value: c.key, label: c.key })),
+  ];
+  if (document.type === "email") {
+    return (
+      <>
+        <SidebarGroup title={t("documents.email_message")} icon="mail">
+          <StudioField label={t("documents.email_subject")}>
+            <input value={settings.email_subject} onChange={(event) => onPatch({ email_subject: event.target.value })} />
+          </StudioField>
+          <StudioField label={t("documents.email_from")}>
+            <input value={settings.email_from} onChange={(event) => onPatch({ email_from: event.target.value })} />
+          </StudioField>
+          <StudioField label={t("documents.email_to")}>
+            <input value={settings.email_to} onChange={(event) => onPatch({ email_to: event.target.value })} />
+          </StudioField>
+          <StudioField label="Reply-To">
+            <input value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
+          </StudioField>
+          <p className="hint">{t("documents.body_publish_hint")}</p>
+        </SidebarGroup>
+        <SidebarGroup title={t("documents.configuration")} icon="tune">
+          <StudioField label={t("documents.email_template")} hint={t("documents.template_save_hint")}>
             <StudioSelect
               searchable
               missingLabel={t("documents.template_missing")}
@@ -1236,162 +1373,134 @@ function DocumentSettingsSidebar({
               ]}
               onChange={(value) => onPatch({ template: value })}
             />
-          </label>
-          <label>
-            {t("documents.controller")}
+          </StudioField>
+          {settings.template.startsWith("site/emails/") && <p className="hint">{t("documents.absolute_urls_hint")}</p>}
+          <StudioField label={t("documents.controller")} hint={t("documents.controller_hint")}>
             <StudioSelect
               searchable
               missingLabel={t("documents.template_missing")}
               value={settings.controller}
-              options={[
-                { value: "", label: t("documents.controller_default") },
-                ...documentControllers.filter((c) => c.key !== settings.template).map((c) => ({ value: c.key, label: c.key })),
-              ]}
+              options={controllerOptions}
               onChange={(value) => onPatch({ controller: value })}
             />
-          </label>
-          <p className="hint">{t("documents.controller_hint")}</p>
-          <p className="hint">{t("documents.template_save_hint")}</p>
-          {settings.template.startsWith("site/emails/") && (
-            <p className="hint">{t("documents.absolute_urls_hint")}</p>
-          )}
-          <label>
-            {t("documents.email_subject")}
-            <input value={settings.email_subject} onChange={(event) => onPatch({ email_subject: event.target.value })} />
-          </label>
-          <label>
-            {t("documents.email_from")}
-            <input value={settings.email_from} onChange={(event) => onPatch({ email_from: event.target.value })} />
-          </label>
-          <label>
-            {t("documents.email_to")}
-            <input value={settings.email_to} onChange={(event) => onPatch({ email_to: event.target.value })} />
-          </label>
-          <label>
-            Reply-To
-            <input value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
-          </label>
-          <p className="hint">{t("documents.body_publish_hint")}</p>
-        </section>
-      ) : (
-        <>
-          <section className="document-settings-panel" hidden={section !== "content"}>
-            <h3>{t("documents.configuration")}</h3>
-            {document.type === "document" && (
-              <>
-                <label>
-                  {t("documents.controller")}
-                  <StudioSelect
-                    searchable
-                    missingLabel={t("documents.template_missing")}
-                    value={settings.controller}
-                    options={[
-                      { value: "", label: t("documents.controller_default") },
-                      ...documentControllers.filter((c) => c.key !== settings.template).map((c) => ({ value: c.key, label: c.key })),
-                    ]}
-                    onChange={(value) => onPatch({ controller: value })}
-                  />
-                </label>
-                <p className="hint">{t("documents.controller_hint")}</p>
-              </>
-            )}
-            <label>
-              {t("documents.template")}
+          </StudioField>
+        </SidebarGroup>
+      </>
+    );
+  }
+  if (section === "content") {
+    return (
+      <>
+        <SidebarGroup title={t("documents.configuration")} icon="tune">
+          <StudioField label={t("documents.template")} hint={t("documents.template_save_hint")}>
+            <StudioSelect
+              searchable
+              missingLabel={t("documents.template_missing")}
+              value={settings.template}
+              options={documentTemplates.map((template) => ({ value: template.name, label: template.name }))}
+              onChange={(value) => onPatch({ template: value })}
+            />
+          </StudioField>
+          {document.type === "document" && (
+            <StudioField label={t("documents.controller")} hint={t("documents.controller_hint")}>
               <StudioSelect
                 searchable
                 missingLabel={t("documents.template_missing")}
-                value={settings.template}
-                options={[
-                  ...documentTemplates.map((template) => ({ value: template.name, label: template.name })),
-                ]}
-                onChange={(value) => onPatch({ template: value })}
+                value={settings.controller}
+                options={controllerOptions}
+                onChange={(value) => onPatch({ controller: value })}
               />
-            </label>
-            {document.type === "document" && (
-              <>
-                <h3>{t("documents.static_generator")}</h3>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={settings.static_enabled}
-                    onChange={(event) => onPatch({ static_enabled: event.target.checked })}
-                  />
-                  {t("documents.static_enabled")}
-                </label>
-                <label>
-                  {t("documents.static_lifetime_minutes")}
-                  <input
-                    type="number"
-                    min={0}
-                    value={String(settings.static_lifetime_minutes)}
-                    onChange={(event) => onPatch({ static_lifetime_minutes: parseInt(event.target.value, 10) || 0 })}
-                  />
-                </label>
-                <p className="hint">
-                  {t("documents.static_last_generated")}:{" "}
-                  {settings.static_generated_at ? new Date(settings.static_generated_at).toLocaleString() : t("documents.static_never")}
-                </p>
-              </>
-            )}
-          </section>
-          <section className="document-settings-panel" hidden={section !== "language"}>
-            <h3>{t("documents.language")}</h3>
-            <label>
-              {t("documents.language")}
-              <LanguagePicker
-                value={settings.language}
-                onChange={(code) => onPatch({ language: code })}
-                languages={languages}
-                filterable
-                ariaLabel={t("documents.language")}
+            </StudioField>
+          )}
+        </SidebarGroup>
+        {document.type === "document" && (
+          <SidebarGroup title={t("documents.static_generator")} icon="bolt">
+            <div className="studio-setting">
+              <div>
+                <strong>{t("documents.static_enabled")}</strong>
+              </div>
+              <StudioSwitch
+                checked={settings.static_enabled}
+                ariaLabel={t("documents.static_enabled")}
+                onChange={(checked) => onPatch({ static_enabled: checked })}
               />
-            </label>
-            {document.type === "document" || document.type === "snippet" ? (
-              <DocumentTranslationsPanel documentId={document.id} />
-            ) : null}
-          </section>
-          <section className="document-settings-panel" hidden={section !== "seo"}>
-            <h3>SEO</h3>
-            <label>
-              {t("documents.seo_title")}
-              <input value={settings.seo_title} onChange={(event) => onPatch({ seo_title: event.target.value })} />
-            </label>
-            <label>
-              {t("documents.seo_description")}
-              <textarea value={settings.seo_description} onChange={(event) => onPatch({ seo_description: event.target.value })} rows={3} />
-            </label>
-            <label>
-              Canonical
-              <input value={settings.seo_canonical} onChange={(event) => onPatch({ seo_canonical: event.target.value })} />
-            </label>
-            <label>
-              Robots
-              <input value={settings.seo_robots} onChange={(event) => onPatch({ seo_robots: event.target.value })} />
-            </label>
-          </section>
-          <section className="document-settings-panel" hidden={section !== "navigation"}>
-            <h3>{t("documents.navigation")}</h3>
-            <label>
-              {t("documents.nav_name")}
-              <input value={settings.nav_name} onChange={(event) => onPatch({ nav_name: event.target.value })} />
-            </label>
-            <label>
-              {t("documents.nav_title")}
-              <input value={settings.nav_title} onChange={(event) => onPatch({ nav_title: event.target.value })} />
-            </label>
-            <label className="checkbox">
+            </div>
+            <StudioField label={t("documents.static_lifetime_minutes")}>
               <input
-                type="checkbox"
-                checked={settings.nav_hidden}
-                onChange={(event) => onPatch({ nav_hidden: event.target.checked })}
+                type="number"
+                min={0}
+                disabled={!settings.static_enabled}
+                value={String(settings.static_lifetime_minutes)}
+                onChange={(event) => onPatch({ static_lifetime_minutes: parseInt(event.target.value, 10) || 0 })}
               />
-              {t("documents.hide_navigation")}
-            </label>
-          </section>
-        </>
-      )}
-    </>
-  );
+            </StudioField>
+            <SidebarFact label={t("documents.static_last_generated")}>
+              {settings.static_generated_at ? new Date(settings.static_generated_at).toLocaleString() : t("documents.static_never")}
+            </SidebarFact>
+          </SidebarGroup>
+        )}
+      </>
+    );
+  }
+  if (section === "language") {
+    return (
+      <>
+        <SidebarGroup>
+          <StudioField label={t("documents.language")}>
+            <LanguagePicker
+              value={settings.language}
+              onChange={(code) => onPatch({ language: code })}
+              languages={languages}
+              filterable
+              ariaLabel={t("documents.language")}
+            />
+          </StudioField>
+        </SidebarGroup>
+        {(document.type === "document" || document.type === "snippet") && (
+          <DocumentTranslationsPanel documentId={document.id} />
+        )}
+      </>
+    );
+  }
+  if (section === "seo") {
+    return (
+      <SidebarGroup>
+        <StudioField label={t("documents.seo_title")} hint={<LengthHint value={settings.seo_title} max={60} />}>
+          <input value={settings.seo_title} onChange={(event) => onPatch({ seo_title: event.target.value })} />
+        </StudioField>
+        <StudioField label={t("documents.seo_description")} hint={<LengthHint value={settings.seo_description} max={160} />}>
+          <textarea value={settings.seo_description} onChange={(event) => onPatch({ seo_description: event.target.value })} rows={4} />
+        </StudioField>
+        <StudioField label="Canonical">
+          <input value={settings.seo_canonical} placeholder="https://…" onChange={(event) => onPatch({ seo_canonical: event.target.value })} />
+        </StudioField>
+        <StudioField label="Robots">
+          <input value={settings.seo_robots} placeholder="index, follow" onChange={(event) => onPatch({ seo_robots: event.target.value })} />
+        </StudioField>
+      </SidebarGroup>
+    );
+  }
+  if (section === "navigation") {
+    return (
+      <SidebarGroup>
+        <StudioField label={t("documents.nav_name")}>
+          <input value={settings.nav_name} onChange={(event) => onPatch({ nav_name: event.target.value })} />
+        </StudioField>
+        <StudioField label={t("documents.nav_title")}>
+          <input value={settings.nav_title} onChange={(event) => onPatch({ nav_title: event.target.value })} />
+        </StudioField>
+        <div className="studio-setting">
+          <div><strong>{t("documents.hide_navigation")}</strong></div>
+          <StudioSwitch
+            checked={settings.nav_hidden}
+            ariaLabel={t("documents.hide_navigation")}
+            onChange={(checked) => onPatch({ nav_hidden: checked })}
+          />
+        </div>
+      </SidebarGroup>
+    );
+  }
+  return null;
 }
 
 // LinkEditor is the editor-style link editor: choose URL, E-Mail,
@@ -1548,9 +1657,8 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
 function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
-  const [members, setMembers] = useState<Document[]>([]);
+  const [members, setMembers] = useState<Document[] | null>(null);
   const [selectorOpen, setSelectorOpen] = useState(false);
-  const [show, setShow] = useState(false);
 
   const load = () => {
     void listDocumentTranslations(documentId)
@@ -1559,78 +1667,63 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
   };
 
   useEffect(() => {
-    if (show) {
-      load();
-    }
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, documentId]);
+  }, [documentId]);
 
   const link = async (targetId: number) => {
-   ;
     try {
       await linkDocumentTranslation(csrfToken ?? "", documentId, targetId);
       setSelectorOpen(false);
       load();
     } catch (err) {
-      pushErrorToast(messageOf(err));;
+      pushErrorToast(messageOf(err));
     }
   };
 
   const unlink = async (targetId: number) => {
-   ;
     try {
       await unlinkDocumentTranslation(csrfToken ?? "", documentId, targetId);
       load();
     } catch (err) {
-      pushErrorToast(messageOf(err));;
+      pushErrorToast(messageOf(err));
     }
   };
 
-  if (!show) {
-    return (
-      <button type="button" onClick={() => setShow(true)}>
-        {t("documents.show_translations")}
-      </button>
-    );
-  }
-
+  const others = (members ?? []).filter((member) => member.id !== documentId);
   return (
-    <div className="document-translations">
-      <h3>{t("documents.translations_section")}</h3>
-            <table className="versions-table">
-        <thead>
-          <tr>
-            <th>{t("documents.language")}</th>
-            <th>{t("common.path")}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {members.map((member) => (
-            <tr key={member.id}>
-              <td>{member.language || "—"}</td>
-              <td>{member.path}</td>
-              <td>
-                {member.id !== documentId ? (
-                  <button type="button" onClick={() => void unlink(member.id)}>
-                    {t("documents.unlink")}
-                  </button>
-                ) : (
-                  <span className="hint">{t("documents.this_document")}</span>
-                )}
-              </td>
-            </tr>
+    <SidebarGroup
+      title={t("documents.translations_section")}
+      icon="translate"
+      aside={(
+        <button type="button" className="sidebar-link-button" onClick={() => setSelectorOpen(true)}>
+          <Icon name="add_link" aria-hidden /> {t("documents.link_page")}
+        </button>
+      )}
+    >
+      {members === null ? (
+        <p className="hint">{t("common.loading")}</p>
+      ) : others.length === 0 ? (
+        <p className="sidebar-empty">{t("documents.no_translations")}</p>
+      ) : (
+        <ul className="sidebar-list">
+          {others.map((member) => (
+            <li key={member.id}>
+              <span className="sidebar-list-badge">{member.language || "—"}</span>
+              <span className="sidebar-list-text" title={member.path}>{member.path}</span>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t("documents.unlink")}
+                title={t("documents.unlink")}
+                onClick={() => void unlink(member.id)}
+              >
+                <Icon name="link_off" aria-hidden />
+              </button>
+            </li>
           ))}
-        </tbody>
-      </table>
-      <div className="actions">
-        <button type="button" onClick={() => setSelectorOpen(true)}>
-          {t("documents.link_page")}
-        </button>
-        <button type="button" onClick={() => setShow(false)}>
-          {t("documents.hide_translation")}
-        </button>
-      </div>
+        </ul>
+      )}
       <ElementSelector
         open={selectorOpen}
         kinds={["document"]}
@@ -1638,7 +1731,6 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
         onClose={() => setSelectorOpen(false)}
         onPick={(_kind, id) => void link(id)}
       />
-    </div>
+    </SidebarGroup>
   );
 }
-

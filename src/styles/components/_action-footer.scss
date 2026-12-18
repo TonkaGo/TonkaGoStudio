@@ -66,10 +66,36 @@
     background: transparent;
     color: var(--tonkago-color-text-muted);
 
-    &:hover {
+    &:hover:not(:disabled) {
       color: var(--tonkago-color-primary);
       background: var(--tonkago-color-surface-muted);
     }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    &.is-busy {
+      color: var(--tonkago-color-primary);
+      cursor: progress;
+
+      .material-symbols-outlined,
+      svg,
+      > * {
+        animation: studio-reload-spin 0.8s linear infinite;
+      }
+    }
+  }
+}
+
+@keyframes studio-reload-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-action-footer .document-footer-reload.is-busy > * {
+    animation-duration: 2.4s;
   }
 }
 

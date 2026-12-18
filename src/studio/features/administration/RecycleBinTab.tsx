@@ -10,10 +10,12 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { useToastStore } from "../../ui/toastStore";
+import { ReloadButton } from "../../ui/ReloadButton";
 
 interface RecycleBinRow {
   id: number;
@@ -92,9 +94,10 @@ export function RecycleBinTab() {
     }
   };
 
-  const columns: GridColumn<RecycleBinRow>[] = [
+  const allColumns: GridColumn<RecycleBinRow>[] = [
     {
       key: "element_kind",
+      required: true,
       header: t("recyclebin.element"),
       width: 260,
       sortValue: (row) => `${row.element_kind} ${row.key_name}`,
@@ -119,15 +122,16 @@ export function RecycleBinTab() {
 
   const selectedRows = entries.filter((row) => selected.has(String(row.id)));
 
+  const profile = useColumnProfile("recyclebin", allColumns);
+
   return (
     <AdminWorkspace
+      extraActions={profile.control}
       meta={t("common.entries_count", { count: entries.length })}
       footerLabel={t("recyclebin.title")}
       footerInfo={
         <>
-          <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} onClick={load}>
-            <Icon name="refresh" aria-hidden />
-          </button>
+          <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("recyclebin.hint")}</span>
         </>
       }
@@ -149,7 +153,7 @@ export function RecycleBinTab() {
       <DataGrid
         ariaLabel={t("recyclebin.title")}
         rows={entries}
-        columns={columns}
+        columns={profile.columns}
         rowKey={(row) => String(row.id)}
         storageKey="recyclebin"
         loading={loading}
