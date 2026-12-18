@@ -278,7 +278,8 @@
 .settings-sidebar-container {
   position: relative;
   display: flex;
-  width: min(var(--studio-sidebar-width, 21rem), 65vw);
+  // With a wide tree the content in between keeps some room as well.
+  width: min(var(--studio-sidebar-width, 21rem), 65vw, max(17rem, 100vw - var(--studio-tree-width, 18rem) - 20rem));
   min-width: 0;
   min-height: 0;
   border-left: 1px solid var(--tonkago-color-border);
@@ -320,6 +321,14 @@
 
   &:focus-visible {
     outline: none;
+  }
+
+  // Next to the tree: a sibling without width of its own.
+  &.is-right {
+    position: relative;
+    left: auto;
+    flex: 0 0 9px;
+    margin: 0 -4px 0 -5px;
   }
 }
 

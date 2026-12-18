@@ -161,7 +161,8 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
 - **`SettingsSidebar`** ist die rechte Seitenleiste aller Editoren. Ihre Breite
   ändert `SidebarResizer` (Ziehen, Pfeiltasten, Doppelklick = Standard); sie gilt
   für alle Leisten und liegt pro Browser in `localStorage`
-  (`ui/sidebarWidth.ts`, CSS-Variable `--studio-sidebar-width`).
+  (`ui/sidebarWidth.ts`, CSS-Variable `--studio-sidebar-width`). Der Elementbaum
+  (`.studio-tree`) nutzt denselben Griff mit `treeWidth` und `--studio-tree-width`.
 - **`ModalHost`** hält den Tastaturfokus
   im Dialog und gibt ihn nach Abschluss der Dialogwarteschlange zurück.
 

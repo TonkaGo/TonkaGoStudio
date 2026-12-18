@@ -336,7 +336,7 @@
 }
 
 .studio-tree {
-  width: var(--tonkago-tree-width);
+  width: min(var(--studio-tree-width, var(--tonkago-tree-width)), 60vw);
   flex: 0 0 auto;
   overflow-y: auto;
   background: var(--tonkago-color-surface);

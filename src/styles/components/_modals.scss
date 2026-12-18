@@ -274,7 +274,7 @@ button.linklike {
 // --- create / site modals ---
 
 .site-modal-backdrop {
-  left: calc(3.5rem + var(--tonkago-tree-width));
+  left: calc(3.5rem + var(--studio-tree-width, var(--tonkago-tree-width)));
 }
 
 .site-modal {
