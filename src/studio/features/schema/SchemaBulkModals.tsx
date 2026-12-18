@@ -6,6 +6,7 @@ import { listFieldCollections } from "../../../api/fieldcollections";
 import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
+import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useSchemaBulkStore } from "./schemaBulkStore";
@@ -151,28 +152,68 @@ export function SchemaBulkModals() {
   if (!mode) return null;
 
   const selectionPanel = (value: SectionKey) => (
-    <fieldset key={value} className="schema-bulk-section">
-      <legend>{sectionLabel(value)}</legend>
-      <div className="schema-bulk-actions">
-        <button type="button" className="linklike" onClick={() => selectAll(value, true)}>
-          {t("schema.select_all")}
-        </button>
-        <button type="button" className="linklike" onClick={() => selectAll(value, false)}>
-          {t("schema.deselect_all")}
-        </button>
+    <section key={value} className="schema-bulk-section">
+      <header>
+        <h3>{sectionLabel(value)}</h3>
+        <span className="schema-bulk-count">{selected[value].size}/{entries[value].length}</span>
+        {entries[value].length > 0 && (
+          <span className="schema-bulk-actions">
+            <button type="button" className="linklike" onClick={() => selectAll(value, true)}>
+              {t("schema.select_all")}
+            </button>
+            <button type="button" className="linklike" onClick={() => selectAll(value, false)}>
+              {t("schema.deselect_all")}
+            </button>
+          </span>
+        )}
+      </header>
+      <div className="schema-bulk-list">
+        {entries[value].length === 0 && <p className="tree-empty">{t("schema.nothing_available")}</p>}
+        {entries[value].map((entry) => (
+          <label key={entry.key} className="schema-bulk-entry">
+            <input
+              type="checkbox"
+              checked={selected[value].has(entry.key)}
+              onChange={() => toggle(value, entry.key)}
+            />
+            <span>{entry.label}</span>
+            <span className="schema-bulk-key">{entry.key}</span>
+          </label>
+        ))}
       </div>
-      {entries[value].length === 0 && <p className="tree-empty">{t("schema.nothing_available")}</p>}
-      {entries[value].map((entry) => (
-        <label key={entry.key} className="checkbox schema-bulk-entry">
-          <input
-            type="checkbox"
-            checked={selected[value].has(entry.key)}
-            onChange={() => toggle(value, entry.key)}
-          />
-          {entry.label} <span className="schema-bulk-key">({entry.key})</span>
-        </label>
-      ))}
-    </fieldset>
+    </section>
+  );
+
+  const footer = mode === "export" ? (
+    <>
+      <button type="button" onClick={close}>
+        {t("common.cancel")}
+      </button>
+      <button type="button" className="primary" disabled={!hasSelection || busy} onClick={() => void doExport()}>
+        {t("schema.export")}
+      </button>
+    </>
+  ) : (
+    <>
+      {importBundle ? (
+        <button
+          type="button"
+          onClick={() => {
+            setImportBundle(null);
+            setConfirmDataLoss(false);
+          }}
+        >
+          {t("common.back")}
+        </button>
+      ) : (
+        <button type="button" onClick={close}>
+          {t("common.cancel")}
+        </button>
+      )}
+      <button type="button" className="primary" disabled={!importBundle || busy} onClick={() => void doImport()}>
+        {t("schema.import")}
+      </button>
+    </>
   );
 
   return (
@@ -180,44 +221,36 @@ export function SchemaBulkModals() {
       title={mode === "export" ? t("schema.bulk_export") : t("schema.bulk_import")}
       onClose={close}
       className="schema-bulk-modal"
+      icon={mode === "export" ? "download" : "upload"}
+      footer={footer}
     >
       {mode === "export" ? (
         <>
           {SECTIONS.map(selectionPanel)}
-          <label className="checkbox schema-bulk-entry">
-            <input
-              type="checkbox"
-              checked={includeSelectOptions}
-              onChange={(event) => setIncludeSelectOptions(event.target.checked)}
-            />
-            {t("schema.include_selectoptions")}
-          </label>
-          <label className="checkbox schema-bulk-entry">
-            <input
-              type="checkbox"
-              checked={includeQuantityValues}
-              onChange={(event) => setIncludeQuantityValues(event.target.checked)}
-            />
-            {t("schema.include_quantityvalues")}
-          </label>
-          <div className="schema-bulk-footer">
-            <button type="button" onClick={close}>
-              {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={!hasSelection || busy}
-              onClick={() => void doExport()}
-            >
-              {t("schema.export")}
-            </button>
+          <div className="schema-bulk-options">
+            <label className="schema-bulk-entry">
+              <input
+                type="checkbox"
+                checked={includeSelectOptions}
+                onChange={(event) => setIncludeSelectOptions(event.target.checked)}
+              />
+              <span>{t("schema.include_selectoptions")}</span>
+            </label>
+            <label className="schema-bulk-entry">
+              <input
+                type="checkbox"
+                checked={includeQuantityValues}
+                onChange={(event) => setIncludeQuantityValues(event.target.checked)}
+              />
+              <span>{t("schema.include_quantityvalues")}</span>
+            </label>
           </div>
         </>
       ) : (
         <>
           {!importBundle && (
             <label className="schema-bulk-drop">
+              <Icon name="upload_file" aria-hidden />
               <span>{t("schema.drop_file")}</span>
               <input
                 type="file"
@@ -232,52 +265,29 @@ export function SchemaBulkModals() {
           )}
           {importBundle && (
             <>
-              <fieldset className="schema-bulk-section">
-                <legend>{t("schema.bundle_content")}</legend>
+              <section className="schema-bulk-section">
+                <header>
+                  <h3>{t("schema.bundle_content")}</h3>
+                </header>
                 <p>
                   {t("classes.nav")}: {importBundle.classes?.length ?? 0} · {t("collections.nav")}:{" "}
                   {importBundle.fieldcollections?.length ?? 0} · {t("selectoptions.nav")}:{" "}
                   {importBundle.selectoptions?.length ?? 0} · {t("quantityvalues.nav")}:{" "}
                   {importBundle.quantityvalues?.length ?? 0}
                 </p>
-              </fieldset>
+              </section>
               {(importBundle.classes?.length ?? 0) > 0 && (
-                <label className="checkbox schema-bulk-entry">
+                <label className="schema-bulk-warning">
                   <input
                     type="checkbox"
                     checked={confirmDataLoss}
                     onChange={(event) => setConfirmDataLoss(event.target.checked)}
                   />
-                  {t("schema.confirm_data_loss")}
+                  <span>{t("schema.confirm_data_loss")}</span>
                 </label>
               )}
             </>
           )}
-          <div className="schema-bulk-footer">
-            {importBundle ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setImportBundle(null);
-                  setConfirmDataLoss(false);
-                }}
-              >
-                {t("common.back")}
-              </button>
-            ) : (
-              <button type="button" onClick={close}>
-                {t("common.cancel")}
-              </button>
-            )}
-            <button
-              type="button"
-              className="primary"
-              disabled={!importBundle || busy}
-              onClick={() => void doImport()}
-            >
-              {t("schema.import")}
-            </button>
-          </div>
         </>
       )}
     </Modal>

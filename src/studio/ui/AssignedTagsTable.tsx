@@ -4,9 +4,10 @@ import { Icon } from "./Icon";
 import { tagPath } from "./TagTreePicker";
 
 /**
- * "Zugewiesene Tags" table (Path | Remove) shared by the element
- * tag panels. Removal goes through `onRemove` (the caller owns
- * persistence, so the table stays usable in staged contexts).
+ * Assigned tags as removable chips (parent path muted, tag name bold),
+ * shared by the element tag panels. Removal goes through `onRemove`
+ * (the caller owns persistence, so the list stays usable in staged
+ * contexts).
  */
 export function AssignedTagsTable({
   tags,
@@ -20,46 +21,40 @@ export function AssignedTagsTable({
   onRemove: (tag: Tag) => void;
 }) {
   const t = useT();
+  if (assigned.length === 0) {
+    return (
+      <div className="assigned-tags-empty">
+        <Icon name="sell" aria-hidden />
+        <span>{t("tags.none_assigned")}</span>
+      </div>
+    );
+  }
+  const sorted = [...assigned].sort((a, b) => tagPath(tags, a).localeCompare(tagPath(tags, b)));
   return (
-    <table className="grid-table assigned-tags-table">
-      <thead>
-        <tr>
-          <th>
-            {t("tags.path_column")}
-            <span className="grid-sort-icon" aria-hidden>
-              <Icon name="keyboard_arrow_up" aria-hidden />
-              <Icon name="keyboard_arrow_down" aria-hidden />
+    <ul className="assigned-tags">
+      {sorted.map((tag) => {
+        const path = tagPath(tags, tag);
+        // "/A/B/Name" → "A / B" (the parents shown muted before the name).
+        const parent = path.slice(1, Math.max(1, path.length - tag.name.length)).replace(/\/+$/, "").split("/").join(" / ");
+        return (
+          <li key={tag.id} className="assigned-tag" title={path}>
+            <Icon name="sell" aria-hidden />
+            <span className="assigned-tag-text">
+              {parent && <span className="assigned-tag-parent">{parent} /</span>}
+              <strong>{tag.name}</strong>
             </span>
-          </th>
-          <th>{t("tags.remove_column")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {assigned.map((tag) => (
-          <tr key={tag.id}>
-            <td>{tagPath(tags, tag)}</td>
-            <td>
-              <button
-                type="button"
-                className="extras-remove"
-                disabled={busy}
-                aria-label={t("tags.remove_tag", { name: tag.name })}
-                title={t("tags.remove_tag", { name: tag.name })}
-                onClick={() => onRemove(tag)}
-              >
-                <Icon name="delete" aria-hidden />
-              </button>
-            </td>
-          </tr>
-        ))}
-        {assigned.length === 0 && (
-          <tr>
-            <td colSpan={2} className="grid-empty">
-              {t("tags.none_assigned")}
-            </td>
-          </tr>
-        )}
-      </tbody>
-    </table>
+            <button
+              type="button"
+              disabled={busy}
+              aria-label={t("tags.remove_tag", { name: tag.name })}
+              title={t("tags.remove_tag", { name: tag.name })}
+              onClick={() => onRemove(tag)}
+            >
+              <Icon name="close" aria-hidden />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

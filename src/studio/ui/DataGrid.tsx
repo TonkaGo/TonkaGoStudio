@@ -30,7 +30,9 @@ export interface GridSelectOption {
   label: string;
 }
 
-export interface GridEditorProps {
+export interface GridEditorProps<R = unknown> {
+  /** The row being edited. */
+  row: R;
   value: unknown;
   commit: (value: unknown) => void;
   cancel: () => void;
@@ -39,6 +41,12 @@ export interface GridEditorProps {
 export interface GridColumn<R> {
   key: string;
   header: ReactNode;
+  /** Name in the column chooser when the header is not plain text. */
+  label?: string;
+  /** Off until the user picks the column (column chooser). */
+  hidden?: boolean;
+  /** Always shown; the chooser cannot hide it. */
+  required?: boolean;
   /** Initial width in px (the user can resize). */
   width?: number;
   type?: GridCellType;
@@ -55,7 +63,16 @@ export interface GridColumn<R> {
   /** Monospace display (paths, keys). */
   mono?: boolean;
   /** Custom in-cell editor (e.g. a link target field). */
-  editor?: (props: GridEditorProps) => ReactNode;
+  editor?: (props: GridEditorProps<R>) => ReactNode;
+  /**
+   * Cell as drop target for dragged elements (tree items): `accepts`
+   * decides from the drag types whether this row takes the drop; the
+   * cell highlights while a fitting drag is over it.
+   */
+  drop?: {
+    accepts: (row: R, types: readonly string[]) => boolean;
+    onDrop: (row: R, data: DataTransfer) => void | Promise<void>;
+  };
 }
 
 export interface DataGridProps<R> {
@@ -128,12 +145,14 @@ function loadWidths(storageKey?: string): Record<string, number> {
 
 function CellEditor<R>({
   column,
+  row,
   initial,
   seed,
   onCommit,
   onCancel,
 }: {
   column: GridColumn<R>;
+  row: R;
   initial: unknown;
   seed: string | null;
   onCommit: (value: unknown, move?: "down" | "right" | "left") => void;
@@ -171,7 +190,7 @@ function CellEditor<R>({
   };
 
   if (column.editor) {
-    return <>{column.editor({ value: initial, commit: (value) => finish(value), cancel })}</>;
+    return <>{column.editor({ row, value: initial, commit: (value) => finish(value), cancel })}</>;
   }
   if (column.type === "select") {
     return (
@@ -245,6 +264,7 @@ export function DataGrid<R>({
   const sort = serverSorted ? controlledSort ?? null : localSort;
   const [active, setActive] = useState<{ row: number; col: number }>({ row: 0, col: 0 });
   const [editing, setEditing] = useState<{ row: number; col: number; seed: string | null } | null>(null);
+  const [dropCell, setDropCell] = useState<string | null>(null);
   const [pending, setPending] = useState<Map<string, Pending>>(new Map());
   const [widths, setWidths] = useState<Record<string, number>>(() => loadWidths(storageKey));
 
@@ -529,6 +549,7 @@ export function DataGrid<R>({
                     column.mono ? "is-mono" : "",
                     editable ? "is-editable" : "",
                     isEditing ? "is-editing" : "",
+                    dropCell === id ? "is-drop-target" : "",
                     pendingState?.state === "saving" ? "is-saving" : "",
                     pendingState?.state === "error" ? "is-error" : "",
                     column.type === "checkbox" ? "is-checkbox" : "",
@@ -553,10 +574,28 @@ export function DataGrid<R>({
                         if (!startEdit(rowIndex, colIndex) && onRowOpen) onRowOpen(row);
                       }}
                       onKeyDown={(event) => onCellKeyDown(event, rowIndex, colIndex)}
+                      onDragOver={column.drop ? (event) => {
+                        if (!column.drop!.accepts(row, event.dataTransfer.types)) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        event.dataTransfer.dropEffect = "copy";
+                        if (dropCell !== id) setDropCell(id);
+                      } : undefined}
+                      onDragLeave={column.drop ? (event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropCell(null);
+                      } : undefined}
+                      onDrop={column.drop ? (event) => {
+                        setDropCell(null);
+                        if (!column.drop!.accepts(row, event.dataTransfer.types)) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        void column.drop!.onDrop(row, event.dataTransfer);
+                      } : undefined}
                     >
                       {isEditing ? (
                         <CellEditor
                           column={column}
+                          row={row}
                           initial={rawValue(column, row)}
                           seed={editing.seed}
                           onCommit={(next, direction) => {

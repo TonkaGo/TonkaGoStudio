@@ -100,12 +100,13 @@ export function TagsTab() {
   return (
     <AdminWorkspace
         title={t("tags.title")}
-        actions={
-          <button type="button" className="primary" disabled={busy} onClick={() => startCreate(null)}>
+        search={<TagSearchField value={query} onChange={setQuery} />}
+        footerLabel={t("tags.title")}
+        footerInfo={
+          <button type="button" disabled={busy} onClick={() => startCreate(null)}>
             <Icon name="add" aria-hidden /> {t("common.new")}
           </button>
         }
-        search={<TagSearchField value={query} onChange={setQuery} />}
       >
       <TagTree
         tags={tags}

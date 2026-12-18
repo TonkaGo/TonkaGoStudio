@@ -18,11 +18,13 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { useColumnProfile } from "../../ui/useColumnProfile";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { UrlChip } from "../../ui/UrlChip";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { ReloadButton } from "../../ui/ReloadButton";
 
 const STATUS_LABELS: Record<number, string> = {
   301: "301 – Moved Permanently",
@@ -227,7 +229,7 @@ export function RedirectsPage() {
     input.click();
   };
 
-  const columns: GridColumn<Row>[] = [
+  const allColumns: GridColumn<Row>[] = [
     {
       key: "source_type",
       header: t("redirects.type"),
@@ -241,7 +243,7 @@ export function RedirectsPage() {
       ],
     },
     { key: "site_id", header: t("redirects.source_site"), width: 140, type: "select", editable: true, options: siteOptions, value: (row) => siteValue(row.site_id) },
-    { key: "source", header: t("redirects.source"), width: 240, editable: true, mono: true, placeholder: "/alter-pfad" },
+    { key: "source", required: true, header: t("redirects.source"), width: 240, editable: true, mono: true, placeholder: "/alter-pfad" },
     { key: "target_site_id", header: t("redirects.target_site"), width: 140, type: "select", editable: true, options: siteOptions, value: (row) => siteValue(row.target_site_id) },
     {
       key: "target",
@@ -277,14 +279,14 @@ export function RedirectsPage() {
 
   const selectedRows = rows.filter((row) => selected.has(String(row.id)));
 
+  const profile = useColumnProfile("redirects", allColumns);
+
   return (
     <AdminWorkspace
+      extraActions={profile.control}
       meta={t("common.entries_count", { count: rows.length })}
       actions={
         <>
-          <button type="button" className="primary" onClick={addDraft}>
-            <Icon name="add" aria-hidden /> {t("redirects.new_simple")}
-          </button>
           <button type="button" className={expert ? "is-toggled" : undefined} aria-pressed={expert} onClick={() => setExpert((value) => !value)}>
             <Icon name="build" aria-hidden /> {t("redirects.mode_expert")}
           </button>
@@ -310,9 +312,10 @@ export function RedirectsPage() {
       footerLabel={t("redirects.title")}
       footerInfo={
         <>
-          <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} onClick={load}>
-            <Icon name="refresh" aria-hidden />
+          <button type="button" onClick={addDraft}>
+            <Icon name="add" aria-hidden /> {t("redirects.new_simple")}
           </button>
+          <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </>
       }
@@ -330,7 +333,7 @@ export function RedirectsPage() {
       <DataGrid
         ariaLabel={t("redirects.title")}
         rows={gridRows}
-        columns={columns}
+        columns={profile.columns}
         rowKey={(row) => String(row.id)}
         storageKey={`redirects${expert ? "-expert" : ""}`}
         loading={loading}

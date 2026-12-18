@@ -35,6 +35,46 @@ export interface SettingsSidebarProps {
   onSectionChange?: (key: string) => void;
 }
 
+/**
+ * One titled block inside a sidebar section (fields, switches, hints).
+ * Hosts compose their sections from groups so every sidebar shares the
+ * same rhythm: small group title, stacked fields, divider between groups.
+ */
+export function SidebarGroup({
+  title,
+  icon,
+  aside,
+  children,
+}: {
+  title?: string;
+  icon?: string;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="sidebar-group">
+      {(title || aside) && (
+        <div className="sidebar-group-title">
+          {icon && <Icon name={icon} aria-hidden />}
+          {title && <span>{title}</span>}
+          {aside && <span className="sidebar-group-aside">{aside}</span>}
+        </div>
+      )}
+      <div className="sidebar-group-body">{children}</div>
+    </div>
+  );
+}
+
+/** Label/value row inside a sidebar group (read-only facts). */
+export function SidebarFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="sidebar-fact">
+      <span>{label}</span>
+      <strong>{children}</strong>
+    </div>
+  );
+}
+
 export function SettingsSidebar({
   label,
   sections,
@@ -96,7 +136,11 @@ export function SettingsSidebar({
       <aside hidden={!open} className="settings-sidebar-panel" aria-label={label}>
         {sections.map((section) => (
           <section key={section.key} className="settings-sidebar-section" hidden={activeKey !== section.key}>
-            {section.content}
+            <header className="settings-sidebar-head">
+              <Icon name={section.icon} aria-hidden />
+              <h3>{section.label}</h3>
+            </header>
+            <div className="settings-sidebar-body">{section.content}</div>
           </section>
         ))}
       </aside>

@@ -129,7 +129,7 @@ export function SelectOptionsPage() {
     >
       {(active, open) =>
         open.map((id) => (
-          <div key={String(id)} className="settings-editor" hidden={String(id) !== String(active)}>
+          <div key={String(id)} className="settings-editor settings-editor-flush" hidden={String(id) !== String(active)}>
             <SelectOptionsTab
               listKey={String(id)}
               embedded

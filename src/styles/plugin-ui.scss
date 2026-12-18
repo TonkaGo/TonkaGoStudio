@@ -1,0 +1,33 @@
+// Stylesheet for bundle pages (plugin iframes): /admin/plugin-ui.css.
+// Built by scripts/build-plugin-ui.mjs after the studio build, from the
+// same tokens and component partials as the studio itself, so bundle
+// pages follow every design change. See docs/bundles.md "Bundle-Seiten
+// im Studio-Design" in the core for the class conventions.
+@use "variables" as *;
+@use "mixins" as *;
+@use "base";
+
+@use "components/buttons";
+@use "components/studio-form-elements";
+@use "components/section-subnav";
+@use "components/country-picker";
+@use "components/address-fields";
+@use "components/flag-icon";
+@use "components/action-footer";
+@use "components/page-frame";
+@use "components/modals";
+@use "components/data-grid";
+@use "components/plugin-page";
+
+// The font file ships next to the stylesheet (dist/plugin-ui/).
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 200;
+  font-display: block;
+  src: url("plugin-ui/material-symbols-outlined.woff2") format("woff2");
+}
+
+.material-symbol {
+  @include icon-glyph;
+}

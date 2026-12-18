@@ -54,6 +54,10 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/quantity-values";
     case "emails":
       return "/admin/emails";
+    case "notes":
+      return "/admin/notes";
+    case "seo-robots":
+      return "/admin/seo/robots";
     case "settings":
       return "/admin/settings";
     case "cronjobs":
@@ -72,6 +76,8 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/recyclebin";
     case "redirects":
       return "/admin/redirects";
+    case "routes":
+      return "/admin/routes";
     case "website-settings":
       return "/admin/website-settings";
     case "profile":
@@ -115,6 +121,10 @@ export function tabFromPath(pathname: string): TabTarget | null {
       if (second === "grid") return { kind: "asset-grid", ref: 0, title: "Assets" };
       if (second) return { kind: "asset", ref: Number(second), title: `Asset ${second}` };
       return null;
+    case "assets-grid":
+      // The URL pathForTab gives the asset grid; without this case a reload or
+      // history step fell through to the dashboard.
+      return { kind: "asset-grid", ref: 0, title: t("layout.nav_assets") };
     case "objects-grid":
       if (second) return { kind: "object-grid", ref: Number(second), title: t("objects.grid_title") };
       return { kind: "object-grid", ref: 0, title: t("objects.grid_title") };
@@ -124,6 +134,11 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "language-list", ref: 0, title: t("languages.title") };
     case "emails":
       return { kind: "emails", ref: 0, title: t("emaillog.title") };
+    case "notes":
+      return { kind: "notes", ref: 0, title: t("notes.overview_title") };
+    case "seo":
+      if (second === "robots") return { kind: "seo-robots", ref: 0, title: t("seo.robots_title") };
+      return { kind: "seo-robots", ref: 0, title: t("seo.robots_title") };
     case "users":
       return { kind: "users", ref: 0, title: t("users.title") };
     case "roles":
@@ -160,6 +175,8 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "recyclebin", ref: 0, title: "Papierkorb" };
     case "redirects":
       return { kind: "redirects", ref: 0, title: t("redirects.title") };
+    case "routes":
+      return { kind: "routes", ref: 0, title: t("routes.title") };
     case "website-settings":
       return { kind: "website-settings", ref: 0, title: t("website.title") };
     case "profile":

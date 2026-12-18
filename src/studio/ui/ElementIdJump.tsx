@@ -9,8 +9,11 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { Icon } from "./Icon";
 import { useToastStore } from "./toastStore";
+import { pathForTab } from "../workspace/tabRoutes";
 
 export interface ElementIdJumpProps {
+  /** Element kind: builds the deeplink (/admin/documents/11 …). */
+  kind: "document" | "asset" | "object";
   /** Current element id; the field shows it and resets to it. */
   elementId: number;
   /** Full path for the copy menu (e.g. /login/ca-token), if known. */
@@ -29,7 +32,7 @@ export function isValidJumpID(value: string, currentID: number): number | null {
   return target;
 }
 
-export function ElementIdJump({ elementId, path, onJump, onLocate }: ElementIdJumpProps) {
+export function ElementIdJump({ kind, elementId, path, onJump, onLocate }: ElementIdJumpProps) {
   const t = useT();
   const pushToast = useToastStore((state) => state.push);
   const [jumpID, setJumpID] = useState(String(elementId));
@@ -81,12 +84,14 @@ export function ElementIdJump({ elementId, path, onJump, onLocate }: ElementIdJu
     }
   };
 
+  // The tab URL of this element (ids are unique per kind only, so the
+  // kind is part of the link); opens the editor tab after login too.
   // Built lazily: the widget may render in non-browser contexts
   // (tests) where window is unavailable.
-  const deeplink = () =>
-    typeof window !== "undefined"
-      ? `${window.location.origin}/admin/element/${elementId}`
-      : `/admin/element/${elementId}`;
+  const deeplink = () => {
+    const tabPath = pathForTab({ kind, ref: elementId });
+    return typeof window !== "undefined" ? `${window.location.origin}${tabPath}` : tabPath;
+  };
 
   return (
     <span className="element-id-jump">

@@ -1,9 +1,9 @@
 import { useT } from "../../i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { getAsset, listAssetChildren } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
 import { getObject, listClasses } from "../../../api/endpoints";
-import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
+import { DRAG_TYPES, ElementSelector, draggedElementKind, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { TokenListField } from "../../ui/TokenListField";
 import { moveToken } from "../../ui/tokenList";
 import { Modal } from "../../ui/Modal";
@@ -131,14 +131,18 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
     setChecking(true);
     try {
       if (field.allowed?.length && !field.allowed.includes(kind)) throw new Error(t("selector.kind_not_allowed"));
+      let resolvedPath = path;
       if (kind === "asset") {
         const asset = await getAsset(id);
         if (field.allowed_asset_types?.length && !field.allowed_asset_types.includes(asset.type)) throw new Error(t("selector.asset_type_not_allowed"));
+        resolvedPath ||= asset.path;
       } else if (kind === "document") {
         const document = await getDocument(id);
         if (field.allowed_document_types?.length && !field.allowed_document_types.includes(document.type)) throw new Error(t("selector.document_type_not_allowed"));
+        resolvedPath ||= document.path;
       } else {
         const detail = await getObject(id);
+        resolvedPath ||= detail.object.path;
         if (field.allowed_object_types?.length && !field.allowed_object_types.includes(detail.object.type)) throw new Error(t("bricks.object_type_not_allowed"));
         if (detail.object.type === "object" && field.allowed_classes?.length) {
           const classes = await listClasses();
@@ -149,7 +153,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
         }
       }
       setElements((current) => ({ ...current, [field.name]: { type: kind, id } }));
-      setPaths((current) => ({ ...current, [field.name]: path }));
+      setPaths((current) => ({ ...current, [field.name]: resolvedPath }));
       setInvalidFields((current) => current.filter((name) => name !== field.name));
     } catch (reason) {
       pushErrorToast(reason instanceof Error ? reason.message : t("selector.pick_failed"));
@@ -157,6 +161,41 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
       setChecking(false);
     }
   };
+
+  // Drag & drop from the studio trees: the dialog keeps the sidebar
+  // free, every reference field is a drop zone for the kinds it takes.
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const dropKinds = (field: BrickField): ElementSelectorKind[] =>
+    field.type === "element" ? (field.allowed?.length ? field.allowed : ["asset", "document", "object"]) : ["asset"];
+  const onFieldDrop = (event: DragEvent<HTMLDivElement>, field: BrickField) => {
+    const kind = draggedElementKind(event.dataTransfer.types, dropKinds(field));
+    setDropTarget(null);
+    if (!kind || checking) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = Number(event.dataTransfer.getData(DRAG_TYPES[kind]));
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    if (field.type === "element") void chooseElement(field, kind, id, "");
+    else if (field.type === "assetlist") void chooseAssetForList(field, id, "");
+    else void chooseFolder(field.name, id);
+  };
+  const dropZone = (field: BrickField, child: ReactNode) => (
+    <div className={`brick-setting-drop${dropTarget === field.name ? " is-drop-active" : ""}`}
+      onDragOver={(event) => {
+        if (checking || !draggedElementKind(event.dataTransfer.types, dropKinds(field))) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = "copy";
+        if (dropTarget !== field.name) setDropTarget(field.name);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null);
+      }}
+      onDrop={(event) => onFieldDrop(event, field)}>
+      {child}
+    </div>
+  );
+  const hasDropFields = settings.some((field) => field.type === "element" || field.type === "assetlist" || field.type === "asset_folder");
 
   const selectingField = settings.find((field) => field.name === selecting);
   const invalidSelect = settings.some((field) =>
@@ -169,7 +208,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
 
   return (
     <>
-      <Modal title={t("bricks.settings_title", { label })} onClose={onClose} className="brick-settings-modal" footer={
+      <Modal title={t("bricks.settings_title", { label })} onClose={onClose} className="brick-settings-modal" icon="tune" keepSidebar blockDragEvents footer={
         <>
           <button type="button" onClick={onClose}>{t("common.cancel")}</button>
           <button type="button" className="primary" disabled={checking || invalidSelect || invalidFields.length > 0 || thumbnailUnavailable}
@@ -206,7 +245,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
                   ]}
                   onChange={(value) => setValue(field.name, value)}
                 />
-              ) : field.type === "element" ? (
+              ) : field.type === "element" ? dropZone(field, (
                 <TokenListField
                   disabled={checking}
                   maxItems={1}
@@ -223,7 +262,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
                   onAdd={() => setSelecting(field.name)}
                   addLabel={t("selector.pick_element")}
                 />
-              ) : field.type === "asset_folder" ? (
+              )) : field.type === "asset_folder" ? dropZone(field, (
                 <TokenListField
                   disabled={checking}
                   maxItems={1}
@@ -237,7 +276,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
                   onAdd={() => setSelecting(field.name)}
                   addLabel={t("bricks.choose_folder")}
                 />
-              ) : field.type === "assetlist" ? (
+              )) : field.type === "assetlist" ? dropZone(field, (
                 <TokenListField
                   disabled={checking}
                   maxItems={field.max_items && field.max_items > 0 ? field.max_items : undefined}
@@ -261,12 +300,13 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
                   onAdd={() => setSelecting(field.name)}
                   addLabel={t("selector.pick_element")}
                 />
-              ) : <span role="alert">{t("bricks.unknown_setting_type")} {field.type}</span>}
+              )) : <span role="alert">{t("bricks.unknown_setting_type")} {field.type}</span>}
             </div>
           ))}
           {invalidSelect && <p role="alert">{t("bricks.invalid_saved_selection")}</p>}
           {invalidFields.length > 0 && <p role="alert">{t("bricks.invalid_settings", { fields: invalidFields.join(", ") })}</p>}
           {thumbnailError && thumbnailUnavailable && <p role="alert">{t("thumbnails.load_failed")} {thumbnailError}</p>}
+          {hasDropFields && <p className="hint">{t("bricks.drop_hint")}</p>}
           <p className="hint">{t("bricks.preview_after_save_hint")}</p>
       </Modal>
       <ElementSelector open={selecting !== null} kinds={selectingField?.type === "element" ? selectingField.allowed : ["asset"]}

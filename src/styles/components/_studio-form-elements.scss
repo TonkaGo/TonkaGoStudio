@@ -60,6 +60,21 @@
   }
 }
 
+// Alone in a table cell (or a plain block) the inline box sits on the
+// text baseline with strut space below and looks too low; as a block it
+// is centred by the cell's vertical-align instead.
+td > .studio-switch,
+th > .studio-switch,
+td > span > .studio-switch:only-child {
+  display: flex;
+  width: fit-content;
+}
+
+td:has(> .studio-switch) {
+  vertical-align: middle;
+}
+
+
 .studio-field {
   display: flex;
   flex-direction: column;

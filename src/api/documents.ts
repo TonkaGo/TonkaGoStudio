@@ -49,6 +49,8 @@ export interface DocumentSite {
   name: string;
   default_language: string;
   root_document_id: number | null;
+  /** Path of the root document ("" without root). */
+  root_path?: string;
   domains: string[];
   error_document_id: number | null;
   error_documents: Record<string, number>;
@@ -154,11 +156,12 @@ export async function publishDocument(
 }
 
 // getDocumentDraft returns the calling user's autosave draft or null
-// when none exists (404). The draft is private per document and user;
+// when none exists (204; older servers answered 404). The draft is private per document and user;
 // "differs" marks work the plain working chain does not hold.
 export async function getDocumentDraft(id: number): Promise<{ editables: DocumentEditableRow[]; updated_at: string; base_version: number | null; differs: boolean } | null> {
   try {
-    return await apiJson<{ editables: DocumentEditableRow[]; updated_at: string; base_version: number | null; differs: boolean }>(`/documents/${id}/draft`);
+    const draft = await apiJson<{ editables: DocumentEditableRow[]; updated_at: string; base_version: number | null; differs: boolean } | undefined>(`/documents/${id}/draft`);
+    return draft ?? null;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;

@@ -107,6 +107,7 @@ export function RolesPage() {
                 close(String(id));
                 void load();
               }}
+              onSaved={() => void load()}
               onDeleted={() => {
                 close(String(id));
                 void load();
