@@ -34,7 +34,8 @@ import { CountryPicker } from "../../ui/CountryPicker";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
-import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
+import { FooterMoreMenu, type FooterMoreMenuItem } from "../../ui/FooterMoreMenu";
+import { ReloadButton } from "../../ui/ReloadButton";
 import { isFieldLocked, useAdminModeStore } from "../../ui/adminModeStore";
 import { collectionEntryString, flattenData, flattenLocalized, parseCollectionEntryValue, parseDateRangeValue, parseQuantityValue, sliderBoundsOf, translateLayoutText } from "./objectFieldValues";
 import { EditorShell } from "../../ui/EditorShell";
@@ -122,6 +123,7 @@ export function ObjectTab({ objectId }: Props) {
 
   const [busy, setBusy] = useState(false);
   const [activePanel, setActivePanel] = useState<ObjectPanel>("edit");
+  const [propertiesNonce, setPropertiesNonce] = useState(0);
 
   useEffect(() => {
     setActivePanel("edit");
@@ -196,11 +198,11 @@ export function ObjectTab({ objectId }: Props) {
     };
   }, [selectedLanguage]);
 
-  useEffect(() => {
+  const load = useCallback(async (): Promise<boolean> => {
     if (objectId === 0) {
-      return;
+      return false;
     }
-    void api
+    return api
       .getObject(objectId)
       .then((loaded) => {
         setDetail(loaded);
@@ -219,9 +221,22 @@ export function ObjectTab({ objectId }: Props) {
           data: flattenData(loaded.class_definition, values),
         });
         setLocalizedData(flattenLocalized(loaded.class_definition, values));
+        return true;
       })
-      .catch((err) => pushErrorToast(messageOf(err)));
+      .catch((err) => { pushErrorToast(messageOf(err)); return false; });
   }, [objectId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // The reload button drops unsaved input (it asks before).
+  const reload = async () => {
+    if (await load()) {
+      setPropertiesNonce((current) => current + 1);
+      setDirty(activeKey, false);
+    }
+  };
 
   const selectedClass = objectId === 0 ? classes.find((candidate) => candidate.name === state.className) : undefined;
   const definition = detail?.class_definition ?? selectedClass?.definition ?? null;
@@ -293,7 +308,8 @@ export function ObjectTab({ objectId }: Props) {
     },
   } : null;
 
-  const save = async () => {
+  // save stores a draft version and returns its number (null: not saved).
+  const save = async (): Promise<number | null> => {
     setBusy(true);
     try {
       if (propertiesSaveRef.current) {
@@ -302,7 +318,7 @@ export function ObjectTab({ objectId }: Props) {
     } catch (err) {
       pushErrorToast(messageOf(err));
       setBusy(false);
-      return;
+      return null;
     }
    ;
     try {
@@ -319,7 +335,7 @@ export function ObjectTab({ objectId }: Props) {
         openObjectTab(created.id, created.path);
         // Tell the trees to reload so the new node appears.
         window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
-        return;
+        return null;
       }
       const result = detail?.inheritance && definition
         ? await api.saveInheritedObject(csrfToken ?? "", objectId,
@@ -343,15 +359,23 @@ export function ObjectTab({ objectId }: Props) {
       }));
       setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data));
       setDirty(activeKey, false);
+      return refreshed.versions[0]?.number ?? 0;
     } catch (err) {
-      pushErrorToast(messageOf(err));;
+      pushErrorToast(messageOf(err));
+      return null;
     } finally {
       setBusy(false);
     }
   };
 
   const publish = async (action: "publish" | "unpublish") => {
-    if (detail?.inheritance && isDirty) {
+    // Publishing includes what is in the form, like for pages and assets.
+    let version = baseVersion;
+    if (isDirty && action === "publish") {
+      const saved = await save();
+      if (saved === null) return;
+      version = saved;
+    } else if (isDirty && detail?.inheritance) {
       pushErrorToast(t("objects.save_first"));
       return;
     }
@@ -360,8 +384,8 @@ export function ObjectTab({ objectId }: Props) {
     try {
       const result =
         action === "publish"
-          ? await api.publishObject(csrfToken ?? "", objectId, baseVersion)
-          : await api.unpublishObject(csrfToken ?? "", objectId, baseVersion);
+          ? await api.publishObject(csrfToken ?? "", objectId, version)
+          : await api.unpublishObject(csrfToken ?? "", objectId, version);
       useToastStore.getState().push(
         action === "publish"
           ? t("objects.published_version", { version: result.version })
@@ -495,6 +519,31 @@ export function ObjectTab({ objectId }: Props) {
     );
   }
 
+  const moreItems: FooterMoreMenuItem[] = [
+    ...(!isCreate && editorActions.length > 0
+      ? [{
+          label: t("documents.ai_menu"),
+          icon: "auto_awesome",
+          onClick: () => undefined,
+          children: editorActions.map((spec) => ({
+            label: spec.label,
+            icon: spec.icon ?? "extension",
+            onClick: () => void runEditorAction(spec),
+          })),
+        }]
+      : []),
+    ...(!isCreate && published
+      ? [{ label: t("objects.withdraw"), icon: "unpublished", onClick: () => void publish("unpublish") }]
+      : []),
+    ...(canAdminMode
+      ? [{
+          label: adminMode ? t("objects.admin_mode_off") : t("objects.admin_mode_on"),
+          icon: adminMode ? "lock" : "admin_panel_settings",
+          onClick: () => setAdminMode(!adminMode),
+        }]
+      : []),
+  ];
+
   return (
     <EditorShell className="object-tab" header={<>
       {!isCreate && (
@@ -519,6 +568,11 @@ export function ObjectTab({ objectId }: Props) {
       <ActionFooter
         label={t("objects.actions")}
         info={<>
+          {!isCreate && <ReloadButton disabled={busy} dirty={isDirty} onReload={reload} />}
+          {moreItems.length > 0 && <FooterMoreMenu label={t("documents.more")} disabled={busy} items={moreItems} />}
+          <strong title={detail?.object.path ?? state.key}>
+            {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
+          </strong>
           {localizedFields.length > 0 && (
             <span className="language-picker-footer">
               <LanguagePicker
@@ -538,54 +592,17 @@ export function ObjectTab({ objectId }: Props) {
               />
             </span>
           )}
-          <strong title={detail?.object.path ?? state.key}>
-            {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
-          </strong>
           {published && <span className="document-published">{t("objects.published_suffix")}</span>}
           {isDirty && <span>{t("objects.unsaved_suffix")}</span>}
         </>}
       >
-          <button type="button" disabled={busy} onClick={() => void save()}>
-            {isCreate ? t("common.create") : t("common.save")}
+          <button type="button" className={isCreate ? "primary" : undefined} disabled={busy} onClick={() => void save()}>
+            <Icon name="save" aria-hidden /> {isCreate ? t("common.create") : t("documents.save_draft")}
           </button>
           {!isCreate && (
-            <>
-              <button type="button" disabled={busy} onClick={() => void publish("publish")}>
-                {t("objects.publish")}
-              </button>
-              {published && (
-                <button type="button" disabled={busy} onClick={() => void publish("unpublish")}>
-                  {t("objects.withdraw")}
-                </button>
-              )}
-            </>
-          )}
-          {((!isCreate && editorActions.length > 0) || canAdminMode) && (
-            <FooterMoreMenu
-              label={t("documents.more")}
-              disabled={busy}
-              items={[
-                ...(!isCreate && editorActions.length > 0
-                  ? [{
-                      label: t("documents.ai_menu"),
-                      icon: "auto_awesome",
-                      onClick: () => undefined,
-                      children: editorActions.map((spec) => ({
-                        label: spec.label,
-                        icon: spec.icon ?? "extension",
-                        onClick: () => void runEditorAction(spec),
-                      })),
-                    }]
-                  : []),
-                ...(canAdminMode
-                  ? [{
-                      label: adminMode ? t("objects.admin_mode_off") : t("objects.admin_mode_on"),
-                      icon: adminMode ? "lock" : "admin_panel_settings",
-                      onClick: () => setAdminMode(!adminMode),
-                    }]
-                  : []),
-              ]}
-            />
+            <button type="button" className="primary" disabled={busy} onClick={() => void publish("publish")}>
+              <Icon name="publish" aria-hidden /> {t("documents.save_and_publish")}
+            </button>
           )}
       </ActionFooter>
     </>}>
@@ -684,7 +701,7 @@ export function ObjectTab({ objectId }: Props) {
           <>
             {(activePanel === "eigenschaften" || activePanel === "tags" || activePanel === "notizen" ||
               activePanel === "abhaengigkeiten" || activePanel === "zeitplan") && (
-              <ElementExtras kind="object" id={detail.object.id} section={activePanel} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
+              <ElementExtras key={`${activePanel}:${propertiesNonce}`} kind="object" id={detail.object.id} section={activePanel} onPropertiesDirtyChange={onPropertiesDirtyChange} propertiesSaveRef={propertiesSaveRef} />
             )}
           </>
         )}

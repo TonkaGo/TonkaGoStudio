@@ -29,6 +29,8 @@ interface Props {
   onCreateTranslation: (language: string, inherit: boolean) => void;
   onOpenLivePage: () => void;
   onOpenPreviewWindow: () => void;
+  // E-mail documents: test send to one address.
+  onSendTest?: () => void;
   // Current document for bundle editor actions (SDK registry).
   currentDocument?: Document;
 }
@@ -57,6 +59,7 @@ export function DocumentMoreMenu({
   onCreateTranslation,
   onOpenLivePage,
   onOpenPreviewWindow,
+  onSendTest,
   currentDocument,
 }: Props) {
   // Bundle editor actions (declarative integration + native SDK):
@@ -259,6 +262,21 @@ export function DocumentMoreMenu({
           >
             <Icon name="visibility" aria-hidden /> {t("documents.preview_new_window")}
           </button>
+          {onSendTest && (
+            <button
+              type="button"
+              className="document-more-item"
+              title={t("documents.send_test_hint")}
+              onMouseEnter={closeCascade}
+              onClick={() => {
+                closeCascade();
+                onToggle();
+                onSendTest();
+              }}
+            >
+              <Icon name="outgoing_mail" aria-hidden /> {t("documents.send_test")}
+            </button>
+          )}
           {editorActions.length > 0 && (
             <div className={`document-more-item-host${aiOpen ? " is-open" : ""}`}>
               <button

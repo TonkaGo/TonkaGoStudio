@@ -42,6 +42,8 @@ interface SiteRow {
   domains: string[];
   error_document_id: number | null;
   redirect_unknown_domains: boolean;
+  mail_from?: string;
+  effective_mail_from?: string;
 }
 
 export function SettingsTab() {
@@ -115,9 +117,10 @@ export function SettingsTab() {
             domains,
             error_document_id: siteDraft.errorDocumentId,
             redirect_unknown_domains: siteDraft.redirectUnknown,
+            mail_from: siteDraft.mailFrom.trim(),
           }),
         }, csrfToken ?? "");
-        const next = { ...site, ...updated, domains, error_document_id: siteDraft.errorDocumentId, redirect_unknown_domains: siteDraft.redirectUnknown };
+        const next = { ...site, ...updated, domains, error_document_id: siteDraft.errorDocumentId, redirect_unknown_domains: siteDraft.redirectUnknown, mail_from: siteDraft.mailFrom.trim() };
         setSite(next);
         setSiteDraft(siteDraftOf(next));
       }
@@ -166,7 +169,7 @@ export function SettingsTab() {
     <label className="studio-field">
       <span className="studio-field-label">{entry(key)?.label ?? label}</span>
       <input type="number" min={min} max={max} value={valueOf(key)}
-        onChange={(event) => patch(key, numberOrNull(event.target.value) ?? "")} />
+        onChange={(event) => patch(key, numberOrNull(event.target.value))} />
     </label>
   );
   const mailSource = entry("mail.debug_to")?.effective_source;
@@ -222,6 +225,12 @@ export function SettingsTab() {
                   <input type="number" min={1} value={siteDraft.errorDocumentId ?? ""}
                     onChange={(event) => setSiteDraft({ ...siteDraft, errorDocumentId: event.target.value === "" ? null : Number(event.target.value) })} />
                 </label>
+                <label className="studio-field">
+                  <span className="studio-field-label">{t("settings.mail_from")}</span>
+                  <input value={siteDraft.mailFrom} placeholder={site.effective_mail_from || "info@example.test"}
+                    onChange={(event) => setSiteDraft({ ...siteDraft, mailFrom: event.target.value })} />
+                </label>
+                <p className="hint">{t("settings.mail_from_hint")}</p>
                 <p className="hint">{t("settings.sites_hint")}</p>
               </>
             ) : (
@@ -241,22 +250,23 @@ export function SettingsTab() {
                 </tr>
               </thead>
               <tbody>
-                {(["documents", "assets", "objects"] as const).map((kind) => (
+                {(["documents", "assets", "objects", "emails"] as const).map((kind) => (
                   <tr key={kind}>
-                    <th scope="row">{{ documents: t("settings.kind_documents"), assets: "Assets", objects: t("settings.kind_objects") }[kind]}</th>
+                    <th scope="row">{{ documents: t("settings.kind_documents"), assets: "Assets", objects: t("settings.kind_objects"), emails: t("settings.kind_emails") }[kind]}</th>
                     <td>
                       <input type="number" min={1} aria-label={`${t("settings.keep_recent")} (${kind})`} value={valueOf(`versions.keep_steps_${kind}`)}
-                        onChange={(event) => patch(`versions.keep_steps_${kind}`, numberOrNull(event.target.value) ?? "")} />
+                        onChange={(event) => patch(`versions.keep_steps_${kind}`, numberOrNull(event.target.value))} />
                     </td>
                     <td>
                       <input type="number" min={1} aria-label={`${t("settings.days")} (${kind})`} value={valueOf(`versions.keep_days_${kind}`)}
-                        onChange={(event) => patch(`versions.keep_days_${kind}`, numberOrNull(event.target.value) ?? "")} />
+                        onChange={(event) => patch(`versions.keep_days_${kind}`, numberOrNull(event.target.value))} />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <p className="hint">{t("settings.versions_retention_hint")}</p>
+            <p className="hint">{t("settings.emails_retention_hint")}</p>
           </section>
 
           <section className="studio-card">
@@ -296,6 +306,7 @@ interface SiteDraft {
   mainDomain: string;
   redirectUnknown: boolean;
   errorDocumentId: number | null;
+  mailFrom: string;
 }
 
 function siteDraftOf(site: SiteRow): SiteDraft {
@@ -303,6 +314,7 @@ function siteDraftOf(site: SiteRow): SiteDraft {
     mainDomain: site.domains[0] ?? "",
     redirectUnknown: site.redirect_unknown_domains,
     errorDocumentId: site.error_document_id,
+    mailFrom: site.mail_from ?? "",
   };
 }
 

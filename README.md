@@ -67,6 +67,9 @@ Abhängigkeiten, Notizen und Tags. Welche erscheinen, hängt vom Element ab.
 6. **Entwurf speichern** sichert den Stand, ohne ihn zu zeigen. **Speichern &
    Veröffentlichen** stellt ihn online.
 
+Den linken Rand der rechten Seitenleiste ziehen, um sie breiter oder schmaler zu
+machen. Die Breite gilt für alle Editoren; ein Doppelklick stellt sie zurück.
+
 Rechts finden sich ausserdem Sprache, SEO und Navigation der Seite. Das Auge in
 der Symbolleiste öffnet die Vorschau in Handy-, Tablet- und Desktop-Grösse.
 
@@ -74,6 +77,19 @@ der Symbolleiste öffnet die Vorschau in Handy-, Tablet- und Desktop-Grösse.
 keine Version. Weicht er beim nächsten Öffnen von der Seite ab, fragt das
 Studio, ob du ihn fortsetzen oder verwerfen willst. Abschalten lässt es sich in
 den Systemeinstellungen.
+
+### E-Mails
+
+1. Im Baum ein Dokument vom Typ **E-Mail** anlegen und den Inhalt gestalten.
+2. Rechts unter **E-Mail-Einstellungen** Betreff, Absender, Empfänger, CC, BCC
+   und Antwortadresse eintragen. Ohne Absender gilt der Absender der Website.
+   „An“ ist der Standardempfänger, zum Beispiel das Team.
+3. **Mehr → Test senden** schickt die E-Mail an eine Testadresse, **E-Mail jetzt
+   senden** in den E-Mail-Einstellungen an die eingetragenen Empfänger.
+
+**Verwaltung → Kommunikation → E-Mail-Log** zeigt jede gesendete E-Mail mit
+Parametern und Vorschau. Wie viele aufbewahrt werden, steht in den
+Systemeinstellungen unter **Versionen**.
 
 ### Zusammenarbeiten
 

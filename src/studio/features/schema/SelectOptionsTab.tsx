@@ -492,19 +492,23 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
       {!embedded && (
       <ActionFooter
         label={t("selectoptions.title")}
-        info={<strong>{title || key || t("selectoptions.new")}</strong>}
+        info={
+          <>
+            <button type="button" className="document-footer-reload" aria-label={t("common.reload")} title={t("common.reload")} disabled={busy} onClick={loadCurrent}>
+              <Icon name="refresh" aria-hidden />
+            </button>
+            <FooterMoreMenu
+              label={t("classes.more")}
+              disabled={busy}
+              items={[
+                { label: t("classes.export"), icon: "download", disabled: isNew, onClick: () => void exportList() },
+                { label: t("classes.import"), icon: "upload", disabled: busy, onClick: () => importInputRef.current?.click() },
+              ]}
+            />
+            <strong>{title || key || t("selectoptions.new")}</strong>
+          </>
+        }
       >
-        <button type="button" aria-label={t("common.reload")} title={t("common.reload")} disabled={busy} onClick={loadCurrent}>
-          <Icon name="refresh" aria-hidden />
-        </button>
-        <FooterMoreMenu
-          label={t("classes.more")}
-          disabled={busy}
-          items={[
-            { label: t("classes.export"), icon: "download", disabled: isNew, onClick: () => void exportList() },
-            { label: t("classes.import"), icon: "upload", disabled: busy, onClick: () => importInputRef.current?.click() },
-          ]}
-        />
         <input
           ref={importInputRef}
           type="file"

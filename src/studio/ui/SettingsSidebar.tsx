@@ -3,11 +3,14 @@
 // download panel. One icon rail on the left edge of the sidebar;
 // clicking a section icon opens that section (clicking the active
 // one or the tune button at the bottom collapses the panel).
+// The width is changed with the handle on the left edge and is the same
+// for every sidebar (SidebarResizer).
 // Content differs per host — the shell (styles, toggle behaviour,
 // aria wiring) is identical everywhere.
 import { useState, type ReactNode } from "react";
 
 import { Icon } from "./Icon";
+import { SidebarResizer } from "./SidebarResizer";
 
 export interface SettingsSidebarSection {
   key: string;
@@ -108,7 +111,8 @@ export function SettingsSidebar({
   const railSections = sections.filter((section) => section !== toggleSection);
 
   return (
-    <div className="settings-sidebar-container">
+    <div className={`settings-sidebar-container${open ? "" : " is-collapsed"}`}>
+      {open && <SidebarResizer />}
       <div className="settings-sidebar-rail" aria-label={label}>
         {railSections.map((section) => (
           <button

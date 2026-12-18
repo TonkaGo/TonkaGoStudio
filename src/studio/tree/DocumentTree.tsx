@@ -675,6 +675,7 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
   const [languages, setLanguages] = useState<{ code: string; name: string }[]>([]);
   const [errorDocumentID, setErrorDocumentID] = useState<number | null>(null);
   const [errorDocuments, setErrorDocuments] = useState<Record<string, number>>({});
+  const [mailFrom, setMailFrom] = useState("");
   const [redirectToMainDomain, setRedirectToMainDomain] = useState(false);
   const [isDefault, setIsDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -700,6 +701,7 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
           setAdditionalDomains(existing.domains.slice(1).join("\n"));
           setErrorDocumentID(existing.error_document_id);
           setErrorDocuments(existing.error_documents ?? {});
+          setMailFrom(existing.mail_from ?? "");
           setRedirectToMainDomain(existing.redirect_to_main_domain);
           setIsDefault(existing.is_default);
         }
@@ -723,6 +725,7 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
         error_documents: errorDocuments,
         redirect_to_main_domain: redirectToMainDomain,
         is_default: isDefault,
+        mail_from: mailFrom.trim(),
       });
       notifyTreeChanged();
       onClose();
@@ -773,6 +776,11 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
             onChange={(event) => setRedirectToMainDomain(event.target.checked)}
           />
         </label>
+        <label className="field">
+          <span>{t("settings.mail_from")}</span>
+          <input value={mailFrom} placeholder={site?.effective_mail_from || "info@example.test"} onChange={(event) => setMailFrom(event.target.value)} />
+        </label>
+        <p>{t("settings.mail_from_hint")}</p>
         <fieldset className="field">
           <legend>{t("tree.errordocuments")}</legend>
           <ErrorDocumentInput label={t("tree.default_errordoc")} value={errorDocumentID} onChange={setErrorDocumentID}

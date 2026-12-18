@@ -98,6 +98,7 @@ export async function listFieldTypes(): Promise<FieldType[]> {
 export interface PluginNavigationItem {
   key: string;
   label: string;
+  page_label?: string;
   icon?: string;
   parent?: string;
   route: string;

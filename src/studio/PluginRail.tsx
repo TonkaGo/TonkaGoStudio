@@ -88,7 +88,7 @@ export function pluginRailItems(plugins: PluginRegistration[], nav: ModuleNavSpe
     .flatMap((plugin) => plugin.navigation?.length
       ? plugin.navigation.map((item) => ({
           key: `plugin:${plugin.key}:${item.key}`,
-          label: item.label,
+          label: item.page_label || item.label,
           icon: item.icon || "extension",
           kind: "plugin" as const,
           ref: item.route,

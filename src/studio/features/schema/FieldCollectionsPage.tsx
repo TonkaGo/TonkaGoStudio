@@ -130,7 +130,7 @@ export function FieldCollectionsPage() {
       editorActions={activeActions}
       dirtyIds={editors.dirtyIds}
       emptyHint={t("collections.select_hint")}
-      footerActions={
+      footerMenu={
         activeActions ? (
           <FooterMoreMenu
             label={t("classes.more")}

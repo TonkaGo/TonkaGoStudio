@@ -22,7 +22,7 @@ import {
   type Document,
   type DocumentSite,
 } from "../../../api/documents";
-import { publicDocumentURL } from "../../shared/publicUrl";
+import { publicDocumentURL, siteOfPath } from "../../shared/publicUrl";
 import { listLanguages, type Language } from "../../../api/languages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { IframeLayoutEditor, type AreaRule, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
@@ -101,6 +101,8 @@ interface DocumentSettings {
   email_from: string;
   email_to: string;
   email_reply_to: string;
+  email_cc: string;
+  email_bcc: string;
 }
 
 const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
@@ -124,6 +126,8 @@ const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
   email_from: "",
   email_to: "",
   email_reply_to: "",
+  email_cc: "",
+  email_bcc: "",
 });
 
 // PreviewFrame toggles the editor-style editable outline inside the
@@ -584,6 +588,8 @@ export function DocumentTab({ documentId }: Props) {
       email_from: loaded.email_from ?? "",
       email_to: loaded.email_to ?? "",
       email_reply_to: loaded.email_reply_to ?? "",
+      email_cc: loaded.email_cc ?? "",
+      email_bcc: loaded.email_bcc ?? "",
     });
     const flats: Record<string, { name: string; type: string; data: Record<string, unknown> }> = {};
     for (const editable of loaded.editables) {
@@ -801,6 +807,19 @@ export function DocumentTab({ documentId }: Props) {
     }
   };
 
+  // Both ways to send use what is on screen: open changes are saved first.
+  const sendTest = async () => {
+    const testTo = await uiPrompt(t("documents.test_recipient_prompt"), "test@example.com", { title: t("documents.send_test") });
+    if (!testTo || (isDirty && !(await saveDocument()))) return;
+    await sendEmail(testTo);
+  };
+  const sendToRecipients = async () => {
+    const recipients = [settings.email_to, settings.email_cc, settings.email_bcc].map((value) => value.trim()).filter(Boolean).join(", ");
+    const confirmed = await uiConfirm(t("documents.send_confirm", { recipients }), { title: t("documents.send_email"), confirmLabel: t("documents.send") });
+    if (!confirmed || (isDirty && !(await saveDocument()))) return;
+    await sendEmail("");
+  };
+
   const publish = async () => {
     const settingsRevision = settingsRevisionRef.current;
     const editableRevision = editableRevisionRef.current;
@@ -952,6 +971,7 @@ export function DocumentTab({ documentId }: Props) {
             onCreateTranslation={(language, inherit) => void createTranslation(language, inherit)}
             onOpenLivePage={openLivePage}
             onOpenPreviewWindow={openPreviewWindow}
+            onSendTest={document.type === "email" && !busy ? () => void sendTest() : undefined}
           />
           <strong title={document.path}>{document.path}</strong>
           <span>{document.type}</span>
@@ -970,33 +990,6 @@ export function DocumentTab({ documentId }: Props) {
             <button type="button" disabled={busy} onClick={() => void saveDocument()}>
               <Icon name="save" /> {isEditable ? t("documents.save_draft") : t("common.save")}
             </button>
-          )}
-          {document.type === "email" && (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                title={t("documents.send_test_hint")}
-                onClick={async () => {
-                  const testTo = await uiPrompt(t("documents.test_recipient_prompt"), "test@example.com", { title: t("documents.send_test") });
-                  if (!testTo) {
-                    return;
-                  }
-                  void sendEmail(testTo);
-                }}
-              >
-                <Icon name="send" /> {t("documents.send_test")}
-              </button>
-              <button type="button" disabled={busy} onClick={() => {
-                void uiConfirm(t("documents.send_confirm", { recipients: settings.email_to }), { title: t("documents.send_email"), confirmLabel: "Senden" }).then((confirmed) => {
-                  if (confirmed) {
-                    void sendEmail("");
-                  }
-                });
-              }}>
-                <Icon name="send" /> {t("documents.send")}
-              </button>
-            </>
           )}
           <button type="button" className="primary" disabled={busy} onClick={() => void publish()}>
             <Icon name="publish" /> {t("documents.save_and_publish")}
@@ -1142,6 +1135,9 @@ export function DocumentTab({ documentId }: Props) {
                       languages={allLanguages}
                       onPatch={patchSettings}
                       section={item.key}
+                      defaultSender={siteOfPath(document.path, sites).site?.effective_mail_from ?? ""}
+                      busy={busy}
+                      onSendEmail={() => void sendToRecipients()}
                     />
                   ),
                 }))}
@@ -1359,6 +1355,9 @@ function DocumentSettingsSidebar({
   languages,
   onPatch,
   section,
+  defaultSender,
+  busy,
+  onSendEmail,
 }: {
   document: Document;
   settings: DocumentSettings;
@@ -1368,6 +1367,9 @@ function DocumentSettingsSidebar({
   languages: Language[];
   onPatch: (patch: Partial<DocumentSettings>) => void;
   section: string;
+  defaultSender: string;
+  busy: boolean;
+  onSendEmail: () => void;
 }) {
   const t = useT();
   const controllerOptions = [
@@ -1381,16 +1383,28 @@ function DocumentSettingsSidebar({
           <StudioField label={t("documents.email_subject")}>
             <input value={settings.email_subject} onChange={(event) => onPatch({ email_subject: event.target.value })} />
           </StudioField>
-          <StudioField label={t("documents.email_from")}>
-            <input value={settings.email_from} onChange={(event) => onPatch({ email_from: event.target.value })} />
+          <StudioField label={t("documents.email_from")} hint={t("documents.email_from_hint")}>
+            <input value={settings.email_from} placeholder={defaultSender} onChange={(event) => onPatch({ email_from: event.target.value })} />
           </StudioField>
-          <StudioField label={t("documents.email_to")}>
+          <StudioField label={t("documents.email_to")} hint={t("documents.email_to_hint")}>
             <input value={settings.email_to} onChange={(event) => onPatch({ email_to: event.target.value })} />
           </StudioField>
-          <StudioField label="Reply-To">
+          <StudioField label={t("documents.email_cc")}>
+            <input value={settings.email_cc} onChange={(event) => onPatch({ email_cc: event.target.value })} />
+          </StudioField>
+          <StudioField label={t("documents.email_bcc")}>
+            <input value={settings.email_bcc} onChange={(event) => onPatch({ email_bcc: event.target.value })} />
+          </StudioField>
+          <StudioField label={t("documents.email_reply_to")}>
             <input value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
           </StudioField>
           <p className="hint">{t("documents.body_publish_hint")}</p>
+        </SidebarGroup>
+        <SidebarGroup title={t("documents.send_email")} icon="send">
+          <button type="button" className="document-prompt-send" disabled={busy || settings.email_to.trim() === ""} onClick={onSendEmail}>
+            <Icon name="send" aria-hidden /> {t("documents.send_now")}
+          </button>
+          <p className="hint">{t(settings.email_to.trim() === "" ? "documents.send_needs_recipient" : "documents.send_now_hint")}</p>
         </SidebarGroup>
         <SidebarGroup title={t("documents.configuration")} icon="tune">
           <StudioField label={t("documents.email_template")} hint={t("documents.template_save_hint")}>

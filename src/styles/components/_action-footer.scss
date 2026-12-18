@@ -248,8 +248,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--tonkago-space-2);
-  max-height: 24rem;
+  max-height: min(60vh, 40rem);
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+// Who asked and when (history of the assistant).
+.document-prompt-meta {
+  color: var(--tonkago-color-text-muted);
+  font-size: var(--tonkago-font-size-xs);
 }
 
 .document-prompt-empty {

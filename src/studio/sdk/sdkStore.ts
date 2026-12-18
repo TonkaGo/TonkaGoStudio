@@ -103,6 +103,8 @@ export interface DocumentPanelRequest {
   areas: { name: string; allowed: string[] | null; limit: number }[];
   bricks: { key: string; label: string; description?: string; fields: { name: string; type: string; label?: string; options?: string[] }[] }[];
   history: { role: "user" | "assistant"; text: string }[];
+  // The same for all areas of one prompt: the bundle logs it once.
+  run?: string;
   // Proposal decisions of a "page" panel (apply/discard/undo).
   action?: "apply" | "discard" | "undo";
   proposal?: string;
@@ -127,6 +129,18 @@ export interface DocumentPanelResponse {
   proposal?: DocumentPanelProposal;
 }
 
+// DocumentPanelHistory is the stored log of a panel for one page, oldest
+// first; a message without a prompt of its own names the user as well.
+export interface DocumentPanelHistory {
+  messages?: {
+    role: "user" | "assistant" | "error";
+    text: string;
+    user?: string;
+    at?: string;
+    proposal?: DocumentPanelProposal;
+  }[];
+}
+
 // ModuleDocumentPanelSpec is one prompt panel in the settings sidebar
 // of the page editor (declarative: Integration.DocumentPanels).
 export interface ModuleDocumentPanelSpec {
@@ -146,6 +160,8 @@ export interface ModuleDocumentPanelSpec {
   groupLabel?: string;
   groupIcon?: string;
   send: (payload: DocumentPanelRequest) => Promise<DocumentPanelResponse>;
+  // history loads the stored log of a page (optional).
+  history?: (documentId: number) => Promise<DocumentPanelHistory>;
 }
 
 // ImageToolRequest is what an image-editor tool sends to its bundle:

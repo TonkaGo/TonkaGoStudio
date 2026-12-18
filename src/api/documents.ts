@@ -32,6 +32,8 @@ export interface Document {
   email_from?: string;
   email_to?: string;
   email_reply_to?: string;
+  email_cc?: string;
+  email_bcc?: string;
   // child_count comes with the tree list endpoints (0 for single Get).
   child_count?: number;
   updated_at: string;
@@ -57,6 +59,10 @@ export interface DocumentSite {
   redirect_to_main_domain: boolean;
   is_default: boolean;
   is_effective_default: boolean;
+  /** Sender of the site's mails ("" = SMTP default). */
+  mail_from?: string;
+  /** Sender that applies: the site's own or the SMTP default. */
+  effective_mail_from?: string;
 }
 
 export interface WysiwygStyle {
@@ -293,6 +299,7 @@ export interface DocumentSiteInput {
   error_documents?: Record<string, number> | null;
   redirect_to_main_domain?: boolean;
   is_default?: boolean;
+  mail_from?: string;
 }
 
 // removeDocumentHome turns a home page back into a normal page: it

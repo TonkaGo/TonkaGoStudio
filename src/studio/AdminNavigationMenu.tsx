@@ -139,7 +139,8 @@ export function pluginNavigationLinks(plugins: PluginRegistration[], moduleNav: 
     plugin.navigation?.length
       ? plugin.navigation.map((item) => ({
           label: item.label,
-          title: item.label,
+          // A group heading may name its own page differently.
+          title: item.page_label || item.label,
           route: item.route,
           icon: item.icon || "extension",
           railKey: pluginRailKey(plugin.key, item.key),
@@ -282,7 +283,7 @@ export function AdminNavigationMenu({
     const extensionLinks: AdminLink[] = [];
     const entries = pluginNavigationLinks(plugins, moduleNav);
     const toLink = (entry: (typeof entries)[number]): AdminLink => ({
-      label: entry.label,
+      label: entry.title,
       title: entry.title,
       kind: "plugin" as TabKind,
       ref: entry.route,
