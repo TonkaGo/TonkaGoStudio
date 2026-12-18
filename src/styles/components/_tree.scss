@@ -341,3 +341,72 @@
 }
 
 /* Class editor "Mehr" (More) export/import menu */
+
+// Hover preview of image assets in the asset tree (AssetHoverPreview):
+// a small card next to the pointer; it never takes pointer events, so
+// clicks and drags go to the row underneath.
+.asset-hover-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2500;
+  width: max-content;
+  max-width: 232px;
+  padding: var(--tonkago-space-2);
+  background: var(--tonkago-color-surface);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  box-shadow: var(--tonkago-shadow-lg);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+
+  &.is-loaded {
+    opacity: 1;
+  }
+
+  &__media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 120px;
+    min-height: 80px;
+    background:
+      repeating-conic-gradient(var(--tonkago-color-surface-muted) 0% 25%, transparent 0% 50%)
+      50% / 16px 16px;
+    border-radius: var(--tonkago-radius-sm);
+    overflow: hidden;
+
+    img {
+      display: block;
+      max-width: 216px;
+      max-height: 200px;
+      object-fit: contain;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: var(--tonkago-space-2);
+    font-size: var(--tonkago-font-size-xs);
+    line-height: 1.3;
+  }
+
+  &__name {
+    color: var(--tonkago-color-text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  &__size {
+    color: var(--tonkago-color-text-muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asset-hover-preview {
+    transition: none;
+  }
+}
