@@ -882,13 +882,13 @@ export function DocumentTab({ documentId }: Props) {
 
   // sendEmail delivers the email document (testTo: Test send to one
   // address instead of the envelope recipients).
-  const sendEmail = async (testTo: string) => {
+  const sendEmail = async (testTo: string, recipients?: { to: string; cc: string; bcc: string }) => {
     setBusy(true);
    ;
     try {
       const response = await apiFetch(`/documents/${documentId}/email/send`, {
         method: "POST",
-        body: JSON.stringify({ test_to: testTo || undefined }),
+        body: JSON.stringify({ test_to: testTo || undefined, recipients }),
       }, csrfToken ?? "");
       const result = await response.json() as { status?: string };
       if (result.status === "sent") {
@@ -913,7 +913,8 @@ export function DocumentTab({ documentId }: Props) {
     const recipients = [settings.email_to, settings.email_cc, settings.email_bcc].map((value) => value.trim()).filter(Boolean).join(", ");
     const confirmed = await uiConfirm(t("documents.send_confirm", { recipients }), { title: t("documents.send_email"), confirmLabel: t("documents.send") });
     if (!confirmed || (isDirty && !(await saveDocument()))) return;
-    await sendEmail("");
+    // The server sends only when these are still the stored addresses.
+    await sendEmail("", { to: settings.email_to, cc: settings.email_cc, bcc: settings.email_bcc });
   };
 
   const publish = async () => {
