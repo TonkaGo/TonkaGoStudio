@@ -18,7 +18,8 @@ wird diese Datei bei neuen Konventionen mitgepflegt.
 
 ## 1. Sprache & Form
 
-- Code/Bezeichner/Commits Englisch; **UI-Texte Deutsch**.
+- Code/Bezeichner/Commits Englisch; UI-Texte nur über
+  `t("schluessel")`, Kataloge in `translations/studio-*.csv` des Cores.
 - React-Funktionskomponenten mit Hooks, kein Klassen-Komponenten-Code.
 - Fachliche Tabs und ihre Hilfsbausteine liegen gemeinsam unter
   `src/studio/features/<fachbereich>/`. Workspace-Ansichten liegen in
