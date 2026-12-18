@@ -101,7 +101,7 @@ export interface DocumentPanelRequest {
   area: string;
   language: string;
   areas: { name: string; allowed: string[] | null; limit: number }[];
-  bricks: { key: string; label: string; description?: string; fields: { name: string; type: string; label?: string; options?: string[] }[] }[];
+  bricks: { key: string; label: string; description?: string; fields: { name: string; type: string; label?: string; options?: string[]; asset_types?: string[] }[] }[];
   history: { role: "user" | "assistant"; text: string }[];
   // The same for all areas of one prompt: the bundle logs it once.
   run?: string;

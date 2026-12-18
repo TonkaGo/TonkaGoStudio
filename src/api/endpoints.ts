@@ -318,6 +318,10 @@ export async function unpublishObject(csrfToken: string, id: number, baseVersion
   }, csrfToken);
 }
 
+export async function deleteObjectVersion(csrfToken: string, id: number, version: number): Promise<void> {
+  await apiFetch(`/objects/${id}/versions/${version}`, { method: "DELETE" }, csrfToken);
+}
+
 export async function restoreObject(csrfToken: string, id: number, number_: number): Promise<VersionResult> {
   return apiJson<VersionResult>(`/objects/${id}/restore`, {
     method: "POST",

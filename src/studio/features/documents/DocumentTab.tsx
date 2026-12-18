@@ -55,6 +55,54 @@ import { useSdkStore } from "../../sdk/sdkStore";
 import { DocumentPanelGroup, panelGroups } from "./DocumentPromptPanel";
 import { locateInTree as locateElement } from "../../tree/locate";
 
+type FlatEditables = Record<string, { name: string; type: string; data: Record<string, unknown> }>;
+type AreaData = Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }>;
+
+// splitEditables sorts stored rows into brick areas and flat editables.
+function splitEditables(editables: { name: string; type: string; data?: unknown }[]): { flats: FlatEditables; stored: AreaData } {
+  const flats: Record<string, { name: string; type: string; data: Record<string, unknown> }> = {};
+  for (const editable of editables) {
+    if (editable.name.startsWith("areas:")) {
+      continue;
+    }
+    // Unwrap legacy double-encoded editable rows.
+    let data = editable.data as unknown;
+    if (typeof data === "string") {
+      try {
+        data = JSON.parse(data);
+      } catch {
+        data = null;
+      }
+    }
+    flats[editable.name] = {
+      name: editable.name,
+      type: editable.type,
+      data: data && typeof data === "object" ? (data as Record<string, unknown>) : {},
+    };
+  }
+  const stored: Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }> = {};
+  for (const editable of editables) {
+    if (!editable.name.startsWith("areas:")) {
+      continue;
+    }
+    // Brick-area rows from older builds may also be double-encoded.
+    let content = editable.data as unknown;
+    if (typeof content === "string") {
+      try {
+        content = JSON.parse(content);
+      } catch {
+        content = null;
+      }
+    }
+    if (content && typeof content === "object" && Array.isArray((content as { bricks?: unknown }).bricks)) {
+      stored[editable.name] = content as { bricks: { id: string; type: string; data: Record<string, unknown> }[] };
+    } else {
+      stored[editable.name] = { bricks: [] };
+    }
+  }
+  return { flats, stored };
+}
+
 // Link target modes of a link document (editor-style): external URL,
 // mailto: address or an internal reference to a document/asset by ID —
 // internal targets resolve at read time so moves keep URLs alive.
@@ -190,6 +238,7 @@ export function DocumentTab({ documentId }: Props) {
   const studioLanguage = useAuthStore((state) => state.user?.language);
   const tabKey = `document:${documentId}`;
   const setDirty = useTabsStore((state) => state.setDirty);
+  const tabActive = useTabsStore((state) => state.activeKey === tabKey);
   const openTab = useOpenTab();
   const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === tabKey && tab.dirty));
   const { foreignHolder, takeover } = useEditLock("document", documentId);
@@ -476,6 +525,17 @@ export function DocumentTab({ documentId }: Props) {
   // version content hash. The first payload write after loading is
   // suppressed so a fresh open never creates a no-op save.
   const loadedForRef = useRef<number>(0);
+  // The newest editor content for callbacks that outlive a render (an AI
+  // request takes a while).
+  const areaDataRef = useRef<AreaData>(areaData);
+  areaDataRef.current = areaData;
+  const flatEditablesRef = useRef<FlatEditables>(flatEditables);
+  flatEditablesRef.current = flatEditables;
+  // Content the last draft write covered, and the state before the last
+  // AI request (undo).
+  const draftRevisionRef = useRef(0);
+  const ownDraftRef = useRef(false);
+  const beforeAIRef = useRef<{ areas: AreaData; flats: FlatEditables } | null>(null);
   const editableRevisionRef = useRef(0);
   const committedRevisionRef = useRef(0);
   const manualWritesRef = useRef(0);
@@ -518,7 +578,8 @@ export function DocumentTab({ documentId }: Props) {
   // buildEditablesPayload serializes the brick areas plus the template
   // placed flat editables for save and publish.
   const buildEditablesPayload = () => {
-    const editables = Object.entries(areaData).map(([name, content]) => ({
+    const flatEditables = flatEditablesRef.current;
+    const editables = Object.entries(areaDataRef.current).map(([name, content]) => ({
       name,
       type: "block",
       data: JSON.stringify(content),
@@ -591,26 +652,7 @@ export function DocumentTab({ documentId }: Props) {
       email_cc: loaded.email_cc ?? "",
       email_bcc: loaded.email_bcc ?? "",
     });
-    const flats: Record<string, { name: string; type: string; data: Record<string, unknown> }> = {};
-    for (const editable of loaded.editables) {
-      if (editable.name.startsWith("areas:")) {
-        continue;
-      }
-      // Unwrap legacy double-encoded editable rows.
-      let data = editable.data as unknown;
-      if (typeof data === "string") {
-        try {
-          data = JSON.parse(data);
-        } catch {
-          data = null;
-        }
-      }
-      flats[editable.name] = {
-        name: editable.name,
-        type: editable.type,
-        data: data && typeof data === "object" ? (data as Record<string, unknown>) : {},
-      };
-    }
+    const { flats, stored } = splitEditables(loaded.editables);
     setFlatEditables(flats);
     setEmailBodyDirty(false);
 
@@ -618,26 +660,6 @@ export function DocumentTab({ documentId }: Props) {
       .then((body) => setAreas(body.areas ?? ["content"]))
       .catch(() => setAreas(["content"]));
 
-    const stored: Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }> = {};
-    for (const editable of loaded.editables) {
-      if (!editable.name.startsWith("areas:")) {
-        continue;
-      }
-      // Brick-area rows from older builds may also be double-encoded.
-      let content = editable.data as unknown;
-      if (typeof content === "string") {
-        try {
-          content = JSON.parse(content);
-        } catch {
-          content = null;
-        }
-      }
-      if (content && typeof content === "object" && Array.isArray((content as { bricks?: unknown }).bricks)) {
-        stored[editable.name] = content as { bricks: { id: string; type: string; data: Record<string, unknown> }[] };
-      } else {
-        stored[editable.name] = { bricks: [] };
-      }
-    }
     setAreaData(stored);
   }, [documentId]);
 
@@ -672,12 +694,16 @@ export function DocumentTab({ documentId }: Props) {
   // resuming only dismisses the dialog and discarding deletes the draft.
   useEffect(() => {
     if (document?.type !== "document" && document?.type !== "snippet") return;
+    // Written by this editor: nothing to resume.
+    if (ownDraftRef.current) return;
     let active = true;
     void getDocumentDraft(documentId)
       .then((draft) => {
         if (!active) return;
         if (draft && draft.differs === true) {
           setDraftOffer(draft.updated_at);
+          // The editor shows content nobody saved yet.
+          setDirty(tabKey, true);
           return;
         }
         setDraftOffer(null);
@@ -771,6 +797,75 @@ export function DocumentTab({ documentId }: Props) {
     return saved;
   };
 
+  // writeDraft puts the editor content into the private draft of the user
+  // (no version); bundles and the preview work on it.
+  const writeDraft = async () => {
+    const queue = autoSaveQueueRef.current;
+    if (!queue) throw new Error(t("documents.queue_unavailable"));
+    await queue.run(async () => {
+      const revision = editableRevisionRef.current;
+      await apiFetch(`/documents/${documentId}/draft`, {
+        method: "PUT",
+        body: JSON.stringify({ editables: buildEditablesPayload() }),
+      }, csrfRef.current ?? "");
+      committedRevisionRef.current = Math.max(committedRevisionRef.current, revision);
+      draftRevisionRef.current = revision;
+      ownDraftRef.current = true;
+    });
+  };
+
+  const showContent = (areas: AreaData, flats: FlatEditables) => {
+    areaDataRef.current = areas;
+    flatEditablesRef.current = flats;
+    setAreaData(areas);
+    setFlatEditables(flats);
+  };
+
+  // prepareAI hands the current editor content to the AI and remembers it.
+  const prepareAI = async (): Promise<boolean> => {
+    try {
+      const validation = editorRef.current ? editorRef.current.validateEditables(false) : t("documents.editor_unavailable");
+      if (validation) throw new Error(validation);
+      const before = { areas: areaDataRef.current, flats: flatEditablesRef.current };
+      await writeDraft();
+      beforeAIRef.current = before;
+      return true;
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+      return false;
+    }
+  };
+
+  // applyAI takes over what the AI wrote into the draft as unsaved
+  // changes. Edits the user made meanwhile win outside of that area.
+  const applyAI = async (area: string) => {
+    const loaded = await getDocument(documentId, { workingEditables: true });
+    const { flats, stored } = splitEditables(loaded.editables);
+    if (editableRevisionRef.current === draftRevisionRef.current) {
+      showContent(stored, flats);
+    } else {
+      const name = `areas:${area}`;
+      showContent({ ...areaDataRef.current, [name]: stored[name] ?? { bricks: [] } }, flatEditablesRef.current);
+      await writeDraft();
+    }
+    setDirty(tabKey, true);
+    setReloadKey((current) => current + 1);
+  };
+
+  const undoAI = async () => {
+    const before = beforeAIRef.current;
+    if (!before) return;
+    beforeAIRef.current = null;
+    try {
+      showContent(before.areas, before.flats);
+      await writeDraft();
+      setDirty(tabKey, true);
+      setReloadKey((current) => current + 1);
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+  };
+
   // discardAutoSaveDraft deletes the autosave draft and reloads the
   // document so editor and preview fall back to the working chain.
   const discardAutoSaveDraft = async () => {
@@ -779,6 +874,7 @@ export function DocumentTab({ documentId }: Props) {
       await discardDocumentDraft(csrfToken ?? "", documentId);
       setReloadKey((current) => current + 1);
       await refreshDocument().catch(() => undefined);
+      setDirty(tabKey, false);
     } catch (err) {
       pushErrorToast(messageOf(err));;
     }
@@ -1103,10 +1199,15 @@ export function DocumentTab({ documentId }: Props) {
                         areas={areas}
                         areaRules={areaRules}
                         brickTypes={brickTypes}
-                        prepare={saveDocument}
-                        onChanged={async (panel) => {
+                        prepare={prepareAI}
+                        undo={undoAI}
+                        onChanged={async (panel, area) => {
+                          if (panel.mode !== "page") {
+                            await applyAI(area);
+                            return;
+                          }
                           await refreshDocument();
-                          if (panel.mode === "page") setBrickTypesVersion((current) => current + 1);
+                          setBrickTypesVersion((current) => current + 1);
                           setReloadKey((current) => current + 1);
                         }}
                       />
@@ -1198,7 +1299,7 @@ export function DocumentTab({ documentId }: Props) {
           </div>
         </div>
       )}
-      {draftOffer && (
+      {draftOffer && tabActive && (
         <Modal
           title={t("documents.autosave_draft_title")}
           onClose={() => setDraftOffer(null)}
@@ -1210,7 +1311,7 @@ export function DocumentTab({ documentId }: Props) {
           )}
         >
           <p>
-            {t("documents.autosave_draft_offer", { date: new Date(draftOffer).toLocaleString("de-DE") })}
+            {t("documents.autosave_draft_offer", { date: new Date(draftOffer).toLocaleString(studioLanguage || undefined) })}
           </p>
         </Modal>
       )}

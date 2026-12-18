@@ -136,6 +136,10 @@
     align-items: center;
     gap: var(--tonkago-space-1);
   }
+
+  .is-danger {
+    color: var(--tonkago-color-danger);
+  }
 }
 
 .document-version-id {
