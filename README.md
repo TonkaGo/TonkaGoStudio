@@ -228,4 +228,4 @@ Modul bleibt ein entsprechend markierter Iframe-Eintrag als Rückfall nutzbar.
 
 ## Lizenz
 
-MIT
+PolyForm Shield 1.0.0 – siehe [LICENSE](LICENSE). Der Name "TonkaGo" ist Marke, siehe [TRADEMARK.md](TRADEMARK.md).
