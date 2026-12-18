@@ -464,6 +464,28 @@
   margin: var(--tonkago-space-1) 0;
 }
 
+// Event log (administration): subscriber state and data column.
+.event-log-subscribers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  margin: 0 0 var(--tonkago-space-2);
+  font-size: 0.8rem;
+}
+
+.event-log-data {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.event-log-filter {
+  display: contents;
+}
+
 // Mode switch of a grouped AI panel ("Inhalte | Design & Code").
 .document-panel-modes {
   display: flex;
