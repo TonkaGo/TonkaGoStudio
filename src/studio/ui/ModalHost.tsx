@@ -40,7 +40,7 @@ function DialogModal({ spec }: { spec: DialogSpec }) {
   }, [spec.kind]);
 
   const confirmLabel = spec.confirmLabel ?? (spec.kind === "alert" ? "OK" : "OK");
-  const cancelLabel = spec.cancelLabel ?? "Abbrechen";
+  const cancelLabel = spec.cancelLabel ?? t("common.cancel");
   const danger = spec.danger ?? false;
 
   return (

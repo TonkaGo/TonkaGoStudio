@@ -7,8 +7,9 @@
 //   - "page" (e.g. "theme & bricks with AI"): one request for the page;
 //     the bundle answers with a file proposal (diff + security review)
 //     that changes nothing until the user applies it; undo restores.
+// The log survives a reload: the bundle stores it per page (history).
 import { useT } from "../../i18n";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { DocumentPanelProposal, DocumentPanelRequest, DocumentPanelResponse, ModuleDocumentPanelSpec } from "../../sdk/sdkStore";
@@ -20,7 +21,17 @@ import type { AreaRule, BrickTypeView } from "./iframeLayoutTypes";
 interface Message {
   role: "user" | "assistant" | "error";
   text: string;
+  user?: string;
+  at?: string;
   proposal?: DocumentPanelProposal;
+}
+
+const ROLES = new Set(["user", "assistant", "error"]);
+
+function runId(): string {
+  // crypto.randomUUID exists in secure contexts only (the studio may run
+  // on plain http in a local network).
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
 interface Props {
@@ -47,6 +58,48 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const [loading, setLoading] = useState(Boolean(spec.history));
+  const log = useRef<HTMLDivElement>(null);
+
+  // The stored history of the page; messages of this session that came
+  // in meanwhile stay below it.
+  const { history: loadHistory } = spec;
+  useEffect(() => {
+    if (!loadHistory) return;
+    let active = true;
+    setLoading(true);
+    loadHistory(documentId)
+      .then((stored) => {
+        if (!active) return;
+        const entries = (Array.isArray(stored?.messages) ? stored.messages : []).filter((entry) => ROLES.has(entry?.role) && typeof entry.text === "string");
+        setMessages((current) => [...entries, ...current]);
+      })
+      .catch(() => undefined) // without history the panel still works
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [documentId, loadHistory]);
+
+  const scrollToEnd = () => {
+    const element = log.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  };
+  // New text and the progress line are always in view.
+  useLayoutEffect(scrollToEnd, [messages, status, loading]);
+  // Hidden panels have no height: jump to the end when the panel shows up
+  // (section opened, mode switched).
+  useEffect(() => {
+    const element = log.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) scrollToEnd();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const structure = (): Pick<DocumentPanelRequest, "areas" | "bricks"> => ({
     areas: (areas ?? []).map((name) => ({ name, allowed: areaRules[name]?.allowed ?? null, limit: areaRules[name]?.limit ?? 0 })),
@@ -80,11 +133,12 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
       .filter((message) => message.role !== "error")
       .slice(-6)
       .map((message) => ({ role: message.role as "user" | "assistant", text: message.text.slice(0, 1000) }));
-    setMessages((current) => [...current, { role: "user", text }]);
+    setMessages((current) => [...current, { role: "user", text, at: new Date().toISOString() }]);
+    const id = runId();
     try {
       if (pageMode) {
         setStatus(t("documents.ai_theme_working"));
-        const response = await spec.send({ id: documentId, prompt: text, area: "", language, history, ...structure() });
+        const response = await spec.send({ id: documentId, prompt: text, area: "", language, history, run: id, ...structure() });
         reply(response);
         if (response.changed) await onChanged();
         return;
@@ -97,7 +151,7 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
       const pageStructure = structure();
       for (const area of targets) {
         setStatus(t("documents.ai_builder_working", { area }));
-        const response = await spec.send({ id: documentId, prompt: text, area, language, history, ...pageStructure });
+        const response = await spec.send({ id: documentId, prompt: text, area, language, history, run: id, ...pageStructure });
         reply(response);
         if (response.changed) {
           await onChanged();
@@ -140,8 +194,14 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
         {spec.description && (
           <p className="hint sidebar-hint"><Icon name="info" aria-hidden /> {spec.description}</p>
         )}
-        <div className="document-prompt-log" aria-live="polite">
-          {messages.length === 0 && (
+        <div className="document-prompt-log" aria-live="polite" ref={log}>
+          {loading && (
+            <div className="document-prompt-status">
+              <span className="document-prompt-spinner" aria-hidden />
+              <span>{t("documents.ai_history_loading")}</span>
+            </div>
+          )}
+          {!loading && messages.length === 0 && (
             <div className="document-prompt-empty">
               <Icon name={spec.icon ?? "auto_awesome"} aria-hidden />
               <span>{t(pageMode ? "documents.ai_theme_empty" : "documents.ai_builder_empty")}</span>
@@ -154,6 +214,11 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
               )}
               <div className="document-prompt-message-body">
                 {message.text && <span>{message.text}</span>}
+                {(message.user || message.at) && (
+                  <span className="document-prompt-meta">
+                    {[message.user, message.at && new Date(message.at).toLocaleString()].filter(Boolean).join(" · ")}
+                  </span>
+                )}
                 {message.proposal && (
                   <ProposalCard proposal={message.proposal} busy={busy} onDecide={(action) => void decide(index, message.proposal!, action)} />
                 )}

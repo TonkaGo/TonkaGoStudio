@@ -132,7 +132,7 @@ export function ClassListPage({ initialId }: { initialId?: number } = {}) {
       editorActions={activeActions}
       dirtyIds={editors.dirtyIds}
       emptyHint={t("classes.select_hint")}
-      footerActions={
+      footerMenu={
         activeActions ? (
           <FooterMoreMenu
             label={t("classes.more")}

@@ -260,14 +260,11 @@
 .document-edit-layout {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  // The sidebar brings its own width (.settings-sidebar-container).
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
   gap: 0;
   min-height: 0;
-}
-
-.document-edit-layout-collapsed {
-  grid-template-columns: minmax(0, 1fr) calc(2.5rem + 1px);
 }
 
 // Folders (and other types without settings) have no sidebar: the
@@ -279,11 +276,66 @@
 // Shared collapsible settings sidebar (SettingsSidebar.tsx): the
 // document editor and the asset download panel render through it.
 .settings-sidebar-container {
+  position: relative;
   display: flex;
+  width: min(var(--studio-sidebar-width, 21rem), 65vw);
   min-width: 0;
   min-height: 0;
   border-left: 1px solid var(--tonkago-color-border);
   background: var(--tonkago-color-surface);
+
+  // Collapsed: only the rail remains.
+  &.is-collapsed {
+    width: calc(2.5rem + 1px);
+  }
+}
+
+// Drag handle on the left edge (SidebarResizer.tsx).
+.settings-sidebar-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  z-index: 5;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+
+  &::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 3px;
+    background: var(--tonkago-color-primary);
+    content: "";
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+// While dragging: no text selection, and previews (iframes) must not
+// swallow the pointer.
+body.is-resizing-sidebar {
+  cursor: col-resize;
+  user-select: none;
+
+  iframe {
+    pointer-events: none;
+  }
+
+  .settings-sidebar-resizer:active::after {
+    opacity: 1;
+  }
 }
 
 .settings-sidebar-rail {
@@ -890,12 +942,8 @@
 }
 
 @media (max-width: 900px) {
-  .document-edit-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
-  }
-
-  .document-edit-layout-collapsed {
-    grid-template-columns: minmax(0, 1fr) calc(2.5rem + 1px);
+  .settings-sidebar-container:not(.is-collapsed) {
+    width: min(var(--studio-sidebar-width, 16rem), 50vw);
   }
 
   // (object footer now shares .studio-action-footer responsive rules)

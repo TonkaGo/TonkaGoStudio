@@ -167,6 +167,7 @@ export function SettingsWorkspace({
   reloadDisabled,
   editorActions,
   dirtyIds,
+  footerMenu,
   footerActions,
   emptyHint,
   children,
@@ -190,6 +191,8 @@ export function SettingsWorkspace({
   editorActions?: EditorActionsBase;
   /** Sub-tabs with unsaved changes (dot marker). */
   dirtyIds?: string[];
+  /** "More" menu, placed next to the reload button. */
+  footerMenu?: ReactNode;
   /** Page-specific footer actions, placed before discard/save. */
   footerActions?: ReactNode;
   /** Shown in the editor area while no sub-tab is open. */
@@ -372,6 +375,7 @@ export function SettingsWorkspace({
         info={
           <>
             {onReload && <ReloadButton onReload={onReload} disabled={reloadDisabled} dirty={editorActions?.dirty} />}
+            {footerMenu}
             {activeLabel && <strong>{activeLabel}</strong>}
             {editorActions?.dirty && <span className="studio-pill is-primary">{t("common.unsaved")}</span>}
           </>

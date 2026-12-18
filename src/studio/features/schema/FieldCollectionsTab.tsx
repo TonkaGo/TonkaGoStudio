@@ -360,9 +360,6 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
           >
             <Icon name="refresh" aria-hidden />
           </button>
-          <strong>{title || key || t("collections.new")}</strong>
-          {isDirty && <span>{t("common.unsaved")}</span>}
-        </>}>
           <FooterMoreMenu
             label={t("classes.more")}
             disabled={busy}
@@ -371,6 +368,9 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
               { label: t("collections.import"), icon: "upload", disabled: busy, onClick: () => importInputRef.current?.click() },
             ]}
           />
+          <strong>{title || key || t("collections.new")}</strong>
+          {isDirty && <span>{t("common.unsaved")}</span>}
+        </>}>
           <input
             ref={importInputRef}
             type="file"

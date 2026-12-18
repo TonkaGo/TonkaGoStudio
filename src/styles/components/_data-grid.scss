@@ -332,6 +332,56 @@
   color: var(--tonkago-color-danger);
 }
 
+// One mail of the log: envelope, preview, parameters.
+.email-log-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-3);
+}
+
+.email-log-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--tonkago-space-1) var(--tonkago-space-4);
+  margin: 0;
+
+  > div {
+    display: contents;
+  }
+
+  dt {
+    color: var(--tonkago-color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Mails are made for a white page, also in the dark theme.
+.email-log-preview {
+  width: 100%;
+  height: min(48vh, 40rem);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+  background: #fff;
+}
+
+.email-log-params {
+  th {
+    width: 14rem;
+    vertical-align: top;
+    text-align: left;
+  }
+
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
 // Notes overview: element link with kind icon, clipped description.
 .notes-overview-element {
   display: inline-flex;

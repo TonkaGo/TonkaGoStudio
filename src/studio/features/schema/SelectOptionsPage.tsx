@@ -102,17 +102,20 @@ export function SelectOptionsPage() {
       editorActions={activeActions}
       dirtyIds={editors.dirtyIds}
       emptyHint={t("selectoptions.select_hint")}
+      footerMenu={
+        activeActions ? (
+          <FooterMoreMenu
+            label={t("classes.more")}
+            disabled={activeActions.busy}
+            items={[
+              { label: t("classes.export"), icon: "download", disabled: String(activeId) === "new", onClick: activeActions.exportList },
+              { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importList },
+            ]}
+          />
+        ) : null
+      }
       footerActions={
         activeActions ? (
-          <>
-            <FooterMoreMenu
-              label={t("classes.more")}
-              disabled={activeActions.busy}
-              items={[
-                { label: t("classes.export"), icon: "download", disabled: String(activeId) === "new", onClick: activeActions.exportList },
-                { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importList },
-              ]}
-            />
             <button
               type="button"
               className="icon-button danger"
@@ -123,7 +126,6 @@ export function SelectOptionsPage() {
             >
               <Icon name="delete" aria-hidden />
             </button>
-          </>
         ) : null
       }
     >

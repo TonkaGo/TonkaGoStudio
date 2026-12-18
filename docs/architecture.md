@@ -156,7 +156,13 @@ Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
   Bildauswahl prüft den Asset-Typ vor Übernahme und hält den Dialog bei
   einem Fehler geöffnet.
 - **`ActionFooter`** vereinheitlicht die Aktionsleisten von Dokumenten,
-  Assets, Klassen und Feldsammlungen. `ModalHost` hält den Tastaturfokus
+  Assets, Objekten, Klassen und Feldsammlungen. Links stehen immer Neu laden,
+  das Menü „Mehr“ und der Pfad, rechts Entwurf speichern und Veröffentlichen.
+- **`SettingsSidebar`** ist die rechte Seitenleiste aller Editoren. Ihre Breite
+  ändert `SidebarResizer` (Ziehen, Pfeiltasten, Doppelklick = Standard); sie gilt
+  für alle Leisten und liegt pro Browser in `localStorage`
+  (`ui/sidebarWidth.ts`, CSS-Variable `--studio-sidebar-width`).
+- **`ModalHost`** hält den Tastaturfokus
   im Dialog und gibt ihn nach Abschluss der Dialogwarteschlange zurück.
 
 ## 2. Routing & URL-Sync

@@ -438,8 +438,6 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
           >
             <Icon name="refresh" aria-hidden />
           </button>
-          <strong>{classId === 0 ? name || t("classes.new") : name}</strong>
-        </>}>
           <FooterMoreMenu
             label={t("classes.more")}
             disabled={busy}
@@ -448,6 +446,8 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
               { label: t("classes.import"), icon: "upload", disabled: busy, onClick: () => importInputRef.current?.click() },
             ]}
           />
+          <strong>{classId === 0 ? name || t("classes.new") : name}</strong>
+        </>}>
           <input
             ref={importInputRef}
             type="file"

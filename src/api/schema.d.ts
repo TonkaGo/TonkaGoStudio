@@ -251,6 +251,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the e-mail log, newest first */
+        get: operations["listEmails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/emails/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One mail with parameters and attachments */
+        get: operations["getEmail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/emails/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** HTML of the mail as it was sent (sandboxed, secrets masked) */
+        get: operations["previewEmail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/documents/sites": {
         parameters: {
             query?: never;
@@ -615,6 +666,10 @@ export interface components {
             type: string;
             template?: string;
             controller?: string;
+            static_enabled?: boolean;
+            static_lifetime_minutes?: number;
+            /** Format: date-time */
+            static_generated_at?: string | null;
             language?: string;
             /** Format: int64 */
             translation_group_id?: number | null;
@@ -640,6 +695,8 @@ export interface components {
             email_from?: string;
             email_to?: string;
             email_reply_to?: string;
+            email_cc?: string;
+            email_bcc?: string;
             child_count?: number;
             /** Format: date-time */
             updated_at?: string;
@@ -670,6 +727,8 @@ export interface components {
             };
             redirect_to_main_domain?: boolean;
             is_default?: boolean;
+            /** @description Sender of the site's mails; empty = SMTP default */
+            mail_from?: string;
         };
         Site: {
             /** Format: int64 */
@@ -688,6 +747,33 @@ export interface components {
             redirect_to_main_domain: boolean;
             is_default: boolean;
             is_effective_default?: boolean;
+            mail_from?: string;
+            /** @description Sender that applies */
+            effective_mail_from?: string;
+        };
+        EmailLogEntry: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            document_id?: number | null;
+            subject: string;
+            sender?: string;
+            recipients: string[];
+            reply_to?: string[] | null;
+            cc?: string[] | null;
+            bcc?: string[] | null;
+            status: string;
+            error?: string;
+            /** Format: date-time */
+            sent_at: string;
+            has_content: boolean;
+            /** @description Parameters of the mail, secrets masked (single entry only) */
+            params?: unknown;
+            attachments?: {
+                name?: string;
+                type?: string;
+                size?: number;
+            }[] | null;
         };
         LoginRequest: {
             username: string;
@@ -1541,6 +1627,84 @@ export interface operations {
                         total: number;
                         pages: number;
                     };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listEmails: {
+        parameters: {
+            query?: {
+                /** @description Search in subject and addresses */
+                q?: string;
+                /** @description Continue after this id */
+                before?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Log entries */
+            200: {
+                headers: {
+                    /** @description Number of matching mails */
+                    "X-Total-Count"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogEntry"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Log entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogEntry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    previewEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HTML */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             401: components["responses"]["Unauthorized"];
