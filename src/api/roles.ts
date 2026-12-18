@@ -30,6 +30,10 @@ export interface WorkspaceGrant {
 export interface RolePermission {
   key: string;
   label: string;
+  description?: string;
+  // group is the heading of bundle rights (e.g. "KI"); core rights
+  // have none.
+  group?: string;
 }
 
 export function listRoles(): Promise<RoleView[]> {

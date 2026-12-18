@@ -98,9 +98,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  // permission may list alternatives separated by "|" (bundle
+  // declarations such as "ai.images|ai.manage"): one suffices.
   hasPermission: (permission) => {
     const state = get();
-    return Boolean(state.user?.is_admin) || state.permissions.includes(permission);
+    if (state.user?.is_admin) return true;
+    return permission.split("|").some((key) => key.trim() !== "" && state.permissions.includes(key.trim()));
   },
 }));
 
