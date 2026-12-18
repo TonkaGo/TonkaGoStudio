@@ -32,6 +32,7 @@ import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 import { takePendingLocate } from "./locate";
+import { useAssetHoverPreview } from "./AssetHoverPreview";
 
 // pickUploadFiles opens a native file picker (multiple files) and
 // resolves with the selected files.
@@ -330,6 +331,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const clipboard = useClipboardEntry("asset");
   const canPasteHere = clipboard != null && asset.type === "folder";
+  const hoverPreview = useAssetHoverPreview(asset);
 
   const toggle = () => {
     if (!expanded && children === null) {
@@ -579,7 +581,9 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
         <button
           type="button"
           draggable={!asset.locked}
+          {...hoverPreview.handlers}
           onDragStart={(event) => {
+            hoverPreview.hide();
             event.dataTransfer.setData("text/tonkago-asset", String(asset.id));
             event.dataTransfer.setData("text/tonkago-asset-mime", asset.mime_type ?? "");
             event.dataTransfer.effectAllowed = "copyMove";
@@ -589,9 +593,11 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
           onClick={() => openTab({ kind: "asset", title: asset.path, ref: asset.id })}
           onContextMenu={(event) => {
             event.preventDefault();
+            hoverPreview.hide();
             setMenu({ x: event.clientX, y: event.clientY });
           }}
         >
+          {hoverPreview.preview}
           <Icon name={asset.type === "folder" ? "folder" : "image"} /> <span className="tree-node-name">{asset.filename}</span>
           {asset.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
