@@ -275,4 +275,4 @@ Weitere steht in der [Bundle-Dokumentation](https://github.com/TonkaGo/TonkaGoCo
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE).
+PolyForm Shield 1.0.0 – siehe [LICENSE](LICENSE). Der Name "TonkaGo" ist Marke, siehe [TRADEMARK.md](TRADEMARK.md).
