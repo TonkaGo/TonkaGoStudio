@@ -13,6 +13,7 @@ interface Props {
   onPrompt: (value: string) => void;
   busy: boolean;
   message: { text: string; error: boolean } | null;
+  onDismissMessage: () => void;
   hasPreview: boolean;
   hasMask: boolean;
   brush: number;
@@ -29,12 +30,23 @@ interface Props {
 }
 
 export function ImageAiBar({
-  tool, prompt, onPrompt, busy, message, hasPreview, hasMask, brush, onBrush, eraser, onEraser,
+  tool, prompt, onPrompt, busy, message, onDismissMessage, hasPreview, hasMask, brush, onBrush, eraser, onEraser,
   onClearMask, onGenerate, onCompare, onDiscard, onApply, onClose, locked,
 }: Props) {
   const t = useT();
   return (
     <div className={`image-ai-bar${busy ? " is-busy" : ""}`} aria-busy={busy}>
+      {/* Errors (missing provider, failed request, missing input) as an
+          orange banner right above the prompt; info stays below. */}
+      {message?.error && (
+        <div className="image-ai-alert" role="alert">
+          <Icon name="warning" aria-hidden />
+          <span className="image-ai-alert-text">{message.text}</span>
+          <button type="button" className="image-ai-alert-close" onClick={onDismissMessage} aria-label={t("common.close")} title={t("common.close")}>
+            <Icon name="close" aria-hidden />
+          </button>
+        </div>
+      )}
       <div className="image-ai-row">
         <textarea
           className="image-ai-prompt"
@@ -110,9 +122,9 @@ export function ImageAiBar({
         </div>
       )}
 
-      {message && (
-        <p className={`image-ai-message${message.error ? " is-error" : ""}`} role={message.error ? "alert" : "status"}>
-          <Icon name={message.error ? "error" : "info"} aria-hidden /> {message.text}
+      {message && !message.error && (
+        <p className="image-ai-message" role="status">
+          <Icon name="info" aria-hidden /> {message.text}
         </p>
       )}
     </div>

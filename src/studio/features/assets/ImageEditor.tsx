@@ -18,7 +18,6 @@ import { clampRect, type Rect } from "../documents/imageEditableGeometry";
 import { useSdkStore, type ModuleImageToolPreset } from "../../sdk/sdkStore";
 import { useAuthStore } from "../../auth/authStore";
 import { ImageAiBar } from "./ImageAiBar";
-import { uiAlert } from "../../ui/dialogs";
 
 function loadPreview(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -322,9 +321,7 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
       clearMask();
       setAiMessage(response.message ? { text: response.message, error: false } : null);
     } catch (err) {
-      // Server/provider errors (e.g. no image provider configured) get
-      // the studio dialog; only input hints stay inline in the bar.
-      void uiAlert(errorText(err), { title: tool.label || t("common.error") });
+      setAiMessage({ text: errorText(err), error: true });
     } finally {
       setAiBusy(false);
     }
@@ -338,7 +335,7 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
       setToolKey(null);
       onReplaced?.(response.message || t("assets.ai_applied"));
     } catch (err) {
-      void uiAlert(errorText(err), { title: tool.label || t("common.error") });
+      setAiMessage({ text: errorText(err), error: true });
     } finally {
       setAiBusy(false);
     }
@@ -547,6 +544,7 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
             onPrompt={setAiPrompt}
             busy={aiBusy}
             message={aiMessage}
+            onDismissMessage={() => setAiMessage(null)}
             hasPreview={!!aiPreview}
             hasMask={hasMask}
             brush={brush}
