@@ -1,13 +1,16 @@
 // DocumentPromptPanel: a bundle prompt panel in the page editor's settings
-// sidebar (e.g. "page builder with AI"). The studio sends the prompt plus
-// the page structure it knows (areas and allowed bricks) area by area to
-// the bundle endpoint; after every area the bundle changed, the page
-// reloads, so the result builds up visibly in the editor. The bundle
-// writes drafts through its host API only; nothing is published.
+// sidebar. Two modes:
+//   - "areas" (e.g. "page builder with AI"): the studio sends the prompt
+//     plus the page structure (areas, allowed bricks) area by area; after
+//     every area the bundle changed, the page reloads, so the result
+//     builds up visibly. The bundle writes drafts through its host API.
+//   - "page" (e.g. "theme & bricks with AI"): one request for the page;
+//     the bundle answers with a file proposal (diff + security review)
+//     that changes nothing until the user applies it; undo restores.
 import { useT } from "../../i18n";
 import { useState } from "react";
 
-import type { DocumentPanelRequest, ModuleDocumentPanelSpec } from "../../sdk/sdkStore";
+import type { DocumentPanelProposal, DocumentPanelRequest, DocumentPanelResponse, ModuleDocumentPanelSpec } from "../../sdk/sdkStore";
 import { Icon } from "../../ui/Icon";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { SidebarGroup } from "../../ui/SettingsSidebar";
@@ -16,6 +19,7 @@ import type { AreaRule, BrickTypeView } from "./iframeLayoutTypes";
 interface Message {
   role: "user" | "assistant" | "error";
   text: string;
+  proposal?: DocumentPanelProposal;
 }
 
 interface Props {
@@ -36,11 +40,34 @@ const ALL = "*";
 
 export function DocumentPromptPanel({ spec, documentId, language, areas, areaRules, brickTypes, prepare, onChanged }: Props) {
   const t = useT();
+  const pageMode = spec.mode === "page";
   const [prompt, setPrompt] = useState("");
   const [target, setTarget] = useState(ALL);
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+
+  const structure = (): Pick<DocumentPanelRequest, "areas" | "bricks"> => ({
+    areas: areas.map((name) => ({ name, allowed: areaRules[name]?.allowed ?? null, limit: areaRules[name]?.limit ?? 0 })),
+    bricks: brickTypes.map((brick) => ({
+      key: brick.key,
+      label: brick.label,
+      description: brick.description,
+      fields: brick.fields.map((field) => ({
+        name: field.name,
+        type: field.type,
+        label: field.label,
+        options: field.options?.map((option) => option.value),
+      })),
+    })),
+  });
+
+  const reply = (response: DocumentPanelResponse) => {
+    const text = (typeof response.message === "string" ? response.message : "").slice(0, 2000);
+    if (text || response.proposal) {
+      setMessages((current) => [...current, { role: "assistant", text, proposal: response.proposal }]);
+    }
+  };
 
   const run = async () => {
     const text = prompt.trim();
@@ -53,36 +80,50 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
       .map((message) => ({ role: message.role as "user" | "assistant", text: message.text.slice(0, 1000) }));
     setMessages((current) => [...current, { role: "user", text }]);
     try {
+      if (pageMode) {
+        setStatus(t("documents.ai_theme_working"));
+        const response = await spec.send({ id: documentId, prompt: text, area: "", language, history, ...structure() });
+        reply(response);
+        if (response.changed) await onChanged();
+        return;
+      }
       if (!(await prepare())) {
         setMessages((current) => [...current, { role: "error", text: t("documents.ai_builder_unsaved") }]);
         return;
       }
       const targets = target === ALL ? areas : [target];
-      const structure: Pick<DocumentPanelRequest, "areas" | "bricks"> = {
-        areas: areas.map((name) => ({ name, allowed: areaRules[name]?.allowed ?? null, limit: areaRules[name]?.limit ?? 0 })),
-        bricks: brickTypes.map((brick) => ({
-          key: brick.key,
-          label: brick.label,
-          description: brick.description,
-          fields: brick.fields.map((field) => ({
-            name: field.name,
-            type: field.type,
-            label: field.label,
-            options: field.options?.map((option) => option.value),
-          })),
-        })),
-      };
+      const pageStructure = structure();
       for (const area of targets) {
         setStatus(t("documents.ai_builder_working", { area }));
-        const response = await spec.send({ id: documentId, prompt: text, area, language, history, ...structure });
-        const reply = (typeof response.message === "string" ? response.message : "").slice(0, 2000);
-        if (reply) {
-          setMessages((current) => [...current, { role: "assistant", text: reply }]);
-        }
+        const response = await spec.send({ id: documentId, prompt: text, area, language, history, ...pageStructure });
+        reply(response);
         if (response.changed) {
           await onChanged();
         }
       }
+    } catch (err) {
+      setMessages((current) => [...current, { role: "error", text: err instanceof Error ? err.message : String(err) }]);
+    } finally {
+      setStatus("");
+      setBusy(false);
+    }
+  };
+
+  // decide applies, discards or undoes a proposal; the card shows the
+  // new status, the log gets the bundle's message.
+  const decide = async (index: number, proposal: DocumentPanelProposal, action: "apply" | "discard" | "undo") => {
+    if (busy) return;
+    setBusy(true);
+    setStatus(t(action === "apply" ? "documents.ai_theme_applying" : action === "undo" ? "documents.ai_theme_undoing" : "documents.ai_theme_discarding"));
+    try {
+      const response = await spec.send({ id: documentId, prompt: "", area: "", language, history: [], areas: [], bricks: [], action, proposal: proposal.id });
+      if (response.proposal) {
+        const updated = response.proposal;
+        setMessages((current) => current.map((message, position) => (position === index ? { ...message, proposal: updated } : message)));
+      }
+      const text = typeof response.message === "string" ? response.message.slice(0, 2000) : "";
+      if (text) setMessages((current) => [...current, { role: "assistant", text }]);
+      if (response.changed) await onChanged();
     } catch (err) {
       setMessages((current) => [...current, { role: "error", text: err instanceof Error ? err.message : String(err) }]);
     } finally {
@@ -101,15 +142,20 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
           {messages.length === 0 && (
             <div className="document-prompt-empty">
               <Icon name={spec.icon ?? "auto_awesome"} aria-hidden />
-              <span>{t("documents.ai_builder_empty")}</span>
+              <span>{t(pageMode ? "documents.ai_theme_empty" : "documents.ai_builder_empty")}</span>
             </div>
           )}
           {messages.map((message, index) => (
-            <div key={index} className={`document-prompt-message is-${message.role}`}>
+            <div key={index} className={`document-prompt-message is-${message.role}${message.proposal ? " has-proposal" : ""}`}>
               {message.role !== "user" && (
                 <Icon name={message.role === "error" ? "error" : spec.icon ?? "auto_awesome"} aria-hidden />
               )}
-              <span>{message.text}</span>
+              <div className="document-prompt-message-body">
+                {message.text && <span>{message.text}</span>}
+                {message.proposal && (
+                  <ProposalCard proposal={message.proposal} busy={busy} onDecide={(action) => void decide(index, message.proposal!, action)} />
+                )}
+              </div>
             </div>
           ))}
           {status && (
@@ -121,7 +167,7 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
         </div>
       </SidebarGroup>
       <SidebarGroup title={t("documents.ai_builder_request")} icon="edit_note">
-        {areas.length > 1 && (
+        {!pageMode && areas.length > 1 && (
           <label className="studio-field">
             <span>{t("documents.ai_builder_area")}</span>
             <StudioSelect
@@ -147,11 +193,82 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
             }
           }}
         />
-        <button type="button" className="primary document-prompt-send" disabled={busy || prompt.trim() === "" || areas.length === 0} onClick={() => void run()}>
+        <button type="button" className="primary document-prompt-send" disabled={busy || prompt.trim() === "" || (!pageMode && areas.length === 0)} onClick={() => void run()}>
           <Icon name={busy ? "hourglass_top" : spec.icon ?? "auto_awesome"} aria-hidden /> {busy ? t("documents.ai_builder_busy") : t("documents.ai_builder_send")}
         </button>
-        <p className="hint sidebar-hint"><Icon name="draft" aria-hidden /> {t("documents.ai_builder_draft_hint")}</p>
+        <p className="hint sidebar-hint">
+          <Icon name={pageMode ? "verified_user" : "draft"} aria-hidden /> {t(pageMode ? "documents.ai_theme_hint" : "documents.ai_builder_draft_hint")}
+        </p>
       </SidebarGroup>
+    </div>
+  );
+}
+
+interface ProposalCardProps {
+  proposal: DocumentPanelProposal;
+  busy: boolean;
+  onDecide: (action: "apply" | "discard" | "undo") => void;
+}
+
+function ProposalCard({ proposal, busy, onDecide }: ProposalCardProps) {
+  const t = useT();
+  const safe = proposal.review.ok && !proposal.blocked;
+  const statusLabel: Record<string, string> = {
+    pending: t("documents.ai_theme_status_pending"),
+    applied: t("documents.ai_theme_status_applied"),
+    discarded: t("documents.ai_theme_status_discarded"),
+    undone: t("documents.ai_theme_status_undone"),
+  };
+  const changeLabel = (change: string) =>
+    change === "neu" ? t("documents.ai_theme_new") : change === "gelöscht" ? t("documents.ai_theme_deleted") : t("documents.ai_theme_changed");
+  const changeClass = (change: string) => (change === "neu" ? "is-new" : change === "gelöscht" ? "is-deleted" : "is-changed");
+  return (
+    <div className={`document-proposal${proposal.blocked ? " is-blocked" : ""}`}>
+      <div className={`document-proposal-review ${safe ? "is-ok" : "is-blocked"}`}>
+        <Icon name={safe ? "verified_user" : "gpp_bad"} aria-hidden />
+        <span>{safe ? t("documents.ai_theme_review_ok") : t("documents.ai_theme_review_blocked")}</span>
+      </div>
+      {proposal.review.findings.length > 0 && (
+        <ul className="document-proposal-findings">
+          {proposal.review.findings.map((finding, index) => <li key={index}>{finding}</li>)}
+        </ul>
+      )}
+      <ul className="document-proposal-files">
+        {proposal.files.map((file) => (
+          <li key={file.path}>
+            <details>
+              <summary>
+                <span className={`document-proposal-change ${changeClass(file.change)}`}>{changeLabel(file.change)}</span>
+                <code>{file.path}</code>
+                <span className="document-proposal-stats">+{file.added} −{file.removed}</span>
+              </summary>
+              <pre className="document-proposal-diff">
+                {file.diff.split("\n").map((line, index) => (
+                  <span key={index} className={line.startsWith("+ ") ? "is-add" : line.startsWith("- ") ? "is-del" : undefined}>{line + "\n"}</span>
+                ))}
+              </pre>
+            </details>
+          </li>
+        ))}
+      </ul>
+      <div className="document-proposal-actions">
+        <span className="document-proposal-status">{statusLabel[proposal.status] ?? proposal.status}</span>
+        {proposal.status === "pending" && (
+          <>
+            <button type="button" className="ghost" disabled={busy} onClick={() => onDecide("discard")}>
+              <Icon name="close" aria-hidden /> {t("documents.ai_theme_discard")}
+            </button>
+            <button type="button" className="primary" disabled={busy || proposal.blocked} onClick={() => onDecide("apply")}>
+              <Icon name="check" aria-hidden /> {t("documents.ai_theme_apply")}
+            </button>
+          </>
+        )}
+        {proposal.status === "applied" && (
+          <button type="button" className="ghost" disabled={busy} onClick={() => onDecide("undo")}>
+            <Icon name="undo" aria-hidden /> {t("documents.ai_theme_undo")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
