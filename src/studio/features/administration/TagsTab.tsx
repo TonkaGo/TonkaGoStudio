@@ -1,10 +1,10 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { useId, useCallback, useEffect, useState } from "react";
 import { deleteTag, listTags, saveTag, type Tag } from "../../../api/elements";
 import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
-import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { StudioField, StudioInput } from "../../ui/StudioFormElements";
 import { TagSearchField, TagTree } from "../../ui/TagTree";
@@ -109,9 +109,9 @@ export function TagsTab() {
         search={<TagSearchField value={query} onChange={setQuery} />}
         footerLabel={t("tags.title")}
         footerInfo={
-          <button type="button" disabled={busy} onClick={() => startCreate(null)}>
-            <Icon name="add" aria-hidden /> {t("common.new")}
-          </button>
+          <StudioButton icon="add" disabled={busy} onClick={() => startCreate(null)}>
+            {t("common.new")}
+          </StudioButton>
         }
       >
       <TagTree
@@ -128,9 +128,9 @@ export function TagsTab() {
               <button type="button" onClick={closeDialog}>
                 {t("common.cancel")}
               </button>
-              <button type="button" className="primary" disabled={busy || !draftName.trim()} onClick={() => void save()}>
+              <StudioButton icon="save" variant="primary" busy={busy} busyLabel={t("common.save_busy")} disabled={!draftName.trim()} onClick={() => void save()}>
                 {t("common.save")}
-              </button>
+              </StudioButton>
             </>
           }
         >

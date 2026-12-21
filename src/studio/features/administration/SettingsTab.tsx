@@ -3,6 +3,7 @@
 // website (default site), document versions and navigation. Existing
 // capabilities are reused, not duplicated: the language settings live
 // here, the site edits go through the site API.
+import { StudioButton } from "../../ui/StudioButton";
 import { useI18nStore, useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
@@ -214,9 +215,9 @@ export function SettingsTab() {
       footerActions={
         <>
           <button type="button" disabled={busy || !dirty} onClick={discard}>{t("common.discard")}</button>
-          <button type="button" className="primary" disabled={busy || !dirty} onClick={() => void saveSettings()}>
-            <Icon name="save" aria-hidden /> {busy ? t("common.save_busy") : t("common.save")}
-          </button>
+          <StudioButton busy={busy} busyLabel={t("common.save_busy")} icon="save" variant="primary" disabled={!dirty} onClick={() => void saveSettings()}>
+            {t("common.save")}
+          </StudioButton>
         </>
       }
     >
@@ -448,9 +449,7 @@ export function CronJobsSection({
         <header className="cron-card-head">
           <h3>{t("settings.section_cronjobs")}</h3>
           <span className="studio-pill">{rows.length}</span>
-          <button type="button" className="icon-button" onClick={load} aria-label={t("settings.cronjobs_refresh")} title={t("settings.cronjobs_refresh")}>
-            <Icon name="refresh" aria-hidden />
-          </button>
+          <StudioButton icon="refresh" variant="icon-button" onClick={load} aria-label={t("settings.cronjobs_refresh")} title={t("settings.cronjobs_refresh")} />
         </header>
         <div className="cron-table-wrap">
           <table className="cron-table">
@@ -504,15 +503,14 @@ export function CronJobsSection({
         <header className="cron-card-head">
           <h3>{t("settings.cronjobs_logs")}</h3>
           {live && <span className="cron-live"><span className="cron-live-dot" aria-hidden />Live</span>}
-          <button
-            type="button"
-            className="icon-button"
+          <StudioButton
+            variant="icon-button"
             onClick={() => setLive((value) => !value)}
             aria-label={live ? t("settings.cronjobs_pause") : t("settings.cronjobs_resume")}
             title={live ? t("settings.cronjobs_pause") : t("settings.cronjobs_resume")}
           >
             <Icon name={live ? "pause" : "play_arrow"} aria-hidden />
-          </button>
+          </StudioButton>
         </header>
         {logs.length === 0 ? (
           <p className="hint cron-logs-empty">{t("settings.cronjobs_logs_empty")}</p>
@@ -662,16 +660,12 @@ function LanguageManager({
                 />
               </td>
               <td>
-                <button
-                  type="button"
+                <StudioButton icon="delete"
                   className="icon-button danger"
                   title={t("settings.language_delete", { name: language.name })}
                   aria-label={t("settings.language_delete", { name: language.name })}
                   disabled={language.is_default || busyCode === language.code}
-                  onClick={() => void remove(language)}
-                >
-                  <Icon name="delete" aria-hidden />
-                </button>
+                  onClick={() => void remove(language)} />
               </td>
             </tr>
           ))}
@@ -695,9 +689,9 @@ function LanguageManager({
           value={newName}
           onChange={(event) => setNewName(event.target.value)}
         />
-        <button type="button" disabled={!newCode.trim() || !newName.trim()} onClick={() => void create()}>
-          <Icon name="add" aria-hidden /> {t("settings.language_add")}
-        </button>
+        <StudioButton icon="add" disabled={!newCode.trim() || !newName.trim()} onClick={() => void create()}>
+          {t("settings.language_add")}
+        </StudioButton>
       </div>
       <p className="hint">{t("settings.fallbacks_hint")}</p>
     </div>

@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioTextarea } from "../../ui/StudioFormElements";
 // DocumentPromptPanel: a bundle prompt panel in the page editor's settings
 // sidebar. Two modes:
@@ -355,20 +356,20 @@ function ProposalCard({ proposal, busy, onDecide }: ProposalCardProps) {
         <span className="document-proposal-status">{statusLabel[proposal.status] ?? proposal.status}</span>
         {proposal.status === "pending" && (
           <>
-            <button type="button" className="ghost" disabled={busy} onClick={() => onDecide("discard")}>
-              <Icon name="close" aria-hidden /> {t("documents.ai_theme_discard")}
-            </button>
+            <StudioButton icon="close" variant="ghost" disabled={busy} onClick={() => onDecide("discard")}>
+              {t("documents.ai_theme_discard")}
+            </StudioButton>
             {writable && (
-              <button type="button" className="primary" disabled={busy || proposal.blocked} onClick={() => onDecide("apply")}>
-                <Icon name="check" aria-hidden /> {t("documents.ai_theme_apply")}
-              </button>
+              <StudioButton icon="check" variant="primary" disabled={busy || proposal.blocked} onClick={() => onDecide("apply")}>
+                {t("documents.ai_theme_apply")}
+              </StudioButton>
             )}
           </>
         )}
         {proposal.status === "applied" && (
-          <button type="button" className="ghost" disabled={busy} onClick={() => onDecide("undo")}>
-            <Icon name="undo" aria-hidden /> {t("documents.ai_theme_undo")}
-          </button>
+          <StudioButton icon="undo" variant="ghost" disabled={busy} onClick={() => onDecide("undo")}>
+            {t("documents.ai_theme_undo")}
+          </StudioButton>
         )}
       </div>
     </div>

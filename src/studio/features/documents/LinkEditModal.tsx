@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioInput } from "../../ui/StudioFormElements";
 import { useT } from "../../i18n";
 import { useState } from "react";
@@ -73,13 +74,13 @@ export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Pr
       <>
         <button type="button" onClick={() => onApply({ ...emptyLink })}>{t("link.clear")}</button>
         <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-        <button type="button" className="primary" disabled={draft.target.trim() !== "" && !isValidLinkTarget(draft.target)} onClick={() => {
+        <StudioButton variant="primary" disabled={draft.target.trim() !== "" && !isValidLinkTarget(draft.target)} onClick={() => {
           if (!isValidLinkTarget(draft.target)) {
             pushErrorToast(t("documents.invalid_value", { name: t("common.path") }));
             return;
           }
           onApply({ ...draft, target: draft.target.trim() });
-        }}>{t("common.save")}</button>
+        }}>{t("common.save")}</StudioButton>
       </>
     }>
         <div className="section-subnav" role="tablist">

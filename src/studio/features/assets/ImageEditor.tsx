@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioInput } from "../../ui/StudioFormElements";
 // Asset image editor: rotate, mirror, crop (free or a fixed aspect
 // ratio, with handles) and resize. The preview is drawn on a canvas in
@@ -521,8 +522,8 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
     <div className="image-editor-layout">
       <div className="image-editor-main">
         <div className="image-editor-toolbar" role="toolbar" aria-label={t("assets.edit_tools")}>
-          <button type="button" disabled={!!tool} onClick={() => turn(false)} title={t("assets.rotate_left")} aria-label={t("assets.rotate_left")}><Icon name="rotate_left" aria-hidden /></button>
-          <button type="button" disabled={!!tool} onClick={() => turn(true)} title={t("assets.rotate_right")} aria-label={t("assets.rotate_right")}><Icon name="rotate_right" aria-hidden /></button>
+          <StudioButton icon="rotate_left" disabled={!!tool} onClick={() => turn(false)} title={t("assets.rotate_left")} aria-label={t("assets.rotate_left")} />
+          <StudioButton icon="rotate_right" disabled={!!tool} onClick={() => turn(true)} title={t("assets.rotate_right")} aria-label={t("assets.rotate_right")} />
           <span className="image-editor-sep" aria-hidden="true" />
           <button type="button" disabled={!!tool} aria-pressed={flipH} onClick={() => mirror(true)} title={t("assets.flip_horizontal")} aria-label={t("assets.flip_horizontal")}><Icon name="flip" aria-hidden /></button>
           <button type="button" disabled={!!tool} aria-pressed={flipV} onClick={() => mirror(false)} title={t("assets.flip_vertical")} aria-label={t("assets.flip_vertical")}><Icon name="flip" className="is-vertical" aria-hidden /></button>
@@ -536,7 +537,7 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
             </button>
           ))}
           <span className="image-editor-sep" aria-hidden="true" />
-          <button type="button" disabled={!changed || !!tool} onClick={reset} title={t("assets.edit_reset")}><Icon name="restart_alt" aria-hidden /> {t("assets.edit_reset")}</button>
+          <StudioButton icon="restart_alt" disabled={!changed || !!tool} onClick={reset} title={t("assets.edit_reset")}>{t("assets.edit_reset")}</StudioButton>
         </div>
         {tool && (
           <ImageAiBar
@@ -615,9 +616,9 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
             ))}
           </div>
           <div className="image-feature-actions">
-            <button type="button" disabled={!crop} onClick={() => { setCrop(null); setAspectKey("free"); }}>
-              <Icon name="crop_free" aria-hidden /> {t("assets.crop_reset")}
-            </button>
+            <StudioButton icon="crop_free" disabled={!crop} onClick={() => { setCrop(null); setAspectKey("free"); }}>
+              {t("assets.crop_reset")}
+            </StudioButton>
           </div>
         </section>
 
@@ -650,9 +651,9 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
             <Icon name="arrow_forward" aria-hidden />
             <strong>{resultWidth} × {resultHeight} px</strong>
           </p>
-          <button type="button" className="primary" disabled={!changed || busy || !image} onClick={onSave}>
-            <Icon name="save" aria-hidden /> {t("assets.edit_save_version")}
-          </button>
+          <StudioButton icon="save" variant="primary" disabled={!changed || busy || !image} onClick={onSave}>
+            {t("assets.edit_save_version")}
+          </StudioButton>
           <p className="image-feature-note">{t("assets.edit_version_note")}</p>
         </section>
       </aside>

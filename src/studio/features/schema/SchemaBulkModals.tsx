@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox } from "../../ui/StudioFormElements";
 import { useEffect, useState } from "react";
 
@@ -189,9 +190,9 @@ export function SchemaBulkModals() {
       <button type="button" onClick={close}>
         {t("common.cancel")}
       </button>
-      <button type="button" className="primary" disabled={!hasSelection || busy} onClick={() => void doExport()}>
+      <StudioButton variant="primary" disabled={!hasSelection || busy} onClick={() => void doExport()}>
         {t("schema.export")}
-      </button>
+      </StudioButton>
     </>
   ) : (
     <>
@@ -210,9 +211,9 @@ export function SchemaBulkModals() {
           {t("common.cancel")}
         </button>
       )}
-      <button type="button" className="primary" disabled={!importBundle || busy} onClick={() => void doImport()}>
+      <StudioButton variant="primary" disabled={!importBundle || busy} onClick={() => void doImport()}>
         {t("schema.import")}
-      </button>
+      </StudioButton>
     </>
   );
 

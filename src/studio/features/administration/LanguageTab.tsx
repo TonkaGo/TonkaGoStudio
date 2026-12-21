@@ -1,5 +1,6 @@
 // Language tab of the Verwaltungsbereich: create (ref empty) or edit a
 // configured language.
+import { StudioButton } from "../../ui/StudioButton";
 import { useI18nStore, useT } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 
@@ -318,9 +319,7 @@ export function LanguageTab({ code, embedded, onActions, onCreated, onDeleted }:
       )}
       {!embedded && (
         <div className="actions">
-          <button type="button" disabled={busy} onClick={reloadLanguage} aria-label={t("common.reload")} title={t("common.reload")}>
-            <Icon name="refresh" aria-hidden />
-          </button>
+          <StudioButton icon="refresh" disabled={busy} onClick={reloadLanguage} aria-label={t("common.reload")} title={t("common.reload")} />
           <FooterMoreMenu
             label={t("classes.more")}
             disabled={busy}

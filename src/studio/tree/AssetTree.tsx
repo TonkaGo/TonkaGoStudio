@@ -24,7 +24,8 @@ import { pickAndReplaceAsset, clearAssetThumbnailsWithFeedback, ShareAssetDialog
 import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboardActions";
 import { useClipboardEntry } from "./clipboardStore";
 import { useSidebarSearch } from "./sidebarSearch";
-import { TreeChildSearch, TreePager, usePagedList, useTreePageSize } from "./treePager";
+import { StudioPager } from "../ui/StudioPager";
+import { TreeChildSearch, usePagedList, useTreePageSize } from "./treePager";
 import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
@@ -639,7 +640,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
               />
             ))}
           </ul>
-          <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
+          <StudioPager variant="tree" page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
         </>
       )}
       {menu && <TreeContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
@@ -742,7 +743,7 @@ export function AssetTree() {
             ))}
             {results.length === 0 && <li className="tree-empty">{t("tree.no_hits")}</li>}
           </ul>
-          <TreePager page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
+          <StudioPager variant="tree" page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
         </>
       ) : (
         <SidebarSection title={t("tree.assets_section")} dirty={assetsDirty}>

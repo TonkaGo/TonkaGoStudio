@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<title>Studio buttons and paging</title>
+<link rel="stylesheet" href="../src/styles/main.scss">
+<form id="root"></form>
+<output id="result">pending</output>
+<script type="module">
+  import { createElement as h, createRef } from "react";
+  import { createRoot } from "react-dom/client";
+  import { flushSync } from "react-dom";
+  import { StudioButton } from "../src/studio/ui/StudioButton";
+  import { StudioPager } from "../src/studio/ui/StudioPager";
+
+  const host = document.querySelector("#root");
+  const root = createRoot(host);
+  const result = document.querySelector("#result");
+  const check = (ok, message) => { if (!ok) throw Error(message); };
+  const render = node => flushSync(() => root.render(node));
+  let calls = 0;
+  let submits = 0;
+  host.onsubmit = event => { submits++; event.preventDefault(); };
+  try {
+    const ref = createRef();
+    const action = busy => render(h(StudioButton, {
+      ref, busy, variant: "primary", icon: "save", busyLabel: "Saving", onClick: () => calls++,
+    }, "Save"));
+    action(false);
+    ref.current.click();
+    action(true);
+    ref.current.click();
+    check(calls === 1 && ref.current.disabled && ref.current.getAttribute("aria-busy") === "true", "busy guard");
+    check(ref.current.textContent.includes("Saving"), "busy label");
+    action(false);
+    check(!ref.current.disabled && ref.current.classList.contains("primary"), "restore");
+    for (const variant of ["tree", "standard", "grid"]) {
+      let next = 0;
+      const show = (page, pages, disabled = false) => render(h(StudioPager, {
+        page, pages, variant, disabled, onPage: value => { next = value; },
+      }));
+      const buttons = () => host.querySelectorAll("button");
+      show(1, 1);
+      check(variant === "tree" ? !buttons().length : [...buttons()].every(b => b.disabled), "single page");
+      show(1, 3);
+      check(buttons()[0].disabled && !buttons()[1].disabled, "first page");
+      buttons()[1].click();
+      check(next === 2, "next page");
+      show(2, 3, true);
+      check([...buttons()].every(b => b.disabled), "locked paging");
+      show(3, 3);
+      check(buttons()[1].disabled, "last page");
+      next = 0;
+      buttons()[0].click();
+      check(next === 2, "previous page");
+    }
+    check(submits === 0, "unexpected submission");
+    render(h(StudioButton, { type: "submit" }, "Submit"));
+    host.querySelector("button").click();
+    check(submits === 1, "explicit submit");
+    result.textContent = "PASS";
+  } catch (error) { result.textContent = String(error); }
+</script>
+</html>

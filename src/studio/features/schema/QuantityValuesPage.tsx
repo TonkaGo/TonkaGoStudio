@@ -3,6 +3,7 @@
 // converter). Every cell saves on commit; a new unit starts as a
 // draft row on top and is created once its id is set. CSV export
 // and import live in the head's "more" menu.
+import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useT } from "../../i18n";
@@ -219,9 +220,9 @@ export function QuantityValuesPage() {
       footerLabel={t("quantityvalues.title")}
       footerInfo={
         <>
-          <button type="button" onClick={addDraft}>
-            <Icon name="add" aria-hidden /> {t("common.new")}
-          </button>
+          <StudioButton icon="add" onClick={addDraft}>
+            {t("common.new")}
+          </StudioButton>
           <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </>
@@ -229,9 +230,9 @@ export function QuantityValuesPage() {
       footerActions={
         <>
           {selectedUnits.length > 0 && (
-            <button type="button" className="danger" onClick={() => void removeRows(selectedUnits)}>
-              <Icon name="delete" aria-hidden /> {t("common.delete_selected", { count: selectedUnits.length })}
-            </button>
+            <StudioButton icon="delete" variant="danger" onClick={() => void removeRows(selectedUnits)}>
+              {t("common.delete_selected", { count: selectedUnits.length })}
+            </StudioButton>
           )}
           <span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>
         </>
@@ -252,20 +253,16 @@ export function QuantityValuesPage() {
           <div className="studio-empty">
             <Icon name="straighten" aria-hidden />
             <strong>{t("quantityvalues.select_hint")}</strong>
-            <button type="button" className="primary" onClick={addDraft}>
-              <Icon name="add" aria-hidden /> {t("common.new")}
-            </button>
+            <StudioButton icon="add" variant="primary" onClick={addDraft}>
+              {t("common.new")}
+            </StudioButton>
           </div>
         }
         rowActions={(row) =>
           row.draft ? (
-            <button type="button" className="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)}>
-              <Icon name="close" aria-hidden />
-            </button>
+            <StudioButton icon="close" variant="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)} />
           ) : (
-            <button type="button" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])}>
-              <Icon name="delete" aria-hidden />
-            </button>
+            <StudioButton icon="delete" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])} />
           )
         }
       />

@@ -3,6 +3,7 @@
 // right in the cell; other cells open the asset on double-click/Enter.
 // Right-click (or the row's more button) shows the same context menu
 // as the asset tree; CSV actions stay hidden in asset views.
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -19,7 +20,8 @@ import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { DataGrid, type GridColumn, type SortState } from "../../ui/DataGrid";
 import { Icon } from "../../ui/Icon";
-import { ElementGrid, GridPager } from "../../ui/ElementGrid";
+import { StudioPager } from "../../ui/StudioPager";
+import { ElementGrid } from "../../ui/ElementGrid";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
@@ -291,7 +293,7 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
             }}
           />
       )}
-      pagination={<GridPager page={page} pages={pages} setPage={setPage} />}
+      pagination={<StudioPager variant="grid" page={page} pages={pages} onPage={setPage} />}
       editHint
       toolbar={(
         <>
@@ -304,20 +306,20 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
             }}
           />
           <span className="grid-spacer" />
-          {onTiles && <button type="button" className="ghost" onClick={onTiles}><Icon name="grid_view" aria-hidden /> {t("folder.view_tiles")}</button>}
+          {onTiles && <StudioButton icon="grid_view" variant="ghost" onClick={onTiles}>{t("folder.view_tiles")}</StudioButton>}
           {profile.control}
           {showCSVExport && (<>
-            <button type="button" className="ghost" disabled={loading || items.length === 0} onClick={exportPageCSV}>
-              <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
-            </button>
-            {folder && <button type="button" className="ghost" disabled={loading || exporting || total === 0} onClick={() => void exportFolder()}>
-              <Icon name="download" aria-hidden /> {t("assets.export_folder")}
-            </button>}
+            <StudioButton icon="download" variant="ghost" disabled={loading || items.length === 0} onClick={exportPageCSV}>
+              {t("common.export_csv_page")}
+            </StudioButton>
+            {folder && <StudioButton icon="download" variant="ghost" disabled={loading || exporting || total === 0} onClick={() => void exportFolder()}>
+              {t("assets.export_folder")}
+            </StudioButton>}
           </>)}
           {selected.size > 0 && (
-            <button type="button" className="danger" disabled={batchBusy} onClick={() => void batchDelete()}>
-              <Icon name="delete" aria-hidden /> {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
-            </button>
+            <StudioButton busy={batchBusy} busyLabel={batchProgress ?? t("common.delete_busy")} icon="delete" variant="danger" onClick={() => void batchDelete()}>
+              {t("common.delete_count", { count: selected.size })}
+            </StudioButton>
           )}
         </>
       )}
@@ -340,20 +342,14 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
         onCellCommit={(asset, key, value) => (key === "filename" ? renameInline(asset, value) : undefined)}
         rowActions={(asset) => (
           <>
-            <button type="button" className="icon-button" title={t("common.open")} aria-label={t("common.open")} onClick={() => openAsset(asset)}>
-              <Icon name="open_in_new" aria-hidden />
-            </button>
-            <button
-              type="button"
-              className="icon-button"
+            <StudioButton icon="open_in_new" variant="icon-button" title={t("common.open")} aria-label={t("common.open")} onClick={() => openAsset(asset)} />
+            <StudioButton icon="more_vert"
+              variant="icon-button"
               aria-label={t("common.actions")}
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect();
                 showMenu(asset, rect.left, rect.bottom);
-              }}
-            >
-              <Icon name="more_vert" aria-hidden />
-            </button>
+              }} />
           </>
         )}
         empty={t("assets.none_found")}

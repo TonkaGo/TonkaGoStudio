@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { t, useT } from "../../i18n";
@@ -742,7 +743,7 @@ export function FieldInspector({
           ]}
         />
       </label>
-      <button type="button" className="danger" onClick={onRemove}>{t("schema.delete_field")}</button>
+      <StudioButton variant="danger" onClick={onRemove}>{t("schema.delete_field")}</StudioButton>
     </section>
   );
 }
@@ -960,7 +961,7 @@ function LayoutInspector({
       ) : (
         <p className="hint">{t("schema.no_extra_settings")}</p>
       )}
-      <button type="button" className="danger" onClick={onRemove}>{t("schema.remove_layout_element")}</button>
+      <StudioButton variant="danger" onClick={onRemove}>{t("schema.remove_layout_element")}</StudioButton>
     </section>
   );
 }

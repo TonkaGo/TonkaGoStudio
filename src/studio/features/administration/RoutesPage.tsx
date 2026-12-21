@@ -3,6 +3,7 @@
 // listings, detail pages). Templates build links with
 // {{ .Doc.Route "name" (dict "id" 5) }}; the placeholder values reach the
 // controller as parameters (c.Param("id")).
+import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { listSites, type DocumentSite } from "../../../api/documents";
@@ -154,9 +155,9 @@ export function RoutesPage() {
       extraActions={(
         <>
           {profile.control}
-          <button type="button" className="primary" onClick={() => openDraft({ ...EMPTY })}>
-            <Icon name="add" aria-hidden /> {t("routes.new")}
-          </button>
+          <StudioButton icon="add" variant="primary" onClick={() => openDraft({ ...EMPTY })}>
+            {t("routes.new")}
+          </StudioButton>
         </>
       )}
       footerLabel={t("routes.title")}
@@ -181,15 +182,15 @@ export function RoutesPage() {
           footer={(
             <>
               {draft.id !== null && (
-                <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>
-                  <Icon name="delete" aria-hidden /> {t("common.delete")}
-                </button>
+                <StudioButton icon="delete" variant="danger" disabled={busy} onClick={() => void remove()}>
+                  {t("common.delete")}
+                </StudioButton>
               )}
               <span className="grid-spacer" />
-              <button type="button" className="ghost" disabled={busy} onClick={() => setDraft(null)}>{t("common.cancel")}</button>
-              <button type="button" className="primary" disabled={busy || !draft.name.trim() || !draft.pattern.trim()} onClick={() => void save()}>
-                <Icon name="save" aria-hidden /> {t("common.save")}
-              </button>
+              <StudioButton variant="ghost" disabled={busy} onClick={() => setDraft(null)}>{t("common.cancel")}</StudioButton>
+              <StudioButton icon="save" variant="primary" disabled={busy || !draft.name.trim() || !draft.pattern.trim()} onClick={() => void save()}>
+                {t("common.save")}
+              </StudioButton>
             </>
           )}
         >
@@ -239,9 +240,9 @@ export function RoutesPage() {
               <StudioField label={t("routes.document")}>
                 <span className="routes-document">
                   <StudioInput readOnly value={draft.document_path} placeholder={t("routes.pick_document")} />
-                  <button type="button" className="ghost" onClick={() => setPicking(true)}>
-                    <Icon name="description" aria-hidden /> {t("routes.pick_document")}
-                  </button>
+                  <StudioButton icon="description" variant="ghost" onClick={() => setPicking(true)}>
+                    {t("routes.pick_document")}
+                  </StudioButton>
                 </span>
               </StudioField>
             )}

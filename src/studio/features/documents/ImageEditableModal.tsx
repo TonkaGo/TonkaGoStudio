@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioInput } from "../../ui/StudioFormElements";
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
@@ -400,7 +401,7 @@ export function ImageEditableModal({ assetId, thumbnail = "", mode: initialMode,
         <>
           <span className="image-feature-footer-hint">{t("image.keys_hint")}</span>
           <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-          <button type="button" className="primary" disabled={!!error || !asset || previewFailed} onClick={handleApply}>{t("common.apply")}</button>
+          <StudioButton variant="primary" disabled={!!error || !asset || previewFailed} onClick={handleApply}>{t("common.apply")}</StudioButton>
         </>
       }
     >
@@ -508,9 +509,9 @@ export function ImageEditableModal({ assetId, thumbnail = "", mode: initialMode,
                     <p className="image-feature-empty">{t("image.crop_none")}</p>
                   )}
                   <div className="image-feature-actions">
-                    <button type="button" onClick={() => setCrop(rectCrop(cropForAspect(outputAspect, imageWidth, imageHeight, focus)))}>
-                      <Icon name="fit_screen" aria-hidden /> {t("image.crop_full")}
-                    </button>
+                    <StudioButton icon="fit_screen" onClick={() => setCrop(rectCrop(cropForAspect(outputAspect, imageWidth, imageHeight, focus)))}>
+                      {t("image.crop_full")}
+                    </StudioButton>
                     <button type="button" className="is-danger" disabled={!crop} onClick={() => setCrop(null)}>
                       <Icon name="crop_free" aria-hidden /> {t("image.remove_crop")}
                     </button>

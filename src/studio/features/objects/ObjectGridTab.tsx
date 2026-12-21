@@ -5,6 +5,7 @@
 // localized fields edit the chosen language. Read-only cells open the
 // object on double-click/Enter. Column choice is per user and class;
 // CSV export/import and batch delete stay in the toolbar.
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -39,7 +40,8 @@ import { useColumnProfile } from "../../ui/useColumnProfile";
 
 import { Icon } from "../../ui/Icon";
 import { isFieldLocked, useAdminModeStore } from "../../ui/adminModeStore";
-import { ElementGrid, GridPager } from "../../ui/ElementGrid";
+import { StudioPager } from "../../ui/StudioPager";
+import { ElementGrid } from "../../ui/ElementGrid";
 import { StudioCheckbox, StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { Modal } from "../../ui/Modal";
@@ -489,7 +491,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
 
   const pagination = (
     <>
-      <GridPager page={page} pages={pages} setPage={setPage} />
+      <StudioPager variant="grid" page={page} pages={pages} onPage={setPage} />
       <StudioSelect
         value={String(perPage)}
         options={PER_PAGE_OPTIONS.map((size) => ({ value: String(size), label: `${size} / ${t("common.page")}` }))}
@@ -514,9 +516,9 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
         <p className="grid-folder-scope">
           <Icon name="folder" aria-hidden /> {t("objects.grid_in_folder", { path: folderPath })}{" "}
           {!embedded && (
-            <button type="button" className="ghost" onClick={() => openTab({ kind: "object-grid", title: t("objects.grid_title"), ref: 0 })}>
+            <StudioButton variant="ghost" onClick={() => openTab({ kind: "object-grid", title: t("objects.grid_title"), ref: 0 })}>
               {t("objects.grid_folder_clear")}
-            </button>
+            </StudioButton>
           )}
         </p>
       )}
@@ -546,12 +548,12 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           {embedded && <span className="grid-total">{t("common.entries_count", { count: total })}</span>}
           <span className="grid-spacer" />
           {profile.control}
-          <button type="button" className="ghost" disabled={exportBusy} onClick={openExport}>
-            <Icon name="download" aria-hidden /> {t("common.export")}
-          </button>
-          <button type="button" className="ghost" disabled={!classKey || importBusy} onClick={() => importInputRef.current?.click()}>
-            <Icon name="upload" aria-hidden /> {importBusy ? t("objects.import_busy") : t("objects.import")}
-          </button>
+          <StudioButton icon="download" variant="ghost" disabled={exportBusy} onClick={openExport}>
+            {t("common.export")}
+          </StudioButton>
+          <StudioButton icon="upload" variant="ghost" busy={importBusy} busyLabel={t("objects.import_busy")} disabled={!classKey} onClick={() => importInputRef.current?.click()}>
+            {t("objects.import")}
+          </StudioButton>
           <input
             ref={importInputRef}
             type="file"
@@ -564,9 +566,9 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
             }}
           />
           {selected.size > 0 && (
-            <button type="button" className="danger" disabled={batchBusy} onClick={() => void batchDelete()}>
-              <Icon name="delete" aria-hidden /> {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
-            </button>
+            <StudioButton busy={batchBusy} busyLabel={batchProgress ?? t("common.delete_busy")} icon="delete" variant="danger" onClick={() => void batchDelete()}>
+              {t("common.delete_count", { count: selected.size })}
+            </StudioButton>
           )}
         </>
       )}
@@ -579,9 +581,9 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           footer={(
             <>
               <button type="button" disabled={exportBusy} onClick={() => setExportOpen(false)}>{t("common.cancel")}</button>
-              <button type="button" className="primary" disabled={exportBusy || exportColumns.length === 0} onClick={() => void runMassExport()}>
-                {exportBusy ? t("common.save_busy") : t("objects.export_run")}
-              </button>
+              <StudioButton icon="download" busy={exportBusy} busyLabel={t("common.loading")} variant="primary" disabled={exportColumns.length === 0} onClick={() => void runMassExport()}>
+                {t("objects.export_run")}
+              </StudioButton>
             </>
           )}
         >
@@ -636,9 +638,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           return field ? commitField(row, field, value) : undefined;
         }}
         rowActions={(row) => (
-          <button type="button" className="icon-button" title={t("common.open")} aria-label={t("common.open")} onClick={() => openObject(row)}>
-            <Icon name="open_in_new" aria-hidden />
-          </button>
+          <StudioButton icon="open_in_new" variant="icon-button" title={t("common.open")} aria-label={t("common.open")} onClick={() => openObject(row)} />
         )}
         empty={t("objects.none_found")}
       />

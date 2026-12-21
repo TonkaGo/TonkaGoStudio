@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { getAsset, listAssetChildren } from "../../../api/assets";
@@ -211,8 +212,8 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
       <Modal title={t("bricks.settings_title", { label })} onClose={onClose} className="brick-settings-modal" icon="tune" keepSidebar blockDragEvents footer={
         <>
           <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-          <button type="button" className="primary" disabled={checking || invalidSelect || invalidFields.length > 0 || thumbnailUnavailable}
-            onClick={() => onApply({ ...values, ...elements, ...assetLists })}>{t("common.apply")}</button>
+          <StudioButton variant="primary" disabled={checking || invalidSelect || invalidFields.length > 0 || thumbnailUnavailable}
+            onClick={() => onApply({ ...values, ...elements, ...assetLists })}>{t("common.apply")}</StudioButton>
         </>
       }>
           {settings.map((field) => (

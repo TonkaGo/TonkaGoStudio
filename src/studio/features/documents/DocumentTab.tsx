@@ -1,5 +1,6 @@
 // Document tab of the TonkaGo-Studio with section navigation, inline
 // preview, editable layout, and collapsible document settings.
+import { StudioButton } from "../../ui/StudioButton";
 import { registerDiscard } from "../../workspace/discardTabChanges";
 import { useT } from "../../i18n";
 import { openDocumentPage } from "../../documentPath";
@@ -1114,9 +1115,9 @@ export function DocumentTab({ documentId }: Props) {
               <Icon name="save" /> {isEditable ? t("documents.save_draft") : t("common.save")}
             </button>
           )}
-          <button type="button" className="primary" disabled={busy} onClick={() => void publish()}>
+          <StudioButton variant="primary" disabled={busy} onClick={() => void publish()}>
             <Icon name="publish" /> {t("documents.save_and_publish")}
-          </button>
+          </StudioButton>
       </ActionFooter>
     </>}>
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
@@ -1335,7 +1336,7 @@ export function DocumentTab({ documentId }: Props) {
           footer={(
             <>
               <button type="button" onClick={() => void discardAutoSaveDraft()}>{t("common.discard")}</button>
-              <button type="button" className="primary" onClick={() => setDraftOffer(null)}>{t("documents.keep_draft")}</button>
+              <StudioButton variant="primary" onClick={() => setDraftOffer(null)}>{t("documents.keep_draft")}</StudioButton>
             </>
           )}
         >
@@ -1820,9 +1821,9 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
         }}
       />
             <div className="actions">
-        <button type="button" className="primary" disabled={busy} onClick={() => void save()}>
+        <StudioButton variant="primary" disabled={busy} onClick={() => void save()}>
           {t("documents.save_link")}
-        </button>
+        </StudioButton>
       </div>
     </div>
   );
@@ -1888,15 +1889,11 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
             <li key={member.id}>
               <span className="sidebar-list-badge">{member.language || "—"}</span>
               <span className="sidebar-list-text" title={member.path}>{member.path}</span>
-              <button
-                type="button"
-                className="icon-button"
+              <StudioButton icon="link_off"
+                variant="icon-button"
                 aria-label={t("documents.unlink")}
                 title={t("documents.unlink")}
-                onClick={() => void unlink(member.id)}
-              >
-                <Icon name="link_off" aria-hidden />
-              </button>
+                onClick={() => void unlink(member.id)} />
             </li>
           ))}
         </ul>

@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { apiFetch } from "../../../api/client";
@@ -312,9 +313,9 @@ export function RedirectsPage() {
       footerLabel={t("redirects.title")}
       footerInfo={
         <>
-          <button type="button" onClick={addDraft}>
-            <Icon name="add" aria-hidden /> {t("redirects.new_simple")}
-          </button>
+          <StudioButton icon="add" onClick={addDraft}>
+            {t("redirects.new_simple")}
+          </StudioButton>
           <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </>
@@ -322,9 +323,9 @@ export function RedirectsPage() {
       footerActions={
         <>
           {selectedRows.length > 0 && (
-            <button type="button" className="danger" onClick={() => void removeRows(selectedRows)}>
-              <Icon name="delete" aria-hidden /> {t("common.delete_selected", { count: selectedRows.length })}
-            </button>
+            <StudioButton icon="delete" variant="danger" onClick={() => void removeRows(selectedRows)}>
+              {t("common.delete_selected", { count: selectedRows.length })}
+            </StudioButton>
           )}
           <span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>
         </>
@@ -345,20 +346,16 @@ export function RedirectsPage() {
           <div className="studio-empty">
             <Icon name="alt_route" aria-hidden />
             <strong>{t("redirects.none")}</strong>
-            <button type="button" className="primary" onClick={addDraft}>
-              <Icon name="add" aria-hidden /> {t("redirects.new_simple")}
-            </button>
+            <StudioButton icon="add" variant="primary" onClick={addDraft}>
+              {t("redirects.new_simple")}
+            </StudioButton>
           </div>
         }
         rowActions={(row) =>
           row.draft ? (
-            <button type="button" className="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)}>
-              <Icon name="close" aria-hidden />
-            </button>
+            <StudioButton icon="close" variant="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)} />
           ) : (
-            <button type="button" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])}>
-              <Icon name="delete" aria-hidden />
-            </button>
+            <StudioButton icon="delete" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])} />
           )
         }
       />

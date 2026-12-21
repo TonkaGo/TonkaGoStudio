@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { STUDIO_LANGUAGES, loadStudioTranslations, useT } from "../../i18n";
 import { StudioCheckbox, StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioPager } from "../../ui/StudioPager";
@@ -558,16 +559,12 @@ export function TranslationsTab() {
           </div>
         }
         rowActions={(row) => (
-          <button
-            type="button"
+          <StudioButton icon="delete"
             className="icon-button danger"
             disabled={busy || row.catalog}
             title={row.catalog ? t("translations.delete_blocked") : t("common.delete")}
             aria-label={t("translations.delete_cell", { key: row.key })}
-            onClick={() => void remove(row)}
-          >
-            <Icon name="delete" aria-hidden />
-          </button>
+            onClick={() => void remove(row)} />
         )}
       />
     </AdminWorkspace>

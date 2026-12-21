@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { useT } from "../../i18n";
@@ -177,16 +178,12 @@ export function VideoThumbnailsTab({ configRef }: Props) {
       }
       footerActions={
         typeof activeId === "number" && selected ? (
-          <button
-            type="button"
+          <StudioButton icon="delete"
             className="icon-button danger"
             aria-label={t("common.delete")}
             title={t("common.delete")}
             disabled={busy}
-            onClick={() => void remove()}
-          >
-            <Icon name="delete" aria-hidden />
-          </button>
+            onClick={() => void remove()} />
         ) : null
       }
     >
@@ -330,9 +327,9 @@ function VideoConfigForm({
 
       {!hideActions && (
         <div className="actions">
-          <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>
-            {busy ? t("common.save_busy") : (saveLabel ?? t("common.save"))}
-          </button>
+          <StudioButton icon="save" busy={busy} busyLabel={t("common.save_busy")} disabled={(config.id === 0 && !config.name)} onClick={onSave}>
+            {(saveLabel ?? t("common.save"))}
+          </StudioButton>
         </div>
       )}
     </div>

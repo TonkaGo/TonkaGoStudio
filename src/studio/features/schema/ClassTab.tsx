@@ -1,5 +1,6 @@
 // Class tab: edit field definitions and the object form layout without
 // changing the stored shape of object data.
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 
@@ -462,9 +463,9 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
           <button type="button" disabled={busy} onClick={() => void save()}>
             {t("common.save")}
           </button>
-          <button type="button" className="danger" disabled={busy} onClick={() => void discard()}>
+          <StudioButton variant="danger" disabled={busy} onClick={() => void discard()}>
             {t("common.discard")}
-          </button>
+          </StudioButton>
       </ActionFooter>
       )}
     </div>

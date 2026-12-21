@@ -5,6 +5,7 @@
 // assets preview the version's media plus a metadata diff against
 // the current version, objects list every field of the snapshot
 // with a diff against the current values.
+import { StudioButton } from "../../ui/StudioButton";
 import { useT, useI18nStore } from "../../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -310,12 +311,12 @@ export function DocumentVersionsPanel({
       renderPreview={(item) => <DocumentVersionPreview documentId={documentId} number={item.number} title={title} />}
       renderActions={(item) => (
         <>
-          <button type="button" disabled={busy || documentBusy || item.isLive} onClick={() => void publishVersion(item)}>
-            <Icon name="publish" aria-hidden /> {t("documents.publish")}
-          </button>
-          <button type="button" disabled={busy || documentBusy} onClick={() => void restore(item)}>
-            <Icon name="undo" aria-hidden /> {t("common.restore")}
-          </button>
+          <StudioButton icon="publish" disabled={busy || documentBusy || item.isLive} onClick={() => void publishVersion(item)}>
+            {t("documents.publish")}
+          </StudioButton>
+          <StudioButton icon="undo" disabled={busy || documentBusy} onClick={() => void restore(item)}>
+            {t("common.restore")}
+          </StudioButton>
         </>
       )}
     />
@@ -503,9 +504,9 @@ export function AssetVersionsPanel({
         );
       }}
       renderActions={(item) => (
-        <button type="button" disabled={busy || item.isLive} onClick={() => void restore(item)}>
-          <Icon name="undo" aria-hidden /> {t("common.restore")}
-        </button>
+        <StudioButton icon="undo" disabled={busy || item.isLive} onClick={() => void restore(item)}>
+          {t("common.restore")}
+        </StudioButton>
       )}
     />
   );
@@ -655,9 +656,9 @@ export function ObjectVersionsPanel({
       renderActions={(item) => {
         const raw = versions.find((v) => v.number === item.number);
         return (
-          <button type="button" disabled={busy} onClick={() => raw && void onRestore(raw)}>
-            <Icon name="undo" aria-hidden /> {t("common.restore")}
-          </button>
+          <StudioButton icon="undo" disabled={busy} onClick={() => raw && void onRestore(raw)}>
+            {t("common.restore")}
+          </StudioButton>
         );
       }}
     />
