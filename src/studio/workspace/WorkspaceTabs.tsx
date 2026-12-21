@@ -16,10 +16,10 @@ import { pushErrorToast } from "../ui/toastStore";
 import { uiAlert, uiConfirm } from "../ui/dialogs";
 
 import { PluginTab } from "./PluginTab";
-import { ModuleTab } from "./ModuleTab";
 import { ErrorBoundary } from "../ErrorBoundary";
 
 // Keep lazy component identities stable across tab changes.
+const ModuleTab = lazy(() => import("./ModuleTab").then(m => ({ default: m.ModuleTab })));
 const AssetGridTab = lazy(() => import("../features/assets/AssetGridTab").then(m => ({ default: m.AssetGridTab })));
 const AssetTab = lazy(() => import("../features/assets/AssetTab").then(m => ({ default: m.AssetTab })));
 const ClassListPage = lazy(() => import("../features/schema/ClassListPage").then(m => ({ default: m.ClassListPage })));
@@ -245,6 +245,7 @@ export function WorkspaceTabs() {
             {active?.kind === "profile" && <ProfilePage />}
             {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
             {active?.kind === "asset-grid" && <AssetGridTab />}
+            {active?.kind === "module" && <ModuleTab moduleRef={String(active.ref)} />}
             {active?.kind === "object-grid" && <ObjectGridTab />}
           </Suspense>
         </ErrorBoundary>
@@ -252,7 +253,6 @@ export function WorkspaceTabs() {
           <DocumentPane key={tab.key} active={active?.key === tab.key} id={Number(tab.ref)} />
         ))}
         {active?.kind === "plugin" && <PluginTab route={String(active.ref)} />}
-        {active?.kind === "module" && <ModuleTab moduleRef={String(active.ref)} />}
         {active?.dirty && active.kind !== "dashboard" && active.kind !== "class" && active.kind !== "document" && active.kind !== "object" && active.kind !== "asset" && active.kind !== "fieldcollections" && (
           <p className="dirty-hint">{t("tabs.unsaved_hint")}</p>
         )}

@@ -109,6 +109,7 @@ export interface PluginNavigationItem {
 
 export interface PluginRegistration {
   key: string;
+  studio_module?: string;
   name: string;
   version: string;
   description?: string;

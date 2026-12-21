@@ -1,0 +1,7 @@
+{
+  "en": { "Reading list": "Reading list", "Document {id}": "Document {id}" },
+  "de": { "Reading list": "Leseliste", "Document {id}": "Dokument {id}" },
+  "fr": { "Reading list": "Liste de lecture", "Document {id}": "Document {id}" },
+  "it": { "Reading list": "Elenco di lettura", "Document {id}": "Documento {id}" },
+  "es": { "Reading list": "Lista de lectura", "Document {id}": "Documento {id}" }
+}

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<title>Native bundle with shared Studio UI</title>
+<link rel="stylesheet" href="../src/styles/main.scss">
+<div class="tab-content" id="root"></div>
+<output id="result">pending</output>
+<script type="module">
+  import { getStudioSdk, loadStudioModules } from "../src/studio/sdk/studioSdk";
+  import { useI18nStore } from "../src/studio/i18n";
+  import { ModuleTab } from "../src/studio/workspace/ModuleTab";
+  import { bindDragFeedback } from "../src/studio/ui/dragDrop";
+  import labels from "../examples/readinglist/labels.json";
+
+  const q = selector => document.querySelector(selector);
+  const check = (ok, reason) => { if (!ok) throw Error(reason); };
+  const wait = async predicate => {
+    for (let i = 0; i < 60; i++) {
+      if (predicate()) return;
+      await new Promise(resolve => setTimeout(resolve, 15));
+    }
+    throw Error("Timeout " + predicate);
+  };
+  const sdk = getStudioSdk();
+  const unbind = bindDragFeedback(document);
+  const original = window.fetch;
+  try {
+    useI18nStore.setState(state => ({
+      language: "de",
+      messages: { ...state.messages, ...Object.fromEntries(Object.entries(labels.de)
+        .map(([key, value]) => ["bundle.readinglist." + key, value])) },
+    }));
+    const loaded = await loadStudioModules(
+      async () => [{ key: "readinglist", studio_module: "/studio-module.js" }],
+      async url => {
+        check(url === "/admin/plugins/readinglist/studio-module.js", "module URL");
+        return import("../examples/readinglist/studio-module.js");
+      },
+    );
+    check(loaded[0] === "readinglist", "registration");
+    const requests = [];
+    window.fetch = async (url, init) => {
+      const path = String(url);
+      requests.push([path, init?.method || "GET"]);
+      if (!path.endsWith("/documents/42")) return Response.json({}, { status: 403 });
+      return Response.json({ id: 42, type: "document", path: "/demo/article" });
+    };
+    sdk.render(q("#root"), sdk.h(ModuleTab, { moduleRef: "readinglist" }));
+    await wait(() => q(".reference-input"));
+    check(q("h2").textContent === "Leseliste", "bundle translation");
+    const drop = (kind, id) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.setData("text/tonkago-" + kind, String(id));
+      for (const name of ["dragover", "drop"]) {
+        q(".reference-input").dispatchEvent(new DragEvent(name, { bubbles: true, cancelable: true, dataTransfer }));
+      }
+    };
+    drop("asset", 42);
+    check(!requests.length, "wrong kind");
+    drop("document", 99);
+    await wait(() => requests.length === 1);
+    drop("document", 42);
+    await wait(() => q(".token-label")?.textContent.includes("/demo/article"));
+    check(document.querySelectorAll(".token-row").length === 1, "rejected reference");
+    q("tbody tr").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    await wait(() => q("[role=menuitem]"));
+    q("[role=menuitem]").click();
+    await wait(() => q("[role=dialog]"));
+    check(q(".studio-modal-body").textContent === "Dokument 42", "translated preview");
+    check(requests.every(([,method]) => method === "GET"), "unexpected write");
+    q("#result").textContent = "PASS";
+  } catch (error) { q("#result").textContent = String(error); }
+  finally { window.fetch = original; unbind(); }
+</script>
+</html>

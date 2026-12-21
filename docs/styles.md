@@ -118,6 +118,6 @@ Run `tests/form-controls-browser.html` and `tests/field-spacing-browser.html` th
 
 Pass the pending state of the specific action as `busy` and optionally supply a translated `busyLabel`. During the request the button is disabled and announces its busy state. Use `disabled` for unrelated locks. Reduced motion suppresses the animated progress icon.
 
-`ui/StudioPager` expects one-based `page`, `pages` and `onPage`. Standard mode accepts custom status text. The `tree` variant hides itself for a single page. The `grid` variant renders into the existing footer alongside optional page-size controls. The caller still owns fetching, filtering and page size. These are internal Studio components.
+`ui/StudioPager` expects one-based `page`, `pages` and `onPage`. Standard mode accepts custom status text. The `tree` variant hides itself for a single page. The `grid` variant renders into the existing footer alongside optional page-size controls. The caller still owns fetching, filtering and page size. Native bundle modules can use the [same components through `sdk.ui`](sdk-ui.md).
 
 Open `tests/buttons-pager-browser.html` through Vite for the form, busy state and pagination checks.

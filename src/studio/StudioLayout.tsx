@@ -12,7 +12,6 @@ import { DocumentTree } from "./tree/DocumentTree";
 import { ObjectTree } from "./tree/ObjectTree";
 import { useSidebarSearch } from "./tree/sidebarSearch";
 import { useStudioEvents } from "./useStudioEvents";
-import { bindSdkNavigator, loadStudioModules } from "./sdk/studioSdk";
 import { useSdkStore } from "./sdk/sdkStore";
 import { listPlugins, type PluginRegistration } from "../api/endpoints";
 import { PluginRail, adminRailItems, pluginRailItems } from "./PluginRail";
@@ -116,18 +115,26 @@ export function StudioLayout() {
       return;
     }
     let active = true;
-    const unbind = bindSdkNavigator((path) => navigate(path));
-    void loadStudioModules(
-      async () => {
-        const registered = await listPlugins();
-        if (active) setPlugins(registered);
-        return registered;
-      },
-      (url) => import(/* @vite-ignore */ url),
-    ).catch((err) => console.warn("studio modules failed", err));
+    let unbind: (() => void) | undefined;
+    void listPlugins().then(async registered => {
+      if (!active) return;
+      setPlugins(registered);
+      if (!registered.some(plugin => plugin.studio_module)) {
+        useSdkStore.getState().reset();
+        return;
+      }
+      const { bindSdkNavigator, loadStudioModules } = await import("./sdk/studioSdk");
+      if (!active) return;
+      unbind = bindSdkNavigator(path => navigate(path));
+      await loadStudioModules(
+        async () => registered,
+        url => import(/* @vite-ignore */ url),
+        () => active,
+      );
+    }).catch(err => console.warn("studio modules failed", err));
     return () => {
       active = false;
-      unbind();
+      unbind?.();
     };
   }, [user, navigate, t]);
 

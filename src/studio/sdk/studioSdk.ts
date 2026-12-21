@@ -8,7 +8,9 @@ import { Fragment, createElement, useState } from "react";
 import type { ReactNode } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
+import type { PluginRegistration } from "../../api/endpoints";
 import { t } from "../i18n";
+import { studioUi, type StudioUi } from "./studioUi";
 import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { useToastStore } from "../ui/toastStore";
@@ -25,6 +27,7 @@ export interface StudioSession {
 
 export interface StudioSdk {
   version: number;
+  readonly ui: StudioUi;
   t: typeof t;
   // Host React bindings: bundles build vdom with these instead of
   // importing React, so the app keeps one React instance.
@@ -70,6 +73,7 @@ export function getStudioSdk(): StudioSdk {
   }
   sdkInstance = {
     version: 1,
+    ui: studioUi,
     t,
     h: createElement,
     Fragment,
@@ -112,12 +116,7 @@ export function getStudioSdk(): StudioSdk {
   return sdkInstance;
 }
 
-// PluginRegistration mirrors the /plugins payload (kept here to avoid a
-// cycle with api/endpoints).
-interface PluginModuleInfo {
-  key: string;
-  studio_module?: string;
-}
+type PluginModuleInfo = Pick<PluginRegistration, "key" | "studio_module">;
 
 // validPluginModulePath reports whether a studio_module declaration
 // stays inside the bundle's own plugin prefix: a plain relative
@@ -143,11 +142,14 @@ export function validPluginModulePath(path: string): boolean {
 export async function loadStudioModules(
   fetchPlugins: () => Promise<PluginModuleInfo[]>,
   importModule: (url: string) => Promise<{ init?: (sdk: StudioSdk) => void | Promise<void> }>,
+  active: () => boolean = () => true,
 ): Promise<string[]> {
   const plugins = await fetchPlugins();
+  if (!active()) return [];
   useSdkStore.getState().reset();
   const loaded: string[] = [];
   for (const plugin of plugins) {
+    if (!active()) break;
     if (!plugin.studio_module || !validPluginModulePath(plugin.studio_module)) {
       if (plugin.studio_module) {
         console.warn(`studio module path of bundle ${plugin.key} refused (not same-origin)`, plugin.studio_module);
@@ -157,6 +159,7 @@ export async function loadStudioModules(
     const url = `/admin/plugins/${plugin.key}${plugin.studio_module}`;
     try {
       const module = await importModule(url);
+      if (!active()) break;
       await module.init?.(getStudioSdk());
       loaded.push(plugin.key);
     } catch (err) {
