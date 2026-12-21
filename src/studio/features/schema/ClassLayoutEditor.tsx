@@ -1,3 +1,5 @@
+import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { t, useT } from "../../i18n";
 import { useMemo, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
@@ -485,13 +487,13 @@ export function ClassLayoutEditor({
               </header>
               <label>
                 {kindLabel === "Klasse" ? t("schema.class_name") : t("schema.title_label")}
-                <input value={className} onChange={(event) => onClassChange({ name: event.target.value })} />
+                <StudioInput value={className} onChange={(event) => onClassChange({ name: event.target.value })} />
               </label>
               {!hideGroup && (
                 <>
                   <label>
                     {t("schema.group")}
-                    <input
+                    <StudioInput
                       value={groupName}
                       placeholder={t("schema.optional_placeholder")}
                       onChange={(event) => onClassChange({ groupName: event.target.value })}
@@ -506,7 +508,7 @@ export function ClassLayoutEditor({
               {(classKey || keyEditable) && (
                 <label>
                   {t("schema.key_label", { kindLabel: translatedKindLabel })}
-                  <input
+                  <StudioInput
                     value={classKey}
                     readOnly={!keyEditable}
                     onChange={(event) => onClassChange({ key: event.target.value })}
@@ -516,8 +518,7 @@ export function ClassLayoutEditor({
               {onAllowInheritanceChange && (
                 <>
                   <label>
-                    <input
-                      type="checkbox"
+                    <StudioCheckbox
                       checked={allowInheritance ?? false}
                       disabled={inheritanceLocked}
                       onChange={(event) => onAllowInheritanceChange(event.target.checked)}
@@ -628,15 +629,15 @@ export function FieldInspector({
       {onPlace && <button type="button" onClick={onPlace}>{t("schema.insert_layout")}</button>}
       <label>
         {t("schema.field_name")}
-        <input value={field.name} onChange={(event) => onPatch({ name: event.target.value })} />
+        <StudioInput value={field.name} onChange={(event) => onPatch({ name: event.target.value })} />
       </label>
       <label className="class-layout-check">
-        <input type="checkbox" checked={field.required} onChange={(event) => onPatch({ required: event.target.checked })} />
+        <StudioCheckbox checked={field.required} onChange={(event) => onPatch({ required: event.target.checked })} />
         {t("schema.required")}
       </label>
       {field.type !== "newsletterconfirmed" && (
         <label className="class-layout-check" title={t("schema.locked_hint")}>
-          <input type="checkbox" checked={field.locked} onChange={(event) => onPatch({ locked: event.target.checked })} />
+          <StudioCheckbox checked={field.locked} onChange={(event) => onPatch({ locked: event.target.checked })} />
           {t("schema.locked")}
         </label>
       )}
@@ -655,17 +656,14 @@ export function FieldInspector({
       {(field.type === "select" || field.type === "multiselect") && (
         <label>
           {t("schema.options_provider")}
-          <select
+          <StudioSelect
             value={field.options_provider}
-            onChange={(event) => onPatch({ options_provider: event.target.value, options: "" })}
-          >
-            <option value="">– {t("schema.options_provider_static")} –</option>
-            {optionLists.map((list) => (
-              <option key={list.key} value={list.key}>
-                {list.title || list.key} ({list.key})
-              </option>
-            ))}
-          </select>
+            onChange={(selectedValue) => onPatch({ options_provider: selectedValue, options: "" })}
+            options={[
+              { value: "", label: `– ${t("schema.options_provider_static")} –` },
+              ...optionLists.map(list => ({ value: list.key, label: `${list.title || list.key} (${list.key})` })),
+            ]}
+          />
           <span className="hint">{t("schema.options_provider_hint")}</span>
         </label>
       )}
@@ -679,8 +677,7 @@ export function FieldInspector({
               const selected = field.options.split(",").map((entry) => entry.trim()).filter(Boolean);
               return (
                 <label key={key} className="class-layout-check">
-                  <input
-                    type="checkbox"
+                  <StudioCheckbox
                     checked={selected.includes(key)}
                     onChange={(event) => {
                       const next = event.target.checked ? [...selected, key] : selected.filter((entry) => entry !== key);
@@ -696,7 +693,7 @@ export function FieldInspector({
       ) : optionsRequired && !field.options_provider && (
         <label>
           {optionsLabel}
-          <input
+          <StudioInput
             value={field.options}
             placeholder={t("schema.options_placeholder")}
             onChange={(event) => onPatch({ options: event.target.value })}
@@ -706,7 +703,7 @@ export function FieldInspector({
       {(field.type === "relations" || field.type === "assets") && (
         <label>
           {t("schema.max_items")}
-          <input
+          <StudioInput
             type="number"
             min={0}
             value={field.max_items || ""}
@@ -721,27 +718,29 @@ export function FieldInspector({
       </datalist>
       <label>
         {t("schema.label_fallback")}
-        <input value={field.title} onChange={(event) => onPatch({ title: event.target.value })} />
+        <StudioInput value={field.title} onChange={(event) => onPatch({ title: event.target.value })} />
       </label>
       <label>
         {t("schema.label_key")}
-        <input value={field.title_key} placeholder={t("schema.title_key_example")} onChange={(event) => onPatch({ title_key: event.target.value })} />
+        <StudioInput value={field.title_key} placeholder={t("schema.title_key_example")} onChange={(event) => onPatch({ title_key: event.target.value })} />
       </label>
       <label>
         {t("schema.hint_fallback")}
-        <input value={field.tooltip} onChange={(event) => onPatch({ tooltip: event.target.value })} />
+        <StudioInput value={field.tooltip} onChange={(event) => onPatch({ tooltip: event.target.value })} />
       </label>
       <label>
         {t("schema.hint_key")}
-        <input value={field.tooltip_key} placeholder={t("schema.tooltip_key_example")} onChange={(event) => onPatch({ tooltip_key: event.target.value })} />
+        <StudioInput value={field.tooltip_key} placeholder={t("schema.tooltip_key_example")} onChange={(event) => onPatch({ tooltip_key: event.target.value })} />
       </label>
       <label>
         {t("schema.field_width")}
-        <select value={field.width} onChange={(event) => onPatch({ width: event.target.value })}>
-          <option value="">{t("schema.width_full")}</option>
-          <option value="half">{t("schema.width_half")}</option>
-          <option value="third">{t("schema.width_third")}</option>
-        </select>
+        <StudioSelect value={field.width} onChange={(selectedValue) => onPatch({ width: selectedValue })}
+          options={[
+            { value: "", label: t("schema.width_full") },
+            { value: "half", label: t("schema.width_half") },
+            { value: "third", label: t("schema.width_third") },
+          ]}
+        />
       </label>
       <button type="button" className="danger" onClick={onRemove}>{t("schema.delete_field")}</button>
     </section>
@@ -785,8 +784,7 @@ function RelationRestrictions({ field, classes, onPatch }: {
         return (
           <div className="class-layout-relation-kind" key={kind}>
             <div className="class-layout-relation-kind-heading">
-              <input
-                type="checkbox"
+              <StudioCheckbox
                 aria-label={t("schema.allow_kind", { label: label })}
                 checked={allowed}
                 onChange={(event) => {
@@ -848,7 +846,7 @@ function RestrictionSelector({ title, options, value, onChange }: {
       <p className="hint">{t("schema.no_restriction_hint")}</p>
       {options.map(([key, label]) => (
         <label key={key} className="class-layout-check">
-          <input type="checkbox" checked={selected.includes(key)} onChange={(event) => {
+          <StudioCheckbox checked={selected.includes(key)} onChange={(event) => {
             onChange(updateAllowedClasses(value, [key], event.target.checked, key));
           }} />
           {label}
@@ -890,8 +888,7 @@ export function AllowedClassesSelector({
             const aliases = [entry.name, key];
             return (
               <label className="class-layout-check" key={entry.id}>
-                <input
-                  type="checkbox"
+                <StudioCheckbox
                   checked={selected.some((candidate) => matches(entry, candidate))}
                   onChange={(event) => toggle(aliases, event.target.checked, key)}
                 />
@@ -901,8 +898,7 @@ export function AllowedClassesSelector({
           })}
           {unknown.map((candidate) => (
             <label className="class-layout-check" key={candidate}>
-              <input
-                type="checkbox"
+              <StudioCheckbox
                 checked
                 onChange={(event) => toggle([candidate], event.target.checked, candidate)}
               />
@@ -946,19 +942,19 @@ function LayoutInspector({
         <>
           <label>
             {t("schema.caption")}
-            <input value={node.title ?? ""} onChange={(event) => onPatch({ title: event.target.value })} />
+            <StudioInput value={node.title ?? ""} onChange={(event) => onPatch({ title: event.target.value })} />
           </label>
           <label>
             {t("schema.translation_key")}
-            <input value={node.title_key ?? ""} onChange={(event) => onPatch({ title_key: event.target.value })} />
+            <StudioInput value={node.title_key ?? ""} onChange={(event) => onPatch({ title_key: event.target.value })} />
           </label>
           <label>
             {t("schema.note")}
-            <input value={node.tooltip ?? ""} onChange={(event) => onPatch({ tooltip: event.target.value })} />
+            <StudioInput value={node.tooltip ?? ""} onChange={(event) => onPatch({ tooltip: event.target.value })} />
           </label>
           <label>
             {t("schema.hint_key_short")}
-            <input value={node.tooltip_key ?? ""} onChange={(event) => onPatch({ tooltip_key: event.target.value })} />
+            <StudioInput value={node.tooltip_key ?? ""} onChange={(event) => onPatch({ tooltip_key: event.target.value })} />
           </label>
         </>
       ) : (

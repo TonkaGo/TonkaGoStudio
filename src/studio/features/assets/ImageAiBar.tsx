@@ -1,3 +1,4 @@
+import { StudioTextarea } from "../../ui/StudioFormElements";
 // Prompt bar of an image-editor tool (e.g. AI editing of the AI
 // bundle). It lives inside the editor's main column, directly above the
 // canvas: prompt, quick actions, the mask brush (painted on the image
@@ -48,7 +49,7 @@ export function ImageAiBar({
         </div>
       )}
       <div className="image-ai-row">
-        <textarea
+        <StudioTextarea
           className="image-ai-prompt"
           rows={2}
           maxLength={2000}

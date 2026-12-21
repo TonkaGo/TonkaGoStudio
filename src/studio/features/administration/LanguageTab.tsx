@@ -17,7 +17,7 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { uiConfirm } from "../../ui/dialogs";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
-import { StudioSwitch } from "../../ui/StudioFormElements";
+import { StudioField, StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 
 interface Props {
   code: string; // empty string creates a new language
@@ -241,11 +241,9 @@ export function LanguageTab({ code, embedded, onActions, onCreated, onDeleted }:
                 />
               )}
             </label>
-            <label className="studio-field is-wide">
-              <span className="studio-field-label">{t("common.name")}</span>
-              <input value={name} onChange={(event) => setName(event.target.value)} required placeholder={isNew ? undefined : languageName(target, locale)} />
-              <span className="studio-field-hint">{t("languages.name_hint")}</span>
-            </label>
+            <StudioField required className="is-wide" label={t("common.name")} hint={t("languages.name_hint")}>
+              <StudioInput value={name} onChange={(event) => setName(event.target.value)} required placeholder={isNew ? undefined : languageName(target, locale)} />
+            </StudioField>
           </div>
         </section>
 

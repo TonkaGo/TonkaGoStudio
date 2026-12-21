@@ -1,3 +1,4 @@
+import { StudioInput } from "../../ui/StudioFormElements";
 // Value cell of a website setting: text, or a link to a document,
 // asset or object (shown as kind icon + path, picked via the element
 // selector or dropped from the trees).
@@ -91,7 +92,7 @@ export function WebsiteValueEditor({ row, value, commit, cancel }: GridEditorPro
     );
   }
   return (
-    <input
+    <StudioInput
       className="data-grid-editor"
       autoFocus
       value={draft}

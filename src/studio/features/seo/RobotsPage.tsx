@@ -1,3 +1,4 @@
+import { StudioTextarea } from "../../ui/StudioFormElements";
 // SEO → robots.txt: one editor per site (and a global default). The file
 // is stored as the website setting "robots_txt" (site row, else the global
 // row, else the core default) and served by the core at /robots.txt.
@@ -204,7 +205,7 @@ export function RobotsPage() {
             <button type="button" className="ghost" onClick={() => applyTemplate("admin")}>{t("seo.template_admin")}</button>
             <button type="button" className="ghost" onClick={() => applyTemplate("block")}>{t("seo.template_block")}</button>
           </div>
-          <textarea
+          <StudioTextarea
             className="seo-textarea"
             value={draft}
             spellCheck={false}

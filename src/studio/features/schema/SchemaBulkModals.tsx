@@ -1,3 +1,4 @@
+import { StudioCheckbox } from "../../ui/StudioFormElements";
 import { useEffect, useState } from "react";
 
 import { exportSchemaBundle, importSchemaBundle, type SchemaBundle } from "../../../api/schemaBundle";
@@ -171,8 +172,7 @@ export function SchemaBulkModals() {
         {entries[value].length === 0 && <p className="tree-empty">{t("schema.nothing_available")}</p>}
         {entries[value].map((entry) => (
           <label key={entry.key} className="schema-bulk-entry">
-            <input
-              type="checkbox"
+            <StudioCheckbox
               checked={selected[value].has(entry.key)}
               onChange={() => toggle(value, entry.key)}
             />
@@ -229,16 +229,14 @@ export function SchemaBulkModals() {
           {SECTIONS.map(selectionPanel)}
           <div className="schema-bulk-options">
             <label className="schema-bulk-entry">
-              <input
-                type="checkbox"
+              <StudioCheckbox
                 checked={includeSelectOptions}
                 onChange={(event) => setIncludeSelectOptions(event.target.checked)}
               />
               <span>{t("schema.include_selectoptions")}</span>
             </label>
             <label className="schema-bulk-entry">
-              <input
-                type="checkbox"
+              <StudioCheckbox
                 checked={includeQuantityValues}
                 onChange={(event) => setIncludeQuantityValues(event.target.checked)}
               />
@@ -278,8 +276,7 @@ export function SchemaBulkModals() {
               </section>
               {(importBundle.classes?.length ?? 0) > 0 && (
                 <label className="schema-bulk-warning">
-                  <input
-                    type="checkbox"
+                  <StudioCheckbox
                     checked={confirmDataLoss}
                     onChange={(event) => setConfirmDataLoss(event.target.checked)}
                   />

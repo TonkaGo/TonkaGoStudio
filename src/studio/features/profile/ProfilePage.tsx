@@ -18,7 +18,7 @@ import { messageOf } from "../../shared/messages";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { Icon } from "../../ui/Icon";
 import { LanguagePicker } from "../../ui/LanguagePicker";
-import { StudioSwitch } from "../../ui/StudioFormElements";
+import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useTabsStore } from "../../workspace/tabsStore";
@@ -254,15 +254,15 @@ export function ProfilePage() {
             <header><Icon name="badge" aria-hidden /><h4>{t("profile.section_personal")}</h4></header>
             <label className="studio-field">
               <span className="studio-field-label">{t("profile.username")}</span>
-              <input value={user.username} disabled />
+              <StudioInput value={user.username} disabled />
             </label>
             <label className="studio-field">
               <span className="studio-field-label">{t("profile.display_name")}</span>
-              <input value={name} onChange={(event) => setName(event.target.value)} />
+              <StudioInput value={name} onChange={(event) => setName(event.target.value)} />
             </label>
             <label className="studio-field">
               <span className="studio-field-label">{t("profile.email")}</span>
-              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+              <StudioInput type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
             </label>
             <div className="studio-field">
               <span className="studio-field-label">{t("profile.language")}</span>

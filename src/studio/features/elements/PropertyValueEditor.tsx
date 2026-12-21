@@ -1,3 +1,5 @@
+import { StudioInput } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
 // PropertyValueEditor: the type-correct value input shared by the
 // element properties panel and the predefined definitions form
 // (editor-style). Values travel as strings on the wire: bool is
@@ -21,22 +23,23 @@ export function PropertyValueEditor({ type, value, disabled, placeholder, ariaLa
     case "bool": {
       const boolValue = value === "true" ? "true" : value === "false" ? "false" : "";
       return (
-        <select
+        <StudioSelect
           className="extras-property-value"
           value={boolValue}
           disabled={disabled}
-          aria-label={ariaLabel}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          <option value="">{t("extras.property_value_empty")}</option>
-          <option value="true">{t("extras.value_yes")}</option>
-          <option value="false">{t("extras.value_no")}</option>
-        </select>
+          ariaLabel={ariaLabel}
+          onChange={onChange}
+          options={[
+            { value: "", label: t("extras.property_value_empty") },
+            { value: "true", label: t("extras.value_yes") },
+            { value: "false", label: t("extras.value_no") },
+          ]}
+        />
       );
     }
     case "int":
       return (
-        <input
+        <StudioInput
           className="extras-property-value"
           type="number"
           value={value}
@@ -54,7 +57,7 @@ export function PropertyValueEditor({ type, value, disabled, placeholder, ariaLa
       return <ReferenceInput fixedKind={type} multiple={false} value={value} disabled={disabled} ariaLabel={ariaLabel} onChange={onChange} />;
     default:
       return (
-        <input
+        <StudioInput
           className="extras-property-value"
           type="text"
           value={value}

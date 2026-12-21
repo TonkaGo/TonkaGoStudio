@@ -1,3 +1,4 @@
+import { StudioSelect } from "../../ui/StudioSelect";
 // Predefined properties tab of the Verwaltungsbereich (editor-style):
 // global property definitions edited inline in the shared
 // PropertiesTable (same grid as the element properties panel) —
@@ -17,7 +18,7 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { Icon } from "../../ui/Icon";
 import { useToastStore, pushErrorToast } from "../../ui/toastStore";
-import { StudioSwitch } from "../../ui/StudioFormElements";
+import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 import { PropertyValueEditor, propertyTypeLabelKey } from "../elements/PropertyValueEditor";
 import { PropertiesTable, PROPERTY_TYPES } from "../elements/PropertiesTable";
 import { sanitizePropertyKey } from "../elements/propertyKey";
@@ -140,7 +141,7 @@ export function PredefinedPropertiesTab() {
         addRow={
           <tr className="is-add-row">
             <td>
-              <input
+              <StudioInput
                 value={draftName}
                 placeholder={t("common.name")}
                 aria-label={t("common.name")}
@@ -149,7 +150,7 @@ export function PredefinedPropertiesTab() {
               />
             </td>
             <td>
-              <input
+              <StudioInput
                 value={draftKey}
                 placeholder={t("properties.key_label")}
                 aria-label={t("properties.key_label")}
@@ -159,13 +160,9 @@ export function PredefinedPropertiesTab() {
               />
             </td>
             <td>
-              <select value={draftType} disabled={busy} aria-label={t("common.type")} onChange={(event) => setDraftType(event.target.value)}>
-                {PROPERTY_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(propertyTypeLabelKey(type))}
-                  </option>
-                ))}
-              </select>
+              <StudioSelect value={draftType} disabled={busy} ariaLabel={t("common.type")} onChange={setDraftType}
+                options={PROPERTY_TYPES.map(type => ({ value: type, label: t(propertyTypeLabelKey(type)) }))}
+              />
             </td>
             <td>
               <PropertyValueEditor
@@ -186,7 +183,7 @@ export function PredefinedPropertiesTab() {
               />
             </td>
             <td>
-              <input
+              <StudioInput
                 value={draftDescription}
                 placeholder={t("properties.description")}
                 aria-label={t("properties.description")}

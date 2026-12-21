@@ -1,3 +1,4 @@
+import { StudioInput } from "../../ui/StudioFormElements";
 // Layout view of the DocumentTab: shows the editable areas defined by
 // the template as blocks; each area lists its bricks with add, sort,
 // remove, cut/copy/paste and HTML5 drag & drop reordering
@@ -175,7 +176,7 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
                   fieldNames(brick.type).map((field) => (
                     <label key={field}>
                       {field}
-                      <input
+                      <StudioInput
                         value={String(brick.data[field] ?? "")}
                         onChange={(event) => patchBrick(area, brick.id, field, event.target.value)}
                       />

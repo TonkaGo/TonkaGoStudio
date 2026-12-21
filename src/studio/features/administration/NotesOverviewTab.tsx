@@ -1,3 +1,4 @@
+import { StudioSelect } from "../../ui/StudioSelect";
 // Notes overview of the Communication area: the newest notes and
 // events of all elements the user may view, filterable by type and
 // text. A row opens the element on its notes panel.
@@ -119,10 +120,12 @@ export function NotesOverviewTab() {
       actions={
         <span className="page-head-field" title={t("notes.type")}>
           <Icon name="filter_list" aria-hidden />
-          <select aria-label={t("notes.type")} value={type} onChange={(event) => setType(event.target.value)}>
-            <option value="">{t("notes.filter_all")}</option>
-            {NOTE_TYPES.map((value) => <option key={value} value={value}>{typeLabel(value)}</option>)}
-          </select>
+          <StudioSelect ariaLabel={t("notes.type")} value={type} onChange={setType}
+            options={[
+              { value: "", label: t("notes.filter_all") },
+              ...NOTE_TYPES.map((value) => ({ value: value, label: typeLabel(value) })),
+            ]}
+          />
         </span>
       }
       search={

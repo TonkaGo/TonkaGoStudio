@@ -1,3 +1,5 @@
+import { StudioCheckbox, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
@@ -262,21 +264,23 @@ function VideoConfigForm({
         <legend>{t("video_thumbnails.general_settings")}</legend>
         <div className="thumbnail-config-grid">
           <label>{t("common.name")}
-            <input value={config.name} disabled={config.id > 0} onChange={(event) => onChange({ name: event.target.value })} />
+            <StudioInput value={config.name} disabled={config.id > 0} onChange={(event) => onChange({ name: event.target.value })} />
           </label>
           <label>{t("thumbnails.group")}
-            <input value={config.group ?? ""} onChange={(event) => onChange({ group: event.target.value, group_name: event.target.value })} />
+            <StudioInput value={config.group ?? ""} onChange={(event) => onChange({ group: event.target.value, group_name: event.target.value })} />
           </label>
           <label>{t("video_thumbnails.output_format")}
-            <select value={config.format} onChange={(event) => onChange({ format: event.target.value })}>
-              <option value="auto">{t("video_thumbnails.format_auto")}</option>
-              <option value="mp4">MP4</option>
-              <option value="webm">WebM</option>
-            </select>
+            <StudioSelect value={config.format} onChange={(selectedValue) => onChange({ format: selectedValue })}
+              options={[
+                { value: "auto", label: t("video_thumbnails.format_auto") },
+                { value: "mp4", label: "MP4" },
+                { value: "webm", label: "WebM" },
+              ]}
+            />
           </label>
         </div>
         <label>{t("thumbnails.description")}
-          <textarea value={config.description ?? ""} onChange={(event) => onChange({ description: event.target.value })} />
+          <StudioTextarea value={config.description ?? ""} onChange={(event) => onChange({ description: event.target.value })} />
         </label>
       </fieldset>
 
@@ -341,47 +345,53 @@ function BasePanel({ config, onChange }: { config: VideoConfigRow; onChange: (pa
     <div className="thumbnail-media-settings">
       <div className="thumbnail-config-grid">
         <label>{t("video_thumbnails.width")}
-          <input type="number" min={0} value={config.width} onChange={(event) => onChange({ width: Number(event.target.value) })} />
+          <StudioInput type="number" min={0} value={config.width} onChange={(event) => onChange({ width: Number(event.target.value) })} />
         </label>
         <label>{t("video_thumbnails.height")}
-          <input type="number" min={0} value={config.height} onChange={(event) => onChange({ height: Number(event.target.value) })} />
+          <StudioInput type="number" min={0} value={config.height} onChange={(event) => onChange({ height: Number(event.target.value) })} />
         </label>
         <label>{t("video_thumbnails.mode")}
-          <select value={config.mode} onChange={(event) => onChange({ mode: event.target.value })}>
-            <option value="fit">{t("video_thumbnails.mode_fit")}</option>
-            <option value="focus">{t("video_thumbnails.mode_focus")}</option>
-            <option value="stretch">{t("video_thumbnails.mode_stretch")}</option>
-          </select>
+          <StudioSelect value={config.mode} onChange={(selectedValue) => onChange({ mode: selectedValue })}
+            options={[
+              { value: "fit", label: t("video_thumbnails.mode_fit") },
+              { value: "focus", label: t("video_thumbnails.mode_focus") },
+              { value: "stretch", label: t("video_thumbnails.mode_stretch") },
+            ]}
+          />
         </label>
         <label>{t("video_thumbnails.quality")}
-          <input type="number" min={1} max={100} value={config.quality} onChange={(event) => onChange({ quality: Number(event.target.value) })} />
+          <StudioInput type="number" min={1} max={100} value={config.quality} onChange={(event) => onChange({ quality: Number(event.target.value) })} />
         </label>
         <label>{t("video_thumbnails.high_resolution")}
-          <select value={String(config.high_resolution)} onChange={(event) => onChange({ high_resolution: Number(event.target.value) })}>
-            <option value="1">1x</option>
-            <option value="1.5">1.5x</option>
-            <option value="2">2x</option>
-          </select>
+          <StudioSelect value={String(config.high_resolution)} onChange={(selectedValue) => onChange({ high_resolution: Number(selectedValue) })}
+            options={[
+              { value: "1", label: "1x" },
+              { value: "1.5", label: "1.5x" },
+              { value: "2", label: "2x" },
+            ]}
+          />
         </label>
         <label>{t("video_thumbnails.poster_format")}
-          <select value={config.poster_format} onChange={(event) => onChange({ poster_format: event.target.value })}>
-            <option value="jpeg">JPEG</option>
-            <option value="png">PNG</option>
-            <option value="webp">WebP</option>
-            <option value="auto">{t("thumbnails.format_auto")}</option>
-          </select>
+          <StudioSelect value={config.poster_format} onChange={(selectedValue) => onChange({ poster_format: selectedValue })}
+            options={[
+              { value: "jpeg", label: "JPEG" },
+              { value: "png", label: "PNG" },
+              { value: "webp", label: "WebP" },
+              { value: "auto", label: t("thumbnails.format_auto") },
+            ]}
+          />
         </label>
         <label>{t("video_thumbnails.frame_time")}
-          <input type="number" min={0} step="0.1" value={config.frame_time} onChange={(event) => onChange({ frame_time: Number(event.target.value) })} />
+          <StudioInput type="number" min={0} step="0.1" value={config.frame_time} onChange={(event) => onChange({ frame_time: Number(event.target.value) })} />
         </label>
         <label>
-          <input type="checkbox" checked={config.responsive} onChange={(event) => onChange({ responsive: event.target.checked })} /> {t("video_thumbnails.responsive")}
+          <StudioCheckbox checked={config.responsive} onChange={(event) => onChange({ responsive: event.target.checked })} /> {t("video_thumbnails.responsive")}
         </label>
         <label>
-          <input type="checkbox" checked={config.preserve_color} onChange={(event) => onChange({ preserve_color: event.target.checked })} /> {t("video_thumbnails.preserve_color")}
+          <StudioCheckbox checked={config.preserve_color} onChange={(event) => onChange({ preserve_color: event.target.checked })} /> {t("video_thumbnails.preserve_color")}
         </label>
         <label>
-          <input type="checkbox" checked={config.preserve_metadata} onChange={(event) => onChange({ preserve_metadata: event.target.checked })} /> {t("video_thumbnails.preserve_metadata")}
+          <StudioCheckbox checked={config.preserve_metadata} onChange={(event) => onChange({ preserve_metadata: event.target.checked })} /> {t("video_thumbnails.preserve_metadata")}
         </label>
       </div>
     </div>
@@ -404,26 +414,28 @@ function VariantPanel({
     <div className="thumbnail-media-settings">
       <div className="thumbnail-config-grid">
         <label>{t("video_thumbnails.media")}
-          <input value={variant.media} onChange={(event) => onChange({ media: event.target.value })} />
+          <StudioInput value={variant.media} onChange={(event) => onChange({ media: event.target.value })} />
         </label>
         <label>{t("video_thumbnails.width")}
-          <input type="number" min={1} value={variant.width} onChange={(event) => onChange({ width: Number(event.target.value) })} />
+          <StudioInput type="number" min={1} value={variant.width} onChange={(event) => onChange({ width: Number(event.target.value) })} />
         </label>
         <label>{t("video_thumbnails.height")}
-          <input type="number" min={1} value={variant.height} onChange={(event) => onChange({ height: Number(event.target.value) })} />
+          <StudioInput type="number" min={1} value={variant.height} onChange={(event) => onChange({ height: Number(event.target.value) })} />
         </label>
         <label>{t("video_thumbnails.output_format")}
-          <select value={variant.format ?? ""} onChange={(event) => onChange({ format: event.target.value || undefined })}>
-            <option value="">{t("video_thumbnails.inherit_format", { format: base.format })}</option>
-            <option value="mp4">MP4</option>
-            <option value="webm">WebM</option>
-          </select>
+          <StudioSelect value={variant.format ?? ""} onChange={(selectedValue) => onChange({ format: selectedValue || undefined })}
+            options={[
+              { value: "", label: t("video_thumbnails.inherit_format", { format: base.format }) },
+              { value: "mp4", label: "MP4" },
+              { value: "webm", label: "WebM" },
+            ]}
+          />
         </label>
         <label>{t("video_thumbnails.quality")}
-          <input type="number" min={0} max={100} value={variant.quality ?? 0} onChange={(event) => onChange({ quality: Number(event.target.value) || undefined })} />
+          <StudioInput type="number" min={0} max={100} value={variant.quality ?? 0} onChange={(event) => onChange({ quality: Number(event.target.value) || undefined })} />
         </label>
         <label>{t("video_thumbnails.frame_time")}
-          <input type="number" min={0} step="0.1" value={variant.frame_time ?? ""} onChange={(event) => onChange({ frame_time: event.target.value === "" ? undefined : Number(event.target.value) })} />
+          <StudioInput type="number" min={0} step="0.1" value={variant.frame_time ?? ""} onChange={(event) => onChange({ frame_time: event.target.value === "" ? undefined : Number(event.target.value) })} />
         </label>
       </div>
       <div className="actions">

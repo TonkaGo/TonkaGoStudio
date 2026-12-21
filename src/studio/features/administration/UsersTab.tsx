@@ -1,3 +1,4 @@
+import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
 // Users tab of the Verwaltungsbereich: list, create, edit (profile +
 // active flag) and password resets. Requires the users.manage permission.
 import { useT, STUDIO_LANGUAGES } from "../../i18n";
@@ -278,7 +279,7 @@ export function UsersTab({
         <div className="user-form">
           <label>
             {t("users.username")}
-            <input
+            <StudioInput
               value={newUser.username}
               onChange={(event) => setNewUser({ ...newUser, username: event.target.value })}
               required
@@ -287,11 +288,11 @@ export function UsersTab({
           </label>
           <label>
             {t("users.email")}
-            <input value={newUser.email} onChange={(event) => setNewUser({ ...newUser, email: event.target.value })} />
+            <StudioInput value={newUser.email} onChange={(event) => setNewUser({ ...newUser, email: event.target.value })} />
           </label>
           <label>
             {t("users.display_name")}
-            <input value={newUser.display_name} onChange={(event) => setNewUser({ ...newUser, display_name: event.target.value })} />
+            <StudioInput value={newUser.display_name} onChange={(event) => setNewUser({ ...newUser, display_name: event.target.value })} />
           </label>
           <label>
             {t("users.initial_password")}
@@ -299,8 +300,7 @@ export function UsersTab({
           </label>
           <PasswordStrengthMeter password={newUser.password} policy={passwordPolicy} username={newUser.username} email={newUser.email} />
           <label className="checkbox">
-            <input
-              type="checkbox"
+            <StudioCheckbox
               checked={newUser.is_admin}
               onChange={(event) => setNewUser({ ...newUser, is_admin: event.target.checked })}
             />
@@ -346,11 +346,11 @@ export function UsersTab({
           <h3>{editing.username} {t("users.edit_suffix")}</h3>
           <label>
             {t("users.email")}
-            <input value={editing.email} onChange={(event) => setEditing({ ...editing, email: event.target.value })} />
+            <StudioInput value={editing.email} onChange={(event) => setEditing({ ...editing, email: event.target.value })} />
           </label>
           <label>
             {t("users.display_name")}
-            <input
+            <StudioInput
               value={editing.display_name}
               onChange={(event) => setEditing({ ...editing, display_name: event.target.value })}
             />
@@ -367,8 +367,7 @@ export function UsersTab({
             />
           </label>
           <label className="checkbox">
-            <input
-              type="checkbox"
+            <StudioCheckbox
               checked={editing.active}
               onChange={(event) => setEditing({ ...editing, active: event.target.checked })}
             />
@@ -388,8 +387,7 @@ export function UsersTab({
           {roles.length === 0 && <p className="hint">{t("users.no_roles")}</p>}
           {roles.map((role) => (
             <label key={role.id} className="checkbox">
-              <input
-                type="checkbox"
+              <StudioCheckbox
                 checked={userRoles.includes(role.id)}
                 onChange={() => void toggleRole(role)}
               />

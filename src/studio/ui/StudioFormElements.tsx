@@ -1,3 +1,4 @@
+import { forwardRef, type TextareaHTMLAttributes } from "react";
 import type { ChangeEvent, InputHTMLAttributes, ReactNode } from "react";
 import { Icon } from "./Icon";
 
@@ -9,9 +10,17 @@ import { Icon } from "./Icon";
 // (fields already styled globally); the switch adds the editor
 // toggle look used by the schedule "Nur aktive" control.
 
-export function StudioInput(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} />;
-}
+export const StudioInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function StudioInput(props, ref) {
+    return <input {...props} ref={ref} />;
+  },
+);
+
+export const StudioTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
+  function StudioTextarea(props, ref) {
+    return <textarea {...props} ref={ref} />;
+  },
+);
 
 export interface StudioSearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   /** Show a clear button that empties the field. Default true. */
@@ -38,6 +47,7 @@ export function StudioSearchInput({ clearable = true, clearLabel, className = ""
         <button
           type="button"
           className="studio-search-clear"
+          disabled={props.disabled || props.readOnly}
           aria-label={clearLabel}
           title={clearLabel}
           onClick={() => {
@@ -56,9 +66,11 @@ export interface StudioCheckboxProps extends Omit<InputHTMLAttributes<HTMLInputE
   type?: "checkbox";
 }
 
-export function StudioCheckbox({ type: _type, ...props }: StudioCheckboxProps) {
-  return <input type="checkbox" {...props} />;
-}
+export const StudioCheckbox = forwardRef<HTMLInputElement, StudioCheckboxProps>(
+  function StudioCheckbox(props, ref) {
+    return <input {...props} type="checkbox" ref={ref} />;
+  },
+);
 
 export function StudioSwitch({
   checked,
@@ -75,8 +87,8 @@ export function StudioSwitch({
 }) {
   return (
     <label className={`studio-switch${checked ? " is-on" : ""}`} aria-label={ariaLabel}>
-      <input
-        type="checkbox"
+      <StudioCheckbox
+        role="switch"
         id={id}
         checked={checked}
         disabled={disabled}
@@ -92,17 +104,26 @@ export function StudioSwitch({
 
 export function StudioField({
   label,
+  className,
   hint,
+  required,
+  error,
+  errorId,
   children,
 }: {
   label: string;
+  className?: string;
   hint?: ReactNode;
+  required?: boolean;
+  error?: ReactNode;
+  errorId?: string;
   children: ReactNode;
 }) {
   return (
-    <label className="studio-field">
-      <span className="studio-field-label">{label}</span>
+    <label className={className ? `studio-field ${className}` : "studio-field"}>
+      <span className="studio-field-label">{label}{required && <span aria-hidden="true" className="required"> *</span>}</span>
       {children}
+      {error && <span id={errorId} role="alert" className="studio-field-error">{error}</span>}
       {hint && <span className="studio-field-hint">{hint}</span>}
     </label>
   );

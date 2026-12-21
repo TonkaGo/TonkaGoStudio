@@ -1,3 +1,4 @@
+import { StudioInput } from "../../ui/StudioFormElements";
 import { useT } from "../../i18n";
 import { useState } from "react";
 import { Modal } from "../../ui/Modal";
@@ -63,7 +64,7 @@ export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Pr
   const field = (key: keyof LinkValues, label: string) => (
     <label className="brick-setting">
       <span>{label}</span>
-      <input value={draft[key]} onChange={(event) => set(key)(event.target.value)} />
+      <StudioInput value={draft[key]} onChange={(event) => set(key)(event.target.value)} />
     </label>
   );
 
