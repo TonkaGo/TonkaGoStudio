@@ -9,7 +9,7 @@ import { useT } from "../../i18n";
 import { deleteClass, listClasses } from "../../../api/endpoints";
 import { apiFetch } from "../../../api/client";
 import { useAuthStore } from "../../auth/authStore";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import type { Class } from "../../../api/types";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
@@ -48,7 +48,7 @@ export function ClassListPage({ initialId }: { initialId?: number } = {}) {
   };
 
   const deleteClassById = async (id: number, label: string) => {
-    if (!(await uiConfirm(t("classes.delete_confirm", { name: label }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("classes.delete_confirm", { name: label })))) {
       return;
     }
     try {

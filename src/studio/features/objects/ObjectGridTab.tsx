@@ -32,7 +32,7 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { deleteSequential, failureSummary } from "../../shared/gridBatch";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { DataGrid, type GridCellType, type GridColumn, type SortState } from "../../ui/DataGrid";
 import { folderGridKey, useGridProfileStore } from "../../ui/gridProfile";
@@ -390,7 +390,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
     if (selected.size === 0) {
       return;
     }
-    if (!(await uiConfirm(t("objects.batch_delete_confirm", { count: selected.size }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("objects.batch_delete_confirm", { count: selected.size })))) {
       return;
     }
     setBatchBusy(true);

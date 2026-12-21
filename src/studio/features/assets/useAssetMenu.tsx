@@ -15,7 +15,7 @@ import { copyToClipboard, cutToClipboard, pasteFromClipboard } from "../../tree/
 import { useClipboardEntry } from "../../tree/clipboardStore";
 import { locateInTree } from "../../tree/locate";
 import { TreeContextMenu, notifyTreeChanged, type MenuItem } from "../../tree/SidebarSection";
-import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
+import { uiAlert, uiConfirmDelete, uiPrompt } from "../../ui/dialogs";
 import { useOpenTab } from "../../workspace/tabRoutes";
 
 /** `onChanged` runs after every change (refresh of the calling view). */
@@ -68,7 +68,7 @@ export function useAssetMenu(onChanged: () => void): { open: (asset: Asset, x: n
         // Keep the plain confirmation when the child list cannot load.
       }
     }
-    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) return;
+    if (!(await uiConfirmDelete(message))) return;
     try {
       await deleteAssetWithForcePrompt(csrfToken ?? "", asset.id);
       changed();

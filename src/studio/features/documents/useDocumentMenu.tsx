@@ -14,7 +14,7 @@ import { copyToClipboard, cutToClipboard, pasteFromClipboard } from "../../tree/
 import { useClipboardEntry } from "../../tree/clipboardStore";
 import { locateInTree } from "../../tree/locate";
 import { TreeContextMenu, notifyTreeChanged, type MenuItem } from "../../tree/SidebarSection";
-import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
+import { uiAlert, uiConfirmDelete, uiPrompt } from "../../ui/dialogs";
 import { useOpenTab } from "../../workspace/tabRoutes";
 
 const CONVERT_KINDS = ["snippet", "email", "link", "document"] as const;
@@ -55,7 +55,7 @@ export function useDocumentMenu(onChanged: () => void): { open: (document: Docum
           "\n" +
           (count === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count }))
         : t("tree.delete_confirm", { path: doc.path });
-    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) return;
+    if (!(await uiConfirmDelete(message))) return;
     await attempt(() => deleteDocument(csrfToken ?? "", doc.id), t("tree.delete_failed"));
   };
 

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<title>Studio dialogs and menus</title>
+<link rel="stylesheet" href="../src/styles/main.scss">
+<button id="origin">Open</button>
+<div id="root"></div>
+<output id="result">pending</output>
+<script type="module">
+  import { createElement as h } from "react";
+  import { createRoot } from "react-dom/client";
+  import { flushSync } from "react-dom";
+  import { Modal } from "../src/studio/ui/Modal";
+  import { ModalHost } from "../src/studio/ui/ModalHost";
+  import { uiConfirmDelete, uiPrompt } from "../src/studio/ui/dialogs";
+  import { StudioSelect } from "../src/studio/ui/StudioSelect";
+  import { FooterMoreMenu } from "../src/studio/ui/FooterMoreMenu";
+  import { TreeContextMenu } from "../src/studio/tree/SidebarSection";
+
+  const q = selector => document.querySelector(selector);
+  const root = createRoot(q("#root"));
+  const render = node => flushSync(() => root.render(node));
+  const key = key => flushSync(() => document.activeElement.dispatchEvent(
+    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+  const check = (ok, name) => { if (!ok) throw Error(name); };
+  const wait = () => new Promise(resolve => setTimeout(resolve, 70));
+  const click = node => flushSync(() => node.click());
+  window.addEventListener("load", async () => {
+    try {
+      q("#origin").focus();
+      render(h(ModalHost));
+      let pending;
+      flushSync(() => { pending = uiConfirmDelete("Remove test item?"); });
+      check(q("footer button") === document.activeElement && q("footer .danger-solid"), "cancel first");
+      key("Escape");
+      check(await pending === false && document.activeElement === q("#origin"), "cancel and restore");
+      flushSync(() => { pending = uiPrompt("Name", "Sample"); });
+      check(document.activeElement === q(".modal-input") && q(".modal-input").selectionEnd === 6, "prompt focus");
+      key("Enter");
+      check(await pending === "Sample", "prompt submission");
+      let closed = 0;
+      render(h(Modal, { title: "Edit", onClose: () => closed++ },
+        h(StudioSelect, { options: [{ value: "a", label: "A" }], value: "a", onChange() {} }),
+        h(FooterMoreMenu, { label: "More", items: [{ label: "Edit", onClick() {} }] })));
+      const select = q(".studio-select-trigger");
+      select.focus();
+      click(select);
+      key("Escape");
+      check(!closed && !q("[role=listbox]"), "escape selection");
+      const more = q(".document-more-root > button");
+      click(more);
+      key("Escape");
+      check(!closed && document.activeElement === more && !q("[role=menu]"), "escape footer menu");
+      key("Escape");
+      check(closed === 1, "escape dialog");
+      render(null);
+      q("#origin").focus();
+      closed = 0;
+      render(h(TreeContextMenu, { x: 20, y: 20, onClose: () => closed++, items: [
+        { label: "Hidden action", disabled: true },
+        { label: "Group", children: [{ label: "Heading", heading: true }, { label: "Child" }] },
+        { label: "Separator", separator: true }, { label: "Last" },
+      ] }));
+      const trigger = q(".menu-submenu-trigger");
+      check(document.activeElement === trigger, "skip disabled");
+      key("ArrowUp");
+      check(document.activeElement.textContent === "Last", "wrap");
+      key("Home");
+      key("ArrowRight");
+      await wait();
+      check(document.activeElement.textContent === "Child", "enter submenu");
+      key("Escape");
+      check(!closed && document.activeElement === trigger && trigger.getAttribute("aria-expanded") === "false", "escape submenu");
+      key("Escape");
+      check(closed === 1 && document.activeElement === q("#origin"), "escape root");
+      q("#result").textContent = "PASS";
+    } catch (error) { q("#result").textContent = String(error); }
+  });
+</script>
+</html>

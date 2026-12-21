@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useTabsStore, type TabKind } from "../workspace/tabsStore";
+import { useMenuNavigation } from "../ui/useMenuNavigation";
 import { Icon } from "../ui/Icon";
 
 export function SidebarSection({
@@ -82,33 +83,16 @@ export function TreeContextMenu({
     const rect = menu.getBoundingClientRect();
     let top = y;
     let left = x;
-    if (rect.right > window.innerWidth - 8) {
+    if (x + rect.width > window.innerWidth - 8) {
       left = Math.max(8, window.innerWidth - rect.width - 8);
     }
-    if (rect.bottom > window.innerHeight - 8) {
+    if (y + rect.height > window.innerHeight - 8) {
       top = Math.max(8, window.innerHeight - rect.height - 8);
     }
     setPosition({ top, left });
   }, [x, y, items]);
 
-  useEffect(() => {
-    const close = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        onClose();
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+  useMenuNavigation(ref, true, onClose);
 
   return (
     <div ref={ref} className="tree-context-menu" role="menu" style={{ top: position.top, left: position.left }}>
@@ -123,7 +107,7 @@ export function TreeContextMenu({
   );
 }
 
-// MenuRow renders one entry, with a hover submenu when it has children.
+// A submenu opens on hover, click or keyboard activation.
 function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
   const [submenuOpen, setSubmenuOpen] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -160,13 +144,20 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
       <div
         ref={hostRef}
         className={`menu-submenu-host${submenuOpen ? " is-open" : ""}${flip ? " submenu-flip" : ""}`}
-        onMouseEnter={() => setSubmenuOpen(true)}
-        onMouseLeave={() => setSubmenuOpen(false)}
+        onMouseEnter={() => !item.disabled && setSubmenuOpen(true)}
+        onMouseLeave={event => {
+          if (!event.currentTarget.querySelector(".menu-submenu")?.contains(document.activeElement)) setSubmenuOpen(false);
+        }}
+        onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setSubmenuOpen(false);
+        }}
       >
         <button
           type="button"
           className="menu-submenu-trigger"
-          aria-haspopup="true"
+          role="menuitem"
+          aria-haspopup="menu"
+          onClick={event => setSubmenuOpen(event.detail > 0 || !submenuOpen)}
           aria-expanded={submenuOpen}
           disabled={item.disabled}
         >
@@ -174,7 +165,7 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
           <span className="menu-item-label">{item.label}</span>
           <Icon name="chevron_right" aria-hidden />
         </button>
-        <div className={`menu-submenu${containsNestedMenu ? " menu-submenu-parent" : ""}`}>
+        <div role="menu" aria-label={item.label} className={`menu-submenu${containsNestedMenu ? " menu-submenu-parent" : ""}`}>
           {item.children.map((child, index) =>
             child.separator ? (
               <div key={`sep-${index}`} className="menu-separator" aria-hidden="true" />

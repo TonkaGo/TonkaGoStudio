@@ -18,7 +18,7 @@ import { messageOf } from "../../shared/messages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirm, uiConfirmDelete } from "../../ui/dialogs";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
 import { nextFieldName, removeLayoutField, renameLayoutField, splitList, toEditable } from "./ClassTab";
@@ -271,10 +271,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
   };
 
   const remove = async () => {
-    const confirmed = await uiConfirm(
-      t("collections.delete_confirm", { collectionKey: collectionKey }),
-      { title: t("collections.delete_title"), confirmLabel: t("common.delete"), danger: true },
-    );
+    const confirmed = await uiConfirmDelete(t("collections.delete_confirm", { collectionKey: collectionKey }), t("collections.delete_title"));
     if (!confirmed) {
       return;
     }

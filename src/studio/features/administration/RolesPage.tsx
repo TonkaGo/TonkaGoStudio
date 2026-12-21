@@ -8,7 +8,7 @@ import { useT } from "../../i18n";
 import { deleteRole, listRoles, type RoleView } from "../../../api/roles";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/SettingsWorkspace";
@@ -36,7 +36,7 @@ export function RolesPage() {
   const activeActions = editors.active;
 
   const deleteById = async (id: number, label: string) => {
-    if (!(await uiConfirm(t("roles.delete_confirm", { name: label }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("roles.delete_confirm", { name: label })))) {
       return;
     }
     try {

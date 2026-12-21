@@ -19,7 +19,7 @@ import { Modal } from "../../ui/Modal";
 import { ReloadButton } from "../../ui/ReloadButton";
 import { StudioField, StudioInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 
@@ -128,7 +128,7 @@ export function RoutesPage() {
 
   const remove = async () => {
     if (!draft || draft.id === null) return;
-    if (!(await uiConfirm(t("routes.delete_confirm", { name: draft.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) return;
+    if (!(await uiConfirmDelete(t("routes.delete_confirm", { name: draft.name })))) return;
     setBusy(true);
     try {
       await deleteRoute(csrfToken ?? "", draft.id);

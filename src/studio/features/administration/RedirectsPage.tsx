@@ -16,7 +16,7 @@ import {
 import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { useColumnProfile } from "../../ui/useColumnProfile";
@@ -172,7 +172,7 @@ export function RedirectsPage() {
     const message = targets.length === 1
       ? t("redirects.confirm_delete", { source: targets[0].source })
       : t("common.confirm_delete_many", { count: targets.length });
-    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) return;
+    if (!(await uiConfirmDelete(message))) return;
     let failed = 0;
     for (const row of targets) {
       try {

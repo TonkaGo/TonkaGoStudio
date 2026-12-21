@@ -10,7 +10,7 @@ import { apiFetch } from "../../../api/client";
 import { deleteSelectOption, listSelectOptions, type SelectOptionList } from "../../../api/selectoptions";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
@@ -54,7 +54,7 @@ export function SelectOptionsPage() {
   };
 
   const deleteByKey = async (key: string, label: string) => {
-    if (!(await uiConfirm(t("selectoptions.delete_confirm", { name: label }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("selectoptions.delete_confirm", { name: label })))) {
       return;
     }
     try {

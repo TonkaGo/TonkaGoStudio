@@ -30,7 +30,7 @@ import { AssetThumb, AssetTypePlaceholder } from "../../ui/AssetThumb";
 import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
 import { formatSize } from "../assets/assetDisplay";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirm, uiConfirmDelete } from "../../ui/dialogs";
 
 export interface VersionListItem {
   number: number;
@@ -93,7 +93,7 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, onDel
   const deletable = (item: VersionListItem) => !item.isLive && item.number !== versions[0]?.number;
 
   const remove = async (item: VersionListItem) => {
-    if (!(await uiConfirm(t("versions.delete_confirm", { number: item.number }), { title: t("versions.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("versions.delete_confirm", { number: item.number }), t("versions.delete")))) {
       return;
     }
     setDeleting(true);
