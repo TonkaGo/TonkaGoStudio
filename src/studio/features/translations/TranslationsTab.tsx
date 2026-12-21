@@ -1,5 +1,5 @@
 import { STUDIO_LANGUAGES, loadStudioTranslations, useT } from "../../i18n";
-import { StudioSearchInput } from "../../ui/StudioFormElements";
+import { StudioCheckbox, StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioPager } from "../../ui/StudioPager";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -416,7 +416,7 @@ export function TranslationsTab() {
             <div>
               {languageCodes.map((code) => (
                 <label key={code}>
-                  <input type="checkbox" checked={!hiddenLanguages.includes(code)} onChange={(event) => {
+                  <StudioCheckbox checked={!hiddenLanguages.includes(code)} onChange={(event) => {
                     setHiddenLanguages((current) => event.target.checked
                       ? current.filter((item) => item !== code)
                       : [...current, code]);
