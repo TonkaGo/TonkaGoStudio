@@ -380,9 +380,6 @@ export function RolesTab({
                       {t("roles.workspace")} {group.label}
                       <span className="studio-pill">{rows.length}</span>
                     </h4>
-                    {group.type === "document" && rows.length > 0 && (
-                      <p className="tree-hint">{t("selector.drag_hint")}</p>
-                    )}
                     {rows.length > 0 && (
                       <table className="workspace-table">
                         <thead>
@@ -398,22 +395,15 @@ export function RolesTab({
                           {rows.map(({ grant, index }) => (
                             <tr key={index}>
                               <td>
-                                {grant.element_type === "document" ? (
-                                  <ReferenceInput
-                                    editablePath
-                                    fixedKind="document"
-                                    ariaLabel={t("common.path")}
-                                    value={grant.path_prefix}
-                                    disabled={saving}
-                                    onResolving={(pending) => setPendingPaths((count) => count + (pending ? 1 : -1))}
-                                    onChange={(path) => patchGrant(index, { path_prefix: path }, grant)}
-                                  />
-                                ) : (
-                                  <input
-                                    value={grant.path_prefix}
-                                    onChange={(event) => patchGrant(index, { path_prefix: event.target.value })}
-                                  />
-                                )}
+                                <ReferenceInput
+                                  editablePath
+                                  fixedKind={grant.element_type}
+                                  ariaLabel={t("common.path")}
+                                  value={grant.path_prefix}
+                                  disabled={saving}
+                                  onResolving={(pending) => setPendingPaths((count) => count + (pending ? 1 : -1))}
+                                  onChange={(path) => patchGrant(index, { path_prefix: path }, grant)}
+                                />
                               </td>
                               {RIGHTS.map((right) => (
                                 <td key={right.key}>

@@ -366,8 +366,6 @@ export function ReferenceInput({
             value={value}
             disabled={disabled}
             aria-label={ariaLabel ?? t("common.path")}
-            title={t("selector.drag_hint")}
-            placeholder={t("selector.drag_hint")}
             onChange={(event) => {
               latestPick.current++;
               onChange?.(event.target.value);
