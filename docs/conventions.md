@@ -55,3 +55,17 @@ Mandatory model for the TonkaGo-Studio. Completes the work rules `AGENTS.md` (§
 
 - New npm packages are only MIT/Apache 2.0 compatible and after consultation (AGENTS working rule 5); prefers stdlib-like solutions (e.g. own WYSIWYG instead of editor framework).
 - `bun.lock` is committed; builds use `--frozen-lockfile` (Docker stage).
+
+## Reference and storage indicators
+
+Use the shared `LinkedCell` in the asset and object grids. Only administrators
+receive a cross-site result. Keep unknown values and asset folders as a dash.
+The first ascending sort puts rows without a detected direct link first across
+pages. Saved profiles may need to enable **Linked** in the column picker.
+Dynamic lookups by path, folder or controller can still use these rows.
+
+**System settings → Storage → Measure storage** requests aggregate bytes from
+`GET /settings/storage` on demand. Only administrators see this report. The
+last two values are subsets of the other categories. The hourly cleanup switch
+uses the settings catalog. Only temporary files expire through this job.
+Review previews separately, including any pending restore, before manual cleanup.

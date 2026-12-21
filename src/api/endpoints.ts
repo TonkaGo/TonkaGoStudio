@@ -207,6 +207,7 @@ export async function deleteClass(csrfToken: string, id: number): Promise<void> 
 // --- object grid (editor-style table over all objects) ---
 
 export interface ObjectGridRow {
+  grid_linked?: boolean | null;
   id: number;
   key: string;
   path: string;

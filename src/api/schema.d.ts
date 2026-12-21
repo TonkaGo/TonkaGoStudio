@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/settings/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Measure local storage in bytes across all sites (administrators only) */
+        get: operations["storageReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/documents/{id}/cache": {
         parameters: {
             query?: never;
@@ -1127,6 +1144,48 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    storageReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Review and expired are subsets of the category totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        files: number;
+                        /** Format: int64 */
+                        images: number;
+                        /** Format: int64 */
+                        video: number;
+                        /** Format: int64 */
+                        uploads: number;
+                        /** Format: int64 */
+                        temporary: number;
+                        /** Format: int64 */
+                        expired: number;
+                        /** Format: int64 */
+                        review: number;
+                    };
+                };
+            };
+            /** @description Administrator access required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     documentCache: {
         parameters: {
             query?: never;

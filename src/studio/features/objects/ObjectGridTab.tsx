@@ -25,6 +25,7 @@ import { listLanguages, type Language } from "../../../api/languages";
 import { getAsset } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
 import type { Class, ClassField } from "../../../api/types";
+import { LinkedCell } from "../../ui/LinkedCell";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
@@ -147,6 +148,7 @@ function withField(data: Record<string, unknown>, field: ClassField, language: s
 export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footerHost = null }: { folderId?: number; embedded?: boolean; footerHost?: HTMLElement | null } = {}) {
   const t = useT();
   const openTab = useOpenTab();
+  const isAdmin = useAuthStore((state) => Boolean(state.user?.is_admin));
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [classes, setClasses] = useState<Class[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
@@ -305,6 +307,10 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
       { key: "key", header: t("objects.key"), required: true, width: 180, mono: true },
       { key: "path", header: t("objects.path_column"), width: 260, mono: true },
       { key: "class", header: t("objects.class_column"), width: 130 },
+      ...(isAdmin ? [{
+        key: "grid_linked", header: t("grid.linked"), width: 130,
+        render: (row: ObjectGridRow) => <LinkedCell linked={row.grid_linked} />,
+      }] : []),
       ...dynamic,
       {
         key: "published",
@@ -319,7 +325,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
       { key: "created_at", header: t("common.created_at"), width: 160, render: dateCell },
       { key: "updated_at", header: t("common.modified"), width: 160, render: dateCell },
     ];
-  }, [fieldColumns, language, t, refLabels, adminMode]);
+  }, [fieldColumns, language, t, refLabels, adminMode, isAdmin]);
 
   // Per-user column choice per class (fixed and field columns), stored in the
   // profile on the server. A choice made before in this browser's

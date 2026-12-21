@@ -28,6 +28,7 @@ export interface Asset {
 }
 
 export interface AssetUsage {
+  linked?: boolean | null;
   size_bytes: number;
   version_count: number;
   // All versions, video renditions and thumbnail caches.

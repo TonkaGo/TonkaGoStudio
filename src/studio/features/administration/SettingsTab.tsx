@@ -6,6 +6,7 @@
 import { useI18nStore, useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
+import { formatSize } from "../assets/assetDisplay";
 import { apiFetch, apiJson } from "../../../api/client";
 import {
   createLanguage,
@@ -46,7 +47,39 @@ interface SiteRow {
   effective_mail_from?: string;
 }
 
+const storageKeys = ["files", "images", "video", "uploads", "temporary", "expired", "review"] as const;
+type StorageReport = Record<(typeof storageKeys)[number], number>;
+
+function StorageUsage() {
+  const t = useT();
+  const [report, setReport] = useState<StorageReport | null>(null);
+  const [busy, setBusy] = useState(false);
+  const measure = async () => {
+    setBusy(true);
+    setReport(null);
+    try {
+      setReport(await apiJson<StorageReport>("/settings/storage"));
+    } catch (error) {
+      pushErrorToast(messageOf(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button type="button" disabled={busy} onClick={() => void measure()}>{t("storage.measure")}</button>
+      {report && storageKeys.map((key) => (
+        <div className="studio-setting" key={key}>
+          <span>{t(`storage.${key}`)}</span>
+          <strong>{formatSize(report[key])}</strong>
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function SettingsTab() {
+  const isAdmin = useAuthStore((state) => Boolean(state.user?.is_admin));
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [tabKey] = useState(() => useTabsStore.getState().activeKey);
@@ -159,10 +192,10 @@ export function SettingsTab() {
   const switchRow = (key: string, label: string, hint: string) => (
     <div className="studio-setting">
       <div>
-        <strong>{entry(key)?.label ?? label}</strong>
+        <strong>{label}</strong>
         <p className="hint">{hint}</p>
       </div>
-      <StudioSwitch checked={boolOf(key)} ariaLabel={entry(key)?.label ?? label} onChange={(next) => patch(key, next)} />
+      <StudioSwitch checked={boolOf(key)} ariaLabel={label} onChange={(next) => patch(key, next)} />
     </div>
   );
   const numberField = (key: string, label: string, min: number, max?: number) => (
@@ -273,6 +306,12 @@ export function SettingsTab() {
             <header><Icon name="delete_sweep" aria-hidden /><h4>{t("settings.section_recyclebin")}</h4></header>
             {switchRow("recyclebin.cleanup_enabled", t("settings.recyclebin_cleanup_enabled"), t("settings.recyclebin_hint"))}
             {numberField("recyclebin.keep_days", t("settings.recyclebin_keep_days"), 0, 3650)}
+          </section>
+
+          <section className="studio-card">
+            <header><Icon name="delete_sweep" aria-hidden /><h4>{t("storage.title")}</h4></header>
+            {switchRow("storage.cleanup_enabled", t("storage.cleanup"), t("storage.hint"))}
+            {isAdmin && <StorageUsage />}
           </section>
 
           <section className="studio-card">
