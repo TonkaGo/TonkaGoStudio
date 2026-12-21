@@ -1976,4 +1976,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"settings.emails_retention_hint": "E-mails: number of e-mails in the e-mail log (default 100,000). Leave days empty to limit by number only.",
 	"settings.mail_from": "Sender of e-mails",
 	"settings.mail_from_hint": "Applies to all e-mails of this website without their own sender. Empty: sender of the SMTP configuration.",
+	"roles.site_scope": "Limit this role to websites",
+	"roles.site_scope_hint": "Leave empty for all websites. Selection limits document workspaces and site-aware features. Other roles still grant their own rights. Shared objects and assets require separate folder permissions.",
 };

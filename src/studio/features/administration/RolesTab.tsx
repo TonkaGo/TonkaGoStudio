@@ -314,7 +314,8 @@ export function RolesTab({
               </section>
               {permissionGroups(catalog).map(([group, entries]) => (
                 <section key={group || "core"} className="roles-card">
-                  <h4>{group || t("roles.global_rights")}</h4>
+                  <h4>{group === "scope.site" ? t("roles.site_scope") : group || t("roles.global_rights")}</h4>
+                  {group === "scope.site" && <p className="tree-hint">{t("roles.site_scope_hint")}</p>}
                   <div className="permission-grid">
                     {entries.map((permission) => (
                       <label key={permission.key} className="checkbox" title={permission.description || undefined}>

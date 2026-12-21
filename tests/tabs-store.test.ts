@@ -40,3 +40,20 @@ describe("restoreTabs", () => {
     expect(state.hydrated).toBe(true);
   });
 });
+
+test("reopening the dashboard preserves unsaved tabs and focuses a single dashboard", () => {
+  const original = useTabsStore.getState();
+  try {
+    const draft = { ...tab("document:42"), kind: "document" as const, ref: 42, dirty: true };
+    useTabsStore.setState({ tabs: [draft], activeKey: draft.key });
+    const home = { kind: "dashboard" as const, ref: 0, title: "Dashboard" };
+    original.openTab(home);
+    original.openTab(home);
+    const state = useTabsStore.getState();
+    expect(state.activeKey).toBe("dashboard:0");
+    expect(state.tabs.filter((item) => item.kind === "dashboard")).toHaveLength(1);
+    expect(state.tabs.find((item) => item.key === draft.key)?.dirty).toBe(true);
+  } finally {
+    useTabsStore.setState(original);
+  }
+});
