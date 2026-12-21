@@ -5,7 +5,7 @@
 import { create } from "zustand";
 import { t } from "../i18n";
 
-type DialogKind = "alert" | "confirm" | "prompt";
+type DialogKind = "alert" | "confirm" | "prompt" | "document";
 
 type DialogValue = string | boolean | null;
 
@@ -14,10 +14,13 @@ export interface DialogSpec {
   kind: DialogKind;
   title?: string;
   message: string;
+  documentType?: string;
   defaultValue?: string;
+  options?: { value: string; label: string }[];
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
+  progress?: { done: number; total: number };
   /** Prompt only: "password" masks the input (step-up confirmation). */
   inputType?: "text" | "password";
   resolve: (value: DialogValue) => void;
@@ -64,9 +67,33 @@ export function uiConfirmDelete(message: string, title = t("common.delete")): Pr
 export function uiPrompt(
   message: string,
   defaultValue = "",
-  options?: { title?: string; confirmLabel?: string; inputType?: "text" | "password" },
+  options?: { title?: string; confirmLabel?: string; options?: DialogSpec["options"]; inputType?: "text" | "password" },
 ): Promise<string | null> {
   return open({ kind: "prompt", message, defaultValue, ...options }).then((value) =>
     typeof value === "string" ? value : null,
   );
+}
+
+// A dismissed dialog stays dismissed while the operation finishes.
+export function actionProgress(title: string, path: string) {
+  const id = ++counter;
+  useDialogStore.getState().push({
+    id, kind: "alert", title, message: path, progress: { done: 0, total: 0 }, resolve: () => undefined,
+  });
+  const patch = (changes: Partial<DialogSpec>) => useDialogStore.setState((state) => ({
+    queue: state.queue.map((entry) => entry.id === id ? { ...entry, ...changes } : entry),
+  }));
+  return {
+    update({ done, total, path }: { done: number; total: number; path: string }) {
+      patch({ message: path, progress: { done, total } });
+    },
+    finish(message: string, danger: boolean) {
+      patch({ message, danger, progress: undefined });
+    },
+  };
+}
+
+export async function uiPickDocument(title: string, documentType: string) {
+  const id = await open({ kind: "document", title, message: "", documentType });
+  return typeof id === "string" ? Number(id) : null;
 }

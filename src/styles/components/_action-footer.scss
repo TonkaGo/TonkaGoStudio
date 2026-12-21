@@ -137,13 +137,8 @@
     background: var(--tonkago-color-surface-muted);
   }
 
-  // Visually disabled but hover-transparent: a real `disabled`
-  // button swallows mouse events, so the cascade host loses its
-  // hover and the menu collapses while parked on the greyed row.
-  // Pointer events fall through to the host; clicks stay inert.
-  &.is-disabled {
+  &:disabled {
     opacity: 0.45;
-    pointer-events: none;
     cursor: default;
   }
 }
@@ -156,10 +151,7 @@
   }
 }
 
-// Portal panels (DocumentMoreMenu): fixed at body level from the
-// host rect (loose/fixed positioning measured in JS) so clipped
-// ancestors (overflow:hidden tab content) can never cut them off
-// or steal their hover. Same looks as the in-popover submenu.
+// Shared nested menu, measured relative to the triggering item.
 .document-more-panel {
   position: fixed;
   z-index: 120;
@@ -173,11 +165,9 @@
   border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-surface);
   box-shadow: var(--tonkago-shadow-lg);
-  transform: translateY(-100%);
-
-  &.is-drop-down {
-    transform: none;
-  }
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
 
   &.is-flipped {
     padding-left: var(--tonkago-space-1);
@@ -231,15 +221,6 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-}
-
-// Folding sub menu inside the flat "Mehr" popover (e.g. KI).
-.document-more-sub {
-  display: flex;
-  flex-direction: column;
-  padding-left: 0.9rem;
-  border-left: 2px solid var(--studio-border, rgba(128, 128, 128, 0.3));
-  margin-left: 0.6rem;
 }
 
 // Prompt panel of bundle integrations in the page editor sidebar

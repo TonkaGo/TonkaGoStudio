@@ -226,3 +226,17 @@ across tabs, and independently saved properties remain separate.
 ### Compiled email templates
 
 The email selector identifies site/emails/*.inky.html with the Foundation Inky prefix and saves the unchanged template path. Core renders the compiled HTML for editing, preview and delivery. The browser edits the declared fields. The project owns the source, CSS and compiler. No browser compiler or external service is needed.
+
+## Shared footer menus and long-running actions
+
+`FooterMoreMenu` renders one recursive item model. Each editor supplies
+its own actions, labels, optional icons and nested children. The top layer
+keeps submenus visible outside scrollable editor panels while preserving
+DOM ancestry for `useMenuNavigation`. The positioning helper measures the
+actual panel, flips at the right edge and clamps it to the viewport.
+
+Document language actions use the existing prompt, StudioSelect and
+ElementSelector. The SDK exposes `chooseDocumentLanguage` and `actionProgress`.
+The progress dialog can be dismissed without cancelling the request.
+Final messages are also shown through the toast system. Keep provider
+selection and translation policy in the responsible bundle.

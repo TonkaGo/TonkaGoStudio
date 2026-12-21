@@ -4,8 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { useT } from "../i18n";
 import { StudioButton } from "./StudioButton";
+import { StudioSelect } from "./StudioSelect";
 import { StudioInput } from "./StudioFormElements";
 import { useDialogStore, type DialogSpec } from "./dialogs";
+import { ElementSelector } from "./ElementSelector";
 import { Modal } from "./Modal";
 
 export function ModalHost() {
@@ -35,6 +37,11 @@ function DialogModal({ spec }: { spec: DialogSpec }) {
   const cancel = () => finish(spec.kind === "confirm" ? false : null);
   const confirmLabel = spec.confirmLabel ?? t("common.ok");
   const cancelLabel = spec.cancelLabel ?? t("common.cancel");
+  if (spec.kind === "document") {
+    return <ElementSelector open kinds={["document"]} title={spec.title} closeOnPick={false}
+      filters={{ types: { document: [spec.documentType ?? "document"] } }}
+      onPick={(_, id) => finish(String(id))} onClose={cancel} />;
+  }
   const danger = spec.danger ?? false;
 
   return (
@@ -53,8 +60,17 @@ function DialogModal({ spec }: { spec: DialogSpec }) {
           </StudioButton>
         </>
       }>
-        <p id={messageId} className="modal-message">{spec.message}</p>
-        {spec.kind === "prompt" && (
+        {spec.progress && (
+          <div role="status">
+            <progress max={spec.progress.total || 1} value={spec.progress.total ? spec.progress.done : undefined} />
+            {spec.progress.total > 0 && <span> {spec.progress.done + 1} / {spec.progress.total}</span>}
+          </div>
+        )}
+        <p id={messageId} aria-live="polite" className="modal-message">{spec.message}</p>
+        {spec.kind === "prompt" && spec.options && (
+          <StudioSelect options={spec.options} value={value} onChange={setValue} />
+        )}
+        {spec.kind === "prompt" && !spec.options && (
           <StudioInput
             data-modal-autofocus
             aria-labelledby={messageId}

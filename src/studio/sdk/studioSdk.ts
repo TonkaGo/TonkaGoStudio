@@ -1,3 +1,6 @@
+import { getDocument, listDocumentTranslations } from "../../api/documents";
+import { listLanguages } from "../../api/languages";
+import { actionProgress, uiConfirm, uiPickDocument, uiPrompt } from "../ui/dialogs";
 // Studio SDK (ARCHITECTURE.md §Erweiterbarkeit, D4): the object native
 // studio modules receive. It binds the host React instance (h/Fragment/
 // render) so bundles never bundle React themselves, and exposes the
@@ -49,6 +52,10 @@ export interface StudioSdk {
   session: () => StudioSession | null;
   openTab: (tab: { module: string; title: string }) => void;
   toast: (message: string, kind?: string) => void;
+  actionProgress: typeof actionProgress;
+  chooseDocumentLanguage: (id: number, title: string, tree?: boolean) => Promise<{
+    id: number; path: string; language: string; target_id?: number;
+  } | null>;
   refreshTrees: () => void;
 }
 
@@ -73,6 +80,47 @@ export function getStudioSdk(): StudioSdk {
   }
   sdkInstance = {
     version: 1,
+    actionProgress,
+    async chooseDocumentLanguage(id, title, tree) {
+      let [doc, languages] = await Promise.all([getDocument(id), listLanguages()]);
+      if (tree) {
+        const source = await uiPrompt(t("documents.translation_source"), "current", { title, options: [
+          { value: "current", label: `${doc.path} [${doc.language}]` },
+          { value: "pick", label: t("documents.translation_pick") },
+        ] });
+        if (!source) return null;
+        if (source === "pick") {
+          const picked = await uiPickDocument(t("documents.translation_source"), doc.type);
+          if (!picked) return null;
+          doc = await getDocument(picked);
+        }
+      }
+      const options = languages.filter((row) => row.active && row.code !== doc.language)
+        .map((row) => ({ value: row.code, label: `${row.name} [${row.code}]` }));
+      if (!options.length) throw new Error(t("documents.no_target_language"));
+      const language = await uiPrompt(`${doc.path} [${doc.language}] → ${t("documents.language")}`, options[0].value, { title, options });
+      if (!language) return null;
+      const selection = { id: doc.id, path: doc.path, language };
+      if (!tree) return selection;
+      const linked = (await listDocumentTranslations(doc.id)).find((row) => row.language === language);
+      const target = await uiPrompt(t("documents.translation_target"), linked ? "linked" : "pick", {
+        title, options: [
+          ...(linked ? [{ value: "linked", label: `${linked.path} [${linked.language}]` }] : []),
+          { value: "pick", label: t("documents.translation_pick") },
+          ...(!linked ? [{ value: "auto", label: t("documents.translation_auto") }] : []),
+        ],
+      });
+      if (!target) return null;
+      const targetID = target === "pick" ? await uiPickDocument(t("documents.translation_target"), doc.type) : linked?.id;
+      if (target !== "auto" && !targetID) return null;
+      const dest = targetID ? await getDocument(targetID) : undefined;
+      if (dest && (dest.language !== language || dest.site_id !== doc.site_id || dest.type !== doc.type || (linked && linked.id !== dest.id))) {
+        throw new Error(t("documents.translation_invalid_target"));
+      }
+      const path = dest?.path ?? t("documents.translation_auto");
+      if (!await uiConfirm(`${doc.path} [${doc.language}] → ${path} [${language}]`, { title })) return null;
+      return { ...selection, target_id: dest?.id };
+    },
     ui: studioUi,
     t,
     h: createElement,
