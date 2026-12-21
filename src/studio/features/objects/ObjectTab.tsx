@@ -527,7 +527,6 @@ export function ObjectTab({ objectId }: Props) {
       ? [{
           label: t("documents.ai_menu"),
           icon: "auto_awesome",
-          onClick: () => undefined,
           children: editorActions.map((spec) => ({
             label: spec.label,
             icon: spec.icon ?? "extension",

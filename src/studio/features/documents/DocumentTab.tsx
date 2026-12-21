@@ -308,37 +308,10 @@ export function DocumentTab({ documentId }: Props) {
   const locateInTree = () => locateElement("document", documentId);
  // Footer "Mehr" menu (editor-style): translation linking plus
   // window actions, opened upwards from the action footer.
-  const [moreOpen, setMoreOpen] = useState(false);
   const [translationMembers, setTranslationMembers] = useState<Document[]>([]);
   const [availableLanguages, setAvailableLanguages] = useState<Language[]>([]);
   const [allLanguages, setAllLanguages] = useState<Language[]>([]);
   const [translationSelectorOpen, setTranslationSelectorOpen] = useState(false);
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Element;
-      // The cascade root lives in the footer; deeper levels are
-      // body portals (.document-more-panel, possibly stacked), so
-      // match by class instead of a ref. Checking here also keeps
-      // the Mehr toggle itself from closing-then-reopening on
-      // mousedown (the click toggle runs afterwards).
-      const inMenu = target.closest(".document-more-root, .document-more-menu, .document-more-panel");
-      if (!inMenu) {
-        setMoreOpen(false);
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMoreOpen(false);
-      }
-    };
-    window.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [moreOpen]);
   const loadMoreData = useCallback(() => {
     void listDocumentTranslations(documentId)
       .then(setTranslationMembers)
@@ -347,9 +320,6 @@ export function DocumentTab({ documentId }: Props) {
       .then((rows) => setAvailableLanguages(rows.filter((row) => row.active)))
       .catch((err) => pushErrorToast(t("documents.translation_action_failed"), messageOf(err)));
   }, [documentId, t]);
-  useEffect(() => {
-    if (moreOpen) loadMoreData();
-  }, [moreOpen, loadMoreData]);
   // Settings language picker needs the full (incl. inactive) list;
   // the "Mehr" menu keeps its active-only set via loadMoreData.
   useEffect(() => {
@@ -360,26 +330,27 @@ export function DocumentTab({ documentId }: Props) {
     return () => { cancelled = true; };
   }, []);
   const linkedMembers = translationMembers.filter((member) => member.id !== documentId);
-  const closeMore = () => {
-    setMoreOpen(false);
-  };
   const openLivePage = () => {
     openDocumentPage(document?.path || "/");
-    closeMore();
   };
   const openPreviewWindow = () => {
     window.open(`${previewURL}?mode=view`, "_blank", "noopener");
-    closeMore();
   };
   const openTranslationMember = (member: Document) => {
     openTab({ kind: "document", title: member.path || member.key, ref: member.id });
-    closeMore();
   };
   const linkExistingTranslation = async (targetId: number) => {
     try {
+      if (!document) return;
+      if (settings.language !== document.language) throw new Error(t("documents.save_language"));
+      const target = await getDocument(targetId);
+      if (target.id === documentId || target.type !== document.type || target.site_id !== document.site_id || target.language === document.language) {
+        throw new Error(t("documents.link_mismatch"));
+      }
+      if (!await uiConfirm(`${document.path} [${document.language}] ↔ ${target.path} [${target.language}]`, { title: t("documents.link_translation") })) return;
       await linkDocumentTranslation(csrfToken ?? "", documentId, targetId);
+      loadMoreData();
       setTranslationSelectorOpen(false);
-      closeMore();
       notifySuccess(t("documents.link_translation"));
     } catch (err) {
       pushErrorToast(t("documents.translation_action_failed"), messageOf(err));
@@ -387,6 +358,7 @@ export function DocumentTab({ documentId }: Props) {
   };
   const unlinkTranslationMember = async (member: Document) => {
     try {
+      if (!await uiConfirm(`${document?.path} ↔ ${member.path} [${member.language}]`, { title: t("documents.translation_unlink"), confirmLabel: t("documents.unlink") })) return;
       await unlinkDocumentTranslation(csrfToken ?? "", documentId, member.id);
       loadMoreData();
       notifySuccess(t("documents.unlink"));
@@ -397,13 +369,13 @@ export function DocumentTab({ documentId }: Props) {
   const createTranslation = async (language: string, inherit: boolean) => {
     if (!document) return;
     try {
+      if (settings.language !== document.language) throw new Error(t("documents.save_language"));
       // Server-side editor-style creation: mirrors the path into
       // the target-language folder (/home/en/Test → /home/de/Test),
       // copies content on inherit and links the group. Failures
       // (conflicts, rights) come back as clean domain errors.
       const created = await createDocumentTranslation(csrfToken ?? "", documentId, { language, inherit });
       notifyTreeChanged();
-      closeMore();
       notifySuccess(t("documents.translation_created", { path: created.path }));
       openTab({ kind: "document", title: created.path || created.key, ref: created.id });
     } catch (err) {
@@ -1090,11 +1062,10 @@ export function DocumentTab({ documentId }: Props) {
       <ActionFooter label={t("documents.actions")} info={<>
           <ReloadButton label={t("documents.reload_preview")} onReload={() => setReloadKey((current) => current + 1)} />
           <DocumentMoreMenu
-            open={moreOpen}
-            onToggle={() => setMoreOpen((current) => !current)}
+            onOpen={loadMoreData}
             currentDocument={document}
             linkedMembers={linkedMembers}
-            availableLanguages={availableLanguages}
+            availableLanguages={availableLanguages.filter((row) => row.code !== document.language && !linkedMembers.some((member) => member.language === row.code))}
             onLinkExisting={() => setTranslationSelectorOpen(true)}
             onOpenMember={openTranslationMember}
             onUnlinkMember={(member) => void unlinkTranslationMember(member)}

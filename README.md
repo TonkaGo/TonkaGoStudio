@@ -408,3 +408,11 @@ Start editing to acquire the element lock. If another editor is named in
 the banner, coordinate with them before taking over. If the server reports
 a newer version, copy local changes before reloading. See the
 [editor lifecycle](docs/architecture.md#concurrent-editing).
+
+## More menus and language versions
+
+Documents, assets and objects use `FooterMoreMenu`. Point at a group
+or use the right arrow to open a side panel. Use the left arrow to go
+back. Document translations can be linked, opened or detached under
+**More → Translation**. Save language changes before linking.
+Bundle actions can request a destination language and report progress.
