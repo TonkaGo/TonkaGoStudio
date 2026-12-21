@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/documents/{id}/cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** Inspect the published page cache on the main domain */
+        get: operations["documentCache"];
+        put?: never;
+        /** Invalidate a page or site, or render the published page */
+        post: operations["manageDocumentCache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/translations": {
         parameters: {
             query?: never;
@@ -714,6 +734,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PageCache: {
+            /** @enum {string} */
+            mode: "static" | "automatic";
+            reason: string;
+            /** Format: date-time */
+            generated_at: string | null;
+            stored: boolean;
+            can_page: boolean;
+            can_site: boolean;
+            site: string;
+        };
         Document: {
             /** Format: int64 */
             id: number;
@@ -1096,6 +1127,80 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    documentCache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cache eligibility and available actions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageCache"];
+                };
+            };
+            /** @description Missing document or site access */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    manageDocumentCache: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CSRFToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "clear" | "site" | "warm";
+                };
+            };
+        };
+        responses: {
+            /** @description Updated status. Check stored after warming. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageCache"];
+                };
+            };
+            /** @description Unknown action */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing permission or CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listTranslations: {
         parameters: {
             query?: {

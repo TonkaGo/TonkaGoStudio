@@ -11,6 +11,30 @@ Everything in one window with tabs.
 [Development](#development) · [Extending with bundles](#extending-with-bundles) ·
 [Documentation](#documentation)
 
+## Managing cached pages
+
+Open a page, then open **Settings → Content → Static page generator**.
+The cache section shows the saved mode for the primary domain, the last
+known generation time and any known reason that prevents caching.
+A missing timestamp can also mean the automatic entry has expired.
+
+- **Regenerate published page** immediately rebuilds the public version.
+  Unsaved edits and drafts stay private.
+- **Clear page cache** marks this page stale. Its next eligible public
+  request rebuilds it.
+- **Clear site cache** asks for confirmation and affects the named site.
+  The existing global maintenance action remains separate.
+- **Warm after publishing in this tab** is off by default. Turn it on
+  once per open document tab to request a fresh render after a successful
+  publication from the editor. Closing the tab resets the choice.
+  A failed warm-up leaves the publication intact.
+
+Page actions require view and publish rights for the document. Clearing
+a whole site also requires settings management on that site. The last
+generation time records when HTML was written. It does not guarantee
+that the version is still current. A browser can reuse cached HTML for
+up to 60 seconds.
+
 ## Getting started
 
 The studio belongs to the core and is served by the core server under `/admin`.

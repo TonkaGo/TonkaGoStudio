@@ -7,6 +7,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiJson } from "../../../api/client";
 import { getAsset, type Asset } from "../../../api/assets";
 import {
+  documentCache,
+  type CacheAction,
+  type PageCache,
   createDocumentTranslation,
   discardDocumentDraft,
   getDocument,
@@ -281,6 +284,7 @@ export function DocumentTab({ documentId }: Props) {
     setPanel(tabKey, undefined);
   }, [requestedPanel, setPanel, tabKey]);
   const [settingsOpen, setSettingsOpen] = useState(true);
+  const [warmOnPublish, setWarmOnPublish] = useState(false);
   const [settingsSection, setSettingsSection] = useState("content");
   // Bundle prompt panels (Integration.DocumentPanels), e.g. AI page builder.
   const allDocumentPanels = useSdkStore((state) => state.documentPanels);
@@ -948,6 +952,15 @@ export function DocumentTab({ documentId }: Props) {
         const result = await publishDocument(csrfToken ?? "", documentId, buildEditablesPayload());
         committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
         notifySuccess(t("objects.published_version", { version: result.version }));
+        if (warmOnPublish && document.type === "document") {
+          try {
+            const status = await documentCache(documentId, "warm", csrfToken ?? "");
+            if (status.stored) notifySuccess(t("documents.cache_warmed"));
+            else pushErrorToast(t(`documents.cache_${status.reason || "skipped"}`));
+          } catch {
+            pushErrorToast(t("documents.cache_skipped"));
+          }
+        }
         const isCurrent = () => editableRevision === editableRevisionRef.current && settingsRevision === settingsRevisionRef.current;
         if (isCurrent() && manualWritesRef.current === 1) {
           await refreshDocument(isCurrent);
@@ -1239,6 +1252,8 @@ export function DocumentTab({ documentId }: Props) {
                       section={item.key}
                       defaultSender={siteOfPath(document.path, sites).site?.effective_mail_from ?? ""}
                       busy={busy}
+                      warmOnPublish={warmOnPublish}
+                      setWarmOnPublish={setWarmOnPublish}
                       onSendEmail={() => void sendToRecipients()}
                     />
                   ),
@@ -1460,6 +1475,8 @@ function DocumentSettingsSidebar({
   defaultSender,
   busy,
   onSendEmail,
+  warmOnPublish,
+  setWarmOnPublish,
 }: {
   document: Document;
   settings: DocumentSettings;
@@ -1472,6 +1489,8 @@ function DocumentSettingsSidebar({
   defaultSender: string;
   busy: boolean;
   onSendEmail: () => void;
+  warmOnPublish: boolean;
+  setWarmOnPublish: (enabled: boolean) => void;
 }) {
   const t = useT();
   const controllerOptions = [
@@ -1581,9 +1600,7 @@ function DocumentSettingsSidebar({
                 onChange={(event) => onPatch({ static_lifetime_minutes: parseInt(event.target.value, 10) || 0 })}
               />
             </StudioField>
-            <SidebarFact label={t("documents.static_last_generated")}>
-              {settings.static_generated_at ? new Date(settings.static_generated_at).toLocaleString() : t("documents.static_never")}
-            </SidebarFact>
+            <PageCachePanel document={document} busy={busy} warm={warmOnPublish} setWarm={setWarmOnPublish} />
           </SidebarGroup>
         )}
       </>
@@ -1880,4 +1897,61 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
       />
     </SidebarGroup>
   );
+}
+
+function PageCachePanel({ document, busy, warm, setWarm }: {
+  document: Document;
+  busy: boolean;
+  warm: boolean;
+  setWarm: (enabled: boolean) => void;
+}) {
+  const t = useT();
+  const csrf = useAuthStore((s) => s.csrfToken);
+  const toast = useToastStore((s) => s.push);
+  const [status, setStatus] = useState<PageCache | null>(null);
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    setStatus(null);
+    void documentCache(document.id).then((info) => {
+      if (active) setStatus(info);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [document]);
+
+  if (!status) return failed ? <p className="hint">{t("documents.cache_failed")}</p> : null;
+  const run = async (action: CacheAction) => {
+    if (action === "site" && !await uiConfirm(t("documents.cache_confirm", { site: status.site }))) return;
+    setPending(true);
+    try {
+      const info = await documentCache(document.id, action, csrf ?? "");
+      setStatus(info);
+      if (action === "warm" && !info.stored) pushErrorToast(t(`documents.cache_${info.reason || "skipped"}`));
+      else toast(t(action === "warm" ? "documents.cache_warmed" : "documents.cache_cleared"), "success");
+    } catch {
+      pushErrorToast(t("documents.cache_failed"));
+    } finally {
+      setPending(false);
+    }
+  };
+  const disabled = busy || pending;
+  const blocked = !!status.reason && !["skipped", "unpublished"].includes(status.reason);
+  return <>
+    <SidebarFact label={t("documents.cache_mode")}>{t(`documents.cache_${status.mode}`)}</SidebarFact>
+    <SidebarFact label={t("documents.static_last_generated")}>
+      {status.generated_at ? new Date(status.generated_at).toLocaleString() : t("documents.static_never")}
+    </SidebarFact>
+    {status.reason && <p className="hint">{t(`documents.cache_${status.reason}`)}</p>}
+    {status.can_page && <>
+      {(!blocked || warm) && <div className="studio-setting">
+        <strong>{t("documents.cache_after")}</strong>
+        <StudioSwitch checked={warm} ariaLabel={t("documents.cache_after")} onChange={setWarm} />
+      </div>}
+      <button type="button" className="document-prompt-send" disabled={disabled || blocked || !document.published} onClick={() => void run("warm")}>{t("documents.cache_warm")}</button>
+      <button type="button" className="document-prompt-send" disabled={disabled} onClick={() => void run("clear")}>{t("documents.cache_clear")}</button>
+    </>}
+    {status.can_site && <button type="button" className="document-prompt-send" disabled={disabled} onClick={() => void run("site")}>{t("documents.cache_site")}</button>}
+  </>;
 }
