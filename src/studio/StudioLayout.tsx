@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { useAuthStore } from "./auth/authStore";
 import { AdminNavigationMenu } from "./AdminNavigationMenu";
+import { bindDragFeedback } from "./ui/dragDrop";
 import { AssetTree } from "./tree/AssetTree";
 import { DocumentTree } from "./tree/DocumentTree";
 import { ObjectTree } from "./tree/ObjectTree";
@@ -66,6 +67,7 @@ const adminKinds: TabKind[] = [
 const PANEL_STORAGE = "tonkago.navPanelOpen";
 
 export function StudioLayout() {
+  useEffect(() => bindDragFeedback(document), []);
   const t = useT();
   const user = useAuthStore((state) => state.user);
   const location = useLocation();

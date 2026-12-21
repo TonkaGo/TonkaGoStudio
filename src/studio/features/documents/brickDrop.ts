@@ -1,19 +1,8 @@
+import { dropSlot, edgeSpeed } from "../../ui/dragDrop";
+export { dropSlot, edgeSpeed } from "../../ui/dragDrop";
+
 const moveType = "text/tonkago-brick-id";
 const addType = "text/tonkago-brick-type";
-
-// Insertion slots are measured before removing the source brick.
-export function dropSlot(rects: Pick<DOMRect, "top" | "height">[], y: number) {
-  const index = rects.findIndex((rect) => y < rect.top + rect.height / 2);
-  return index < 0 ? rects.length : index;
-}
-
-export function edgeSpeed(y: number, height: number) {
-  const zone = Math.min(76, height / 4);
-  if (zone <= 0) return 0;
-  const distance = Math.min(y, height - y);
-  if (distance >= zone) return 0;
-  return (y < height / 2 ? -1 : 1) * Math.ceil(16 * (1 - Math.max(distance, 0) / zone));
-}
 
 // Install once per preview document. Capture brick drags before nested
 // editable controls, leaving asset, text and relation drags untouched.

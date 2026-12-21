@@ -160,16 +160,6 @@
 
 .class-layout-tree-drop {
   min-height: 0.25rem;
-  border-top: 2px solid transparent;
-
-  &.is-active {
-    border-color: var(--tonkago-color-primary);
-  }
-}
-
-.class-layout-tree-row.tree-drag-over {
-  outline: 1px dashed var(--tonkago-color-primary);
-  background: color-mix(in srgb, var(--tonkago-color-primary) 12%, transparent);
 }
 
 .class-layout-inspector {

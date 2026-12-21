@@ -1,3 +1,4 @@
+import { isElementDrag, markDrop, showDrop } from "./dragDrop";
 // ReferenceInput: the one global reference input of the studio
 // (editor-style, like element inputs). It looks like a
 // text input: resolved paths as chips inside a dashed drop field,
@@ -146,7 +147,6 @@ export function ReferenceInput({
           ? (field.allowed.filter((kind) => ALL_KINDS.includes(kind as ElementSelectorKind)) as ElementSelectorKind[])
           : ALL_KINDS;
   const [open, setOpen] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
   const [, setError] = useState<string | null>(null);
   const [paths, setPaths] = useState<Record<string, string>>({});
 
@@ -241,9 +241,6 @@ export function ReferenceInput({
     emit(references.filter((_, position) => position !== index));
   };
 
-  const isAllowedDrag = (event: DragEvent<HTMLDivElement>) =>
-    kinds.some((kind) => event.dataTransfer.types.includes(`text/tonkago-${kind}`));
-
   // The practical drop target in grids is the whole table cell,
   // not just the small field. Listen at the window and accept when
   // the drag is over this field's host cell (or the field itself):
@@ -258,25 +255,21 @@ export function ReferenceInput({
       return cell !== null && cell.contains(target);
     };
     const over = (event: globalThis.DragEvent) => {
-      if (disabled || !inMyCell(event.target)) return;
+      if (!inMyCell(event.target)) return;
       const isTonkaDrag = ["document", "asset", "object"].some((kind) =>
         event.dataTransfer?.types.includes("text/tonkago-" + kind),
       );
       if (!isTonkaDrag) return;
       event.preventDefault();
       if (event.dataTransfer) {
-        const allowed = kinds.some((kind) => event.dataTransfer?.types.includes("text/tonkago-" + kind));
+        const allowed = !disabled && kinds.some((kind) => event.dataTransfer?.types.includes("text/tonkago-" + kind));
         event.dataTransfer.dropEffect = allowed ? "copy" : "none";
-        setDragOver(allowed);
+        if (rootRef.current) markDrop(rootRef.current, allowed ? "into" : "invalid");
       }
-    };
-    const leave = (event: globalThis.DragEvent) => {
-      if (!inMyCell(event.relatedTarget)) setDragOver(false);
     };
     const drop = (event: globalThis.DragEvent) => {
       if (event.defaultPrevented || disabled || !inMyCell(event.target)) return;
       event.preventDefault();
-      setDragOver(false);
       const kind = kinds.find((candidate) => event.dataTransfer?.types.includes("text/tonkago-" + candidate));
       if (!kind) {
         pushErrorToast(t("selector.drop_hint"));
@@ -290,39 +283,18 @@ export function ReferenceInput({
       void chooseRef.current({ type: kind, id });
     };
     window.addEventListener("dragover", over);
-    window.addEventListener("dragleave", leave);
     window.addEventListener("drop", drop);
     return () => {
       window.removeEventListener("dragover", over);
-      window.removeEventListener("dragleave", leave);
       window.removeEventListener("drop", drop);
     };
     // kinds/choose identity changes are intentional: rebind on kind change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled, kinds.join(",")]);
 
-  const onDragOver = (event: DragEvent<HTMLDivElement>) => {
-    if (disabled) return;
-    if (isAllowedDrag(event)) {
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "copy";
-      setDragOver(true);
-    }
-  };
-
-  const onDragLeave = (event: DragEvent<HTMLDivElement>) => {
-    // Keep the highlight while the drag is still over this field
-    // (relatedTarget inside); the field is the drop target.
-    const related = event.relatedTarget as Node | null;
-    if (related && event.currentTarget.contains(related)) {
-      return;
-    }
-    setDragOver(false);
-  };
-
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.stopPropagation();
     event.preventDefault();
-    setDragOver(false);
     if (disabled) return;
     const kind = kinds.find((candidate) => event.dataTransfer.types.includes(`text/tonkago-${candidate}`));
     if (!kind) {
@@ -351,9 +323,12 @@ export function ReferenceInput({
     <div
       ref={rootRef}
       data-reference-drop={fixedKind ?? kinds.join(",")}
-      className={`reference-input reference-input-field${dragOver ? " is-drag-over" : ""}`}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
+      className="reference-input reference-input-field"
+      onDragOver={event => {
+        if (!isElementDrag(event.dataTransfer.types)) return;
+        const allowed = !disabled && kinds.some(kind => event.dataTransfer.types.includes(`text/tonkago-${kind}`));
+        showDrop(event, allowed ? "into" : "invalid");
+      }}
       onDrop={onDrop}
     >
       <span className="reference-input-icon" aria-hidden>

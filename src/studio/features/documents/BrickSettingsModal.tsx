@@ -1,3 +1,4 @@
+import { isElementDrag, showDrop } from "../../ui/dragDrop";
 import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useEffect, useState, type DragEvent, type ReactNode } from "react";
@@ -165,12 +166,10 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
 
   // Drag & drop from the studio trees: the dialog keeps the sidebar
   // free, every reference field is a drop zone for the kinds it takes.
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const dropKinds = (field: BrickField): ElementSelectorKind[] =>
     field.type === "element" ? (field.allowed?.length ? field.allowed : ["asset", "document", "object"]) : ["asset"];
   const onFieldDrop = (event: DragEvent<HTMLDivElement>, field: BrickField) => {
     const kind = draggedElementKind(event.dataTransfer.types, dropKinds(field));
-    setDropTarget(null);
     if (!kind || checking) return;
     event.preventDefault();
     event.stopPropagation();
@@ -181,16 +180,11 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
     else void chooseFolder(field.name, id);
   };
   const dropZone = (field: BrickField, child: ReactNode) => (
-    <div className={`brick-setting-drop${dropTarget === field.name ? " is-drop-active" : ""}`}
+    <div className="brick-setting-drop"
       onDragOver={(event) => {
-        if (checking || !draggedElementKind(event.dataTransfer.types, dropKinds(field))) return;
-        event.preventDefault();
-        event.stopPropagation();
-        event.dataTransfer.dropEffect = "copy";
-        if (dropTarget !== field.name) setDropTarget(field.name);
-      }}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null);
+        if (!isElementDrag(event.dataTransfer.types)) return;
+        const allowed = !checking && draggedElementKind(event.dataTransfer.types, dropKinds(field));
+        showDrop(event, allowed ? "into" : "invalid");
       }}
       onDrop={(event) => onFieldDrop(event, field)}>
       {child}

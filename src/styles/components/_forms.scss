@@ -391,11 +391,6 @@
   color: var(--tonkago-color-text-muted);
   background: var(--tonkago-color-surface);
 
-  &.is-drag-over {
-    border-color: var(--tonkago-color-success);
-    background: color-mix(in srgb, var(--tonkago-color-success) 10%, var(--tonkago-color-surface));
-    color: var(--tonkago-color-text);
-  }
 }
 
 .reference-input-icon {

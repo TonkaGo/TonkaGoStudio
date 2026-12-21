@@ -7,6 +7,7 @@
 // rejected promise rolls the cell back and shows the error. Arrow
 // keys move a roving focus between cells; headers sort client-side
 // and can be resized (widths persist per storageKey).
+import { isElementDrag, showDrop } from "./dragDrop";
 import {
   useCallback,
   useEffect,
@@ -273,7 +274,6 @@ export function DataGrid<R>({
   const sort = serverSorted ? controlledSort ?? null : localSort;
   const [active, setActive] = useState<{ row: number; col: number }>({ row: 0, col: 0 });
   const [editing, setEditing] = useState<{ row: number; col: number; seed: string | null } | null>(null);
-  const [dropCell, setDropCell] = useState<string | null>(null);
   const [pending, setPending] = useState<Map<string, Pending>>(new Map());
   const [widths, setWidths] = useState<Record<string, number>>(() => loadWidths(storageKey));
   useEffect(() => setWidths(loadWidths(storageKey)), [storageKey]);
@@ -563,7 +563,6 @@ export function DataGrid<R>({
                     column.mono ? "is-mono" : "",
                     editable ? "is-editable" : "",
                     isEditing ? "is-editing" : "",
-                    dropCell === id ? "is-drop-target" : "",
                     pendingState?.state === "saving" ? "is-saving" : "",
                     pendingState?.state === "error" ? "is-error" : "",
                     column.type === "checkbox" ? "is-checkbox" : "",
@@ -590,17 +589,12 @@ export function DataGrid<R>({
                       }}
                       onKeyDown={(event) => onCellKeyDown(event, rowIndex, colIndex)}
                       onDragOver={column.drop ? (event) => {
-                        if (!column.drop!.accepts(row, event.dataTransfer.types)) return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        event.dataTransfer.dropEffect = "copy";
-                        if (dropCell !== id) setDropCell(id);
-                      } : undefined}
-                      onDragLeave={column.drop ? (event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropCell(null);
+                        const allowed = column.drop!.accepts(row, event.dataTransfer.types);
+                        if (allowed || isElementDrag(event.dataTransfer.types)) {
+                          showDrop(event, allowed ? "into" : "invalid");
+                        }
                       } : undefined}
                       onDrop={column.drop ? (event) => {
-                        setDropCell(null);
                         if (!column.drop!.accepts(row, event.dataTransfer.types)) return;
                         event.preventDefault();
                         event.stopPropagation();

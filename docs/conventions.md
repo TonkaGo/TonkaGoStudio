@@ -97,3 +97,13 @@ Use `uiAlert`, `uiPrompt` and `uiConfirm` from `ui/dialogs` for queued dialogs. 
 `useMenuNavigation` handles the tree and grid context menus, profile menu, element copy menu and standard footer menu. Attach the ref to a menu or its wrapper with a trigger button. Use enabled buttons with `role="menuitem"`. Place a nested menu after its trigger with `aria-haspopup="menu"` and `aria-expanded`. The hook skips headings, separators and disabled actions. It handles outside clicks, arrow keys, Home, End, Escape and Tab. Keep permission checks in the code that supplies menu actions.
 
 The document editor retains its portal-based cascade because its panels live outside the trigger wrapper. The shared hook expects a single DOM subtree. Open `tests/dialogs-menus-browser.html` via Vite to exercise focus, cancellation, prompt submission and nested menus without changing content.
+
+## Drag and drop feedback
+
+`ui/dragDrop` shares row geometry, feedback cleanup and edge speed. `StudioLayout` installs the scroll listener once. The preview iframe keeps its own event handling and uses the same speed curve. Compute insertion from the visible row at both dragover and drop. Use `reorderIndex` for local arrays because removing the source shifts later slots.
+
+`tree/treeDrop` handles local moves in the document, asset and object trees. Only the deepest row handles a drop. The source must match the ID of a connected branch dragged in this Studio window. A branch cannot move into itself or a visible descendant. Documents support before, after and inside positions, except links which only allow sibling placement. Asset files support ordering within their sibling list. Folders accept moves. File uploads use their own handling.
+
+The indicator communicates the element kind and position. The target still validates IDs, specific types, limits and permissions. Backend access checks remain authoritative. Reference drops copy a link. They never move the original element.
+
+Run `tests/drag-feedback-browser.html` and `tests/brick-drop-browser.html` through Vite to check positioning, scrolling, incompatible targets, cleanup, nested branches and local moves with synthetic events.

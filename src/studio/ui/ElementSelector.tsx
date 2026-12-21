@@ -1,3 +1,4 @@
+import { isElementDrag, showDrop } from "./dragDrop";
 // Element selector modal (editor-style, editor-style global element
 // search): pages, assets and objects are all picked from the same
 // paginated table with preview thumbnails/icons, search and a type
@@ -152,7 +153,6 @@ function isNavigable(node: SelectorNode): boolean {
 
 export function ElementSelector({ open, kinds, filters, title, selectionError, closeOnPick = true, sidebarDrop = true, onClose, onPick }: Props) {
   const t = useT();
-  const [dropActive, setDropActive] = useState(false);
   const [dropError, setDropError] = useState<string | null>(null);
   const allowed = kinds && kinds.length > 0 ? kinds : (["document", "asset", "object"] as ElementSelectorKind[]);
   const [kind, setKind] = useState<ElementSelectorKind>(allowed[0]);
@@ -398,20 +398,14 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
       }
     >
       <div
-        className={`selector-dropzone${dropActive ? " is-drop-active" : ""}`}
+        className="selector-dropzone"
         onDragOver={sidebarDrop ? (event) => {
-          if (!draggedKind(event.dataTransfer.types)) return;
-          event.preventDefault();
-          event.stopPropagation();
-          event.dataTransfer.dropEffect = "copy";
-          if (!dropActive) setDropActive(true);
-        } : undefined}
-        onDragLeave={sidebarDrop ? (event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropActive(false);
+          if (!isElementDrag(event.dataTransfer.types)) return;
+          const allowed = Boolean(draggedKind(event.dataTransfer.types));
+          showDrop(event, allowed ? "into" : "invalid");
         } : undefined}
         onDrop={sidebarDrop ? (event) => {
           const dropKind = draggedKind(event.dataTransfer.types);
-          setDropActive(false);
           if (!dropKind) return;
           event.preventDefault();
           event.stopPropagation();
@@ -549,7 +543,7 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
         {sidebarDrop && (
           <p className="selector-drop-hint"><Icon name="drag_pan" aria-hidden /> {t("selector.sidebar_drop_hint")}</p>
         )}
-        {dropActive && (
+        {sidebarDrop && (
           <div className="selector-drop-overlay" aria-hidden="true">
             <Icon name="place_item" aria-hidden />
             <strong>{t("selector.drop_here")}</strong>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<title>Studio drag targets</title>
+<link rel="stylesheet" href="../src/styles/main.scss">
+<div id="root"></div>
+<output id="result">pending</output>
+<script type="module">
+  import { createElement as h } from "react";
+  import { createRoot } from "react-dom/client";
+  import { flushSync } from "react-dom";
+  import { bindDragFeedback } from "../src/studio/ui/dragDrop";
+  import { TokenListField } from "../src/studio/ui/TokenListField";
+  import { ReferenceInput } from "../src/studio/ui/ReferenceInput";
+  import { LayoutEditor } from "../src/studio/features/documents/LayoutEditor";
+  import { beginTreeDrag, treeDrop } from "../src/studio/tree/treeDrop";
+
+  const q = selector => document.querySelector(selector);
+  const root = createRoot(q("#root"));
+  const render = node => flushSync(() => root.render(node));
+  const check = (ok, name) => { if (!ok) throw Error(name); };
+  const unbind = bindDragFeedback(document);
+  let transfer;
+  const drag = (node, type, ratio = 0.5) => {
+    if (type === "dragstart") transfer = new DataTransfer();
+    const rect = node.getBoundingClientRect();
+    flushSync(() => node.dispatchEvent(new DragEvent(type, {
+      bubbles: true, cancelable: true, dataTransfer: transfer, clientY: rect.top + rect.height * ratio,
+    })));
+  };
+  window.addEventListener("load", async () => {
+    try {
+      let moved;
+      const items = Array.from({ length: 30 }, (_, i) => ({ key: String(i), label: "Row " + i }));
+      render(h("div", { style: { height: "120px", overflowY: "auto" } },
+        h(TokenListField, { items, onReorder: (...args) => moved = args, onRemove() {} })));
+      const pane = q("#root > div");
+      const rows = document.querySelectorAll(".token-row");
+      drag(rows[0], "dragstart");
+      drag(rows[2], "dragover", 0.1);
+      check(rows[2].dataset.studioDrop === "before", "before marker");
+      drag(rows[2], "drop", 0.1);
+      check(moved.join() === "0,1" && !q("[data-studio-drop]"), "before insertion");
+      drag(rows[0], "dragstart");
+      drag(pane, "dragover", 0.99);
+      await new Promise(resolve => setTimeout(resolve, 90));
+      const down = pane.scrollTop;
+      check(down > 0, "scroll down");
+      drag(pane, "dragover", 0.01);
+      await new Promise(resolve => setTimeout(resolve, 120));
+      check(pane.scrollTop < down, `scroll up ${down} -> ${pane.scrollTop}`);
+      drag(rows[0], "dragend");
+      render(h(ReferenceInput, { fixedKind: "asset", value: "", onChange() {} }));
+      const field = q(".reference-input");
+      transfer = new DataTransfer();
+      transfer.setData("text/tonkago-object", "3");
+      drag(field, "dragover");
+      check(field.dataset.studioDrop === "invalid" && getComputedStyle(field).outlineStyle === "dashed", "invalid reference");
+      transfer = new DataTransfer();
+      transfer.setData("text/tonkago-asset", "3");
+      drag(field, "dragover");
+      check(field.dataset.studioDrop === "into", "valid reference");
+      drag(field, "dragend");
+      check(!q("[data-studio-drop]"), "cancel");
+      const moves = [];
+      const tree = (id, child) => h("li", {
+        ...treeDrop({ kind: "document", mode: "document", move: (...args) => moves.push(args) }),
+      }, h("div", { className: "tree-row", id: "row" + id, style: { height: 40 }, draggable: true,
+        onDragStart: e => beginTreeDrag(e, "document", id) }, String(id)), child);
+      render(h("ul", null, tree(1, tree(2)), tree(3, tree(4))));
+      drag(q("#row1"), "dragstart");
+      drag(q("#row2"), "dragover");
+      check(q("#row2").dataset.studioDrop === "invalid", "own descendant");
+      drag(q("#row3"), "dragover", 0.9);
+      check(q("#row3").dataset.studioDrop === "after", "expanded branch");
+      drag(q("#row3"), "drop", 0.9);
+      drag(q("#row3"), "drop", 0.9);
+      check(JSON.stringify(moves) === '[[1,"after"]]', "single local move");
+      for (const kind of ["object", "asset"]) {
+        const received = [];
+        render(h("ul", null, ...[1, 2].map(id => h("li", {
+          key: id, ...treeDrop({ kind, mode: "folder", move: (...args) => received.push(args) }),
+        }, h("div", { id: "entry" + id, className: "tree-row", draggable: true,
+          onDragStart: e => beginTreeDrag(e, kind, id) }, String(id))))));
+        drag(q("#entry1"), "dragstart");
+        drag(q("#entry2"), "dragover");
+        check(q("#entry2").dataset.studioDrop === "into", kind + " folder");
+        drag(q("#entry2"), "drop");
+        check(JSON.stringify(received) === '[[1,"into"]]', kind + " move");
+        drag(q("#entry1"), "dragstart");
+        transfer.setData("text/tonkago-" + kind, "99");
+        drag(q("#entry2"), "drop");
+        check(received.length === 1, kind + " mismatched source");
+      }
+      let updated;
+      const bricks = ["a", "b", "c"].map(id => ({ id, type: "headline", data: {} }));
+      render(h(LayoutEditor, { areas: ["main"], areaData: { "areas:main": { bricks } }, onChange: next => updated = next }));
+      const blocks = document.querySelectorAll(".brick");
+      drag(blocks[0], "dragstart");
+      drag(blocks[2], "dragover", 0.9);
+      drag(blocks[2], "drop", 0.9);
+      check(updated["areas:main"].bricks.map(b => b.id).join() === "b,c,a", "brick after");
+      q("#result").textContent = "PASS";
+    } catch (error) { q("#result").textContent = String(error); }
+    finally { unbind(); }
+  });
+</script>
+</html>

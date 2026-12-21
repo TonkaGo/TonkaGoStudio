@@ -53,14 +53,7 @@
   // Reference fields take elements dragged from the studio trees.
   .brick-setting-drop {
     border-radius: var(--tonkago-radius-md, 8px);
-    outline: 2px dashed transparent;
-    outline-offset: 3px;
     transition: outline-color 0.12s ease, background-color 0.12s ease;
-
-    &.is-drop-active {
-      outline-color: var(--tonkago-color-primary);
-      background: color-mix(in srgb, var(--tonkago-color-primary) 6%, transparent);
-    }
   }
 }
 

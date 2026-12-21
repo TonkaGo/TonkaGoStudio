@@ -19,6 +19,7 @@ import { TreeChildSearch, usePagedList, useTreePageSize } from "./treePager";
 import { useSdkStore } from "../sdk/sdkStore";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirmDelete, uiPrompt } from "../ui/dialogs";
+import { beginTreeDrag, endTreeDrag, treeDrop } from "./treeDrop";
 import { Icon } from "../ui/Icon";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
@@ -34,10 +35,6 @@ interface TreeNodeProps {
   onLocateHandled?: () => void;
 }
 
-// Id of the object whose drag started in this tree; a drop is accepted
-// only for that id, so drags from other pages or windows are ignored.
-let activeObjectDrag: number | null = null;
-
 function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncestors, onLocateHandled }: TreeNodeProps) {
   const t = useT();
   const [children, setChildren] = useState<ObjectNode[] | null>(null);
@@ -45,7 +42,6 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [createAt, setCreateAt] = useState<{ parentID: number | null; classID: number; parentClassId?: number; folder?: boolean } | null>(null);
   const [createInherited, setCreateInherited] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
   const pageSize = useTreePageSize();
   const [childQuery, setChildQuery] = useState("");
   const pagedChildren = usePagedList(children ?? [], childQuery, pageSize, (item) => item.key);
@@ -267,28 +263,12 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
     <li
       ref={locateRef}
       className={isLocateTarget ? "tree-locate-target" : undefined}
-      onDragOver={(event) => {
-        if (node.type === "folder" && activeObjectDrag !== null) {
-          event.preventDefault();
-          setDragOver(true);
-        }
-      }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={(event) => {
-        if (node.type === "folder") {
-          event.preventDefault();
-          setDragOver(false);
-          // Only a drag started in this studio window counts: a foreign
-          // page can put any id into dataTransfer.
-          const sourceId = Number(event.dataTransfer.getData("text/tonkago-object"));
-          if (sourceId && sourceId === activeObjectDrag) {
-            activeObjectDrag = null;
-            void drop(sourceId);
-          }
-        }
-      }}
+      {...treeDrop({
+        kind: "object",
+        mode: node.type === "folder" ? "folder" : "invalid", move: drop,
+      })}
     >
-      <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
+      <div className="tree-row">
         {(node.child_count ?? 0) > 0 || (expanded && children !== null && children.length > 0) ? (
           <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${node.key} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
@@ -298,13 +278,9 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
           type="button"
           draggable={!node.locked && !node.inherit_parent}
           onDragStart={(event) => {
-            event.dataTransfer.setData("text/tonkago-object", String(node.id));
-            event.dataTransfer.effectAllowed = "copyMove";
-            activeObjectDrag = node.id;
+            beginTreeDrag(event, "object", node.id);
           }}
-          onDragEnd={() => {
-            activeObjectDrag = null;
-          }}
+          onDragEnd={endTreeDrag}
           className={`tree-label ${node.locked ? "tree-locked" : ""}`}
           title={node.inherit_parent ? t("tree.inherit_hint") : node.path || node.key}
           onClick={() => openTab({ kind: "object", title: node.path, ref: node.id })}
@@ -500,7 +476,6 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [createClassId, setCreateClassId] = useState<number | null>(null);
   const [createFolder, setCreateFolder] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const clipboard = useClipboardEntry("object");
@@ -544,23 +519,12 @@ function ObjectMainNode({ classes, onReload }: { classes: Class[]; onReload: () 
   return (
     <li
       className="tree-main-node"
-      onDragOver={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setDragOver(true);
-      }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setDragOver(false);
-        const sourceID = Number(event.dataTransfer.getData("text/tonkago-object"));
-        if (sourceID) {
-          void moveToRoot(sourceID);
-        }
-      }}
+      {...treeDrop({
+        kind: "object",
+        mode: "folder", move: moveToRoot,
+      })}
     >
-      <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
+      <div className="tree-row">
         <button
           type="button"
           draggable={false}

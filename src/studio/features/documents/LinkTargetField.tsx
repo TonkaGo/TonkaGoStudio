@@ -1,3 +1,4 @@
+import { showLinkDrop } from "../../ui/dragDrop";
 import { StudioButton } from "../../ui/StudioButton";
 import { StudioInput } from "../../ui/StudioFormElements";
 import { useId } from "react";
@@ -50,16 +51,9 @@ export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }
   const invalid = value.trim() !== "" && !isValidLinkTarget(value);
   return (
     <div className="brick-setting-folder link-target-field"
-      onDragOver={(event) => {
-        if (!event.dataTransfer?.types.includes("text/tonkago-document") && !event.dataTransfer?.types.includes("text/tonkago-asset")) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "copy";
-        event.currentTarget.style.outline = "2px dashed #b86828";
-      }}
-      onDragLeave={(event) => { event.currentTarget.style.outline = ""; }}
+      onDragOver={showLinkDrop}
       onDrop={(event) => {
         event.preventDefault();
-        event.currentTarget.style.outline = "";
         const docID = Number(event.dataTransfer?.getData("text/tonkago-document"));
         const assetID = Number(event.dataTransfer?.getData("text/tonkago-asset"));
         void (async () => {

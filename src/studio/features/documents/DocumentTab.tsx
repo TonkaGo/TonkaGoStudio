@@ -1,3 +1,4 @@
+import { showLinkDrop } from "../../ui/dragDrop";
 // Document tab of the TonkaGo-Studio with section navigation, inline
 // preview, editable layout, and collapsible document settings.
 import { StudioButton } from "../../ui/StudioButton";
@@ -1788,7 +1789,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
       {(mode === "document" || mode === "asset") && (
         <div
           className="link-dropzone"
-          onDragOver={(event) => event.preventDefault()}
+          onDragOver={showLinkDrop}
           onDrop={onDrop}
         >
           {targetPath ? (

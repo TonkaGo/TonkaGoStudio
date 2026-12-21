@@ -305,6 +305,10 @@
   font-size: 0.85rem;
 }
 
+.selector-dropzone:not([data-studio-drop="into"]) > .selector-drop-overlay {
+  display: none;
+}
+
 .selector-drop-overlay {
   position: absolute;
   inset: -6px;

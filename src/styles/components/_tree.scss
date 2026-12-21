@@ -315,26 +315,6 @@
 
 // --- drag and drop, upload modal ---
 
-.tree-drag-over {
-  background: rgb(26 127 127 / 10%);
-  border-radius: var(--tonkago-radius-sm);
-}
-
-// Drop bands of the document tree reorder: top band = before,
-// bottom band = after, middle band = into (tree-drag-over).
-.tree-drop-before {
-  border-top: 2px solid var(--tonkago-color-primary);
-}
-
-.tree-drop-after {
-  border-bottom: 2px solid var(--tonkago-color-primary);
-}
-
-.tree-drop-into > .tree-row {
-  background: rgb(26 127 127 / 10%);
-  border-radius: var(--tonkago-radius-sm);
-}
-
 // Virtual top node (ID 0): not movable, marked with its own icon.
 .tree-main-node {
   .tree-main-label {
