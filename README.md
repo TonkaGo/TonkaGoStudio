@@ -313,3 +313,12 @@ In a role, add a row under **Workspace Documents**, **Workspace Assets** or
 onto the path field. You can also use the picker or type a path. Review
 the permissions and save the role. Paths are stored as prefixes. Review
 them after moving or renaming an item or folder.
+
+## Event log
+
+Open **Administration → Maintenance → Event Log**. Enter an event name such
+as `document.*`, a username or ID, a bundle key, a site key or a date range.
+Apply the filters together or reset them to see all permitted events.
+Dates include the final day in your browser time zone. Older events may lack
+site or bundle keys. Expand details for the raw record. Green indicates a known
+success and red indicates a failure or denial. Other events are informational.
