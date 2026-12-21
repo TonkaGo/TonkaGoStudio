@@ -134,8 +134,16 @@ The selection covers document paths and features that check website permissions.
 
 Activate the TonkaGo logo at the top of the left rail with a click, Enter or Space. Studio opens or focuses the Dashboard tab and keeps unsaved editor tabs open.
 
-## Document workspace paths
+## Role workspace paths
 
-Open a role, add a document workspace row and open the document tree from the left rail. Drag a document or folder onto the path cell. You can also use the picker or type the path. Review the rights and save the role. The stored value is a path prefix. Review it after moving or renaming a document.
+In a role, add a row under **Workspace Documents**, **Workspace Assets** or
+**Workspace Objects**. Drag an item or folder from the corresponding tree
+onto the path field. You can also use the picker or type a path. Review
+the permissions and save the role. Paths are stored as prefixes. Review
+them after moving or renaming an item or folder.
 
-The shared `ReferenceInput` uses `editablePath` with `fixedKind="document"`. The normal document API resolves the ID. The role editor waits for pending selections before saving and discards results for replaced rows.
+All three groups use the shared `ReferenceInput` with `editablePath`.
+The grant's element type sets `fixedKind` for the picker and drop target.
+The existing document, asset or object API resolves the ID. Saving waits
+for pending selections. Late results cannot replace manually edited paths
+or update a different row.
