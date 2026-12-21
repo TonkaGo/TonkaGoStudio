@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { useT } from "../../i18n";
@@ -259,16 +260,12 @@ export function ThumbnailsTab({ configRef }: Props) {
       }
       footerActions={
         typeof activeId === "number" && selected ? (
-          <button
-            type="button"
+          <StudioButton icon="delete"
             className="icon-button danger"
             aria-label={t("common.delete")}
             title={t("common.delete")}
             disabled={busy}
-            onClick={() => void remove()}
-          >
-            <Icon name="delete" aria-hidden />
-          </button>
+            onClick={() => void remove()} />
         ) : null
       }
     >
@@ -455,9 +452,9 @@ function ThumbnailConfigForm({
       </fieldset>
       {!hideActions && (
         <div className="actions">
-          <button type="button" disabled={busy || (config.id === 0 && !config.name)} onClick={onSave}>
-            {busy ? t("common.save_busy") : (saveLabel ?? t("common.save"))}
-          </button>
+          <StudioButton icon="save" busy={busy} busyLabel={t("common.save_busy")} disabled={(config.id === 0 && !config.name)} onClick={onSave}>
+            {(saveLabel ?? t("common.save"))}
+          </StudioButton>
         </div>
       )}
     </div>
@@ -598,8 +595,8 @@ function ResponsiveVariantPanel({
         </label>
         <div className="thumbnail-variant-order">
           <span>{t("thumbnails.order")}</span>
-          <button type="button" disabled={index === 0} onClick={() => onMove(-1)} aria-label={t("thumbnails.variant_up")}><Icon name="arrow_upward" aria-hidden /></button>
-          <button type="button" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={t("thumbnails.variant_down")}><Icon name="arrow_downward" aria-hidden /></button>
+          <StudioButton icon="arrow_upward" disabled={index === 0} onClick={() => onMove(-1)} aria-label={t("thumbnails.variant_up")} />
+          <StudioButton icon="arrow_downward" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={t("thumbnails.variant_down")} />
           <button type="button" className="thumbnail-remove-button" onClick={onRemove}>{t("common.remove")}</button>
         </div>
       </div>
@@ -722,9 +719,9 @@ function TransformationsEditor({
         <div className="thumbnail-transform" key={index}>
           <div className="thumbnail-transform-header">
             <strong>{transformLabels[step.type] ?? step.type}</strong>
-            <button type="button" disabled={index === 0} onClick={() => moveStep(index, -1)} aria-label={t("thumbnails.step_up")}><Icon name="arrow_upward" aria-hidden /></button>
-            <button type="button" disabled={index === transformations.length - 1} onClick={() => moveStep(index, 1)} aria-label={t("thumbnails.step_down")}><Icon name="arrow_downward" aria-hidden /></button>
-            <button type="button" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label={t("thumbnails.step_remove")}><Icon name="close" aria-hidden /></button>
+            <StudioButton icon="arrow_upward" disabled={index === 0} onClick={() => moveStep(index, -1)} aria-label={t("thumbnails.step_up")} />
+            <StudioButton icon="arrow_downward" disabled={index === transformations.length - 1} onClick={() => moveStep(index, 1)} aria-label={t("thumbnails.step_down")} />
+            <StudioButton icon="close" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label={t("thumbnails.step_remove")} />
           </div>
           {["cover", "resize", "contain", "crop", "scale_width"].includes(step.type) && <label>{t("thumbnails.width")}
             <StudioInput type="number" min="1" max="8192" value={step.width ?? 0}

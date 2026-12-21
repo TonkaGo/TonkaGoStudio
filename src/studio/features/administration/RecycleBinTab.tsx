@@ -2,6 +2,7 @@
 // shared grid (sortable, resizable, multi-select) with restore to
 // the original path and permanent purge — per row or for the
 // selection.
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useState } from "react";
 
@@ -138,12 +139,12 @@ export function RecycleBinTab() {
       footerActions={
         selectedRows.length > 0 ? (
           <>
-            <button type="button" disabled={busy} onClick={() => void restore(selectedRows)}>
-              <Icon name="restore_from_trash" aria-hidden /> {t("common.restore")} ({selectedRows.length})
-            </button>
-            <button type="button" className="danger" disabled={busy} onClick={() => void purge(selectedRows)}>
-              <Icon name="delete_forever" aria-hidden /> {t("recyclebin.delete_forever")} ({selectedRows.length})
-            </button>
+            <StudioButton icon="restore_from_trash" disabled={busy} onClick={() => void restore(selectedRows)}>
+              {t("common.restore")} ({selectedRows.length})
+            </StudioButton>
+            <StudioButton icon="delete_forever" variant="danger" disabled={busy} onClick={() => void purge(selectedRows)}>
+              {t("recyclebin.delete_forever")} ({selectedRows.length})
+            </StudioButton>
           </>
         ) : (
           <span className="data-grid-status">{t("common.entries_count", { count: entries.length })}</span>
@@ -166,12 +167,8 @@ export function RecycleBinTab() {
         }
         rowActions={(row) => (
           <>
-            <button type="button" className="icon-button" disabled={busy} aria-label={t("common.restore")} title={t("common.restore")} onClick={() => void restore([row])}>
-              <Icon name="restore_from_trash" aria-hidden />
-            </button>
-            <button type="button" className="icon-button danger" disabled={busy} aria-label={t("recyclebin.delete_forever")} title={t("recyclebin.delete_forever")} onClick={() => void purge([row])}>
-              <Icon name="delete_forever" aria-hidden />
-            </button>
+            <StudioButton icon="restore_from_trash" variant="icon-button" disabled={busy} aria-label={t("common.restore")} title={t("common.restore")} onClick={() => void restore([row])} />
+            <StudioButton icon="delete_forever" className="icon-button danger" disabled={busy} aria-label={t("recyclebin.delete_forever")} title={t("recyclebin.delete_forever")} onClick={() => void purge([row])} />
           </>
         )}
       />

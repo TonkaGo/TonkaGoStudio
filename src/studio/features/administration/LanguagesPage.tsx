@@ -2,6 +2,7 @@
 // searchable language list (with flags) on the left, opened
 // languages as sub-tabs above the editor, shared action footer
 // (reload / more: export, import / delete / discard / save) below.
+import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
@@ -11,7 +12,6 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
-import { Icon } from "../../ui/Icon";
 import { FlagIcon } from "../../ui/FlagIcon";
 import { languageFlagCode } from "../../ui/LanguagePicker";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
@@ -119,16 +119,12 @@ export function LanguagesPage({ initialCode }: { initialCode?: string } = {}) {
                 { label: t("classes.import"), icon: "upload", disabled: activeActions.busy, onClick: activeActions.importLanguage },
               ]}
             />
-            <button
-              type="button"
+            <StudioButton icon="delete"
               className="icon-button danger"
               aria-label={t("common.delete")}
               title={t("common.delete")}
               disabled={activeActions.busy || !activeActions.canDelete}
-              onClick={activeActions.deleteLanguage}
-            >
-              <Icon name="delete" aria-hidden />
-            </button>
+              onClick={activeActions.deleteLanguage} />
           </>
         ) : null
       }

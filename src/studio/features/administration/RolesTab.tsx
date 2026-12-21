@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
 // Roles tab of the Verwaltungsbereich (editor-style): roles bundle
 // global permissions and per-path workspace grants; users get roles
@@ -414,8 +415,7 @@ export function RolesTab({
                                 </td>
                               ))}
                               <td className="workspace-remove">
-                                <button
-                                  type="button"
+                                <StudioButton icon="close"
                                   className="icon-button danger"
                                   disabled={busy}
                                   aria-label={t("roles.workspace_remove")}
@@ -424,10 +424,7 @@ export function RolesTab({
                                       ...current,
                                       workspaces: current.workspaces.filter((_, i) => i !== index),
                                     }))
-                                  }
-                                >
-                                  <Icon name="close" aria-hidden />
-                                </button>
+                                  } />
                               </td>
                             </tr>
                           ))}
@@ -464,9 +461,9 @@ export function RolesTab({
               })}
               {!embedded && (
               <div className="actions">
-                <button type="button" disabled={busy} onClick={() => void save()}>
-                  {busy ? t("common.save_busy") : t("common.save")}
-                </button>
+                <StudioButton icon="save" busy={busy} busyLabel={t("common.save_busy")} onClick={() => void save()}>
+                  {t("common.save")}
+                </StudioButton>
               </div>
               )}
             </>

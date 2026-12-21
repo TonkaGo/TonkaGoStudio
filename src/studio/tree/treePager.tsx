@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 
 import { apiJson } from "../../api/client";
 import { useT } from "../i18n";
-import { Icon } from "../ui/Icon";
 
 const DEFAULT_PAGE_SIZE = 10;
 import { StudioSearchInput } from "../ui/StudioFormElements";
@@ -81,28 +80,6 @@ export function usePagedList<T>(items: T[], query: string, pageSize: number, lab
     pages,
     setPage: setRequested,
   };
-}
-
-// TreePager is the compact ‹ 1 / 3 › row under a paginated tree list;
-// it renders nothing while the list fits one page.
-export function TreePager({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
-  const t = useT();
-  if (pages <= 1) {
-    return null;
-  }
-  return (
-    <div className="tree-pager">
-      <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label={t("common.back")}>
-        <Icon name="keyboard_arrow_left" aria-hidden />
-      </button>
-      <span>
-        {t("common.page_of", { page, pages })}
-      </span>
-      <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label={t("common.next")}>
-        <Icon name="keyboard_arrow_right" aria-hidden />
-      </button>
-    </div>
-  );
 }
 
 // TreeChildSearch is the small "Suche in <name>" row of an expanded

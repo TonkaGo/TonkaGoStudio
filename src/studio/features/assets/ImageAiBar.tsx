@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioTextarea } from "../../ui/StudioFormElements";
 // Prompt bar of an image-editor tool (e.g. AI editing of the AI
 // bundle). It lives inside the editor's main column, directly above the
@@ -66,13 +67,11 @@ export function ImageAiBar({
           }}
         />
         <div className="image-ai-main-actions">
-          <button type="button" className="primary" disabled={busy || locked || !prompt.trim()} onClick={() => onGenerate()}>
+          <StudioButton variant="primary" disabled={busy || locked || !prompt.trim()} onClick={() => onGenerate()}>
             <Icon name={busy ? "progress_activity" : tool.icon || "auto_awesome"} className={busy ? "is-spinning" : undefined} aria-hidden />
             {busy ? t("assets.ai_working") : t("assets.ai_generate")}
-          </button>
-          <button type="button" className="ghost" onClick={onClose} title={t("assets.ai_close")} aria-label={t("assets.ai_close")}>
-            <Icon name="close" aria-hidden />
-          </button>
+          </StudioButton>
+          <StudioButton icon="close" variant="ghost" onClick={onClose} title={t("assets.ai_close")} aria-label={t("assets.ai_close")} />
         </div>
       </div>
 
@@ -114,12 +113,12 @@ export function ImageAiBar({
             <Icon name="compare" aria-hidden /> {t("assets.ai_before")}
           </button>
           <span className="image-ai-note">{t("assets.ai_continue_hint")}</span>
-          <button type="button" disabled={busy} onClick={onDiscard}>
-            <Icon name="undo" aria-hidden /> {t("assets.ai_discard")}
-          </button>
-          <button type="button" className="primary" disabled={busy || locked} onClick={onApply}>
-            <Icon name="check" aria-hidden /> {t("assets.ai_apply")}
-          </button>
+          <StudioButton icon="undo" disabled={busy} onClick={onDiscard}>
+            {t("assets.ai_discard")}
+          </StudioButton>
+          <StudioButton icon="check" variant="primary" disabled={busy || locked} onClick={onApply}>
+            {t("assets.ai_apply")}
+          </StudioButton>
         </div>
       )}
 

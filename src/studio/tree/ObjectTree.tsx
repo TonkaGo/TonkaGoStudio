@@ -14,7 +14,8 @@ import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboard
 import { useClipboardEntry } from "./clipboardStore";
 import { CreateObjectModal } from "./CreateObjectModal";
 import { useSidebarSearch } from "./sidebarSearch";
-import { TreeChildSearch, TreePager, usePagedList, useTreePageSize } from "./treePager";
+import { StudioPager } from "../ui/StudioPager";
+import { TreeChildSearch, usePagedList, useTreePageSize } from "./treePager";
 import { useSdkStore } from "../sdk/sdkStore";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
@@ -352,7 +353,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
               />
             ))}
           </ul>
-          <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
+          <StudioPager variant="tree" page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
         </>
       )}
       {menu && <TreeContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
@@ -462,7 +463,7 @@ export function ObjectTree() {
             ))}
             {results.objects.length === 0 && <li className="tree-empty">{t("tree.no_hits")}</li>}
           </ul>
-          <TreePager page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
+          <StudioPager variant="tree" page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
         </>
       ) : (
         <SidebarSection title={t("tree.objects_section")} dirty={objectsDirty}>

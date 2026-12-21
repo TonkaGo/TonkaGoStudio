@@ -1,10 +1,10 @@
 // Column chooser of a grid: pick the visible columns and their order;
 // stored in the user's profile (see gridProfile).
+import { StudioButton } from "./StudioButton";
 import { useState } from "react";
 
 import { useT } from "../i18n";
 import type { ColumnDef } from "./gridProfile";
-import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 
 interface ColumnChooserDialogProps {
@@ -57,12 +57,12 @@ export function ColumnChooserDialog({ defs, visible, busy = false, onSave, onRes
       closeDisabled={busy}
       footer={(
         <>
-          <button type="button" className="ghost" disabled={busy} onClick={onReset}>{t("grid.columns_reset")}</button>
+          <StudioButton variant="ghost" disabled={busy} onClick={onReset}>{t("grid.columns_reset")}</StudioButton>
           <span className="grid-spacer" />
           <button type="button" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
-          <button type="button" className="primary" disabled={busy || selection.length === 0} onClick={() => onSave(selection)}>
+          <StudioButton variant="primary" disabled={busy || selection.length === 0} onClick={() => onSave(selection)}>
             {t("common.save")}
-          </button>
+          </StudioButton>
         </>
       )}
     >
@@ -79,12 +79,8 @@ export function ColumnChooserDialog({ defs, visible, busy = false, onSave, onRes
                 {def.required && <span className="hint">{t("grid.columns_required")}</span>}
               </label>
               <span className="column-chooser-move">
-                <button type="button" className="icon-button" disabled={index === 0} title={t("grid.move_up")} aria-label={t("grid.move_up")} onClick={() => move(index, -1)}>
-                  <Icon name="keyboard_arrow_up" aria-hidden />
-                </button>
-                <button type="button" className="icon-button" disabled={index === order.length - 1} title={t("grid.move_down")} aria-label={t("grid.move_down")} onClick={() => move(index, 1)}>
-                  <Icon name="keyboard_arrow_down" aria-hidden />
-                </button>
+                <StudioButton icon="keyboard_arrow_up" variant="icon-button" disabled={index === 0} title={t("grid.move_up")} aria-label={t("grid.move_up")} onClick={() => move(index, -1)} />
+                <StudioButton icon="keyboard_arrow_down" variant="icon-button" disabled={index === order.length - 1} title={t("grid.move_down")} aria-label={t("grid.move_down")} onClick={() => move(index, 1)} />
               </span>
             </li>
           );

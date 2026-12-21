@@ -1,33 +1,56 @@
 import type { ReactNode } from "react";
 
 import { useT } from "../i18n";
-import { Icon } from "./Icon";
+import { StudioButton } from "./StudioButton";
 
 interface Props {
   page: number;
   pages: number;
   onPage: (page: number) => void;
   /** Center status text (already localized by the caller). */
-  text: ReactNode;
+  text?: ReactNode;
+  variant?: "standard" | "grid" | "tree";
   /** Blocks paging entirely (e.g. while a row is being edited). */
   disabled?: boolean;
   /** Drops the top margin when embedded in a toolbar row. */
   flush?: boolean;
 }
 
-// StudioPager: the one pager of the studio — centered icon arrows
-// around a status line (see .studio-pager in _studio-form-elements.scss).
-export function StudioPager({ page, pages, onPage, text, disabled = false, flush = false }: Props) {
+export function StudioPager({
+  page, pages, onPage, text, disabled = false, flush = false, variant = "standard",
+}: Props) {
   const t = useT();
+  if (variant === "tree" && pages <= 1) return null;
+  const grid = variant === "grid";
+  const controls = (
+    <>
+      <StudioButton
+        variant={grid ? "ghost" : undefined}
+        icon="keyboard_arrow_left"
+        disabled={disabled || page <= 1 || pages < 1}
+        onClick={() => onPage(page - 1)}
+        aria-label={grid ? undefined : t("common.previous_page")}
+      >
+        {grid && t("common.back")}
+      </StudioButton>
+      <span aria-live="polite">{text ?? t("common.page_of", { page, pages })}</span>
+      <StudioButton
+        variant={grid ? "ghost" : undefined}
+        icon="keyboard_arrow_right"
+        iconPosition="end"
+        disabled={disabled || page >= pages}
+        onClick={() => onPage(page + 1)}
+        aria-label={grid ? undefined : t("common.next_page")}
+      >
+        {grid && t("common.next")}
+      </StudioButton>
+    </>
+  );
+  // Grid controls share the existing footer with the page size and actions.
+  if (grid) return controls;
   return (
-    <div className="studio-pager" style={flush ? { marginTop: 0 } : undefined}>
-      <button type="button" disabled={disabled || page <= 1} onClick={() => onPage(Math.max(1, page - 1))} aria-label={t("common.previous_page")}>
-        <Icon name="chevron_left" aria-hidden />
-      </button>
-      <span>{text}</span>
-      <button type="button" disabled={disabled || pages === 0 || page >= pages} onClick={() => onPage(page + 1)} aria-label={t("common.next_page")}>
-        <Icon name="chevron_right" aria-hidden />
-      </button>
+    <div className={variant === "tree" ? "tree-pager" : "studio-pager"} style={flush ? { marginTop: 0 } : undefined}>
+      {controls}
     </div>
   );
 }

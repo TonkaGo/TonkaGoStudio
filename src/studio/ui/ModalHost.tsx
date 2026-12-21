@@ -1,5 +1,6 @@
 // ModalHost renders the dialogs queued by uiAlert/uiConfirm/uiPrompt
 // (dialogs.ts) one after another; mounted once at the app root.
+import { StudioButton } from "./StudioButton";
 import { useT } from "../i18n";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -49,14 +50,14 @@ function DialogModal({ spec }: { spec: DialogSpec }) {
       icon={danger ? "warning" : spec.kind === "prompt" ? "edit" : spec.kind === "confirm" ? "help" : "info"} iconTone={danger ? "danger" : "default"} footer={
         <>
           {spec.kind !== "alert" && (
-            <button ref={cancelRef} type="button" onClick={() => finish(spec.kind === "confirm" ? false : null)}>
+            <StudioButton ref={cancelRef} onClick={() => finish(spec.kind === "confirm" ? false : null)}>
               {cancelLabel}
-            </button>
+            </StudioButton>
           )}
-          <button ref={confirmRef} type="button" className={danger ? "modal-confirm-danger" : "primary"}
+          <StudioButton ref={confirmRef} className={danger ? "modal-confirm-danger" : "primary"}
             onClick={() => finish(spec.kind === "confirm" ? true : spec.kind === "prompt" ? value : true)}>
             {confirmLabel}
-          </button>
+          </StudioButton>
         </>
       }>
         <p id={messageId} className="modal-message">{spec.message}</p>

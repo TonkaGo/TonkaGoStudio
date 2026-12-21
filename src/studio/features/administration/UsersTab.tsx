@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
 // Users tab of the Verwaltungsbereich: list, create, edit (profile +
 // active flag) and password resets. Requires the users.manage permission.
@@ -420,9 +421,9 @@ export function UsersTab({
                       .join(" · ")}
                   </p>
                   <p className="hint">{t("users.twofa_reset_hint")}</p>
-                  <button type="button" className="danger" onClick={() => void resetTwoFactor(editing)}>
-                    <Icon name="lock_reset" aria-hidden /> {t("users.twofa_reset")}
-                  </button>
+                  <StudioButton icon="lock_reset" variant="danger" onClick={() => void resetTwoFactor(editing)}>
+                    {t("users.twofa_reset")}
+                  </StudioButton>
                 </>
               ) : (
                 <p className="hint">{t("users.twofa_off")}</p>

@@ -1,6 +1,7 @@
 // Roles page in the shared SettingsWorkspace layout: role list
 // on the left, opened roles as sub-tabs above the editor,
 // shared action footer (reload / delete / discard / save) below.
+import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
@@ -81,16 +82,12 @@ export function RolesPage() {
       emptyHint={t("roles.select_hint")}
       footerActions={
         activeActions ? (
-          <button
-            type="button"
+          <StudioButton icon="delete"
             className="icon-button danger"
             aria-label={t("common.delete")}
             title={t("common.delete")}
             disabled={activeActions.busy || !activeActions.canDelete}
-            onClick={activeActions.deleteRole}
-          >
-            <Icon name="delete" aria-hidden />
-          </button>
+            onClick={activeActions.deleteRole} />
         ) : null
       }
     >

@@ -1,10 +1,10 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioInput } from "../../ui/StudioFormElements";
 import { useId } from "react";
 
 import { useT } from "../../i18n";
 import { getAsset } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
-import { Icon } from "../../ui/Icon";
 import { pushErrorToast } from "../../ui/toastStore";
 import { parseRef, refValue } from "../../linkRefs";
 
@@ -80,9 +80,7 @@ export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }
       }}>
       <StudioInput aria-label={ariaLabel ?? t("common.path")} value={value} className={invalid ? "is-invalid" : undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? hintId : undefined} onChange={(event) => onChange(event.target.value)} />
       {onSelectInternal && (
-        <button type="button" title={t("link.pick_internal")} aria-label={t("link.pick_internal")} onClick={() => onSelectInternal(onChange)}>
-          <Icon name="folder_open" aria-hidden />
-        </button>
+        <StudioButton icon="folder_open" title={t("link.pick_internal")} aria-label={t("link.pick_internal")} onClick={() => onSelectInternal(onChange)} />
       )}
       {invalid && (
         <span id={hintId} className="link-target-hint" role="alert">

@@ -2,6 +2,7 @@
 // the HTML as it was sent. The preview runs in a sandboxed frame (the
 // server adds a matching Content-Security-Policy): no scripts, no forms,
 // no access to the studio.
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
 
@@ -71,11 +72,11 @@ export function EmailLogDetail({ id, onClose, onOpenDocument }: { id: number; on
       footer={
         <>
           {entry?.document_id ? (
-            <button type="button" onClick={() => onOpenDocument(entry.document_id!)}>
-              <Icon name="open_in_new" aria-hidden /> {t("emaillog.open_document")}
-            </button>
+            <StudioButton icon="open_in_new" onClick={() => onOpenDocument(entry.document_id!)}>
+              {t("emaillog.open_document")}
+            </StudioButton>
           ) : null}
-          <button type="button" className="primary" onClick={onClose}>{t("common.close")}</button>
+          <StudioButton variant="primary" onClick={onClose}>{t("common.close")}</StudioButton>
         </>
       }
     >

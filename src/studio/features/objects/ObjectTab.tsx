@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox, StudioField, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 // Object tab of the TonkaGo-Studio: create (ref 0) or edit an object with
@@ -602,9 +603,9 @@ export function ObjectTab({ objectId }: Props) {
             <Icon name="save" aria-hidden /> {isCreate ? t("common.create") : t("documents.save_draft")}
           </button>
           {!isCreate && (
-            <button type="button" className="primary" disabled={busy} onClick={() => void publish("publish")}>
-              <Icon name="publish" aria-hidden /> {t("documents.save_and_publish")}
-            </button>
+            <StudioButton icon="publish" variant="primary" disabled={busy} onClick={() => void publish("publish")}>
+              {t("documents.save_and_publish")}
+            </StudioButton>
           )}
       </ActionFooter>
     </>}>
@@ -1477,9 +1478,9 @@ export function CollectionEditor({
           <StudioSelect value={newKey} onChange={setNewKey}
             options={allowedKeys.map(key => ({ value: key, label: key }))}
           />
-          <button type="button" onClick={addEntry}>
-            <Icon name="add" aria-hidden /> {t("collections.entry_add")}
-          </button>
+          <StudioButton icon="add" onClick={addEntry}>
+            {t("collections.entry_add")}
+          </StudioButton>
         </div>
       )}
       {entries.length === 0 && allowedKeys.length === 0 && (

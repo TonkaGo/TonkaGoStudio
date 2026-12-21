@@ -31,7 +31,8 @@ import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, use
 import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboardActions";
 import { useClipboardEntry } from "./clipboardStore";
 import { useSidebarSearch } from "./sidebarSearch";
-import { TreeChildSearch, TreePager, usePagedList, useTreePageSize } from "./treePager";
+import { StudioPager } from "../ui/StudioPager";
+import { TreeChildSearch, usePagedList, useTreePageSize } from "./treePager";
 import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
@@ -516,7 +517,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
               />
             ))}
           </ul>
-          <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
+          <StudioPager variant="tree" page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
         </>
       )}
       {menu && <TreeContextMenu x={menu.x} y={menu.y} items={items} onClose={() => setMenu(null)} />}
@@ -1154,7 +1155,7 @@ function MainNode({
               />
             ))}
           </ul>
-          <TreePager page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
+          <StudioPager variant="tree" page={pagedChildren.page} pages={pagedChildren.pages} onPage={pagedChildren.setPage} />
         </>
       )}
       {menu && (
@@ -1334,7 +1335,7 @@ export function DocumentTree() {
             ))}
             {results.length === 0 && <li className="tree-empty">{t("tree.no_hits")}</li>}
           </ul>
-          <TreePager page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
+          <StudioPager variant="tree" page={pagedHits.page} pages={pagedHits.pages} onPage={pagedHits.setPage} />
         </>
       ) : (
         <SidebarSection title={t("tree.pages_section")} dirty={pagesDirty}>

@@ -170,3 +170,32 @@ button.icon-button {
 @media (prefers-reduced-motion: reduce) {
   .studio-skeleton { animation: none; }
 }
+
+// Low specificity preserves compact tree, grid and editor controls.
+:where(.studio-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tonkago-space-1);
+  vertical-align: middle;
+}
+
+:where(.studio-button:is(.primary, .ghost, .danger, .danger-solid):not(.icon-button)) {
+  min-height: 2rem;
+}
+
+:where(.studio-button) > .material-symbol {
+  flex: none;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+button.studio-button[aria-busy="true"] {
+  cursor: progress;
+
+  @media (prefers-reduced-motion: no-preference) {
+    > .material-symbol {
+      animation: studio-reload-spin 0.8s linear infinite;
+    }
+  }
+}

@@ -2,6 +2,7 @@
 // the shared grid. Search and paging run on the server, so the whole log
 // is reachable; a row opens the mail with parameters and preview.
 // Requires settings.manage.
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -124,9 +125,9 @@ export function EmailLogTab() {
         <>
           <span className="data-grid-status">{t("emaillog.shown", { shown: rows.length, total })}</span>
           {rows.length > 0 && rows.length < total && (
-            <button type="button" disabled={loading} onClick={() => void fetchPage(query, rows[rows.length - 1].id)}>
-              <Icon name="expand_more" aria-hidden /> {t("emaillog.load_more")}
-            </button>
+            <StudioButton icon="expand_more" disabled={loading} onClick={() => void fetchPage(query, rows[rows.length - 1].id)}>
+              {t("emaillog.load_more")}
+            </StudioButton>
           )}
         </>
       }
@@ -141,9 +142,7 @@ export function EmailLogTab() {
         rowClassName={(row) => (row.status === "error" ? "is-error-row" : undefined)}
         onRowOpen={(row) => setOpenId(row.id)}
         rowActions={(row) => (
-          <button type="button" className="icon-button" title={t("emaillog.show")} aria-label={t("emaillog.show")} onClick={() => setOpenId(row.id)}>
-            <Icon name="visibility" aria-hidden />
-          </button>
+          <StudioButton icon="visibility" variant="icon-button" title={t("emaillog.show")} aria-label={t("emaillog.show")} onClick={() => setOpenId(row.id)} />
         )}
         empty={
           <div className="studio-empty">

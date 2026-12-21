@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioTextarea } from "../../ui/StudioFormElements";
 // SEO → robots.txt: one editor per site (and a global default). The file
 // is stored as the website setting "robots_txt" (site row, else the global
@@ -167,12 +168,12 @@ export function RobotsPage() {
       footerInfo={active ? t("seo.served_at", { url: `${active.base}/robots.txt` }) : ""}
       footerActions={(
         <>
-          <button type="button" disabled={busy || !activeRow} onClick={() => void reset()}>
-            <Icon name="restart_alt" aria-hidden /> {t("seo.reset")}
-          </button>
-          <button type="button" className="primary" disabled={busy || !dirty} onClick={() => void save()}>
-            <Icon name="save" aria-hidden /> {t("common.save")}
-          </button>
+          <StudioButton icon="restart_alt" disabled={busy || !activeRow} onClick={() => void reset()}>
+            {t("seo.reset")}
+          </StudioButton>
+          <StudioButton icon="save" variant="primary" disabled={busy || !dirty} onClick={() => void save()}>
+            {t("common.save")}
+          </StudioButton>
         </>
       )}
     >
@@ -201,9 +202,9 @@ export function RobotsPage() {
         <div className="seo-editor">
           <div className="seo-templates">
             <span className="hint">{t("seo.templates")}</span>
-            <button type="button" className="ghost" onClick={() => applyTemplate("allow")}>{t("seo.template_allow")}</button>
-            <button type="button" className="ghost" onClick={() => applyTemplate("admin")}>{t("seo.template_admin")}</button>
-            <button type="button" className="ghost" onClick={() => applyTemplate("block")}>{t("seo.template_block")}</button>
+            <StudioButton variant="ghost" onClick={() => applyTemplate("allow")}>{t("seo.template_allow")}</StudioButton>
+            <StudioButton variant="ghost" onClick={() => applyTemplate("admin")}>{t("seo.template_admin")}</StudioButton>
+            <StudioButton variant="ghost" onClick={() => applyTemplate("block")}>{t("seo.template_block")}</StudioButton>
           </div>
           <StudioTextarea
             className="seo-textarea"

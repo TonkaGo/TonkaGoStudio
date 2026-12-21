@@ -3,11 +3,13 @@
 // tiles/list switch (remembered per profile and folder), then the children as
 // cards with a preview tile or as a compact list. Hosts map their
 // rows to FolderOverviewItem; opening a child stays with the host.
+import { StudioButton } from "./StudioButton";
 import { useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
 import { useT } from "../i18n";
 import { useAuthStore } from "../auth/authStore";
-import { ElementGrid, GridPager } from "./ElementGrid";
+import { StudioPager } from "./StudioPager";
+import { ElementGrid } from "./ElementGrid";
 import { StudioSelect } from "./StudioSelect";
 import { DataGrid } from "./DataGrid";
 import { messageOf } from "../shared/messages";
@@ -144,14 +146,14 @@ export function FolderOverview({
               onChange={value => { setType(value); setPage(1); }}
             />
             <span className="grid-spacer" />
-            <button type="button" className="ghost" disabled={profile.busy || savingView}
+            <StudioButton icon="grid_view" variant="ghost" disabled={profile.busy || savingView}
               onClick={() => { setType(""); setPage(1); void changeView("tiles"); }}>
-              <Icon name="grid_view" aria-hidden /> {t("folder.view_tiles")}
-            </button>
+              {t("folder.view_tiles")}
+            </StudioButton>
             {profile.control}
           </>
         )}
-        pagination={<GridPager page={current} pages={pages} setPage={setPage} />}
+        pagination={<StudioPager variant="grid" page={current} pages={pages} onPage={setPage} />}
       >
         <DataGrid
           key={profileKey}

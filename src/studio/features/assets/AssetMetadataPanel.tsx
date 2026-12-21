@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioSelect } from "../../ui/StudioSelect";
 // AssetMetadataPanel: the "Metadaten" section of an asset — editable
 // metadata on the left (base fields incl. alt text per language, and
@@ -288,15 +289,11 @@ export function AssetMetadataPanel({
                       </td>
                       <td>{valueEditor(row, index)}</td>
                       <td>
-                        <button
-                          type="button"
+                        <StudioButton icon="delete"
                           className="icon-button danger"
                           title={t("common.delete")}
                           aria-label={t("common.delete")}
-                          onClick={() => setCustom(custom.filter((_, position) => position !== index))}
-                        >
-                          <Icon name="delete" aria-hidden />
-                        </button>
+                          onClick={() => setCustom(custom.filter((_, position) => position !== index))} />
                       </td>
                     </tr>
                   );
@@ -370,15 +367,11 @@ export function AssetMetadataPanel({
                             <th scope="row" title={`${group}:${entry.tag}`}>{entry.tag}</th>
                             <td title={text}>{text}</td>
                             <td>
-                              <button
-                                type="button"
-                                className="icon-button"
+                              <StudioButton icon="add_circle"
+                                variant="icon-button"
                                 title={t("assets.meta_take_over")}
                                 aria-label={`${t("assets.meta_take_over")}: ${entry.tag}`}
-                                onClick={() => addCustom({ name: entry.tag, data: text, type: text.length > 80 ? "textarea" : "input" })}
-                              >
-                                <Icon name="add_circle" aria-hidden />
-                              </button>
+                                onClick={() => addCustom({ name: entry.tag, data: text, type: text.length > 80 ? "textarea" : "input" })} />
                             </td>
                           </tr>
                         );

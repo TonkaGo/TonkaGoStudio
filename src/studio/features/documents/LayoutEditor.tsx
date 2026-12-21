@@ -1,3 +1,4 @@
+import { StudioButton } from "../../ui/StudioButton";
 import { StudioInput } from "../../ui/StudioFormElements";
 // Layout view of the DocumentTab: shows the editable areas defined by
 // the template as blocks; each area lists its bricks with add, sort,
@@ -5,7 +6,6 @@ import { StudioInput } from "../../ui/StudioFormElements";
 // (ARCHITECTURE.md §6.2).
 import { useT } from "../../i18n";
 import { useState } from "react";
-import { Icon } from "../../ui/Icon";
 
 interface Props {
   areas: string[];
@@ -127,14 +127,13 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
       <div className="brick-types">
         <span className="hint">{t("bricks.add_hint")}</span>
         {["headline", "richtext", "image", "link", "gallery"].map((type) => (
-          <button
+          <StudioButton icon="add"
             key={type}
-            type="button"
             onClick={() => areas.length > 0 && addBrick(areas[0], type)}
             title={t("bricks.add_to_first_area", { type: type })}
           >
-            <Icon name="add" aria-hidden /> {type}
-          </button>
+            {type}
+          </StudioButton>
         ))}
       </div>
       {areas.map((area) => (
@@ -165,11 +164,11 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
                 <div className="brick-head">
                   <strong>{brick.type}</strong>
                   <span className="brick-actions">
-                    <button type="button" onClick={() => moveBrick(area, index, -1)} aria-label={t("bricks.move_up")}><Icon name="arrow_upward" aria-hidden /></button>
-                    <button type="button" onClick={() => moveBrick(area, index, 1)} aria-label={t("bricks.move_down")}><Icon name="arrow_downward" aria-hidden /></button>
+                    <StudioButton icon="arrow_upward" onClick={() => moveBrick(area, index, -1)} aria-label={t("bricks.move_up")} />
+                    <StudioButton icon="arrow_downward" onClick={() => moveBrick(area, index, 1)} aria-label={t("bricks.move_down")} />
                     <button type="button" onClick={() => copyBrick(area, brick.id)}>{t("common.copy")}</button>
                     <button type="button" onClick={() => cutBrick(area, brick.id)}>{t("common.cut")}</button>
-                    <button type="button" onClick={() => removeBrick(area, brick.id)} className="danger">{t("common.remove")}</button>
+                    <StudioButton onClick={() => removeBrick(area, brick.id)} variant="danger">{t("common.remove")}</StudioButton>
                   </span>
                 </div>
                 {selectedBrick === brick.id &&

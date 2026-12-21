@@ -3,6 +3,7 @@
 // personal data (saved via the action footer / Ctrl+S), password,
 // second factor + passkeys and workspace preferences. Feedback runs
 // through toasts like on every other page.
+import { StudioButton } from "../../ui/StudioButton";
 import { useEffect, useState } from "react";
 
 import * as endpoints from "../../../api/endpoints";
@@ -223,9 +224,9 @@ export function ProfilePage() {
       footerActions={
         <>
           <button type="button" disabled={busy || !dirty} onClick={discard}>{t("common.discard")}</button>
-          <button type="button" className="primary" disabled={busy || !dirty} onClick={() => void saveProfile()}>
-            <Icon name="save" aria-hidden /> {busy ? t("common.save_busy") : t("common.save")}
-          </button>
+          <StudioButton busy={busy} busyLabel={t("common.save_busy")} icon="save" variant="primary" disabled={!dirty} onClick={() => void saveProfile()}>
+            {t("common.save")}
+          </StudioButton>
         </>
       }
     >
@@ -326,9 +327,9 @@ export function ProfilePage() {
               <div className="profile-passkeys">
                 <div className="profile-passkeys-head">
                   <strong>{t("profile.passkeys_title")}</strong>
-                  <button type="button" disabled={busy} onClick={() => void addPasskey()}>
-                    <Icon name="add" aria-hidden /> {t("profile.add_passkey")}
-                  </button>
+                  <StudioButton icon="add" disabled={busy} onClick={() => void addPasskey()}>
+                    {t("profile.add_passkey")}
+                  </StudioButton>
                 </div>
                 {passkeys === null && <p className="hint">{t("common.loading")}</p>}
                 {passkeys !== null && passkeys.length === 0 && <p className="hint">{t("profile.passkeys_empty")}</p>}
@@ -342,16 +343,12 @@ export function ProfilePage() {
                         {key.last_used_at && ` · ${t("profile.passkey_last_used", { date: formatDate(key.last_used_at) })}`}
                       </small>
                     </div>
-                    <button
-                      type="button"
+                    <StudioButton icon="delete"
                       className="icon-button danger"
                       disabled={busy}
                       title={t("common.delete")}
                       aria-label={t("common.delete")}
-                      onClick={() => void removePasskey(key)}
-                    >
-                      <Icon name="delete" aria-hidden />
-                    </button>
+                      onClick={() => void removePasskey(key)} />
                   </div>
                 ))}
               </div>

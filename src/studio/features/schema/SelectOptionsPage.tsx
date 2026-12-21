@@ -2,6 +2,7 @@
 // SettingsWorkspace layout: searchable grouped list on the
 // left, opened lists as sub-tabs above the editor, shared
 // action footer (reload / more: export, import / delete / discard / save).
+import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
@@ -116,16 +117,12 @@ export function SelectOptionsPage() {
       }
       footerActions={
         activeActions ? (
-            <button
-              type="button"
+            <StudioButton icon="delete"
               className="icon-button danger"
               aria-label={t("common.delete")}
               title={t("common.delete")}
               disabled={activeActions.busy || !activeActions.canDelete}
-              onClick={activeActions.deleteList}
-            >
-              <Icon name="delete" aria-hidden />
-            </button>
+              onClick={activeActions.deleteList} />
         ) : null
       }
     >

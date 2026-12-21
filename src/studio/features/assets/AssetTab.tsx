@@ -3,6 +3,7 @@
 // image and stored in the metadata; the image editor crops/scales and
 // creates a new version.
 
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
@@ -410,17 +411,17 @@ export function AssetTab({ assetId }: Props) {
             {asset.locked && <span className="studio-pill" title={t("assets.locked_hint")}><Icon name="lock" aria-hidden /> {t("tree.locked")}</span>}
             {isDirty && <span>{t("common.unsaved")}</span>}
           </>}>
-            <button type="button" disabled={busy || asset.locked} title={asset.locked ? t("assets.locked_hint") : undefined} onClick={() => void save()}>
-              <Icon name="save" aria-hidden /> {t("common.save")}
-            </button>
+            <StudioButton icon="save" disabled={busy || asset.locked} title={asset.locked ? t("assets.locked_hint") : undefined} onClick={() => void save()}>
+              {t("common.save")}
+            </StudioButton>
             {section === "bearbeiten" && isImage ? (
-              <button type="button" className="primary" disabled={busy || !editOp || asset.locked} onClick={() => void saveEdit()}>
-                <Icon name="save" aria-hidden /> {t("assets.edit_save_version")}
-              </button>
+              <StudioButton icon="save" variant="primary" disabled={busy || !editOp || asset.locked} onClick={() => void saveEdit()}>
+                {t("assets.edit_save_version")}
+              </StudioButton>
             ) : (
-              <button type="button" className="primary" disabled={busy} onClick={() => void publishAsset()}>
-                <Icon name="publish" aria-hidden /> {t("documents.publish")}
-              </button>
+              <StudioButton icon="publish" variant="primary" disabled={busy} onClick={() => void publishAsset()}>
+                {t("documents.publish")}
+              </StudioButton>
             )}
             {section === "metadaten" && (
               <button type="button" disabled={busy} onClick={() => void remove()}>{t("common.delete")}</button>

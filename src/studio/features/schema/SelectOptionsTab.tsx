@@ -5,6 +5,7 @@
 // referencing this list via options_provider). Built from the
 // studio's existing pieces: modal-form fields, grid-table,
 // ActionFooter, settings-check.
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 
@@ -419,22 +420,14 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
                       </td>
                       <td className="select-options-actions-col">
                         <span className="select-options-row-actions">
-                          <button type="button" className="icon-button" aria-label={t("common.move_up")} title={t("common.move_up")} disabled={index === 0} onClick={() => moveEntry(index, -1)}>
-                            <Icon name="arrow_upward" aria-hidden />
-                          </button>
-                          <button type="button" className="icon-button" aria-label={t("common.move_down")} title={t("common.move_down")} disabled={index === entries.length - 1} onClick={() => moveEntry(index, 1)}>
-                            <Icon name="arrow_downward" aria-hidden />
-                          </button>
-                          <button
-                            type="button"
+                          <StudioButton icon="arrow_upward" variant="icon-button" aria-label={t("common.move_up")} title={t("common.move_up")} disabled={index === 0} onClick={() => moveEntry(index, -1)} />
+                          <StudioButton icon="arrow_downward" variant="icon-button" aria-label={t("common.move_down")} title={t("common.move_down")} disabled={index === entries.length - 1} onClick={() => moveEntry(index, 1)} />
+                          <StudioButton icon="delete"
                             className="icon-button danger"
                             aria-label={t("common.delete")}
                             title={t("common.delete")}
                             disabled={entries.length <= 1}
-                            onClick={() => { setEntries((current) => current.filter((_, i) => i !== index)); touch(); }}
-                          >
-                            <Icon name="delete" aria-hidden />
-                          </button>
+                            onClick={() => { setEntries((current) => current.filter((_, i) => i !== index)); touch(); }} />
                         </span>
                       </td>
                     </tr>
@@ -460,16 +453,14 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
             <ul className="select-options-usages">
               {usage.map((row, index) => (
                 <li key={index}>
-                  <button
-                    type="button"
+                  <StudioButton icon="schema"
                     onClick={() => openTab({ kind: "class", title: row.class_name || row.class_key, ref: row.class_id })}
                   >
-                    <Icon name="schema" aria-hidden />
                     <strong>{row.class_name || row.class_key}</strong>
                     <span>{row.field_name}</span>
                     <span className="studio-pill">{row.field_type}</span>
                     <Icon name="open_in_new" className="select-options-usage-open" aria-hidden />
-                  </button>
+                  </StudioButton>
                 </li>
               ))}
             </ul>
@@ -520,17 +511,17 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
             if (file) void importListFile(file);
           }}
         />
-        <button type="button" disabled={busy} onClick={newList}>
-          <Icon name="add" aria-hidden /> {t("common.new")}
-        </button>
+        <StudioButton icon="add" disabled={busy} onClick={newList}>
+          {t("common.new")}
+        </StudioButton>
         {!isNew && (
           <button type="button" disabled={busy} onClick={() => void remove()}>
             {t("common.delete")}
           </button>
         )}
-        <button type="button" className="primary" disabled={busy || (isNew && !/^[a-z_][a-z0-9_]*$/.test(key.trim().toLowerCase())) || !entries.some((entry) => entry.value.trim() !== "" && entry.label.trim() !== "")} onClick={() => void save()}>
+        <StudioButton variant="primary" disabled={busy || (isNew && !/^[a-z_][a-z0-9_]*$/.test(key.trim().toLowerCase())) || !entries.some((entry) => entry.value.trim() !== "" && entry.label.trim() !== "")} onClick={() => void save()}>
           {t("common.save")}
-        </button>
+        </StudioButton>
       </ActionFooter>
       )}
     </div>

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { useT } from "../i18n";
-import { Icon } from "./Icon";
 import { PageHead } from "./PageHead";
 
 interface ElementGridProps {
@@ -37,26 +36,5 @@ export function ElementGrid({
         </div>
       )}
     </div>
-  );
-}
-
-export function GridPager({ page, pages, setPage }: {
-  page: number;
-  pages: number;
-  setPage: (page: number) => void;
-}) {
-  const t = useT();
-  return (
-    <>
-      <button type="button" className="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-        <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
-      </button>
-      <span>
-        {t("common.page_of", { page, pages })}
-      </span>
-      <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-        {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
-      </button>
-    </>
   );
 }

@@ -387,3 +387,7 @@ Keep the pointer near the preview edge to scroll.
 ## Form controls
 
 Studio uses shared text fields, checkboxes, switches and dropdowns in feature editors. Choosing the current dropdown option again preserves dependent values. In the tag dialog an empty name shows a translated error after focus leaves the field. See [form conventions](docs/styles.md#shared-form-controls).
+
+## Buttons and pagination
+
+Standard actions use `StudioButton`. Busy actions show progress and block repeated clicks. The grid, sidebar trees, translation editor and element selector share `StudioPager`. See [button and pager conventions](docs/styles.md#buttons-and-pagination).

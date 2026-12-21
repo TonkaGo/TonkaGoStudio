@@ -1,5 +1,6 @@
 // Field collection tab: same tree/inspector experience as classes
 // (layout, per-field settings, right-click type conversion).
+import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 
@@ -386,13 +387,13 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
             {t("common.save")}
           </button>
           {!isNew && (
-            <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>
+            <StudioButton variant="danger" disabled={busy} onClick={() => void remove()}>
               {t("common.delete")}
-            </button>
+            </StudioButton>
           )}
-          <button type="button" className="danger" disabled={busy} onClick={() => void discard()}>
+          <StudioButton variant="danger" disabled={busy} onClick={() => void discard()}>
             {t("common.discard")}
-          </button>
+          </StudioButton>
       </ActionFooter>
       )}
     </div>
