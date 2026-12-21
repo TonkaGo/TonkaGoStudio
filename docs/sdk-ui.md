@@ -1,0 +1,57 @@
+# Shared Studio UI for native bundles
+
+A trusted native module can use the same controls as Studio editors. The public entry point is the object passed to `init(sdk)`. Use `sdk.h` to create elements and `sdk.useState` inside function components. The Studio tab host renders the result. No extra React installation or Core change is required on a host with UI v1.
+
+## Compatibility
+
+`sdk.version` stays at 1. Check `sdk.ui?.version === 1` before registering a UI v1 view. Keep the manifest navigation as a fallback on older hosts. Register `replacesPlugin` only when the new view is available. Existing `sdk.SectionSubnav` and all registration calls stay available. New entries may be added within UI v1. A breaking contract change requires a new UI version. Check individual entries when supporting older releases of the same version.
+
+The [reading list module](../examples/readinglist/studio-module.js) uses document references, search, a paged table, row actions, a context menu and a preview dialog. It keeps the list in memory. Closing the tab discards it. The example is for developers and does not register a demo tab in production.
+
+## Component reference
+
+Access every entry below through `sdk.ui`. These are the same implementations Studio uses. Pass components to `sdk.h` and call the four dialog functions directly.
+
+| Entry | Usage |
+| --- | --- |
+| `StudioField` | Wrap a control with `label`, optional `hint`, `required`, `error` and `errorId`. Link errors via `aria-describedby`. |
+| `StudioInput`, `StudioTextarea`, `StudioCheckbox` | Native attributes and refs. Read `event.target.value` or `event.target.checked`. |
+| `StudioSearchInput` | Controlled `value` and `onChange`. Provide translated `aria-label` and `clearLabel`. |
+| `StudioSwitch` | `checked`, `ariaLabel` and `onChange(boolean)`. |
+| `StudioSelect` | String `value`, `options` with `value` and `label`, `onChange(value)`, optional `searchable`. |
+| `StudioButton`, `Icon` | Use `icon`, `variant`, `busy` and `busyLabel` on actions. Use `name` for standalone icons. Label icon-only buttons. |
+| `DataGrid` | Supply `rows`, `columns`, `rowKey` and `ariaLabel`. Use a bundle-specific `storageKey` for widths. `clientPage` slices sorted local rows. Omit it for server paging. |
+| `StudioPager` | One-based `page`, total `pages` and `onPage(number)`. The view owns its query and data. |
+| `SectionSubnav` | Same component as `sdk.SectionSubnav`. Provide `items`, `activeKey`, `onSelect`, `ariaLabel` and `controlsId`. |
+| `Modal` | Mount while open. Supply `title`, `onClose` and optionally `footer`. `keepSidebar` allows tree drops. |
+| `ContextMenu` | Provide viewport `x` and `y`, `items` and `onClose`. Items use `label`, `icon`, `action` and optional `disabled` or `children`. |
+| `FooterMoreMenu` | Provide `label` and `items` with `label`, `onClick` and optional `icon` or `disabled`. |
+| `ElementSelector` | Use `open`, `kinds`, `onClose` and `onPick(kind, id, path)`. Restrict choices with `filters`. |
+| `ReferenceInput` | Supply `references` as an array of `{ type, id }` and `onReferencesChange`. Use `fixedKind` or `allowedKinds`, `multiple` and `maxItems`. Dropping an element creates a reference. |
+| `TokenListField` | Ordered entries with `key` and `label`. Implement `onRemove(index)` and `onReorder(from, to)`. Dragging and arrow buttons share the same callback. |
+| `uiAlert`, `uiConfirm`, `uiConfirmDelete`, `uiPrompt` | Await a message, boolean decision or prompt value. Cancelled prompts return `null`. Delete confirmation never deletes data itself. |
+
+## Connect an existing Go bundle
+
+1. Serve `studio-module.js` from the bundle's authenticated admin handler and declare `BundleManifest.StudioModule = "/studio-module.js"`. Keep the bundle's own manifest key consistent with the registered tab and translations. See [Core bundle integration](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/bundles.md#native-studio-modules-studio-sdk).
+2. Keep the [label file](../examples/readinglist/labels.json) in the bundle. The example uses the key `readinglist`. Decode the file into the existing `tonkago.LabelProvider` contract. For example, with `_ "embed"` and `"encoding/json"` imported in the bundle package:
+
+```go
+//go:embed labels.json
+var labelJSON []byte
+
+func (*readingListBundle) Labels() map[string]map[string]string {
+    var labels map[string]map[string]string
+    if err := json.Unmarshal(labelJSON, &labels); err != nil {
+        panic(err)
+    }
+    return labels
+}
+```
+
+3. Run `tonkago translations install` after installing or updating the bundle to add missing entries and preserve edits. Use `sdk.t("bundle.readinglist.Document {id}", { id: 42 })` for dynamic labels.
+4. Run the Studio Vite server and open `/admin/tests/sdk-ui-browser.html` for an isolated check with simulated document responses. Run `bun test tests/studioUi.test.ts` for component identity, loader and fallback checks.
+
+## Trust and permissions
+
+Native modules execute in the Studio origin. Install only trusted code. The frozen catalog prevents accidental entry replacement and provides no isolation. An iframe uses its existing bridge and separate document. Keep authentication, CSRF checks, permissions, workspace and site validation in the server handler. Validate referenced IDs and allowed kinds on every save. A visible control, client-side filter or `sdk.session()` value cannot grant access.

@@ -298,7 +298,7 @@ Bundles are Go modules that the project compiles in. In the studio they can:
 
 - add their own menu entries and pages, also in existing groups,
 - add tabs, context menus and editor actions,
-- include native React views through the studio SDK,
+- build native React views with the [shared Studio UI catalog](docs/sdk-ui.md) and the [reading list example](examples/readinglist/studio-module.js),
 - provide cards for the dashboard.
 
 Pages in an iframe take over the studio design through `/admin/plugin-ui.css`.

@@ -200,3 +200,11 @@ before autosave. Other errors keep the tab open. Explicit saves remain.
 use the same midpoint calculation. Existing bricks move within their area.
 New entries still pass the area rules. Run `tests/brick-drop-browser.html`
 via Vite to check placement and edge scrolling.
+
+## Shared components for native modules
+
+The [UI catalog](sdk-ui.md) in `src/studio/sdk/studioUi.ts` is an explicit list of public component references and dialog functions. Studio editors import the implementations directly. Native modules receive those same references in `sdk.ui`. Keep the public properties compatible throughout UI v1. Extend the identity tests when publishing another component.
+
+Studio loads the registry for the signed-in user before importing the native SDK. Module tabs also use the workspace lazy loader. Pending registry and import results are checked before starting another module after the session changes. A module already executing owns its async work. Check current permissions on every server request.
+
+Specialized controls still exist. Examples include the inline grid cell editor, login language picker, two property selectors, two thumbnail variant selectors and the document editor's portal menu. An iframe is an independent document and does not inherit React components.
