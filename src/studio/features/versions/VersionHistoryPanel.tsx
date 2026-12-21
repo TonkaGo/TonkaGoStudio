@@ -27,7 +27,7 @@ import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
 import { AssetThumb, AssetTypePlaceholder } from "../../ui/AssetThumb";
 import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
-import { formatSize } from "../assets/AssetGridTab";
+import { formatSize } from "../assets/assetDisplay";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { uiConfirm } from "../../ui/dialogs";
 

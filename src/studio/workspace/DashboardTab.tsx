@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { getDashboard, type DashboardElement, type DashboardOverview } from "../../api/dashboard";
 import { listNotesOverview, type ElementNoteEntry } from "../../api/elements";
 import { useAuthStore } from "../auth/authStore";
-import { formatSize } from "../features/assets/AssetGridTab";
+import { formatSize } from "../features/assets/assetDisplay";
 import { useT } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { useOpenTab } from "./tabRoutes";

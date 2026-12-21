@@ -36,6 +36,29 @@ SPA architecture of the TonkaGo-Studios. Binding basic rules are in place `AGENT
 - **`SettingsSidebar`** is the right sidebar of all editors. `SidebarResizer` (drawing, arrow keys, double click = default); it applies to all bars and is located per browser in `localStorage` (`ui/sidebarWidth.ts`, CSS variable `--studio-sidebar-width`The element tree (`.studio-tree`) Use the same handle with `treeWidth` and `--studio-tree-width`.
 - **`ModalHost`** keeps the keyboard focus in the dialog and returns it after completing the dialog queue.
 
+### Loading workspace tabs
+
+`WorkspaceTabs.tsx` declares feature tabs with `React.lazy` at module
+scope. The dashboard, navigation, tab strip and bundle hosts remain
+available during loading. Keep shared utilities such as `assetDisplay.ts`
+and `profileInitial.ts` independent of editor components. Importing a
+helper from a tab in the shell can pull the whole tab into the entry file.
+
+The active feature view has its own Suspense fallback and error boundary.
+Each document uses a separate keyed `DocumentPane`. A restored inactive
+pane initially renders nothing. After its first activation the editor
+remains mounted and uses the existing hidden container when inactive.
+This preserves drafts and keeps editor loading independent of other tabs.
+Bundle registration and permission checks continue through the existing SDK
+and Core APIs.
+
+To verify a production build, restore two documents with the dashboard
+selected. In the network panel, confirm that no document editor module or
+document edit lock is requested before activation. Open both documents in
+turn and check that the editor module downloads once. Switch back to the
+first tab and verify that its editing state survives. Deploy the complete
+`dist` directory together, including the hashed JavaScript files.
+
 ## 2. Routing and URL synchronization
 
 - Each tab has its own URL (`workspace/tabRoutes.ts`): `/admin/documents/17`, `/admin/objects-grid`, `/admin/roles` ... `tabFromPath()` parsed the URL back to a tab destination, a reload restores the open tabs.

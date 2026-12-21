@@ -3,36 +3,9 @@
 // keeps the tab open; a right-click menu closes tabs in bulk (clean
 // tabs only) and offers an explicit discard.
 import { t, useT } from "../i18n";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
-import { AssetGridTab } from "../features/assets/AssetGridTab";
-import { AssetTab } from "../features/assets/AssetTab";
-import { ClassListPage } from "../features/schema/ClassListPage";
-import { DocumentTab } from "../features/documents/DocumentTab";
 import { DashboardTab } from "./DashboardTab";
-import { LanguagesPage } from "../features/administration/LanguagesPage";
-import { ObjectGridTab } from "../features/objects/ObjectGridTab";
-import { ObjectTab } from "../features/objects/ObjectTab";
-import { CronJobsTab, SettingsTab } from "../features/administration/SettingsTab";
-import { ThumbnailsTab } from "../features/thumbnails/ThumbnailsTab";
-import { VideoThumbnailsTab } from "../features/thumbnails/VideoThumbnailsTab";
-import { RecycleBinTab } from "../features/administration/RecycleBinTab";
-import { RedirectsPage } from "../features/administration/RedirectsPage";
-import { RoutesPage } from "../features/administration/RoutesPage";
-import { WebsiteSettingsPage } from "../features/administration/WebsiteSettingsPage";
-import { RobotsPage } from "../features/seo/RobotsPage";
-import { RolesPage } from "../features/administration/RolesPage";
-import { TagsTab } from "../features/administration/TagsTab";
-import { PredefinedPropertiesTab } from "../features/administration/PredefinedPropertiesTab";
-import { FieldCollectionsPage } from "../features/schema/FieldCollectionsPage";
-import { SelectOptionsPage } from "../features/schema/SelectOptionsPage";
-import { QuantityValuesPage } from "../features/schema/QuantityValuesPage";
-import { EmailLogTab } from "../features/administration/EmailLogTab";
-import { EventLogTab } from "../features/administration/EventLogTab";
-import { NotesOverviewTab } from "../features/administration/NotesOverviewTab";
-import { TranslationsTab } from "../features/translations/TranslationsTab";
-import { ProfilePage } from "../features/profile/ProfilePage";
-import { UsersPage } from "../features/administration/UsersPage";
 import { useTabsStore } from "./tabsStore";
 import { TabStrip } from "../ui/TabStrip";
 import { Icon } from "../ui/Icon";
@@ -45,6 +18,60 @@ import { uiAlert, uiConfirm } from "../ui/dialogs";
 import { PluginTab } from "./PluginTab";
 import { ModuleTab } from "./ModuleTab";
 import { ErrorBoundary } from "../ErrorBoundary";
+
+// Keep lazy component identities stable across tab changes.
+const AssetGridTab = lazy(() => import("../features/assets/AssetGridTab").then(m => ({ default: m.AssetGridTab })));
+const AssetTab = lazy(() => import("../features/assets/AssetTab").then(m => ({ default: m.AssetTab })));
+const ClassListPage = lazy(() => import("../features/schema/ClassListPage").then(m => ({ default: m.ClassListPage })));
+const DocumentTab = lazy(() => import("../features/documents/DocumentTab").then(m => ({ default: m.DocumentTab })));
+const LanguagesPage = lazy(() => import("../features/administration/LanguagesPage").then(m => ({ default: m.LanguagesPage })));
+const ObjectGridTab = lazy(() => import("../features/objects/ObjectGridTab").then(m => ({ default: m.ObjectGridTab })));
+const ObjectTab = lazy(() => import("../features/objects/ObjectTab").then(m => ({ default: m.ObjectTab })));
+const CronJobsTab = lazy(() => import("../features/administration/SettingsTab").then(m => ({ default: m.CronJobsTab })));
+const SettingsTab = lazy(() => import("../features/administration/SettingsTab").then(m => ({ default: m.SettingsTab })));
+const ThumbnailsTab = lazy(() => import("../features/thumbnails/ThumbnailsTab").then(m => ({ default: m.ThumbnailsTab })));
+const VideoThumbnailsTab = lazy(() => import("../features/thumbnails/VideoThumbnailsTab").then(m => ({ default: m.VideoThumbnailsTab })));
+const RecycleBinTab = lazy(() => import("../features/administration/RecycleBinTab").then(m => ({ default: m.RecycleBinTab })));
+const RedirectsPage = lazy(() => import("../features/administration/RedirectsPage").then(m => ({ default: m.RedirectsPage })));
+const RoutesPage = lazy(() => import("../features/administration/RoutesPage").then(m => ({ default: m.RoutesPage })));
+const WebsiteSettingsPage = lazy(() => import("../features/administration/WebsiteSettingsPage").then(m => ({ default: m.WebsiteSettingsPage })));
+const RobotsPage = lazy(() => import("../features/seo/RobotsPage").then(m => ({ default: m.RobotsPage })));
+const RolesPage = lazy(() => import("../features/administration/RolesPage").then(m => ({ default: m.RolesPage })));
+const TagsTab = lazy(() => import("../features/administration/TagsTab").then(m => ({ default: m.TagsTab })));
+const PredefinedPropertiesTab = lazy(() => import("../features/administration/PredefinedPropertiesTab").then(m => ({ default: m.PredefinedPropertiesTab })));
+const FieldCollectionsPage = lazy(() => import("../features/schema/FieldCollectionsPage").then(m => ({ default: m.FieldCollectionsPage })));
+const SelectOptionsPage = lazy(() => import("../features/schema/SelectOptionsPage").then(m => ({ default: m.SelectOptionsPage })));
+const QuantityValuesPage = lazy(() => import("../features/schema/QuantityValuesPage").then(m => ({ default: m.QuantityValuesPage })));
+const EmailLogTab = lazy(() => import("../features/administration/EmailLogTab").then(m => ({ default: m.EmailLogTab })));
+const EventLogTab = lazy(() => import("../features/administration/EventLogTab").then(m => ({ default: m.EventLogTab })));
+const NotesOverviewTab = lazy(() => import("../features/administration/NotesOverviewTab").then(m => ({ default: m.NotesOverviewTab })));
+const TranslationsTab = lazy(() => import("../features/translations/TranslationsTab").then(m => ({ default: m.TranslationsTab })));
+const ProfilePage = lazy(() => import("../features/profile/ProfilePage").then(m => ({ default: m.ProfilePage })));
+const UsersPage = lazy(() => import("../features/administration/UsersPage").then(m => ({ default: m.UsersPage })));
+
+function TabLoading() {
+  const t = useT();
+  return <p className="hint" role="status">{t("common.loading")}</p>;
+}
+
+// Restored background documents must not acquire edit locks on login.
+// Once opened, keep the editor mounted for drafts, selection and undo.
+function DocumentPane({ active, id }: { active: boolean; id: number }) {
+  const [visited, setVisited] = useState(active);
+  useEffect(() => {
+    if (active) setVisited(true);
+  }, [active]);
+  if (!active && !visited) return null;
+  return (
+    <div className="document-tab-container" hidden={!active}>
+      <ErrorBoundary>
+        <Suspense fallback={<TabLoading />}>
+          <DocumentTab documentId={id} />
+        </Suspense>
+      </ErrorBoundary>
+    </div>
+  );
+}
 
 // closeGuard blocks the close when the tab has unsaved changes: it
 // warns and leaves the tab open so nothing can get lost.
@@ -192,41 +219,41 @@ export function WorkspaceTabs() {
         }`}
       >
         {active?.kind === "dashboard" && <DashboardTab />}
-        {active?.kind === "class-list" && <ClassListPage />}
-        {active?.kind === "class" && <ClassListPage key={active.key} initialId={Number(active.ref)} />}
-        {active?.kind === "language-list" && <LanguagesPage />}
-        {active?.kind === "object" && <ObjectTab objectId={Number(active.ref)} />}
-        {active?.kind === "language" && <LanguagesPage key={active.key} initialCode={String(active.ref) || "new"} />}
-        {active?.kind === "users" && <UsersPage />}
-        {active?.kind === "roles" && <RolesPage />}
-        {active?.kind === "tags" && <TagsTab />}
-        {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
-        {active?.kind === "fieldcollections" && <FieldCollectionsPage />}
-        {active?.kind === "selectoptions" && <SelectOptionsPage />}
-        {active?.kind === "quantityvalues" && <QuantityValuesPage />}
-        {active?.kind === "emails" && <EmailLogTab />}
-        {active?.kind === "eventlog" && <EventLogTab />}
-        {active?.kind === "notes" && <NotesOverviewTab />}
-        {active?.kind === "seo-robots" && <RobotsPage />}
-        {active?.kind === "settings" && <SettingsTab />}
-        {active?.kind === "cronjobs" && <CronJobsTab />}
-        {active?.kind === "translations" && <TranslationsTab />}
-        {active?.kind === "thumbnails" && <ThumbnailsTab configRef={active.ref} />}
-        {active?.kind === "video-thumbnails" && <VideoThumbnailsTab configRef={active.ref} />}
-        {active?.kind === "recyclebin" && <RecycleBinTab />}
-        {active?.kind === "redirects" && <RedirectsPage />}
-        {active?.kind === "routes" && <RoutesPage />}
-        {active?.kind === "website-settings" && <WebsiteSettingsPage />}
-        {active?.kind === "profile" && <ProfilePage />}
-        {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
-        {active?.kind === "asset-grid" && <AssetGridTab />}
-        {active?.kind === "object-grid" && <ObjectGridTab />}
+        <ErrorBoundary key={active?.kind}>
+          <Suspense fallback={<TabLoading />}>
+            {active?.kind === "class-list" && <ClassListPage />}
+            {active?.kind === "class" && <ClassListPage key={active.key} initialId={Number(active.ref)} />}
+            {active?.kind === "language-list" && <LanguagesPage />}
+            {active?.kind === "object" && <ObjectTab objectId={Number(active.ref)} />}
+            {active?.kind === "language" && <LanguagesPage key={active.key} initialCode={String(active.ref) || "new"} />}
+            {active?.kind === "users" && <UsersPage />}
+            {active?.kind === "roles" && <RolesPage />}
+            {active?.kind === "tags" && <TagsTab />}
+            {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
+            {active?.kind === "fieldcollections" && <FieldCollectionsPage />}
+            {active?.kind === "selectoptions" && <SelectOptionsPage />}
+            {active?.kind === "quantityvalues" && <QuantityValuesPage />}
+            {active?.kind === "emails" && <EmailLogTab />}
+            {active?.kind === "eventlog" && <EventLogTab />}
+            {active?.kind === "notes" && <NotesOverviewTab />}
+            {active?.kind === "seo-robots" && <RobotsPage />}
+            {active?.kind === "settings" && <SettingsTab />}
+            {active?.kind === "cronjobs" && <CronJobsTab />}
+            {active?.kind === "translations" && <TranslationsTab />}
+            {active?.kind === "thumbnails" && <ThumbnailsTab configRef={active.ref} />}
+            {active?.kind === "video-thumbnails" && <VideoThumbnailsTab configRef={active.ref} />}
+            {active?.kind === "recyclebin" && <RecycleBinTab />}
+            {active?.kind === "redirects" && <RedirectsPage />}
+            {active?.kind === "routes" && <RoutesPage />}
+            {active?.kind === "website-settings" && <WebsiteSettingsPage />}
+            {active?.kind === "profile" && <ProfilePage />}
+            {active?.kind === "asset" && <AssetTab assetId={Number(active.ref)} />}
+            {active?.kind === "asset-grid" && <AssetGridTab />}
+            {active?.kind === "object-grid" && <ObjectGridTab />}
+          </Suspense>
+        </ErrorBoundary>
         {tabs.filter((tab) => tab.kind === "document").map((tab) => (
-          <div key={tab.key} className="document-tab-container" hidden={active?.key !== tab.key}>
-            <ErrorBoundary key={tab.key}>
-              <DocumentTab documentId={Number(tab.ref)} />
-            </ErrorBoundary>
-          </div>
+          <DocumentPane key={tab.key} active={active?.key === tab.key} id={Number(tab.ref)} />
         ))}
         {active?.kind === "plugin" && <PluginTab route={String(active.ref)} />}
         {active?.kind === "module" && <ModuleTab moduleRef={String(active.ref)} />}

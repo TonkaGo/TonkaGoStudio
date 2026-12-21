@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 
 import type { User } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
-import { profileInitial } from "../features/profile/ProfilePage";
+import { profileInitial } from "../features/profile/profileInitial";
 import { useT } from "../i18n";
 import { messageOf } from "../shared/messages";
 import { useOpenTab } from "../workspace/tabRoutes";
