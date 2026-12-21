@@ -110,3 +110,9 @@ The selection covers document paths and features that check website permissions.
 ## Dashboard shortcut
 
 Activate the TonkaGo logo at the top of the left rail with a click, Enter or Space. Studio opens or focuses the Dashboard tab and keeps unsaved editor tabs open.
+
+## Document workspace paths
+
+Open a role, add a document workspace row and open the document tree from the left rail. Drag a document or folder onto the path cell. You can also use the picker or type the path. Review the rights and save the role. The stored value is a path prefix. Review it after moving or renaming a document.
+
+The shared `ReferenceInput` uses `editablePath` with `fixedKind="document"`. The normal document API resolves the ID. The role editor waits for pending selections before saving and discards results for replaced rows.

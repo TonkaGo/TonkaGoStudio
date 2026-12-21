@@ -2,7 +2,7 @@
 // (editor-style, like element inputs). It looks like a
 // text input: resolved paths as chips inside a dashed drop field,
 // ID stored underneath. Dragging a tree node of an allowed kind
-// onto the field links it (validated, folders rejected); the
+// onto the field validates the selection, including folder paths. The
 // picker button opens the shared ElementSelector; the X clears.
 // Used by object fields, element properties, predefined defaults,
 // link targets and brick settings — never build a second one.
@@ -33,6 +33,9 @@ export interface ReferenceValue {
 export interface ReferenceInputProps {
   field?: ClassField;
   value?: string;
+  // A single editable workspace path uses the same picker and tree drops.
+  editablePath?: boolean;
+  onResolving?: (pending: boolean) => void;
   onChange?: (value: string) => void;
   references?: ReferenceValue[];
   onReferencesChange?: (references: ReferenceValue[]) => void;
@@ -114,6 +117,8 @@ async function resolveReference(ref: ReferenceValue, field?: ClassField): Promis
 export function ReferenceInput({
   field,
   value = "",
+  editablePath = false,
+  onResolving,
   onChange,
   references: controlledReferences,
   onReferencesChange,
@@ -147,7 +152,9 @@ export function ReferenceInput({
 
   let references: ReferenceValue[];
   let parseError: string | null = null;
-  if (controlledReferences) {
+  if (editablePath) {
+    references = [];
+  } else if (controlledReferences) {
     references = controlledReferences;
   } else {
     try {
@@ -196,14 +203,20 @@ export function ReferenceInput({
     onChange?.(serializeReferences(next, multiple, assetField, fixedKind));
   };
 
+  const latestPick = useRef(0);
   const choose = async (ref: ReferenceValue) => {
     if (parseError) {
       setError(parseError);
       return;
     }
-   ;
+    const pick = ++latestPick.current;
+    onResolving?.(true);
     try {
-      await resolveReference(ref, field);
+      const path = await resolveReference(ref, field);
+      if (editablePath) {
+        if (pick === latestPick.current && path.startsWith("/")) onChange?.(path);
+        return;
+      }
       if (multiple && references.some((entry) => entry.type === ref.type && entry.id === ref.id)) {
         throw new Error(t("selector.already_selected"));
       }
@@ -213,7 +226,8 @@ export function ReferenceInput({
       emit(multiple ? [...references, ref] : [ref]);
     } catch (err) {
       pushErrorToast(err instanceof Error ? err.message : t("selector.pick_failed"));
-     ;
+    } finally {
+      onResolving?.(false);
     }
   };
 
@@ -260,7 +274,7 @@ export function ReferenceInput({
       if (!inMyCell(event.relatedTarget)) setDragOver(false);
     };
     const drop = (event: globalThis.DragEvent) => {
-      if (disabled || !inMyCell(event.target)) return;
+      if (event.defaultPrevented || disabled || !inMyCell(event.target)) return;
       event.preventDefault();
       setDragOver(false);
       const kind = kinds.find((candidate) => event.dataTransfer?.types.includes("text/tonkago-" + candidate));
@@ -346,7 +360,20 @@ export function ReferenceInput({
         <Icon name="link" aria-hidden />
       </span>
       <span className="reference-input-chips">
-        {references.length === 0 ? (
+        {editablePath ? (
+          <input
+            type="text"
+            value={value}
+            disabled={disabled}
+            aria-label={ariaLabel ?? t("common.path")}
+            title={t("selector.drag_hint")}
+            placeholder={t("selector.drag_hint")}
+            onChange={(event) => {
+              latestPick.current++;
+              onChange?.(event.target.value);
+            }}
+          />
+        ) : references.length === 0 ? (
           <span className="reference-input-empty">
             {fixedKind
               ? t("extras.property_reference_id", { kind: t(KIND_LABEL_KEYS[fixedKind]) })
@@ -373,7 +400,7 @@ export function ReferenceInput({
         type="button"
         className="reference-input-pick"
         disabled={disabled || !!parseError || kinds.length === 0}
-        aria-label={ariaLabel ?? t("selector.pick_element")}
+        aria-label={editablePath ? t("selector.pick_element") : ariaLabel ?? t("selector.pick_element")}
         title={t("selector.pick_element")}
         onClick={() => setOpen(true)}
       >

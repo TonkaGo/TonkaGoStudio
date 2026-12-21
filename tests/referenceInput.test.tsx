@@ -60,3 +60,13 @@ test("localized collection references show the selected language", () => {
   expect(html).toContain("Asset reference #3");
   expect(html).not.toContain("Asset reference #2");
 });
+
+test("a document workspace keeps a literal path with the shared drop target and picker", () => {
+  const html = renderToStaticMarkup(
+    <ReferenceInput editablePath fixedKind="document" value="/de/kontakt" onChange={() => {}} />,
+  );
+  expect(html).toContain('data-reference-drop="document"');
+  expect(html).toContain('value="/de/kontakt"');
+  expect(html).toContain('class="reference-input-pick"');
+  expect(html).not.toContain('role="alert"');
+});
