@@ -6,6 +6,7 @@
 import { useT } from "../i18n";
 import { useState, type DragEvent } from "react";
 
+import { clearDropMark, reorderIndex, rowPosition, showDrop } from "./dragDrop";
 import { Icon } from "./Icon";
 
 export interface TokenListItem {
@@ -40,7 +41,6 @@ export function TokenListField({
 }: TokenListFieldProps) {
   const t = useT();
   const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [overIndex, setOverIndex] = useState<number | null>(null);
 
   const move = (from: number, to: number) => {
     if (disabled || from === to) return;
@@ -51,13 +51,12 @@ export function TokenListField({
   const onRowDragStart = (event: DragEvent<HTMLDivElement>, index: number) => {
     setDragIndex(index);
     event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", String(index));
+    event.dataTransfer.setData("text/tonkago-token", String(index));
   };
-  const onRowDragOver = (event: DragEvent<HTMLDivElement>, index: number) => {
+  const onRowDragOver = (event: DragEvent<HTMLDivElement>) => {
     if (dragIndex === null) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-    setOverIndex(index);
+    const side = rowPosition(event.currentTarget.getBoundingClientRect(), event.clientY);
+    showDrop(event, disabled ? "invalid" : side, "move");
   };
   const onRowDrop = (event: DragEvent<HTMLDivElement>, index: number) => {
     // Foreign drags (elements from the studio trees) belong to the
@@ -67,13 +66,14 @@ export function TokenListField({
     // Internal reorder drops must not reach enclosing drop zones
     // (reference fields accept tree drags on the same area).
     event.stopPropagation();
-    if (dragIndex !== null) move(dragIndex, index);
+    const after = rowPosition(event.currentTarget.getBoundingClientRect(), event.clientY) === "after";
+    move(dragIndex, reorderIndex(dragIndex, index, after));
     setDragIndex(null);
-    setOverIndex(null);
+    clearDropMark();
   };
   const onRowDragEnd = () => {
     setDragIndex(null);
-    setOverIndex(null);
+    clearDropMark();
   };
 
   return (
@@ -83,10 +83,10 @@ export function TokenListField({
           key={item.key}
           role="listitem"
           draggable={!disabled}
-          className={`token-row${overIndex === index && dragIndex !== index ? " token-drop-before" : ""}${dragIndex === index ? " token-dragging" : ""}`}
+          className={`token-row${dragIndex === index ? " token-dragging" : ""}`}
           title={item.title}
           onDragStart={(event) => onRowDragStart(event, index)}
-          onDragOver={(event) => onRowDragOver(event, index)}
+          onDragOver={onRowDragOver}
           onDrop={(event) => onRowDrop(event, index)}
           onDragEnd={onRowDragEnd}
         >

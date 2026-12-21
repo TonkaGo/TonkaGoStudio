@@ -1,3 +1,4 @@
+import { showDrop } from "../../ui/dragDrop";
 import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
@@ -113,7 +114,6 @@ export function ClassLayoutEditor({
   const [selected, setSelected] = useState<Selection>({ kind: "class" });
   const [menu, setMenu] = useState<{ x: number; y: number; target: TreeTarget } | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const placedFields = useMemo(() => new Set(collectLayoutFields(layout)), [layout]);
   const unplacedFields = fields.filter((field) => !placedFields.has(field.name));
   const selectedNode = selected.kind === "layout" ? nodeAtPath(layout, selected.path) : null;
@@ -134,7 +134,6 @@ export function ClassLayoutEditor({
   const dropAt = (event: DragEvent, target: LayoutDropTarget) => {
     event.preventDefault();
     event.stopPropagation();
-    setDropTarget(null);
     const item = readDragItem(event.dataTransfer.getData(dragType));
     if (!item) {
       return;
@@ -334,13 +333,12 @@ export function ClassLayoutEditor({
   const renderDropMarker = (parentPath: number[], index: number, key: string) => (
     <li
       key={key}
-      className={`class-layout-tree-drop${dropTarget === key ? " is-active" : ""}`}
+      className="class-layout-tree-drop"
       aria-label={t("schema.drop_here")}
       onDragOver={(event) => {
-        event.preventDefault();
-        setDropTarget(key);
+        if (!event.dataTransfer.types.includes(dragType)) return;
+        showDrop(event, "before", event.dataTransfer.effectAllowed === "move" ? "move" : "copy");
       }}
-      onDragLeave={() => setDropTarget((current) => current === key ? null : current)}
       onDrop={(event) => dropAt(event, { parentPath, index })}
     />
   );
@@ -355,7 +353,6 @@ export function ClassLayoutEditor({
       const title = field ? field.title.trim() || field.name : node.title?.trim() || layoutTitle(node.type);
       const childNodes = node.children ?? [];
       const expandable = canContain(node.type);
-      const rowKey = `into:${pathKey}`;
       const dropTargetForNode = expandable
         ? { parentPath: path, index: childNodes.length }
         : { parentPath, index: index + 1 };
@@ -363,12 +360,11 @@ export function ClassLayoutEditor({
         renderDropMarker(parentPath, index, `before:${pathKey}`),
         <li key={`node:${pathKey}`} className="class-layout-tree-node">
           <div
-            className={`tree-row class-layout-tree-row${selectedHere ? " is-selected" : ""}${dropTarget === rowKey ? " tree-drag-over" : ""}`}
+            className={`tree-row class-layout-tree-row${selectedHere ? " is-selected" : ""}`}
             onDragOver={expandable ? (event) => {
-              event.preventDefault();
-              setDropTarget(rowKey);
+              if (!event.dataTransfer.types.includes(dragType)) return;
+              showDrop(event, "into", event.dataTransfer.effectAllowed === "move" ? "move" : "copy");
             } : undefined}
-            onDragLeave={expandable ? () => setDropTarget((current) => current === rowKey ? null : current) : undefined}
             onDrop={expandable ? (event) => dropAt(event, dropTargetForNode) : undefined}
           >
             {expandable ? (
@@ -390,7 +386,6 @@ export function ClassLayoutEditor({
               onClick={() => setSelected({ kind: "layout", path })}
               onContextMenu={(event) => showMenu(event, { kind: "layout", path })}
               onDragStart={(event) => beginDrag(event, { kind: "move", path })}
-              onDragEnd={() => setDropTarget(null)}
             >
               <Icon name={field ? "data_object" : layoutIcon(node.type)} />
               <span>{title}</span>
@@ -423,7 +418,6 @@ export function ClassLayoutEditor({
           onClick={() => setSelected({ kind: "unplaced", name: field.name })}
           onContextMenu={(event) => showMenu(event, { kind: "unplaced", name: field.name })}
           onDragStart={(event) => beginDrag(event, { kind: "field", field: field.name })}
-          onDragEnd={() => setDropTarget(null)}
         >
           <Icon name="description" />
           <span>{field.title.trim() || field.name}</span>

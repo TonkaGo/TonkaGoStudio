@@ -39,6 +39,8 @@ import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiConfirmDelete, uiPrompt } from "../ui/dialogs";
 import { useToastStore } from "../ui/toastStore";
+import { isElementDrag, showDrop } from "../ui/dragDrop";
+import { beginTreeDrag, endTreeDrag, treeDrop } from "./treeDrop";
 import { Icon } from "../ui/Icon";
 import { ElementSelector } from "../ui/ElementSelector";
 import { Modal } from "../ui/Modal";
@@ -57,11 +59,6 @@ interface DocNodeProps {
   locateAncestors?: Document[] | null;
   onLocateHandled?: () => void;
 }
-
-// Drop position of a document drag on one row: the top band inserts
-// before the target, the bottom band after it, the middle band moves
-// the source into the target (not for links — they hold no children).
-type DropPos = "before" | "after" | "into";
 
 // docIcon maps the document type to its Material icon name; home pages
 // (site roots) carry the home icon so they are recognizable in the tree.
@@ -94,7 +91,6 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [siteModal, setSiteModal] = useState(false);
   const [createKind, setCreateKind] = useState<string | null>(null);
-  const [dropPos, setDropPos] = useState<DropPos | null>(null);
   const pageSize = useTreePageSize();
   const [childQuery, setChildQuery] = useState("");
   const pagedChildren = usePagedList(children ?? [], childQuery, pageSize, (item) => item.key);
@@ -409,58 +405,17 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     });
   }
 
-  // onRowDragOver tracks the drop band (before/after/into) of a
-  // document drag for the visual feedback and the drop action.
-  const onRowDragOver = (event: React.DragEvent<HTMLLIElement>) => {
-    if (!event.dataTransfer.types.includes("text/tonkago-document")) {
-      return;
-    }
-    event.preventDefault();
-    // The deepest hovered row wins: nested rows must not also update
-    // their parent's band.
-    event.stopPropagation();
-    const rect = event.currentTarget.getBoundingClientRect();
-    const ratio = (event.clientY - rect.top) / Math.max(rect.height, 1);
-    if (document.type === "link") {
-      setDropPos(ratio < 0.5 ? "before" : "after");
-    } else if (ratio < 0.35) {
-      setDropPos("before");
-    } else if (ratio > 0.65) {
-      setDropPos("after");
-    } else {
-      setDropPos("into");
-    }
-  };
-
   return (
     <li
       ref={locateRef}
-      className={`${dropPos ? `tree-drop-${dropPos}` : ""}${isLocateTarget ? " tree-locate-target" : ""}`}
-      onDragOver={onRowDragOver}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-          setDropPos(null);
-        }
-      }}
-      onDrop={(event) => {
-        event.preventDefault();
-        // One action per drop: nested rows must not bubble up to the
-        // parent row (that caused double moves and conflicts).
-        event.stopPropagation();
-        const position = dropPos;
-        setDropPos(null);
-        const sourceID = Number(event.dataTransfer.getData("text/tonkago-document"));
-        if (!sourceID) {
-          return;
-        }
-        if (position === "before" || position === "after") {
-          void reorderAround(sourceID, position);
-        } else {
-          void moveInto(sourceID);
-        }
-      }}
+      className={isLocateTarget ? "tree-locate-target" : undefined}
+      {...treeDrop({
+        kind: "document",
+        mode: document.type === "link" ? "sibling" : "document",
+        move: (id, side) => side === "into" ? moveInto(id) : reorderAround(id, side),
+      })}
     >
-      <div className={`tree-row ${dropPos === "into" ? "tree-drag-over" : ""}`}>
+      <div className="tree-row">
         {document.type !== "link" && (document.child_count ?? 0) > 0 ? (
           <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${document.key} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
@@ -470,9 +425,9 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
           type="button"
           draggable={!document.locked}
           onDragStart={(event) => {
-            event.dataTransfer.setData("text/tonkago-document", String(document.id));
-            event.dataTransfer.effectAllowed = "copyMove";
+            beginTreeDrag(event, "document", document.id);
           }}
+          onDragEnd={endTreeDrag}
           className={`tree-label ${document.locked ? "tree-locked" : ""}`}
           title={document.path || document.key}
           onClick={() => openTab({ kind: "document", title: document.path, ref: document.id })}
@@ -600,11 +555,8 @@ function ErrorDocumentInput({ label, value, onChange, onPending }: {
       <div
         className="site-error-document"
         onDragOver={(event) => {
-          if (event.dataTransfer.types.includes("text/tonkago-document")) {
-            event.preventDefault();
-            event.stopPropagation();
-            event.dataTransfer.dropEffect = "copy";
-          }
+          const types = event.dataTransfer.types;
+          if (isElementDrag(types)) showDrop(event, types.includes("text/tonkago-document") ? "into" : "invalid");
         }}
         onDrop={(event) => {
           event.preventDefault();
@@ -968,7 +920,6 @@ function MainNode({
   const t = useT();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [createRoot, setCreateRoot] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState(false);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const clipboard = useClipboardEntry("document");
@@ -1068,23 +1019,12 @@ function MainNode({
     <li
       ref={homeRef}
       className={isHomeTarget ? "tree-main-node tree-locate-target" : "tree-main-node"}
-      onDragOver={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setDragOver(true);
-      }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setDragOver(false);
-        const sourceID = Number(event.dataTransfer.getData("text/tonkago-document"));
-        if (sourceID) {
-          void moveToRoot(sourceID);
-        }
-      }}
+      {...treeDrop({
+        kind: "document",
+        mode: "folder", move: moveToRoot,
+      })}
     >
-      <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
+      <div className="tree-row">
         {(children?.length ?? 0) > 0 && (
           <button type="button" className="tree-toggle" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} aria-label={`${t("tree.home")} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
@@ -1101,9 +1041,11 @@ function MainNode({
           onDragStart={(event) => {
             const homeID = sites.find((row) => row.is_effective_default)?.root_document_id;
             if (!homeID) return;
+            endTreeDrag();
             event.dataTransfer.setData("text/tonkago-document", String(homeID));
-            event.dataTransfer.effectAllowed = "copyMove";
+            event.dataTransfer.effectAllowed = "copy";
           }}
+          onDragEnd={endTreeDrag}
           className={`tree-label tree-main-label${homeLocked ? " tree-locked" : ""}`}
           onClick={openHome}
           onContextMenu={(event) => {

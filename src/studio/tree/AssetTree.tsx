@@ -31,6 +31,7 @@ import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirmDelete, uiPrompt } from "../ui/dialogs";
+import { beginTreeDrag, endTreeDrag, treeDrop } from "./treeDrop";
 import { Icon } from "../ui/Icon";
 import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
 import { takePendingLocate } from "./locate";
@@ -322,7 +323,6 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
   const t = useT();
   const [children, setChildren] = useState<Asset[] | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const pageSize = useTreePageSize();
@@ -515,7 +515,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
     });
   }
 
-  const dropMove = async (sourceId: number) => {
+  const dropMove = async (sourceId: number, after: boolean) => {
     if (sourceId === asset.id) {
       return;
     }
@@ -535,15 +535,15 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
     if (!source || !siblings || !onReorder) {
       return;
     }
-    // Free drag & drop sorting: the dragged item takes the target's
-    // place in the full sibling list. The server stores the result
+    // Use the marked side of the target in the full sibling list.
+    // The server stores the result
     // as sort_index 0..n (folders still group first by default, but
     // the dragged order is the source of truth within the list).
     const ordered = foldersFirst(siblings);
     const without = ordered.filter((item) => item.id !== sourceId);
     const targetIndex = without.findIndex((item) => item.id === asset.id);
     const insertion = [...without];
-    insertion.splice(targetIndex >= 0 ? targetIndex : without.length, 0, source);
+    insertion.splice(targetIndex >= 0 ? targetIndex + Number(after) : without.length, 0, source);
     const nextOrder = insertion.map((item) => item.id);
     void onReorder(parentId, nextOrder);
   };
@@ -552,25 +552,18 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
     <li
       ref={nodeRef}
       className={focusAssetId === asset.id ? "tree-locate-target" : undefined}
-      onDragOver={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setDragOver(true);
-      }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setDragOver(false);
-        const objectSource = Number(event.dataTransfer.getData("text/tonkago-asset"));
-        if (objectSource) {
-          void dropMove(objectSource);
-          return;
-        }
-        void filesFromDataTransfer(event.dataTransfer).then((files) => uploadFiles(files.length > 0 ? files : event.dataTransfer.files));
-      }}
+      {...treeDrop({
+        kind: "asset",
+        mode: asset.type === "folder" ? "folder" : "sibling",
+        accepts: id => asset.type === "folder" || Boolean(onReorder && siblings?.some(item => item.id === id)),
+        move: (id, side) => dropMove(id, side === "after"),
+        upload: asset.type !== "folder" ? undefined : transfer => {
+          const fallback = Array.from(transfer.files);
+          void filesFromDataTransfer(transfer).then(files => uploadFiles(files.length ? files : fallback));
+        },
+      })}
     >
-      <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
+      <div className="tree-row">
         {(asset.child_count ?? 0) > 0 || (expanded && children !== null && children.length > 0) ? (
           <button type="button" className="tree-toggle" onClick={toggle} aria-expanded={expanded} aria-label={`${asset.filename} ${expanded ? t("tree.collapse") : t("tree.expand")}`}>
             <Icon name={expanded ? "expand_more" : "chevron_right"} aria-hidden />
@@ -582,10 +575,10 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
           {...hoverPreview.handlers}
           onDragStart={(event) => {
             hoverPreview.hide();
-            event.dataTransfer.setData("text/tonkago-asset", String(asset.id));
+            beginTreeDrag(event, "asset", asset.id);
             event.dataTransfer.setData("text/tonkago-asset-mime", asset.mime_type ?? "");
-            event.dataTransfer.effectAllowed = "copyMove";
           }}
+          onDragEnd={endTreeDrag}
           className={`tree-label ${asset.locked ? "tree-locked" : ""}`}
           title={asset.path || asset.filename}
           onClick={() => openTab({ kind: "asset", title: asset.path, ref: asset.id })}
@@ -786,7 +779,6 @@ export function AssetTree() {
 function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload: (files: FileList | File[] | null) => Promise<void> }) {
   const t = useT();
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [dragOver, setDragOver] = useState(false);
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const clipboard = useClipboardEntry("asset");
@@ -814,25 +806,16 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
   return (
     <li
       className="tree-main-node"
-      onDragOver={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setDragOver(true);
-      }}
-      onDragLeave={() => setDragOver(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setDragOver(false);
-        const sourceID = Number(event.dataTransfer.getData("text/tonkago-asset"));
-        if (sourceID) {
-          void moveToRoot(sourceID);
-          return;
-        }
-        void filesFromDataTransfer(event.dataTransfer).then((files) => onUpload(files.length > 0 ? files : event.dataTransfer.files));
-      }}
+      {...treeDrop({
+        kind: "asset",
+        mode: "folder", move: moveToRoot,
+        upload: transfer => {
+          const fallback = Array.from(transfer.files);
+          void filesFromDataTransfer(transfer).then(files => onUpload(files.length ? files : fallback));
+        },
+      })}
     >
-      <div className={`tree-row ${dragOver ? "tree-drag-over" : ""}`}>
+      <div className="tree-row">
         <button
           type="button"
           draggable={false}

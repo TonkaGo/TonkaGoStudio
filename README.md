@@ -395,3 +395,7 @@ Standard actions use `StudioButton`. Busy actions show progress and block repeat
 ## Dialogs and context menus
 
 Delete confirmations start on **Cancel**. Use the arrow keys to move between menu items and Home or End to jump to the first or last available action. Right opens a submenu. Left returns to its parent. Escape closes the active submenu, menu or dropdown before the surrounding dialog. See [dialog and menu conventions](docs/conventions.md#dialogs-and-menus).
+
+## Drag and drop
+
+A line marks insertion before or after a row. A solid outline marks a compatible target. A dashed red outline marks an incompatible target. Hold the pointer near the top or bottom of a scrollable list to scroll. The existing move buttons remain available for ordered references and bricks. See [drag conventions](docs/conventions.md#drag-and-drop-feedback).

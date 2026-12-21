@@ -5,7 +5,8 @@ import { StudioInput } from "../../ui/StudioFormElements";
 // remove, cut/copy/paste and HTML5 drag & drop reordering
 // (ARCHITECTURE.md §6.2).
 import { useT } from "../../i18n";
-import { useState } from "react";
+import { clearDropMark, reorderIndex, rowPosition, showDrop } from "../../ui/dragDrop";
+import { useRef, useState } from "react";
 
 interface Props {
   areas: string[];
@@ -68,9 +69,10 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
     write(area, bricks);
   };
 
+  const dragging = useRef<{ area: string; id: string } | null>(null);
   const reorder = (area: string, from: number, to: number) => {
     const bricks = [...bricksOf(area)];
-    if (to < 0 || to >= bricks.length) {
+    if (from < 0 || from === to || to < 0 || to >= bricks.length) {
       return;
     }
     const [moved] = bricks.splice(from, 1);
@@ -151,14 +153,26 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
                 key={brick.id}
                 className={`brick ${selectedBrick === brick.id ? "brick-selected" : ""}`}
                 draggable
-                onDragStart={(event) => event.dataTransfer.setData("text/tonkago-brick", String(index))}
-                onDragOver={(event) => event.preventDefault()}
+                onDragStart={(event) => {
+                  dragging.current = { area, id: brick.id };
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/tonkago-brick", brick.id);
+                }}
+                onDragEnd={() => { dragging.current = null; clearDropMark(); }}
+                onDragOver={(event) => {
+                  if (!event.dataTransfer.types.includes("text/tonkago-brick")) return;
+                  const side = rowPosition(event.currentTarget.getBoundingClientRect(), event.clientY);
+                  showDrop(event, dragging.current?.area === area ? side : "invalid", "move");
+                }}
                 onDrop={(event) => {
+                  const source = dragging.current;
+                  if (!source || source.area !== area || event.dataTransfer.getData("text/tonkago-brick") !== source.id) return;
                   event.preventDefault();
-                  const from = Number(event.dataTransfer.getData("text/tonkago-brick"));
-                  if (!Number.isNaN(from)) {
-                    reorder(area, from, index);
-                  }
+                  event.stopPropagation();
+                  dragging.current = null;
+                  const from = bricksOf(area).findIndex(item => item.id === source.id);
+                  const after = rowPosition(event.currentTarget.getBoundingClientRect(), event.clientY) === "after";
+                  reorder(area, from, reorderIndex(from, index, after));
                 }}
               >
                 <div className="brick-head">

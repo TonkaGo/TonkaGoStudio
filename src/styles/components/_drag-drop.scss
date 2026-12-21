@@ -1,0 +1,22 @@
+// Inset markers do not resize the row while the pointer crosses it.
+[data-studio-drop="before"],
+[data-studio-drop="after"] {
+  box-shadow: inset 0 var(--drop-line, 3px) 0 var(--tonkago-color-primary);
+}
+
+[data-studio-drop="after"] {
+  --drop-line: -3px;
+}
+
+[data-studio-drop="into"],
+[data-studio-drop="invalid"] {
+  --drop-color: var(--tonkago-color-primary);
+  outline: 2px solid var(--drop-color);
+  outline-offset: -2px;
+  background-color: color-mix(in srgb, var(--drop-color) 12%, var(--tonkago-color-surface));
+}
+
+[data-studio-drop="invalid"] {
+  --drop-color: var(--tonkago-color-danger);
+  outline-style: dashed;
+}
