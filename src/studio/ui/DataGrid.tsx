@@ -78,6 +78,8 @@ export interface GridColumn<R> {
 
 export interface DataGridProps<R> {
   rows: R[];
+  /** Slice local rows after sorting. Server-paged grids omit this. */
+  clientPage?: { page: number; size: number };
   columns: GridColumn<R>[];
   rowKey: (row: R) => string;
   ariaLabel: string;
@@ -244,6 +246,7 @@ function CellEditor<R>({
 
 export function DataGrid<R>({
   rows,
+  clientPage,
   columns,
   rowKey,
   ariaLabel,
@@ -275,7 +278,7 @@ export function DataGrid<R>({
   const [widths, setWidths] = useState<Record<string, number>>(() => loadWidths(storageKey));
   useEffect(() => setWidths(loadWidths(storageKey)), [storageKey]);
 
-  const sortedRows = useMemo(() => {
+  const orderedRows = useMemo(() => {
     if (!sort || serverSorted) return rows;
     const column = columns.find((candidate) => candidate.key === sort.key);
     if (!column) return rows;
@@ -295,6 +298,10 @@ export function DataGrid<R>({
       return String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: "base" }) * factor;
     });
   }, [rows, columns, sort, serverSorted]);
+
+  const sortedRows = clientPage
+    ? orderedRows.slice((clientPage.page - 1) * clientPage.size, clientPage.page * clientPage.size)
+    : orderedRows;
 
   const focusCell = useCallback((row: number, col: number) => {
     const target = tableRef.current?.querySelector<HTMLElement>(`[data-cell="${row}:${col}"]`);

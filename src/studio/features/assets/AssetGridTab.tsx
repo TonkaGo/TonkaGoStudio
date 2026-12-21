@@ -19,7 +19,7 @@ import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
 import { DataGrid, type GridColumn, type SortState } from "../../ui/DataGrid";
 import { Icon } from "../../ui/Icon";
-import { PageHead } from "../../ui/PageHead";
+import { ElementGrid, GridPager } from "../../ui/ElementGrid";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
@@ -274,12 +274,12 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
   const columns = profile.columns;
 
   return (
-    <div className="grid-tab asset-grid">
-      <PageHead
-        title={folder?.path ?? t("layout.nav_assets")}
-        icon="photo_library"
-        meta={t("common.entries_count", { count: total })}
-        search={(
+    <ElementGrid
+      kind="asset"
+      title={folder?.path ?? t("layout.nav_assets")}
+      icon="photo_library"
+      total={total}
+      search={(
           <StudioSearchInput
             placeholder={t("assets.search_placeholder")}
             aria-label={t("assets.search_placeholder")}
@@ -290,34 +290,38 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
               setQuery(event.target.value);
             }}
           />
-        )}
-      />
-      <div className="page-toolbar">
-        <StudioSelect
-          value={typeFilter}
-          options={typeFilters.map((filter) => ({ value: filter.value, label: filter.label }))}
-          onChange={(value) => {
-            setPage(1);
-            setTypeFilter(value);
-          }}
-        />
-        <span className="grid-spacer" />
-        {onTiles && <button type="button" className="ghost" onClick={onTiles}><Icon name="grid_view" aria-hidden /> {t("folder.view_tiles")}</button>}
-        {profile.control}
-        {showCSVExport && (<>
-          <button type="button" className="ghost" disabled={loading || items.length === 0} onClick={exportPageCSV}>
-            <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
-          </button>
-          {folder && <button type="button" className="ghost" disabled={loading || exporting || total === 0} onClick={() => void exportFolder()}>
-            <Icon name="download" aria-hidden /> {t("assets.export_folder")}
-          </button>}
-        </>)}
-        {selected.size > 0 && (
-          <button type="button" className="danger" disabled={batchBusy} onClick={() => void batchDelete()}>
-            <Icon name="delete" aria-hidden /> {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
-          </button>
-        )}
-      </div>
+      )}
+      pagination={<GridPager page={page} pages={pages} setPage={setPage} />}
+      editHint
+      toolbar={(
+        <>
+          <StudioSelect
+            value={typeFilter}
+            options={typeFilters.map((filter) => ({ value: filter.value, label: filter.label }))}
+            onChange={(value) => {
+              setPage(1);
+              setTypeFilter(value);
+            }}
+          />
+          <span className="grid-spacer" />
+          {onTiles && <button type="button" className="ghost" onClick={onTiles}><Icon name="grid_view" aria-hidden /> {t("folder.view_tiles")}</button>}
+          {profile.control}
+          {showCSVExport && (<>
+            <button type="button" className="ghost" disabled={loading || items.length === 0} onClick={exportPageCSV}>
+              <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
+            </button>
+            {folder && <button type="button" className="ghost" disabled={loading || exporting || total === 0} onClick={() => void exportFolder()}>
+              <Icon name="download" aria-hidden /> {t("assets.export_folder")}
+            </button>}
+          </>)}
+          {selected.size > 0 && (
+            <button type="button" className="danger" disabled={batchBusy} onClick={() => void batchDelete()}>
+              <Icon name="delete" aria-hidden /> {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
+            </button>
+          )}
+        </>
+      )}
+    >
       <DataGrid<Asset>
         rows={items}
         columns={columns}
@@ -354,19 +358,7 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
         )}
         empty={t("assets.none_found")}
       />
-      <div className="grid-pagination">
-        <button type="button" className="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
-        </button>
-        <span>
-          {t("common.page_of", { page, pages })}
-        </span>
-        <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-          {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
-        </button>
-        <span className="hint">{t("grid.edit_hint")}</span>
-      </div>
       {assetMenu.element}
-    </div>
+    </ElementGrid>
   );
 }

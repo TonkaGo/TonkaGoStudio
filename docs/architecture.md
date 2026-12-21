@@ -182,6 +182,8 @@ the five Core catalogs. See the [editor guide](../README.md#managing-cached-page
 
 ## Folder grids and document editing
 
+`ElementGrid` shares the header, toolbar and pagination layout across documents, assets and objects. Each host supplies its own actions and filters. Embedded object grids keep their external footer. Document folders use `DataGrid.clientPage` after local sorting. Assets and objects keep server pagination. Browser checks in `tests/folder-grid-browser.html` and `tests/asset-folder-browser.html` cover profile isolation, opening rows and paging.
+
 Document folders expose the existing edit panel as **Overview**. All three trees use `useLocateBranch` to select a page after children load and `useLocateTarget` to scroll and briefly highlight the row. The default site home follows the same ancestor chain.
 
 `AssetGridTab` supports global and direct-child queries. Both views hide the CSV controls through `showCSVExport`. The handlers remain available in the component. Folder views keep

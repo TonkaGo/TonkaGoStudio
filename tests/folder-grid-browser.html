@@ -21,11 +21,11 @@
 
     const result = document.querySelector("#result");
     const root = createRoot(document.querySelector("#root"));
-    const layout = { "folder.asset.8.view": ["list"], "folder.asset.7": ["name", "id"], "folder.asset.8": ["typeLabel", "name", "details"] };
+    const layout = { "folder.document.7.view": ["tiles"], "folder.document.8.view": ["list"], "folder.document.7": ["name", "id"], "folder.document.8": ["typeLabel", "name", "details"] };
     useAuthStore.setState({ user: { id: 5 } });
     useGridProfileStore.setState({ owner: 5, loaded: true, layouts: layout });
     window.fetch = async (url, init) => {
-      if (!String(url).endsWith("/auth/me/grids/folder.asset.7.view")) throw new Error("unexpected preference key");
+      if (!String(url).endsWith("/auth/me/grids/folder.document.7.view")) throw new Error("unexpected preference key");
       return Response.json(JSON.parse(init.body));
     };
     let opened = 0;
@@ -34,8 +34,8 @@
     }
     function render(folderId) {
       flushSync(() => root.render(createElement(FolderOverview, {
-        kind: "asset", folderId, name: "Demo", path: "/demo", loading: false,
-        items: [{ id: 2, name: "Test", typeLabel: "Image", preview: "image", isFolder: false }],
+        kind: "document", folderId, name: "Demo", path: "/demo", loading: false,
+        items: folderId === 9 ? Array.from({ length: 26 }, (_, i) => ({ id: i + 1, name: `Doc ${String(i).padStart(2, "0")}`, typeLabel: "Page", isFolder: false })) : [{ id: 2, name: "Test", typeLabel: "Image", preview: "image", isFolder: false }],
         onOpen: () => opened++,
       })));
     }
@@ -48,6 +48,9 @@
         render(7);
         flushSync(() => document.querySelector(".folder-overview-views button:last-child").click());
         await new Promise((resolve) => setTimeout(resolve, 100));
+        check(document.querySelector(".document-grid > .page-head"), "shared header");
+        check(document.querySelector(".document-grid > .page-toolbar"), "shared toolbar");
+        check(document.querySelector(".document-grid > .grid-pagination"), "shared pager");
         const cells = () => document.querySelectorAll("#root [role=gridcell]");
         check(cells().length === 2 && cells()[1].textContent === "2", "saved ID column");
         cells()[0].dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
@@ -56,6 +59,10 @@
         check(cells().length === 3 && cells()[0].textContent === "Image", "folder isolation");
         render(7);
         check(cells().length === 2, "return to folder");
+        render(9);
+        check(document.querySelectorAll("#root tbody tr").length === 25, "first page");
+        flushSync(() => document.querySelector("#root .grid-pagination button:last-of-type").click());
+        check(document.querySelectorAll("#root tbody tr").length === 1 && document.querySelector("#root tbody").textContent.includes("Doc 25"), "second page");
         result.textContent = "PASS";
       } catch (error) {
         result.textContent = String(error);
