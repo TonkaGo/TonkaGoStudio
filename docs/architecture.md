@@ -92,3 +92,9 @@ The iframe loads the real server-side preview; the studio injects editing contro
 ## 8. Styling
 
 SCSS with partials per component — see [docs/styles.md](styles.md). Design tokens (`--tonkago-*`) live in `_variables.scss` and are adapted to the logo range (espresso/caramel/amber).
+
+## Bundle translations
+
+Core converts `tonkago.LabelProvider` labels to `studio` entries named `bundle.<key>.<English label>`. Keep English source labels stable because changing them creates new keys. Go templates can bind `bundle.Translator(r)` to `t` for the request. Native Studio modules use the existing Studio function via `sdk.t("bundle.shop.Orders")`. The filter derives bundle names from stored keys. No separate database table or startup import is required.
+
+Run `tonkago translations install` after installing or updating bundles. This adds missing entries and keeps saved edits. In Studio, open **Translations**, select `studio`, then choose **Bundle · <name>**. Edit a cell, save and reload the affected view. The explicit `--overwrite` option resets existing catalog entries across bundles and Core.

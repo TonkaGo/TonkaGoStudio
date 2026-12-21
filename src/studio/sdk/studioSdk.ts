@@ -8,6 +8,7 @@ import { Fragment, createElement, useState } from "react";
 import type { ReactNode } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
+import { t } from "../i18n";
 import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { useToastStore } from "../ui/toastStore";
@@ -24,6 +25,7 @@ export interface StudioSession {
 
 export interface StudioSdk {
   version: number;
+  t: typeof t;
   // Host React bindings: bundles build vdom with these instead of
   // importing React, so the app keeps one React instance.
   h: typeof createElement;
@@ -68,6 +70,7 @@ export function getStudioSdk(): StudioSdk {
   }
   sdkInstance = {
     version: 1,
+    t,
     h: createElement,
     Fragment,
     useState,

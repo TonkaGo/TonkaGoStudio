@@ -49,6 +49,12 @@ export function isBrickTranslationKey(key: string): boolean {
   return key.startsWith("brick.");
 }
 
+export function matchesStudioScope(key: string, scope: string): boolean {
+  if (scope === "bricks") return isBrickTranslationKey(key);
+  if (scope === "ui") return !isBrickTranslationKey(key) && !key.startsWith("bundle.");
+  return scope === "all" || key.startsWith(scope);
+}
+
 // Shipped catalog rows of one domain: texts per key and language.
 export function catalogIndex(rows: { domain: string; key: string; language: string; text: string }[], domain: string) {
   const byKey = new Map<string, Map<string, string>>();
@@ -96,7 +102,7 @@ export function TranslationsTab() {
   const [search, setSearch] = useState("");
   // Studio domain only: brick manifest texts (keys brick.…) apart from
   // the studio UI texts.
-  const [scope, setScope] = useState<"all" | "ui" | "bricks">("all");
+  const [scope, setScope] = useState("all");
   const [busy, setBusy] = useState(false);
   const [loadedDomain, setLoadedDomain] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -151,11 +157,15 @@ export function TranslationsTab() {
   const visibleLanguages = languageCodes.filter((language) => !hiddenLanguages.includes(language));
   const languageName = (code: string) => languages.find((language) => language.code === code)?.name ?? code;
 
+  const bundleScopes = useMemo(() => [...new Set([...grouped.keys()]
+    .map((key) => /^bundle\.([^.]+)\./.exec(key)?.[1])
+    .filter((name): name is string => !!name))].sort(), [grouped]);
+
   const allRows = useMemo<KeyRow[]>(() => {
     const needle = search.toLocaleLowerCase();
     const stored = [...grouped.keys()]
       .filter((key) => !newKeys.includes(key))
-      .filter((key) => domain !== "studio" || scope === "all" || (scope === "bricks") === isBrickTranslationKey(key))
+      .filter((key) => domain !== "studio" || scope === "all" || matchesStudioScope(key, scope))
       .filter((key) => {
         if (!needle) return true;
         if (key.toLocaleLowerCase().includes(needle)) return true;
@@ -163,7 +173,7 @@ export function TranslationsTab() {
       })
       .sort()
       .map((key) => ({ key, texts: grouped.get(key) ?? new Map(), catalog: catalogs.has(key), isNew: false }));
-    const pending = newKeys.map((key) => ({ key, texts: grouped.get(key) ?? new Map<string, string>(), catalog: false, isNew: true }));
+    const pending = newKeys.filter((key) => domain !== "studio" || matchesStudioScope(key, scope)).map((key) => ({ key, texts: grouped.get(key) ?? new Map<string, string>(), catalog: false, isNew: true }));
     return [...pending, ...stored];
   }, [grouped, search, catalogs, newKeys, domain, scope]);
 
@@ -191,7 +201,10 @@ export function TranslationsTab() {
   // language cell in edit mode; it is stored with its first text.
   const createRow = (event?: React.FormEvent) => {
     event?.preventDefault();
-    const key = newKey.trim();
+    const prefix = domain === "studio" && scope.startsWith("bundle.") ? scope : "";
+    const raw = newKey.trim();
+    if (!raw) return;
+    const key = raw.startsWith(prefix) ? raw : prefix + raw;
     if (!key) return;
     if (grouped.has(key) || newKeys.includes(key)) {
       pushErrorToast(t("translations.duplicate_key", { key }));
@@ -386,10 +399,11 @@ export function TranslationsTab() {
             <span className="page-head-field" title={t("translations.scope")}>
               <Icon name="filter_list" aria-hidden />
               <select aria-label={t("translations.scope")} value={scope}
-                onChange={(event) => { setScope(event.target.value as "all" | "ui" | "bricks"); setPage(1); }}>
+                onChange={(event) => { setScope(event.target.value); setPage(1); }}>
                 <option value="all">{t("translations.scope_all")}</option>
                 <option value="ui">{t("translations.scope_ui")}</option>
                 <option value="bricks">{t("translations.scope_bricks")}</option>
+                {bundleScopes.map((name) => <option key={name} value={`bundle.${name}.`}>Bundle · {name}</option>)}
               </select>
             </span>
           )}
