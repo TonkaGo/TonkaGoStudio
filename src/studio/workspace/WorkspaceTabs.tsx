@@ -1,7 +1,4 @@
-// The multi-tab workspace: tab strip on top, the active tab's content
-// below. Dirty tabs never close silently — the close button warns and
-// keeps the tab open; a right-click menu closes tabs in bulk (clean
-// tabs only) and offers an explicit discard.
+// Single-tab close offers discard. Bulk close keeps dirty tabs open.
 import { t, useT } from "../i18n";
 import { lazy, Suspense, useEffect, useState } from "react";
 
@@ -13,6 +10,9 @@ import { ADMIN_RAIL_SPECS } from "../PluginRail";
 import { useOpenTab } from "./tabRoutes";
 import { useAuthStore } from "../auth/authStore";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
+import { discardTabChanges } from "./discardTabChanges";
+import { messageOf } from "../shared/messages";
+import { pushErrorToast } from "../ui/toastStore";
 import { uiAlert, uiConfirm } from "../ui/dialogs";
 
 import { PluginTab } from "./PluginTab";
@@ -73,15 +73,21 @@ function DocumentPane({ active, id }: { active: boolean; id: number }) {
   );
 }
 
-// closeGuard blocks the close when the tab has unsaved changes: it
-// warns and leaves the tab open so nothing can get lost.
+// Both close buttons and the context menu use the same discard path.
 async function closeGuard(title: string, dirty: boolean, key: string): Promise<void> {
   if (dirty) {
-    await uiAlert(
-      t("tabs.locked_unsaved_hint", { title: title }),
-      { title: t("common.unsaved") },
-    );
-    return;
+    const confirmed = await uiConfirm(t("tabs.discard_close_confirm", { key: title }), {
+      title: t("common.unsaved"),
+      confirmLabel: t("tabs.discard_close"),
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      await discardTabChanges(key);
+    } catch (error) {
+      pushErrorToast(messageOf(error));
+      return;
+    }
   }
   useTabsStore.getState().forceClose(key);
 }
@@ -161,17 +167,7 @@ export function WorkspaceTabs() {
       items.push({
         label: t("tabs.discard_close"),
         danger: true,
-        action: () => {
-          void uiConfirm(t("tabs.discard_close_confirm", { key: titles.get(key) ?? "" }), {
-            title: t("common.discard_title"),
-            confirmLabel: t("common.discard"),
-            danger: true,
-          }).then((confirmed) => {
-            if (confirmed) {
-              useTabsStore.getState().forceClose(key);
-            }
-          });
-        },
+        action: () => void closeGuard(titles.get(key) ?? "", true, key),
       });
     }
     return items;

@@ -371,3 +371,11 @@ Administrators can sort **Linked** in the asset and object grids and measure sto
 Open a document or asset folder in **List** view and select **Columns**.
 Visibility, order and the folder view are saved to your profile. Object
 folders also support class-specific layouts. See [grid conventions](docs/conventions.md#grid-profiles).
+
+## Folder grids and document editing
+
+Asset folders use the asset grid by default. Switch to tiles at any time.
+The CSV actions export the current page or all filtered direct children.
+When closing an edited document, cancel to keep editing or confirm discard
+to remove the private draft and close. Drag a brick to the insertion line.
+Keep the pointer near the preview edge to scroll.

@@ -176,7 +176,12 @@ export async function getDocumentDraft(id: number): Promise<{ editables: Documen
 
 // discardDocumentDraft removes the autosave draft ("Entwurf verwerfen").
 export async function discardDocumentDraft(csrfToken: string, id: number): Promise<void> {
-  await apiFetch(`/documents/${id}/draft`, { method: "DELETE" }, csrfToken);
+  try {
+    await apiFetch(`/documents/${id}/draft`, { method: "DELETE" }, csrfToken);
+  } catch (error) {
+    // No draft exists before the debounce fires or when autosave is disabled.
+    if (!(error instanceof ApiError && error.status === 404 && error.code === "not_found")) throw error;
+  }
 }
 
 export interface DocumentVersion {
@@ -292,8 +297,10 @@ export async function copyDocument(
 }
 
 // listDocumentAreas returns the area names a template declares.
-export async function listDocumentAreas(template: string): Promise<{ areas: string[] }> {
-  return apiJson<{ areas: string[] }>(`/documents/areas?template=${encodeURIComponent(template)}`);
+export async function listDocumentAreas(template: string, siteId?: number | null): Promise<{ areas: string[] }> {
+  const params = new URLSearchParams({ template });
+  if (siteId) params.set("site_id", String(siteId));
+  return apiJson<{ areas: string[] }>(`/documents/areas?${params}`);
 }
 
 export interface DocumentSiteInput {

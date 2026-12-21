@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Brick drop and scroll</title>
+<iframe style="height:300px;width:500px"></iframe>
+<output id="result">pending</output>
+<script type="module">
+  import { bindBrickDrop } from "../src/studio/features/documents/brickDrop";
+  const frame = document.querySelector("iframe");
+  const doc = frame.contentDocument;
+  doc.body.style.margin = "0";
+  doc.body.innerHTML = '<main class="tonkago-area" data-tonkago-palette-injected="1"></main>';
+  const area = doc.querySelector("main");
+  area.innerHTML = Array.from({ length: 20 }, (_, i) =>
+    `<div style="height:100px" class="tonkago-brick" data-brick-id="${i}">Brick ${i}</div>`).join("");
+  let dropped;
+  bindBrickDrop(doc, (_, slot, id) => { dropped = [slot, id]; });
+  const drag = (name, y) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData("text/tonkago-brick-id", "2");
+    doc.elementFromPoint(45, y).dispatchEvent(new DragEvent(name, {
+      bubbles: true, cancelable: true, clientX: 45, clientY: y, dataTransfer,
+    }));
+  };
+  const line = () => doc.querySelector(".tonkago-brick-drop-line");
+  const check = (ok, reason) => { if (!ok) throw new Error(reason); };
+  const result = document.querySelector("#result");
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 180));
+  try {
+    drag("dragover", 80);
+    check(line()?.style.top === "98px", "line mismatch");
+    drag("drop", 80);
+    check(!line() && dropped[0] === 1 && dropped[1] === "2", "drop mismatch");
+    drag("dragover", 294);
+    await wait();
+    const down = frame.contentWindow.scrollY;
+    check(down > 0, `downward scroll ${frame.contentWindow.innerHeight} / ${doc.body.scrollHeight}`);
+    drag("dragover", 5);
+    await wait();
+    check(frame.contentWindow.scrollY < down, "upward scroll");
+    drag("dragend", 5);
+    check(!line(), "line after cancel");
+    result.textContent = "PASS";
+  } catch (error) { result.textContent = String(error); }
+</script>

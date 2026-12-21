@@ -1,3 +1,4 @@
+import { bindBrickDrop } from "./brickDrop";
 // Iframe layout editor: renders the document preview (real site HTML +
 // CSS) inside an iframe and overlays editing controls on the areas and
 // bricks (same-origin). Structural changes mutate the React state; the
@@ -432,7 +433,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
   };
 
-  const insertBrickElement = (area: string, instance: BrickInstance, afterID?: string) => {
+  const insertBrickElement = (area: string, instance: BrickInstance, afterID?: string | null) => {
     const areaEl = areaElOf(area);
     if (!areaEl) return;
     const brickEl = areaEl.ownerDocument.createElement("div");
@@ -444,13 +445,14 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     placeholder.textContent = "Blockvorschau wird geladen …";
     brickEl.appendChild(placeholder);
     const after = afterID ? brickElOf(area, afterID) : null;
-    if (after) areaEl.insertBefore(brickEl, after.nextSibling);
+    if (afterID === null) areaEl.insertBefore(brickEl, areaEl.querySelector(":scope > .tonkago-brick"));
+    else if (after) areaEl.insertBefore(brickEl, after.nextSibling);
     else areaEl.appendChild(brickEl);
     injectBrick(areaEl, instance);
     void renderInsertedBrick(area, instance, brickEl, placeholder);
   };
 
-  const addBrick = (area: string, type: string, afterID?: string) => {
+  const addBrick = (area: string, type: string, afterID?: string | null) => {
     const refusal = addRefusal(area, type);
     if (refusal) {
       pushErrorToast(refusal);
@@ -459,7 +461,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     const instance: BrickInstance = { id: newBrickID(), type, data: {} };
     const bricks = [...bricksOf(area)];
     const index = afterID ? bricks.findIndex((brick) => brick.id === afterID) : -1;
-    bricks.splice(index < 0 ? bricks.length : index + 1, 0, instance);
+    bricks.splice(afterID === null ? 0 : index < 0 ? bricks.length : index + 1, 0, instance);
     write(area, bricks);
     insertBrickElement(area, instance, afterID);
   };
@@ -574,28 +576,22 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
   };
 
-  const reorder = (area: string, fromID: string, toID: string) => {
-    if (fromID === toID) {
-      return;
-    }
+  const dropBrick = (element: HTMLElement, slot: number, fromID: string, type: string) => {
+    const area = element.getAttribute("data-area") ?? "";
     const bricks = [...bricksOf(area)];
-    const from = bricks.findIndex((brick) => brick.id === fromID);
-    const to = bricks.findIndex((brick) => brick.id === toID);
-    if (from < 0 || to < 0) {
+    if (type && brickTypesRef.current.some((item) => item.key === type)) {
+      addBrick(area, type, slot === 0 ? null : bricks[slot - 1]?.id);
       return;
     }
-    const [moved] = bricks.splice(from, 1);
-    bricks.splice(to, 0, moved);
-    write(area, bricks);
+    const from = bricks.findIndex((brick) => brick.id === fromID);
+    if (from < 0 || slot === from || slot === from + 1) return;
     const moving = brickElOf(area, fromID);
-    const reference = brickElOf(area, toID);
-    if (moving && reference) {
-      if (from < to) {
-        reference.parentNode?.insertBefore(moving, reference.nextSibling);
-      } else {
-        reference.parentNode?.insertBefore(moving, reference);
-      }
-    }
+    if (!moving) return;
+    const before = bricks[slot] ? brickElOf(area, bricks[slot].id) : null;
+    const [moved] = bricks.splice(from, 1);
+    bricks.splice(slot > from ? slot - 1 : slot, 0, moved);
+    element.insertBefore(moving, before);
+    write(area, bricks);
   };
 
   const cutBrick = (area: string, brickID: string) => {
@@ -704,30 +700,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     brickEl.addEventListener("dragstart", (event) => {
       event.dataTransfer?.setData("text/tonkago-brick-id", brick.id);
     });
-    brickEl.addEventListener("dragover", (event) => {
-      event.preventDefault();
-    });
-    brickEl.addEventListener("dragleave", () => {
-      brickEl.style.outline = "";
-    });
-    brickEl.addEventListener("drop", (event) => {
-      event.preventDefault();
-      brickEl.style.outline = "";
-      const newType = event.dataTransfer?.getData("text/tonkago-brick-type");
-      if (newType && brickTypesRef.current.some((type) => type.key === newType)) {
-        event.stopPropagation();
-        areaEl.style.outline = "";
-        addBrick(area, newType, brick.id);
-        return;
-      }
-      // Asset drops are handled by the editable markers inside the
-      // brick (injectEditable); the brick element only reorders bricks.
-      const fromID = event.dataTransfer?.getData("text/tonkago-brick-id");
-      if (fromID) {
-        reorder(area, fromID, brick.id);
-      }
-    });
-
     const controls = doc.createElement("div");
     controls.className = "tonkago-brick-controls";
     controls.setAttribute("role", "toolbar");
@@ -1978,6 +1950,10 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       `;
       doc.head.appendChild(style);
     }
+    if (!doc.documentElement.dataset.tonkagoBrickDrop) {
+      doc.documentElement.dataset.tonkagoBrickDrop = "1";
+      bindBrickDrop(doc, dropBrick);
+    }
     const collectedRules: Record<string, AreaRule> = {};
     doc.querySelectorAll<HTMLElement>(".tonkago-area").forEach((areaEl) => {
       const area = areaEl.getAttribute("data-area") ?? "";
@@ -1985,27 +1961,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         return;
       }
       collectedRules[area] = areaRuleOfEl(areaEl);
-      if (areaEl.dataset.tonkagoPaletteInjected !== "1") {
-        areaEl.dataset.tonkagoPaletteInjected = "1";
-        areaEl.addEventListener("dragover", (event) => {
-          if (event.dataTransfer?.types.includes("text/tonkago-brick-type")) {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = "copy";
-            areaEl.style.outline = "2px dashed #b86828";
-          }
-        });
-        areaEl.addEventListener("dragleave", () => {
-          areaEl.style.outline = "";
-        });
-        areaEl.addEventListener("drop", (event) => {
-          areaEl.style.outline = "";
-          const type = event.dataTransfer?.getData("text/tonkago-brick-type");
-          if (type && brickTypesRef.current.some((brick) => brick.key === type)) {
-            event.preventDefault();
-            addBrick(area, type);
-          }
-        });
-      }
+      areaEl.dataset.tonkagoPaletteInjected = "1";
       if (!areaEl.querySelector(":scope > .tonkago-toolbar")) {
         const toolbar = doc.createElement("div");
         toolbar.className = "tonkago-toolbar";

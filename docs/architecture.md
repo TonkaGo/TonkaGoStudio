@@ -179,3 +179,20 @@ settings and autosave. Only a successful interactive publish starts the
 optional warm request. It has its own error handling so a warm failure
 does not retry publication. Translation keys use `documents.cache_*` in
 the five Core catalogs. See the [editor guide](../README.md#managing-cached-pages).
+
+## Folder grids and document editing
+
+`AssetGridTab` supports global and direct-child queries. Folder views keep
+their own profile key and translate old list column names. Tiles use
+`FolderOverview`. The browser check in `tests/asset-folder-browser.html`
+uses a simulated paged API.
+
+`WorkspaceTabs` uses one confirmation for the close button and context menu.
+The editor queues deletion of the current user draft after in-flight writes
+and disposes the queue to prevent late autosaves. A missing draft is normal
+before autosave. Other errors keep the tab open. Explicit saves remain.
+
+`brickDrop.ts` delegates brick drags inside the preview. The line and drop
+use the same midpoint calculation. Existing bricks move within their area.
+New entries still pass the area rules. Run `tests/brick-drop-browser.html`
+via Vite to check placement and edge scrolling.
