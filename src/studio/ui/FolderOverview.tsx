@@ -7,6 +7,8 @@ import { useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode }
 
 import { useT } from "../i18n";
 import { useAuthStore } from "../auth/authStore";
+import { ElementGrid, GridPager } from "./ElementGrid";
+import { StudioSelect } from "./StudioSelect";
 import { DataGrid } from "./DataGrid";
 import { messageOf } from "../shared/messages";
 import { pushErrorToast } from "./toastStore";
@@ -70,7 +72,7 @@ export function FolderOverview({
     { key: "typeLabel", header: t("common.type"), width: 150,
       render: (item) => <span className="studio-pill">{item.typeLabel}</span> },
     { key: "details", header: t("folder.details"), width: 210, sortable: false,
-      render: (item) => <span className="folder-list-details">{item.status}{item.meta && <span>{item.meta}</span>}</span> },
+      render: (item) => <span className="folder-list-details">{item.status}{item.meta && item.meta !== item.sub && <span>{item.meta}</span>}</span> },
     { key: "updatedAt", header: t("common.modified"), width: 185,
       render: (item) => item.updatedAt ? new Date(item.updatedAt).toLocaleString() : "" },
     { key: "id", header: "ID", width: 85, hidden: true, mono: true },
@@ -78,8 +80,10 @@ export function FolderOverview({
   const csrf = useAuthStore((state) => state.csrfToken);
   const viewKey = `${profileKey}.view`;
   const savedView = useGridProfileStore((state) => state.owner === owner ? state.layouts[viewKey]?.[0] : undefined);
-  const view = savedView === "list" || (renderList && !savedView) ? "list" : "tiles";
+  const view = savedView === "tiles" ? "tiles" : "list";
   const [savingView, setSavingView] = useState(false);
+  const [page, setPage] = useState(1);
+  const [type, setType] = useState("");
   const [query, setQuery] = useState("");
   const changeView = async (next: ViewMode) => {
     if (next === view || savingView) return;
@@ -107,7 +111,65 @@ export function FolderOverview({
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [items]);
 
-  if (view === "list" && renderList) return renderList(() => void changeView("tiles"));
+  const search = (
+        <StudioSearchInput
+          value={query}
+          placeholder={t("folder.filter_placeholder")}
+          aria-label={t("folder.filter_placeholder")}
+          clearLabel={t("common.search")}
+          onChange={(event) => { setPage(1); setQuery(event.target.value); }}
+        />
+  );
+  if (view === "list") {
+    if (renderList) return renderList(() => void changeView("tiles"));
+    const rows = type ? visible.filter(item => item.typeLabel === type) : visible;
+    const size = 25;
+    const pages = Math.max(1, Math.ceil(rows.length / size));
+    const current = Math.min(page, pages);
+    return (
+      <ElementGrid
+        kind={kind}
+        title={path || name || "/"}
+        icon="folder_open"
+        total={rows.length}
+        search={search}
+        toolbar={(
+          <>
+            <StudioSelect
+              value={type}
+              options={[
+                { value: "", label: t("common.all") },
+                ...stats.map(([value, count]) => ({ value, label: `${value} · ${count}` })),
+              ]}
+              onChange={value => { setType(value); setPage(1); }}
+            />
+            <span className="grid-spacer" />
+            <button type="button" className="ghost" disabled={profile.busy || savingView}
+              onClick={() => { setType(""); setPage(1); void changeView("tiles"); }}>
+              <Icon name="grid_view" aria-hidden /> {t("folder.view_tiles")}
+            </button>
+            {profile.control}
+          </>
+        )}
+        pagination={<GridPager page={current} pages={pages} setPage={setPage} />}
+      >
+        <DataGrid
+          key={profileKey}
+          ariaLabel={path || name || "/"}
+          storageKey={profileKey}
+          rows={rows}
+          clientPage={{ page: current, size }}
+          columns={profile.columns}
+          loading={loading}
+          empty={items.length ? t("folder.no_match") : emptyText}
+          rowKey={(item) => String(item.id)}
+          onRowOpen={onOpen}
+          openOnClick
+          onRowContextMenu={onItemContextMenu}
+        />
+      </ElementGrid>
+    );
+  }
 
   return (
     <div className={`folder-overview is-${kind}`}>
@@ -126,19 +188,12 @@ export function FolderOverview({
       </header>
 
       <div className="folder-overview-toolbar">
-        <StudioSearchInput
-          value={query}
-          placeholder={t("folder.filter_placeholder")}
-          aria-label={t("folder.filter_placeholder")}
-          clearLabel={t("common.search")}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        {view === "list" && profile.control}
+        {search}
         <div className="folder-overview-views" role="radiogroup" aria-label={t("folder.view")}>
-          <button type="button" disabled={profile.busy || savingView} role="radio" aria-checked={view === "tiles"} className={view === "tiles" ? "is-active" : undefined} title={t("folder.view_tiles")} aria-label={t("folder.view_tiles")} onClick={() => changeView("tiles")}>
+          <button type="button" disabled={profile.busy || savingView} role="radio" aria-checked={true} className="is-active" title={t("folder.view_tiles")} aria-label={t("folder.view_tiles")} onClick={() => changeView("tiles")}>
             <Icon name="grid_view" aria-hidden />
           </button>
-          <button type="button" disabled={profile.busy || savingView} role="radio" aria-checked={view === "list"} className={view === "list" ? "is-active" : undefined} title={t("folder.view_list")} aria-label={t("folder.view_list")} onClick={() => changeView("list")}>
+          <button type="button" disabled={profile.busy || savingView} role="radio" aria-checked={false} title={t("folder.view_list")} aria-label={t("folder.view_list")} onClick={() => changeView("list")}>
             <Icon name="view_list" aria-hidden />
           </button>
         </div>
@@ -156,7 +211,7 @@ export function FolderOverview({
           <Icon name="search_off" aria-hidden />
           <span>{t("folder.no_match")}</span>
         </div>
-      ) : view === "tiles" ? (
+      ) : (
         <ul className="folder-overview-tiles">
           {visible.map((item) => (
             <li key={item.id}>
@@ -173,20 +228,6 @@ export function FolderOverview({
             </li>
           ))}
         </ul>
-      ) : (
-        <div className="folder-overview-list">
-          <DataGrid
-            key={profileKey}
-            ariaLabel={path || name || "/"}
-            storageKey={profileKey}
-            rows={visible}
-            columns={profile.columns}
-            rowKey={(item) => String(item.id)}
-            onRowOpen={onOpen}
-            openOnClick
-            onRowContextMenu={onItemContextMenu}
-          />
-        </div>
       )}
     </div>
   );

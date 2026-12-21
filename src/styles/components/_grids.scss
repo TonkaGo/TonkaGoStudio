@@ -118,6 +118,7 @@
 }
 
 // Element grids (objects / assets) as a full workspace page.
+.document-grid,
 .object-grid,
 .asset-grid {
   padding: var(--tonkago-space-4);
@@ -423,6 +424,7 @@
   overflow: hidden;
 }
 
+.document-grid:not(.is-embedded),
 .object-grid:not(.is-embedded),
 .asset-grid:not(.is-embedded) {
   flex: 1;
@@ -716,12 +718,8 @@
   background: var(--tonkago-color-surface-muted);
 }
 
-.folder-overview-list {
+.document-grid {
   min-width: 0;
-
-  .data-grid td {
-    height: 3.25rem;
-  }
 
   tbody tr {
     cursor: pointer;
