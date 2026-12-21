@@ -161,6 +161,11 @@ class defines their fields.
 3. The table shows many objects at once: filter, sort, choose columns, export and
    import as CSV.
 
+Object lists use server-side filtering and pagination. Counts respect
+workspace permissions. In the object editor, the layout controls spacing
+between rows, including grouped fields and tabs. Ordinary forms without a
+row gap keep their default label spacing.
+
 ### Administration
 
 ![Administration menu with the Structure group open](docs/images/verwaltung.png)
