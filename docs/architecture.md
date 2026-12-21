@@ -182,6 +182,8 @@ the five Core catalogs. See the [editor guide](../README.md#managing-cached-page
 
 ## Folder grids and document editing
 
+Document folders expose the existing edit panel as **Overview**. All three trees use `useLocateBranch` to select a page after children load and `useLocateTarget` to scroll and briefly highlight the row. The default site home follows the same ancestor chain.
+
 `AssetGridTab` supports global and direct-child queries. Both views hide the CSV controls through `showCSVExport`. The handlers remain available in the component. Folder views keep
 their own profile key and translate old list column names. Tiles use
 `FolderOverview`. The browser check in `tests/asset-folder-browser.html`

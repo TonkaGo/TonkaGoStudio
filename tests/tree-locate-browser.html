@@ -1,0 +1,32 @@
+<!doctype html>
+<title>Tree location after loading a filtered branch</title>
+<div id="root"></div>
+<output id="result">pending</output>
+<script type="module">
+  import { createElement as h, useEffect, useState } from "react";
+  import { createRoot } from "react-dom/client";
+  import { usePagedList } from "../src/studio/tree/treePager";
+  import { useLocateBranch, useLocateTarget } from "../src/studio/tree/useTreeLocate";
+
+  const result = document.querySelector("#result");
+  const request = [1, 24];
+  function Target() {
+    const ref = useLocateTarget(true, request, () => {
+      result.textContent = window.scrollY > 0 ? "PASS" : "FAIL: no scroll";
+    });
+    return h("li", { ref }, h("span", { className: "tree-row" }, "24"));
+  }
+  function Branch() {
+    const [open, expand] = useState(false);
+    const [query, filter] = useState("missing");
+    const [rows, load] = useState(null);
+    const pager = usePagedList(rows ?? [], query, 10, row => String(row.id));
+    useLocateBranch(request[1], rows, 10, query, expand, filter, pager.setPage);
+    useEffect(() => {
+      if (open) setTimeout(() => load(Array.from({length: 25}, (_, i) => ({ id: i + 1 }))), 25);
+    }, [open]);
+    return h("ul", { style: { paddingTop: "200vh" } },
+      pager.visible.map(row => row.id === 24 ? h(Target, { key: row.id }) : h("li", { key: row.id }, row.id)));
+  }
+  createRoot(document.querySelector("#root")).render(h(Branch));
+</script>

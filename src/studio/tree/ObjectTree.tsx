@@ -3,7 +3,7 @@
 // create child) and refresh on tree changes. Classes live in the
 // Verwaltungsbereich.
 import { useT } from "../i18n";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import * as api from "../../api/endpoints";
 import type { Class, ObjectNode } from "../../api/types";
@@ -20,6 +20,7 @@ import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 import { useOpenTab } from "../workspace/tabRoutes";
+import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
 import { takePendingLocate } from "./locate";
 
 interface TreeNodeProps {
@@ -65,7 +66,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
   // the child filter and jump the pager to the next level's page.
   // The target node highlights and scrolls into view.
   const isLocateTarget = locateID != null && locateID === node.id;
-  const locateRef = useRef<HTMLLIElement | null>(null);
+  const locateRef = useLocateTarget(isLocateTarget, locateAncestors, onLocateHandled);
   const locatePath = useMemo<ObjectNode[]>(() => {
     if (locateID == null || locateID === node.id || !locateAncestors) {
       return [];
@@ -73,39 +74,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
     const index = locateAncestors.findIndex((entry) => entry.id === node.id);
     return index >= 0 ? locateAncestors.slice(index + 1) : [];
   }, [locateID, locateAncestors, node.id]);
-  const locateChildID = locatePath[0]?.id ?? null;
-  useEffect(() => {
-    if (locateChildID == null) {
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      if (children === null) {
-        const loaded = await api.listChildren(node.id);
-        if (cancelled) return;
-        setChildren(loaded);
-      }
-      setExpanded(true);
-      setChildQuery("");
-      if (locateChildID != null) {
-        const page = Math.floor((children ?? []).findIndex((child) => child.id === locateChildID) / pageSize) + 1;
-        if (page > 0) {
-          pagedChildren.setPage(page);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // Runs once per locate request; children/pageSize are inputs to
-    // the async load above, the path decides the expansion.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locateChildID, node.id]);
-  useEffect(() => {
-    if (!isLocateTarget) return;
-    locateRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-    onLocateHandled?.();
-  }, [isLocateTarget, onLocateHandled]);
+  useLocateBranch(locatePath[0]?.id, children, pageSize, childQuery, setExpanded, setChildQuery, pagedChildren.setPage);
 
   const reload = useCallback(() => {
     if (expanded) {
@@ -463,13 +432,14 @@ export function ObjectTree() {
       setResults(null);
       return;
     }
+    let cancelled = false;
     const timer = window.setTimeout(() => {
       void api
         .search(query.trim())
-        .then(setResults)
-        .catch(() => setResults(null));
+        .then((hits) => cancelled || setResults(hits))
+        .catch(() => { if (!cancelled) setResults(null); });
     }, 250);
-    return () => window.clearTimeout(timer);
+    return () => { cancelled = true; window.clearTimeout(timer); };
   }, [query]);
 
   return (

@@ -2,7 +2,7 @@
 // children, drag & drop upload with a progress modal, right-click
 // context menu (rename, lock, delete) and refresh on tree changes.
 import { t as translateText, useT } from "../i18n";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
 import {
@@ -31,6 +31,7 @@ import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
+import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
 import { takePendingLocate } from "./locate";
 import { useAssetHoverPreview } from "./AssetHoverPreview";
 
@@ -307,6 +308,7 @@ interface AssetNodeProps {
   onReload: () => void;
   expandedPath?: number[];
   focusAssetId?: number | null;
+  onLocateHandled: () => void;
   // Parent folder id (null = root) for sibling drag sorting.
   parentId?: number | null;
   // All siblings in display order (folders first) for reorder drops;
@@ -315,7 +317,7 @@ interface AssetNodeProps {
   onReorder?: (parentId: number | null, ids: number[]) => void;
 }
 
-function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = null, siblings, onReorder }: AssetNodeProps) {
+function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandled, parentId = null, siblings, onReorder }: AssetNodeProps) {
   const t = useT();
   const [children, setChildren] = useState<Asset[] | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -324,8 +326,9 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
   const [shareOpen, setShareOpen] = useState(false);
   const pageSize = useTreePageSize();
   const [childQuery, setChildQuery] = useState("");
-  const pagedChildren = usePagedList(children ? foldersFirst(children) : [], childQuery, pageSize, (item) => item.filename);
-  const nodeRef = useRef<HTMLLIElement>(null);
+  const orderedChildren = children ? foldersFirst(children) : [];
+  const pagedChildren = usePagedList(orderedChildren, childQuery, pageSize, (item) => item.filename);
+  const nodeRef = useLocateTarget(focusAssetId === asset.id, expandedPath, onLocateHandled);
   const openTab = useOpenTab();
   const moduleMenus = useSdkStore((state) => state.menus);
   const csrfToken = useAuthStore((state) => state.csrfToken);
@@ -349,15 +352,9 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
 
   useEffect(reload, [reload]);
 
-  useEffect(() => {
-    if (!expandedPath?.includes(asset.id)) return;
-    setExpanded(true);
-    if (children === null) void listAssetChildren(asset.id).then(setChildren);
-  }, [expandedPath, asset.id, children]);
-
-  useEffect(() => {
-    if (focusAssetId === asset.id) nodeRef.current?.scrollIntoView({ block: "nearest" });
-  }, [focusAssetId, asset.id]);
+  const pathIndex = expandedPath?.indexOf(asset.id) ?? -1;
+  const nextId = pathIndex >= 0 ? expandedPath?.[pathIndex + 1] : undefined;
+  useLocateBranch(nextId, orderedChildren, pageSize, childQuery, setExpanded, setChildQuery, pagedChildren.setPage);
 
   const uploadFiles = async (files: FileList | File[] | null) => {
     await uploadFilesTo(files, asset.id, reload);
@@ -627,6 +624,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, parentId = nul
                 onReload={onReload}
                 expandedPath={expandedPath}
                 focusAssetId={focusAssetId}
+                onLocateHandled={onLocateHandled}
                 parentId={asset.id}
                 siblings={children ? foldersFirst(children) : undefined}
                 onReorder={async (pid, ids) => {
@@ -657,7 +655,8 @@ export function AssetTree() {
   const pageSize = useTreePageSize();
   const [roots, setRoots] = useState<Asset[]>([]);
   const [locatePath, setLocatePath] = useState<number[]>([]);
-  const [focusAssetId, setFocusAssetId] = useState<number | null>(null);
+  const focusAssetId = locatePath.at(-1);
+  const onLocateHandled = useCallback(() => setLocatePath([]), []);
   const [results, setResults] = useState<QuickSearchHit[] | null>(null);
   const pagedHits = usePagedList(results ?? [], "", pageSize);
   const assetsDirty = useSectionDirty(["asset"]);
@@ -676,12 +675,13 @@ export function AssetTree() {
       setResults(null);
       return;
     }
+    let cancelled = false;
     const timer = window.setTimeout(() => {
       void quickSearch(query.trim(), 50)
-        .then((hits) => setResults(hits.filter((hit) => hit.kind === "asset")))
-        .catch(() => setResults(null));
+        .then((hits) => cancelled || setResults(hits.filter((hit) => hit.kind === "asset")))
+        .catch(() => { if (!cancelled) setResults(null); });
     }, 250);
-    return () => window.clearTimeout(timer);
+    return () => { cancelled = true; window.clearTimeout(timer); };
   }, [query]);
 
   useEffect(() => {
@@ -698,7 +698,6 @@ export function AssetTree() {
             current = current.parent_id === null ? null : await getAsset(current.parent_id);
           }
           setLocatePath(path);
-          setFocusAssetId(id);
         } catch (error) {
           void uiAlert(error instanceof Error ? error.message : t("tree.asset_not_found"), { title: t("tree.asset_not_found_title") });
         }
@@ -757,6 +756,7 @@ export function AssetTree() {
                 onReload={load}
                 expandedPath={locatePath}
                 focusAssetId={focusAssetId}
+                onLocateHandled={onLocateHandled}
                 parentId={null}
                 siblings={foldersFirst(roots)}
                 onReorder={async (pid, ids) => {

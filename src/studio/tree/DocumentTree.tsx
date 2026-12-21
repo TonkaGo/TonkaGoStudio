@@ -43,6 +43,7 @@ import { ElementSelector } from "../ui/ElementSelector";
 import { Modal } from "../ui/Modal";
 import { StudioSelect } from "../ui/StudioSelect";
 import { LanguagePicker } from "../ui/LanguagePicker";
+import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
 import { takePendingLocate } from "./locate";
 
 interface DocNodeProps {
@@ -114,7 +115,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
   // pager to the page holding the next level. The target node itself
   // highlights and scrolls into view.
   const isLocateTarget = locateID != null && locateID === document.id;
-  const locateRef = useRef<HTMLLIElement | null>(null);
+  const locateRef = useLocateTarget(isLocateTarget, locateAncestors, onLocateHandled);
   const locatePath = useMemo<Document[]>(() => {
     if (locateID == null || locateID === document.id || !locateAncestors) {
       return [];
@@ -122,39 +123,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     const index = locateAncestors.findIndex((entry) => entry.id === document.id);
     return index >= 0 ? locateAncestors.slice(index + 1) : [];
   }, [locateID, locateAncestors, document.id]);
-  const locateChildID = locatePath[0]?.id ?? null;
-  useEffect(() => {
-    if (locateChildID == null) {
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      if (children === null) {
-        const loaded = await listDocumentChildren(document.id);
-        if (cancelled) return;
-        setChildren(loaded);
-      }
-      setExpanded(true);
-      setChildQuery("");
-      if (locateChildID != null) {
-        const page = Math.floor((children ?? []).findIndex((child) => child.id === locateChildID) / pageSize) + 1;
-        if (page > 0) {
-          pagedChildren.setPage(page);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // Runs once per locate request; children/pageSize are inputs to
-    // the async load above, the path decides the expansion.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locateChildID, document.id]);
-  useEffect(() => {
-    if (!isLocateTarget) return;
-    locateRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-    onLocateHandled?.();
-  }, [isLocateTarget, onLocateHandled]);
+  useLocateBranch(locatePath[0]?.id, children, pageSize, childQuery, setExpanded, setChildQuery, pagedChildren.setPage);
 
   const reload = useCallback(() => {
     if (expanded) {
@@ -1049,12 +1018,11 @@ function MainNode({
       cancelled = true;
     };
   }, [homeID]);
-  useEffect(() => {
-    if (locateID != null && children?.some((child) => child.id === locateID)) {
-      setExpanded(true);
-      setChildQuery("");
-    }
-  }, [locateID, children]);
+  const homeIndex = locateAncestors?.findIndex(item => item.id === homeID) ?? -1;
+  const nextID = homeIndex >= 0 ? locateAncestors?.[homeIndex + 1]?.id : undefined;
+  useLocateBranch(nextID, children, pageSize, childQuery, setExpanded, setChildQuery, pagedChildren.setPage);
+  const isHomeTarget = homeID != null && locateID === homeID;
+  const homeRef = useLocateTarget(isHomeTarget, locateAncestors, onLocateHandled);
 
   const loadSites = useCallback(() => {
     void listSites().then(setSites).catch(() => setSites([]));
@@ -1097,7 +1065,8 @@ function MainNode({
 
   return (
     <li
-      className="tree-main-node"
+      ref={homeRef}
+      className={isHomeTarget ? "tree-main-node tree-locate-target" : "tree-main-node"}
       onDragOver={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -1335,12 +1304,13 @@ export function DocumentTree() {
       setResults(null);
       return;
     }
+    let cancelled = false;
     const timer = window.setTimeout(() => {
       void quickSearch(query.trim(), 50)
-        .then((hits) => setResults(hits.filter((hit) => hit.kind === "document")))
-        .catch(() => setResults(null));
+        .then((hits) => cancelled || setResults(hits.filter((hit) => hit.kind === "document")))
+        .catch(() => { if (!cancelled) setResults(null); });
     }, 250);
-    return () => window.clearTimeout(timer);
+    return () => { cancelled = true; window.clearTimeout(timer); };
   }, [query]);
 
   const pagesDirty = useSectionDirty(["document"]);

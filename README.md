@@ -374,6 +374,8 @@ folders also support class-specific layouts. See [grid conventions](docs/convent
 
 ## Folder grids and document editing
 
+Use **Overview** in a document folder to return from Properties or Notes to the saved list or tiles. **Locate in tree** clears the sidebar search and opens the page containing the selected item.
+
 Asset folders use the asset grid by default. Switch to tiles at any time.
 Upload files directly and download individual assets or ZIP archives.
 When closing an edited document, cancel to keep editing or confirm discard
