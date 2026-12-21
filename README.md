@@ -322,3 +322,5 @@ Apply the filters together or reset them to see all permitted events.
 Dates include the final day in your browser time zone. Older events may lack
 site or bundle keys. Expand details for the raw record. Green indicates a known
 success and red indicates a failure or denial. Other events are informational.
+
+Administrators can review successful and failed restores and permanent deletions in the event log. Filter by `security.recycle_*` and expand a row for its recycle bin ID.

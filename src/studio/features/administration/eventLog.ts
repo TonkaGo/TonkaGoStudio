@@ -22,7 +22,7 @@ export function logQuery(filters: typeof emptyFilters): string | null {
 export function eventTone(name: string) {
   if (/[._](denied|failed)$/.test(name)) return "is-danger";
   if (/^(document|object|asset)\.(create|save|publish|unpublish|move|rename|delete|convert)$/.test(name) ||
-      ["security.login", "security.bundle_theme", "security.bundle_draft", "mail.sent", "form.submitted"].includes(name)) {
+      ["security.login", "security.bundle_theme", "security.bundle_draft", "security.recycle_restore", "security.recycle_purge", "mail.sent", "form.submitted"].includes(name)) {
     return "is-success";
   }
   return "is-info";

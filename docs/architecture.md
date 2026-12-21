@@ -156,3 +156,5 @@ records before returning each page. The browser converts the inclusive end
 date to the next local midnight. Each row resolves `eventlog.message.<name>`
 through the Studio translator and falls back to the technical event name.
 The user column falls back to the recorded ID. JSON is formatted on expansion.
+
+The event log uses the shared Studio catalog for recycle bin events. Explicit restore and purge successes use the success style. The common failure rule covers both failure events.

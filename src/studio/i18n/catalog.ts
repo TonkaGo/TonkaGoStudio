@@ -2023,4 +2023,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"eventlog.message.asset.move": "Asset moved",
 	"eventlog.message.object.rename": "Object renamed",
 	"eventlog.message.asset.rename": "Asset renamed",
+	"eventlog.message.security.recycle_restore": "Item restored",
+	"eventlog.message.security.recycle_restore_failed": "Restore failed",
+	"eventlog.message.security.recycle_purge": "Item permanently deleted",
+	"eventlog.message.security.recycle_purge_failed": "Permanent deletion failed",
 };
