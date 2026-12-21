@@ -1,3 +1,4 @@
+import { StudioInput } from "../../ui/StudioFormElements";
 // Asset image editor: rotate, mirror, crop (free or a fixed aspect
 // ratio, with handles) and resize. The preview is drawn on a canvas in
 // the edited orientation, so the crop addresses exactly the pixels the
@@ -608,7 +609,7 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
             {(["x", "y", "w", "h"] as const).map((field) => (
               <label key={field}>
                 <span>{t(`assets.crop_${field}`)}</span>
-                <input type="number" min={0} value={cropPixels ? cropPixels[field] : field === "w" ? editedWidth : field === "h" ? editedHeight : 0}
+                <StudioInput type="number" min={0} value={cropPixels ? cropPixels[field] : field === "w" ? editedWidth : field === "h" ? editedHeight : 0}
                   onChange={(event) => setCropPixels(field, Number(event.target.value))} />
               </label>
             ))}
@@ -625,12 +626,12 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
           <div className="image-editor-fields is-pair">
             <label>
               <span>{t("assets.target_width")}</span>
-              <input type="number" min={0} placeholder={String(cutWidth)} value={targetWidth || ""} onChange={(event) => setResultWidth(Number(event.target.value))} />
+              <StudioInput type="number" min={0} placeholder={String(cutWidth)} value={targetWidth || ""} onChange={(event) => setResultWidth(Number(event.target.value))} />
             </label>
             <Icon name="link" aria-hidden className="image-editor-ratio-lock" />
             <label>
               <span>{t("assets.target_height")}</span>
-              <input type="number" min={0} placeholder={String(cutHeight)} value={targetHeight || ""} onChange={(event) => setResultHeight(Number(event.target.value))} />
+              <StudioInput type="number" min={0} placeholder={String(cutHeight)} value={targetHeight || ""} onChange={(event) => setResultHeight(Number(event.target.value))} />
             </label>
           </div>
           <div className="image-editor-aspects">

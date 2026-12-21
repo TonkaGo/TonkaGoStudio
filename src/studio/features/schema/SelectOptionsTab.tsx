@@ -385,7 +385,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
                     <tr key={index}>
                       <td className="select-options-index">{index + 1}</td>
                       <td>
-                        <input
+                        <StudioInput
                           autoFocus={editing === index}
                           aria-label={t("selectoptions.entry_label")}
                           placeholder={t("selectoptions.entry_label")}
@@ -401,7 +401,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
                         />
                       </td>
                       <td>
-                        <input
+                        <StudioInput
                           aria-label={t("selectoptions.entry_value")}
                           placeholder={t("selectoptions.entry_value")}
                           className={duplicate ? "is-invalid" : undefined}

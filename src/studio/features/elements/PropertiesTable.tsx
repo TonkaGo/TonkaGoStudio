@@ -1,3 +1,4 @@
+import { StudioSelect } from "../../ui/StudioSelect";
 // PropertiesTable: one shared inline-editable grid for element
 // properties and predefined property definitions (editor-style).
 // The same columns, editors and row actions render in both places:
@@ -14,7 +15,7 @@ import { Icon } from "../../ui/Icon";
 import { PropertyValueEditor, propertyTypeLabelKey } from "./PropertyValueEditor";
 import { sanitizePropertyKey } from "./propertyKey";
 import { useToastStore } from "../../ui/toastStore";
-import { StudioSwitch } from "../../ui/StudioFormElements";
+import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 
 export const PROPERTY_TYPES = ["text", "int", "bool", "select", "document", "asset", "object"] as const;
 
@@ -191,7 +192,7 @@ export function PropertiesTable({
                 return (
                   <tr key={definition.id} className={savingID === definition.id ? "is-saving" : ""}>
                     <td>
-                      <input
+                      <StudioInput
                         value={draft.name}
                         disabled={rowBusy}
                         aria-label={t("common.name")}
@@ -202,7 +203,7 @@ export function PropertiesTable({
                       />
                     </td>
                     <td>
-                      <input
+                      <StudioInput
                         value={draft.key}
                         disabled={rowBusy}
                         aria-label={t("properties.key_label")}
@@ -215,22 +216,17 @@ export function PropertiesTable({
                       />
                     </td>
                     <td>
-                      <select
+                      <StudioSelect
                         value={draft.type}
                         disabled={rowBusy}
-                        aria-label={t("common.type")}
-                        onChange={(event) => {
-                          const type = event.target.value;
+                        ariaLabel={t("common.type")}
+                        onChange={(selectedValue) => {
+                          const type = selectedValue;
                           patchDraft(definition, { type, data: "" });
                           void commitDefinition(definition, { type, data: "" });
                         }}
-                      >
-                        {PROPERTY_TYPES.map((type) => (
-                          <option key={type} value={type}>
-                            {t(propertyTypeLabelKey(type))}
-                          </option>
-                        ))}
-                      </select>
+                        options={PROPERTY_TYPES.map(type => ({ value: type, label: t(propertyTypeLabelKey(type)) }))}
+                      />
                     </td>
                     <td>
                       <PropertyValueEditor
@@ -257,7 +253,7 @@ export function PropertiesTable({
                       />
                     </td>
                     <td>
-                      <input
+                      <StudioInput
                         value={draft.description}
                         disabled={rowBusy}
                         placeholder={t("properties.description")}

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<title>Studio form controls</title>
+<link rel="stylesheet" href="../src/styles/main.scss">
+<div class="tab-content" id="root"></div>
+<output id="result">pending</output>
+<script type="module">
+  import { createElement as h } from "react";
+  import { createRoot } from "react-dom/client";
+  import { flushSync } from "react-dom";
+  import { StudioField, StudioInput, StudioCheckbox, StudioSwitch, StudioSearchInput, StudioTextarea } from "../src/studio/ui/StudioFormElements";
+  import { StudioSelect } from "../src/studio/ui/StudioSelect";
+
+  const root = createRoot(document.querySelector("#root"));
+  const result = document.querySelector("#result");
+  const q = selector => document.querySelector(selector);
+  const check = (ok, message) => { if (!ok) throw Error(message); };
+  const key = (el, key) => flushSync(() => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+  let changes = 0;
+  let value = "a";
+  function render(disabled) {
+    flushSync(() => root.render(h("form", null,
+      h(StudioField, { label: "Title", required: true, error: "Required field", errorId: "error" },
+        h(StudioInput, { required: true, "aria-invalid": true, "aria-describedby": "error" })),
+      h(StudioTextarea, { name: "text", defaultValue: "hello" }),
+      h(StudioCheckbox, { name: "active", defaultChecked: true }),
+      h(StudioSwitch, { checked: true, disabled: true, onChange() {} }),
+      h(StudioSearchInput, { value: "test", disabled, onChange() {} }),
+      h(StudioField, { label: "Choice" }, h(StudioSelect, {
+        name: "choice", value, disabled, searchable: true, onChange: next => { changes++; value = next; },
+        options: [{value:"a", label:"A"}, {value:"b", label:"B", disabled:true}, {value:"c", label:"C"}],
+      })),
+    )));
+  }
+  try {
+    render(false);
+    check(!q("form").checkValidity() && q("#error").role === "alert", "required field");
+    const trigger = q(".studio-select-trigger");
+    flushSync(() => trigger.click());
+    flushSync(() => q("[aria-selected=true]").click());
+    check(changes === 0, "same selection must preserve dependent fields");
+    key(trigger, "Enter");
+    const search = q(".studio-select-search");
+    key(search, "ArrowDown");
+    key(search, "Enter");
+    check(value === "c" && !q("[role=listbox]"), "skip disabled option");
+    render(false);
+    const form = new FormData(q("form"));
+    check(form.get("choice") === "c" && form.get("active") === "on" && form.get("text") === "hello", "submission");
+    flushSync(() => trigger.click());
+    key(q(".studio-select-search"), "Escape");
+    check(document.activeElement === trigger && !q("[role=listbox]"), "escape");
+    flushSync(() => trigger.click());
+    flushSync(() => q("[role=option]").click());
+    check(value === "a" && !q("[role=listbox]"), "pointer inside label");
+    flushSync(() => trigger.click());
+    render(true);
+    check(trigger.disabled && !q("[role=listbox]") && !new FormData(q("form")).has("choice"), "disabled selection");
+    check(q(".studio-search-clear").disabled && q("[role=switch]").disabled, "disabled actions");
+    result.textContent = "PASS";
+  } catch (error) { result.textContent = String(error); }
+</script>
+</html>

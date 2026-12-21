@@ -1,5 +1,5 @@
 import { STUDIO_LANGUAGES, loadStudioTranslations, useT } from "../../i18n";
-import { StudioCheckbox, StudioSearchInput } from "../../ui/StudioFormElements";
+import { StudioCheckbox, StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioPager } from "../../ui/StudioPager";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -389,26 +389,30 @@ export function TranslationsTab() {
         <>
           <span className="page-head-field" title={t("translations.domain")}>
             <Icon name="folder" aria-hidden />
-            <select aria-label={t("translations.domain_select")} value={domain}
+            <StudioSelect ariaLabel={t("translations.domain_select")} value={domain}
               disabled={busy}
-              onChange={(event) => {
-                if (event.target.value === NEW_DOMAIN) void addDomain();
-                else setDomain(event.target.value);
-              }}>
-              {domains.map((item) => <option key={item} value={item}>{item}</option>)}
-              <option value={NEW_DOMAIN}>＋ {t("translations.domain_add")}</option>
-            </select>
+              onChange={(selectedValue) => {
+                if (selectedValue === NEW_DOMAIN) void addDomain();
+                else setDomain(selectedValue);
+              }}
+              options={[
+                ...domains.map((item) => ({ value: item, label: item })),
+                { value: NEW_DOMAIN, label: "＋ " + t("translations.domain_add") },
+              ]}
+            />
           </span>
           {domain === "studio" && (
             <span className="page-head-field" title={t("translations.scope")}>
               <Icon name="filter_list" aria-hidden />
-              <select aria-label={t("translations.scope")} value={scope}
-                onChange={(event) => { setScope(event.target.value); setPage(1); }}>
-                <option value="all">{t("translations.scope_all")}</option>
-                <option value="ui">{t("translations.scope_ui")}</option>
-                <option value="bricks">{t("translations.scope_bricks")}</option>
-                {bundleScopes.map((name) => <option key={name} value={`bundle.${name}.`}>Bundle · {name}</option>)}
-              </select>
+              <StudioSelect ariaLabel={t("translations.scope")} value={scope}
+                onChange={(selectedValue) => { setScope(selectedValue); setPage(1); }}
+                options={[
+                  { value: "all", label: t("translations.scope_all") },
+                  { value: "ui", label: t("translations.scope_ui") },
+                  { value: "bricks", label: t("translations.scope_bricks") },
+                  ...bundleScopes.map(name => ({ value: `bundle.${name}.`, label: `Bundle · ${name}` })),
+                ]}
+              />
             </span>
           )}
           {profile.control}
@@ -433,7 +437,7 @@ export function TranslationsTab() {
           </details>
           <span className="page-head-sep" aria-hidden="true" />
           <form className="translations-new" onSubmit={createRow}>
-          <input
+          <StudioInput
             aria-label={t("translations.new_key_aria")}
             placeholder={t("translations.key")}
             value={newKey}

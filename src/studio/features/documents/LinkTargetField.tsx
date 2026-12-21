@@ -1,3 +1,4 @@
+import { StudioInput } from "../../ui/StudioFormElements";
 import { useId } from "react";
 
 import { useT } from "../../i18n";
@@ -77,7 +78,7 @@ export function LinkTargetField({ value, onChange, onSelectInternal, ariaLabel }
           }
         })();
       }}>
-      <input aria-label={ariaLabel ?? t("common.path")} value={value} className={invalid ? "is-invalid" : undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? hintId : undefined} onChange={(event) => onChange(event.target.value)} />
+      <StudioInput aria-label={ariaLabel ?? t("common.path")} value={value} className={invalid ? "is-invalid" : undefined} aria-invalid={invalid || undefined} aria-describedby={invalid ? hintId : undefined} onChange={(event) => onChange(event.target.value)} />
       {onSelectInternal && (
         <button type="button" title={t("link.pick_internal")} aria-label={t("link.pick_internal")} onClick={() => onSelectInternal(onChange)}>
           <Icon name="folder_open" aria-hidden />

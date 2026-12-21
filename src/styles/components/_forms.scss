@@ -29,13 +29,32 @@
   overflow: auto;
   padding: var(--tonkago-space-3);
 
+  label.studio-field {
+    --studio-label-bottom: inherit;
+    margin-bottom: var(--studio-label-bottom, var(--tonkago-space-3));
+
+    > :is(input:not([type="checkbox"]), textarea, select, .studio-select) {
+      width: 100%;
+      margin-top: 0;
+    }
+  }
+
+  :where(input, select, textarea, .studio-select-trigger):disabled {
+    cursor: not-allowed;
+  }
+
+  :where(input, textarea, select)[aria-invalid="true"] {
+    border-color: var(--tonkago-color-danger);
+  }
+
   // Stack ordinary fields. Checkbox rows and switches own their layout.
-  label:not(.studio-switch):not(:where(:has(> input[type="checkbox"]))) {
+  label:not(.studio-switch, .studio-field):not(:where(:has(> input[type="checkbox"]))) {
     display: block;
     // A label's own internal gap must not change its outer margin.
     --studio-label-bottom: inherit;
     margin-bottom: var(--studio-label-bottom, var(--tonkago-space-3));
 
+    > .studio-select,
     input:not(:where([type="checkbox"])),
     select,
     textarea {

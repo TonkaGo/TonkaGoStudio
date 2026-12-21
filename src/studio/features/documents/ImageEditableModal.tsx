@@ -1,3 +1,4 @@
+import { StudioInput } from "../../ui/StudioFormElements";
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 
@@ -551,11 +552,11 @@ export function ImageEditableModal({ assetId, thumbnail = "", mode: initialMode,
                     {!inFrame(selectedOverlay, selection.kind) && <p className="image-feature-warning"><Icon name="visibility_off" aria-hidden /> {t("image.outside_frame")}</p>}
                     <label>
                       <span>{t("common.name")}</span>
-                      <input value={selectedOverlay.name} onChange={(event) => updateOverlay(selection.kind, selectedOverlay.id, { name: event.target.value })} />
+                      <StudioInput value={selectedOverlay.name} onChange={(event) => updateOverlay(selection.kind, selectedOverlay.id, { name: event.target.value })} />
                     </label>
                     <label>
                       <span>{t("image.overlay_title_label")}</span>
-                      <input value={selectedOverlay.title} placeholder={t("image.overlay_title_placeholder")} onChange={(event) => updateOverlay(selection.kind, selectedOverlay.id, { title: event.target.value })} />
+                      <StudioInput value={selectedOverlay.title} placeholder={t("image.overlay_title_placeholder")} onChange={(event) => updateOverlay(selection.kind, selectedOverlay.id, { title: event.target.value })} />
                     </label>
                     <label>
                       <span>{t("image.link_target_label")}</span>

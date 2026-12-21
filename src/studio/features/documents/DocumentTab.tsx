@@ -44,7 +44,7 @@ import { useEditLock } from "../../useEditLock";
 import { EditLockBanner } from "../../EditLockBanner";
 import { SectionSubnav } from "../../ui/SectionSubnav";
 import { SettingsSidebar, SidebarFact, SidebarGroup } from "../../ui/SettingsSidebar";
-import { StudioField, StudioSearchInput, StudioSwitch } from "../../ui/StudioFormElements";
+import { StudioField, StudioInput, StudioSearchInput, StudioSwitch, StudioTextarea } from "../../ui/StudioFormElements";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
 import { ActionFooter } from "../../ui/ActionFooter";
@@ -1169,7 +1169,7 @@ export function DocumentTab({ documentId }: Props) {
                   />
                 ) : <label className="email-body-editor">
                   {t("documents.mail_body")}
-                  <textarea
+                  <StudioTextarea
                     rows={12}
                     value={typeof flatEditables.body?.data.text === "string" ? String(flatEditables.body.data.text) : ""}
                     onChange={(event) => {
@@ -1515,22 +1515,22 @@ function DocumentSettingsSidebar({
       <>
         <SidebarGroup title={t("documents.email_message")} icon="mail">
           <StudioField label={t("documents.email_subject")}>
-            <input value={settings.email_subject} onChange={(event) => onPatch({ email_subject: event.target.value })} />
+            <StudioInput value={settings.email_subject} onChange={(event) => onPatch({ email_subject: event.target.value })} />
           </StudioField>
           <StudioField label={t("documents.email_from")} hint={t("documents.email_from_hint")}>
-            <input value={settings.email_from} placeholder={defaultSender} onChange={(event) => onPatch({ email_from: event.target.value })} />
+            <StudioInput value={settings.email_from} placeholder={defaultSender} onChange={(event) => onPatch({ email_from: event.target.value })} />
           </StudioField>
           <StudioField label={t("documents.email_to")} hint={t("documents.email_to_hint")}>
-            <input value={settings.email_to} onChange={(event) => onPatch({ email_to: event.target.value })} />
+            <StudioInput value={settings.email_to} onChange={(event) => onPatch({ email_to: event.target.value })} />
           </StudioField>
           <StudioField label={t("documents.email_cc")}>
-            <input value={settings.email_cc} onChange={(event) => onPatch({ email_cc: event.target.value })} />
+            <StudioInput value={settings.email_cc} onChange={(event) => onPatch({ email_cc: event.target.value })} />
           </StudioField>
           <StudioField label={t("documents.email_bcc")}>
-            <input value={settings.email_bcc} onChange={(event) => onPatch({ email_bcc: event.target.value })} />
+            <StudioInput value={settings.email_bcc} onChange={(event) => onPatch({ email_bcc: event.target.value })} />
           </StudioField>
           <StudioField label={t("documents.email_reply_to")}>
-            <input value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
+            <StudioInput value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
           </StudioField>
           <p className="hint">{t("documents.body_publish_hint")}</p>
         </SidebarGroup>
@@ -1605,7 +1605,7 @@ function DocumentSettingsSidebar({
               />
             </div>
             <StudioField label={t("documents.static_lifetime_minutes")}>
-              <input
+              <StudioInput
                 type="number"
                 min={0}
                 disabled={!settings.static_enabled}
@@ -1643,16 +1643,16 @@ function DocumentSettingsSidebar({
     return (
       <SidebarGroup>
         <StudioField label={t("documents.seo_title")} hint={<LengthHint value={settings.seo_title} max={60} />}>
-          <input value={settings.seo_title} onChange={(event) => onPatch({ seo_title: event.target.value })} />
+          <StudioInput value={settings.seo_title} onChange={(event) => onPatch({ seo_title: event.target.value })} />
         </StudioField>
         <StudioField label={t("documents.seo_description")} hint={<LengthHint value={settings.seo_description} max={160} />}>
-          <textarea value={settings.seo_description} onChange={(event) => onPatch({ seo_description: event.target.value })} rows={4} />
+          <StudioTextarea value={settings.seo_description} onChange={(event) => onPatch({ seo_description: event.target.value })} rows={4} />
         </StudioField>
         <StudioField label="Canonical">
-          <input value={settings.seo_canonical} placeholder="https://…" onChange={(event) => onPatch({ seo_canonical: event.target.value })} />
+          <StudioInput value={settings.seo_canonical} placeholder="https://…" onChange={(event) => onPatch({ seo_canonical: event.target.value })} />
         </StudioField>
         <StudioField label="Robots">
-          <input value={settings.seo_robots} placeholder="index, follow" onChange={(event) => onPatch({ seo_robots: event.target.value })} />
+          <StudioInput value={settings.seo_robots} placeholder="index, follow" onChange={(event) => onPatch({ seo_robots: event.target.value })} />
         </StudioField>
       </SidebarGroup>
     );
@@ -1661,10 +1661,10 @@ function DocumentSettingsSidebar({
     return (
       <SidebarGroup>
         <StudioField label={t("documents.nav_name")}>
-          <input value={settings.nav_name} onChange={(event) => onPatch({ nav_name: event.target.value })} />
+          <StudioInput value={settings.nav_name} onChange={(event) => onPatch({ nav_name: event.target.value })} />
         </StudioField>
         <StudioField label={t("documents.nav_title")}>
-          <input value={settings.nav_title} onChange={(event) => onPatch({ nav_title: event.target.value })} />
+          <StudioInput value={settings.nav_title} onChange={(event) => onPatch({ nav_title: event.target.value })} />
         </StudioField>
         <div className="studio-setting">
           <div><strong>{t("documents.hide_navigation")}</strong></div>
@@ -1777,7 +1777,7 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
       {(mode === "url" || mode === "mailto") && (
         <label className="field">
           <span>{mode === "url" ? "URL (http/https)" : t("documents.email_address")}</span>
-          <input
+          <StudioInput
             value={url}
             placeholder={mode === "url" ? "https://example.com" : "name@example.com"}
             onChange={(event) => setURL(event.target.value)}

@@ -3,12 +3,12 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 
 // StudioSelect: the one global select of the studio (editor-style
-// dropdown with rich options). It preserves the full native-select
+// dropdown with rich options). It accepts the following field
 // contract — value/onChange as strings, disabled, required, name
-// (hidden input for form submission), id, autoFocus — and adds:
+// (hidden input for form submission), id — and adds:
 // label + description rows, optional search filter, keyboard
 // navigation (arrows/enter/escape/home/end/page) and type-ahead.
-// Nothing a native <select> could do is lost.
+// Required is announced on the trigger. The host validates the value.
 export interface StudioSelectOption {
   value: string;
   label: string;
@@ -83,6 +83,13 @@ export function StudioSelect({
   const generatedID = useId();
   const fieldID = id ?? generatedID;
 
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+      setQuery("");
+    }
+  }, [disabled]);
+
   const filtered = searchable && query
     ? options.filter((option) =>
         `${option.label} ${option.description ?? ""}`.toLowerCase().includes(query.toLowerCase()),
@@ -94,8 +101,6 @@ export function StudioSelect({
     if (!open) return;
     const onPointer = (event: PointerEvent) => {
       const target = event.target as Node;
-      // The popover is portaled to <body>: inside means trigger
-      // root OR the popover itself.
       const inside =
         (rootRef.current?.contains(target) ?? false) ||
         (popoverRef.current?.contains(target) ?? false);
@@ -124,8 +129,9 @@ export function StudioSelect({
   }, [highlight, open]);
 
   const choose = (option: StudioSelectOption) => {
-    if (option.disabled) return;
-    onChange(option.value);
+    if (disabled || option.disabled) return;
+    rootRef.current?.querySelector("button")?.focus();
+    if (option.value !== value) onChange(option.value);
     setOpen(false);
     setQuery("");
   };
@@ -138,9 +144,9 @@ export function StudioSelect({
       if (next > filtered.length - 1) next = filtered.length - 1;
       // Skip disabled options in the direction of travel.
       while (next >= 0 && next < filtered.length && filtered[next].disabled) {
-        next += delta;
+        next += Math.sign(delta);
       }
-      return Math.min(Math.max(next, 0), filtered.length - 1);
+      return next < 0 || next >= filtered.length ? current : next;
     });
   };
 
@@ -170,16 +176,28 @@ export function StudioSelect({
         break;
       case "Enter":
       case " ":
+        if (event.key === " " && event.target === searchRef.current) return;
         if (open) {
           event.preventDefault();
           const option = filtered[highlight];
           if (option) choose(option);
         } else if (event.key === "Enter") {
+          event.preventDefault();
           setOpen(true);
         }
         break;
+      case "Tab":
+        setOpen(false);
+        setQuery("");
+        break;
       case "Escape":
-        if (open) { event.preventDefault(); setOpen(false); setQuery(""); }
+        if (open) {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+          setQuery("");
+          rootRef.current?.querySelector("button")?.focus();
+        }
         break;
       default:
         if (!searchable && event.key.length === 1 && open) {
@@ -204,6 +222,7 @@ export function StudioSelect({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? `${fieldID}-options` : undefined}
         aria-label={ariaLabel}
         aria-required={required || undefined}
         className="studio-select-trigger"
@@ -218,9 +237,9 @@ export function StudioSelect({
         <Icon name={open ? "keyboard_arrow_up" : "keyboard_arrow_down"} aria-hidden />
       </button>
       {name !== undefined && (
-        <input type="hidden" name={name} value={value} required={required} />
+        <input type="hidden" name={name} value={value} disabled={disabled} />
       )}
-      {open && (
+      {open && !disabled && (
         <span
           ref={popoverRef}
           className="studio-select-popover"
@@ -238,11 +257,14 @@ export function StudioSelect({
                 setQuery(event.target.value);
                 setHighlight(0);
               }}
-              onKeyDown={(event) => event.stopPropagation()}
+              onKeyDown={(event) => {
+                if (!["ArrowUp", "ArrowDown", "Enter", "Escape", "Tab"].includes(event.key)) event.stopPropagation();
+              }}
             />
           )}
           <ul
             ref={listRef}
+            id={`${fieldID}-options`}
             role="listbox"
             aria-labelledby={fieldID}
             className="studio-select-list"
@@ -256,7 +278,7 @@ export function StudioSelect({
                 aria-disabled={option.disabled || undefined}
                 className={`studio-select-option${index === highlight ? " is-highlighted" : ""}${option.value === value ? " is-selected" : ""}${option.disabled ? " is-disabled" : ""}`}
                 onMouseEnter={() => setHighlight(index)}
-                onClick={() => choose(option)}
+                onClick={(event) => { event.preventDefault(); choose(option); }}
               >
                 <span className="studio-select-option-main">
                   <span className="studio-select-option-label" title={option.label}>{option.label}</span>

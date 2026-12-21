@@ -1,3 +1,5 @@
+import { StudioCheckbox, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { useT } from "../../i18n";
 import { useEffect, useId, useState } from "react";
 
@@ -362,26 +364,28 @@ function ThumbnailConfigForm({
         <legend>{t("thumbnails.general_settings")}</legend>
         <div className="thumbnail-config-grid">
           <label>{t("common.name")}
-            <input value={config.name} disabled={config.id > 0} onChange={(event) => onChange({ name: event.target.value })} />
+            <StudioInput value={config.name} disabled={config.id > 0} onChange={(event) => onChange({ name: event.target.value })} />
           </label>
           <label>{t("thumbnails.group")}
-            <input value={config.group ?? ""} onChange={(event) => onChange({ group: event.target.value })} />
+            <StudioInput value={config.group ?? ""} onChange={(event) => onChange({ group: event.target.value })} />
           </label>
           <label>{t("thumbnails.output_format")}
-            <select value={config.format} onChange={(event) => onChange({ format: event.target.value })}>
-              <option value="auto">{t("thumbnails.format_auto")}</option>
-              <option value="original">{t("thumbnails.format_original")}</option>
-              <option value="jpeg">JPEG</option>
-              <option value="png">PNG</option>
-              <option value="webp">WebP</option>
-              <option value="gif">GIF</option>
-              <option value="tiff">TIFF</option>
-              <option value="avif">AVIF</option>
-            </select>
+            <StudioSelect value={config.format} onChange={(selectedValue) => onChange({ format: selectedValue })}
+              options={[
+                { value: "auto", label: t("thumbnails.format_auto") },
+                { value: "original", label: t("thumbnails.format_original") },
+                { value: "jpeg", label: "JPEG" },
+                { value: "png", label: "PNG" },
+                { value: "webp", label: "WebP" },
+                { value: "gif", label: "GIF" },
+                { value: "tiff", label: "TIFF" },
+                { value: "avif", label: "AVIF" },
+              ]}
+            />
           </label>
         </div>
         <label>{t("thumbnails.description")}
-          <textarea value={config.description ?? ""} onChange={(event) => onChange({ description: event.target.value })} />
+          <StudioTextarea value={config.description ?? ""} onChange={(event) => onChange({ description: event.target.value })} />
         </label>
         <AdvancedOptionsControls value={config} onChange={onChange} />
       </fieldset>
@@ -585,7 +589,7 @@ function ResponsiveVariantPanel({
     <div className="thumbnail-variant-panel">
       <div className="thumbnail-config-grid thumbnail-breakpoint-grid">
         <label className="thumbnail-media-query">Media Query
-          <input
+          <StudioInput
             value={variant.media}
             placeholder="(max-width: 600px)"
             onChange={(event) => onChange({ media: event.target.value })}
@@ -600,8 +604,7 @@ function ResponsiveVariantPanel({
         </div>
       </div>
       <label className="thumbnail-variant-toggle">
-        <input
-          type="checkbox"
+        <StudioCheckbox
           checked={hasOwnProcessing}
           onChange={(event) => onToggle(event.target.checked)}
         />
@@ -643,40 +646,42 @@ function AdvancedOptionsControls({
       <legend>{t("thumbnails.advanced_options")}</legend>
       <div className="thumbnail-config-grid">
         <label>{t("thumbnails.quality")}
-          <input type="number" min="1" max="100" value={value.quality}
+          <StudioInput type="number" min="1" max="100" value={value.quality}
             onChange={(event) => onChange({ quality: Number(event.target.value) })} />
         </label>
         <label>{t("thumbnails.high_resolution")}
-          <select value={String(value.high_resolution ?? 1)}
-            onChange={(event) => onChange({ high_resolution: Number(event.target.value) })}>
-            <option value="0.5">0,5×</option>
-            <option value="1">1×</option>
-            <option value="1.5">1,5×</option>
-            <option value="2">2× Retina</option>
-            <option value="3">3×</option>
-          </select>
+          <StudioSelect value={String(value.high_resolution ?? 1)}
+            onChange={(selectedValue) => onChange({ high_resolution: Number(selectedValue) })}
+            options={[
+              { value: "0.5", label: "0,5×" },
+              { value: "1", label: "1×" },
+              { value: "1.5", label: "1,5×" },
+              { value: "2", label: "2× Retina" },
+              { value: "3", label: "3×" },
+            ]}
+          />
         </label>
       </div>
       <div className="thumbnail-checkbox-grid">
-        <label><input type="checkbox" checked={value.preserve_color ?? false}
+        <label><StudioCheckbox checked={value.preserve_color ?? false}
           onChange={(event) => onChange({ preserve_color: event.target.checked, ...(event.target.checked ? { force_icc: false } : {}) })} />
           {t("thumbnails.keep_color_profile")}</label>
-        <label><input type="checkbox" checked={value.force_icc ?? false}
+        <label><StudioCheckbox checked={value.force_icc ?? false}
           onChange={(event) => onChange({ force_icc: event.target.checked, ...(event.target.checked ? { preserve_color: false } : {}) })} />
           {t("thumbnails.convert_icc")}</label>
-        <label><input type="checkbox" checked={value.preserve_metadata ?? false}
+        <label><StudioCheckbox checked={value.preserve_metadata ?? false}
           onChange={(event) => onChange({ preserve_metadata: event.target.checked })} />
           {t("thumbnails.keep_metadata")}</label>
-        <label><input type="checkbox" checked={value.use_cropbox ?? false}
+        <label><StudioCheckbox checked={value.use_cropbox ?? false}
           onChange={(event) => onChange({ use_cropbox: event.target.checked })} />
           {t("thumbnails.use_cropbox")}</label>
-        <label><input type="checkbox" checked={value.preserve_animation ?? true}
+        <label><StudioCheckbox checked={value.preserve_animation ?? true}
           onChange={(event) => onChange({ preserve_animation: event.target.checked })} />
           {t("thumbnails.keep_gif_animation")}</label>
-        <label><input type="checkbox" checked={value.downloadable ?? false}
+        <label><StudioCheckbox checked={value.downloadable ?? false}
           onChange={(event) => onChange({ downloadable: event.target.checked })} />
           {t("thumbnails.serve_download")}</label>
-        <label><input type="checkbox" checked={value.rasterize_svg ?? false}
+        <label><StudioCheckbox checked={value.rasterize_svg ?? false}
           onChange={(event) => onChange({ rasterize_svg: event.target.checked })} />
           {t("thumbnails.rasterize_svg")}</label>
       </div>
@@ -722,29 +727,31 @@ function TransformationsEditor({
             <button type="button" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label={t("thumbnails.step_remove")}><Icon name="close" aria-hidden /></button>
           </div>
           {["cover", "resize", "contain", "crop", "scale_width"].includes(step.type) && <label>{t("thumbnails.width")}
-            <input type="number" min="1" max="8192" value={step.width ?? 0}
+            <StudioInput type="number" min="1" max="8192" value={step.width ?? 0}
               onChange={(event) => changeStep(index, { width: Number(event.target.value) })} />
           </label>}
           {["cover", "resize", "contain", "crop", "scale_height"].includes(step.type) && <label>{t("thumbnails.height")}
-            <input type="number" min="1" max="8192" value={step.height ?? 0}
+            <StudioInput type="number" min="1" max="8192" value={step.height ?? 0}
               onChange={(event) => changeStep(index, { height: Number(event.target.value) })} />
           </label>}
           {step.type === "crop" && <>
-            <label>X <input type="number" min="0" max="8192" value={step.x ?? 0}
+            <label>X <StudioInput type="number" min="0" max="8192" value={step.x ?? 0}
               onChange={(event) => changeStep(index, { x: Number(event.target.value) })} /></label>
-            <label>Y <input type="number" min="0" max="8192" value={step.y ?? 0}
+            <label>Y <StudioInput type="number" min="0" max="8192" value={step.y ?? 0}
               onChange={(event) => changeStep(index, { y: Number(event.target.value) })} /></label>
           </>}
         </div>
       ))}
       <label className="thumbnail-add-transform">{t("thumbnails.step_add")}
-        <select value="" onChange={(event) => {
-          const type = event.target.value;
+        <StudioSelect value="" onChange={(selectedValue) => {
+          const type = selectedValue;
           if (type) onChange([...transformations, { type, width, height }]);
-        }}>
-          <option value="">{t("thumbnails.pick_transform")}</option>
-          {Object.entries(transformLabels).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
-        </select>
+        }}
+          options={[
+            { value: "", label: t("thumbnails.pick_transform") },
+            ...Object.entries(transformLabels).map(([type, label]) => ({ value: type, label: label })),
+          ]}
+        />
       </label>
     </fieldset>
   );

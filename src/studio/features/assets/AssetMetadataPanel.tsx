@@ -1,3 +1,4 @@
+import { StudioSelect } from "../../ui/StudioSelect";
 // AssetMetadataPanel: the "Metadaten" section of an asset — editable
 // metadata on the left (base fields incl. alt text per language, and
 // free custom entries edited inline in a table: name · type ·
@@ -20,7 +21,7 @@ import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { FlagIcon, languageRegionCode } from "../../ui/FlagIcon";
 import { Icon } from "../../ui/Icon";
-import { StudioSearchInput, StudioSwitch } from "../../ui/StudioFormElements";
+import { StudioInput, StudioSearchInput, StudioSwitch, StudioTextarea } from "../../ui/StudioFormElements";
 
 const CUSTOM_TYPES: AssetCustomMetadataType[] = ["input", "textarea", "checkbox", "date"];
 
@@ -163,11 +164,11 @@ export function AssetMetadataPanel({
       case "checkbox":
         return <StudioSwitch checked={row.data === true} ariaLabel={label} onChange={(next) => updateCustom(index, { data: next })} />;
       case "textarea":
-        return <textarea rows={2} aria-label={label} value={String(row.data ?? "")} onChange={(event) => updateCustom(index, { data: event.target.value })} />;
+        return <StudioTextarea rows={2} aria-label={label} value={String(row.data ?? "")} onChange={(event) => updateCustom(index, { data: event.target.value })} />;
       case "date":
-        return <input type="date" aria-label={label} value={String(row.data ?? "")} onChange={(event) => updateCustom(index, { data: event.target.value })} />;
+        return <StudioInput type="date" aria-label={label} value={String(row.data ?? "")} onChange={(event) => updateCustom(index, { data: event.target.value })} />;
       default:
-        return <input aria-label={label} value={String(row.data ?? "")} onChange={(event) => updateCustom(index, { data: event.target.value })} />;
+        return <StudioInput aria-label={label} value={String(row.data ?? "")} onChange={(event) => updateCustom(index, { data: event.target.value })} />;
     }
   };
 
@@ -199,14 +200,14 @@ export function AssetMetadataPanel({
           <div className="studio-card-fields" role="tabpanel">
             <label className="studio-field is-wide">
               <span className="studio-field-label">{t("assets.meta_alt")}</span>
-              <input
+              <StudioInput
                 value={alt[activeLanguage] ?? ""}
                 onChange={(event) => onPatch({ alt: { ...alt, [activeLanguage]: event.target.value } })}
               />
             </label>
             <label className="studio-field is-wide">
               <span className="studio-field-label">{t("assets.title")}</span>
-              <input
+              <StudioInput
                 value={titles[activeLanguage] ?? ""}
                 placeholder={titles[""] ? t("assets.meta_all_languages_value", { value: titles[""] }) : undefined}
                 onChange={(event) => onPatch({ title: { ...titles, [activeLanguage]: event.target.value } })}
@@ -214,7 +215,7 @@ export function AssetMetadataPanel({
             </label>
             <label className="studio-field is-wide">
               <span className="studio-field-label">{t("assets.seo_description")}</span>
-              <textarea
+              <StudioTextarea
                 rows={2}
                 value={descriptions[activeLanguage] ?? ""}
                 placeholder={descriptions[""] ? t("assets.meta_all_languages_value", { value: descriptions[""] }) : undefined}
@@ -223,7 +224,7 @@ export function AssetMetadataPanel({
             </label>
             <label className="studio-field is-wide">
               <span className="studio-field-label">Copyright</span>
-              <input value={metadata.copyright ?? ""} onChange={(event) => onPatch({ copyright: event.target.value })} />
+              <StudioInput value={metadata.copyright ?? ""} onChange={(event) => onPatch({ copyright: event.target.value })} />
               <span className="studio-field-hint">{t("assets.meta_copyright_hint")}</span>
               {metadata.source_url && /^https?:\/\//.test(metadata.source_url) && (
                 <span className="studio-field-hint">
@@ -263,7 +264,7 @@ export function AssetMetadataPanel({
                   return (
                     <tr key={index}>
                       <td>
-                        <input
+                        <StudioInput
                           aria-label={t("assets.meta_name")}
                           className={duplicate || !row.name.trim() ? "is-invalid" : undefined}
                           title={duplicate ? t("assets.meta_duplicate") : undefined}
@@ -273,15 +274,17 @@ export function AssetMetadataPanel({
                         />
                       </td>
                       <td>
-                        <select aria-label={t("assets.meta_type")} value={row.type} onChange={(event) => updateCustom(index, { type: event.target.value as AssetCustomMetadataType })}>
-                          {CUSTOM_TYPES.map((type) => <option key={type} value={type}>{t(`assets.meta_type_${type}` as never)}</option>)}
-                        </select>
+                        <StudioSelect ariaLabel={t("assets.meta_type")} value={row.type} onChange={(selectedValue) => updateCustom(index, { type: selectedValue as AssetCustomMetadataType })}
+                          options={CUSTOM_TYPES.map((type) => ({ value: type, label: t(`assets.meta_type_${type}` as never) }))}
+                        />
                       </td>
                       <td>
-                        <select aria-label={t("profile.language")} value={row.language} onChange={(event) => updateCustom(index, { language: event.target.value })}>
-                          <option value="">{t("assets.meta_all_languages")}</option>
-                          {altLanguages.map((code) => <option key={code} value={code}>{code}</option>)}
-                        </select>
+                        <StudioSelect ariaLabel={t("profile.language")} value={row.language} onChange={(selectedValue) => updateCustom(index, { language: selectedValue })}
+                          options={[
+                            { value: "", label: t("assets.meta_all_languages") },
+                            ...altLanguages.map((code) => ({ value: code, label: code })),
+                          ]}
+                        />
                       </td>
                       <td>{valueEditor(row, index)}</td>
                       <td>

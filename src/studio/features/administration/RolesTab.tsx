@@ -1,3 +1,4 @@
+import { StudioCheckbox, StudioInput } from "../../ui/StudioFormElements";
 // Roles tab of the Verwaltungsbereich (editor-style): roles bundle
 // global permissions and per-path workspace grants; users get roles
 // assigned in the users tab. Admin-only.
@@ -309,11 +310,11 @@ export function RolesTab({
               <section className="roles-card roles-card-fields">
                 <label>
                   {t("common.name")}
-                  <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+                  <StudioInput value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
                 </label>
                 <label>
                   {t("roles.description")}
-                  <input
+                  <StudioInput
                     value={draft.description}
                     onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                   />
@@ -326,8 +327,7 @@ export function RolesTab({
                   <div className="permission-grid">
                     {entries.map((permission) => (
                       <label key={permission.key} className="checkbox" title={permission.description || undefined}>
-                        <input
-                          type="checkbox"
+                        <StudioCheckbox
                           checked={draft.permissions.includes(permission.key)}
                           onChange={() => togglePermission(permission.key)}
                         />
@@ -351,8 +351,7 @@ export function RolesTab({
                       const key = cls.key || cls.name;
                       return (
                         <label key={key} className="checkbox">
-                          <input
-                            type="checkbox"
+                          <StudioCheckbox
                             checked={draft.allowed_classes.includes(key)}
                             onChange={() =>
                               setDraft((current) => ({
@@ -407,8 +406,7 @@ export function RolesTab({
                               </td>
                               {RIGHTS.map((right) => (
                                 <td key={right.key}>
-                                  <input
-                                    type="checkbox"
+                                  <StudioCheckbox
                                     disabled={busy}
                                     checked={grant[right.key]}
                                     onChange={(event) => patchGrant(index, { [right.key]: event.target.checked })}

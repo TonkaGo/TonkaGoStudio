@@ -40,7 +40,7 @@ import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { isFieldLocked, useAdminModeStore } from "../../ui/adminModeStore";
 import { ElementGrid, GridPager } from "../../ui/ElementGrid";
-import { StudioSearchInput } from "../../ui/StudioFormElements";
+import { StudioCheckbox, StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { Modal } from "../../ui/Modal";
 import { useObjectMenu } from "./useObjectMenu";
@@ -592,8 +592,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
               .filter((column, index, all) => all.indexOf(column) === index)
               .map((column) => (
                 <label key={column} className="checkbox">
-                  <input
-                    type="checkbox"
+                  <StudioCheckbox
                     checked={exportColumns.includes(column)}
                     onChange={(event) => setExportColumns((current) => event.target.checked ? [...current, column] : current.filter((candidate) => candidate !== column))}
                   />

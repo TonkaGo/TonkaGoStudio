@@ -36,7 +36,7 @@ import { AssetMoreMenu } from "./AssetMoreMenu";
 import { uiAlert, uiPrompt } from "../../ui/dialogs";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { SettingsSidebar, SidebarFact, SidebarGroup } from "../../ui/SettingsSidebar";
-import { StudioField } from "../../ui/StudioFormElements";
+import { StudioField, StudioInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { ElementIdJump } from "../../ui/ElementIdJump";
 import { Icon } from "../../ui/Icon";
@@ -642,13 +642,13 @@ export function AssetTab({ assetId }: Props) {
                     >
                       <div className="sidebar-grid">
                         <StudioField label={t("assets.download_width")}>
-                          <input type="number" min={1} max={8192} placeholder={asset.width ? String(asset.width) : ""} value={customWidth} onChange={(event) => setCustomWidth(event.target.value)} />
+                          <StudioInput type="number" min={1} max={8192} placeholder={asset.width ? String(asset.width) : ""} value={customWidth} onChange={(event) => setCustomWidth(event.target.value)} />
                         </StudioField>
                         <StudioField label={t("assets.download_height")}>
-                          <input type="number" min={1} max={8192} placeholder={asset.height ? String(asset.height) : ""} value={customHeight} onChange={(event) => setCustomHeight(event.target.value)} />
+                          <StudioInput type="number" min={1} max={8192} placeholder={asset.height ? String(asset.height) : ""} value={customHeight} onChange={(event) => setCustomHeight(event.target.value)} />
                         </StudioField>
                         <StudioField label={t("assets.download_quality")}>
-                          <input type="number" min={1} max={100} value={customQuality} onChange={(event) => setCustomQuality(event.target.value)} />
+                          <StudioInput type="number" min={1} max={100} value={customQuality} onChange={(event) => setCustomQuality(event.target.value)} />
                         </StudioField>
                         <StudioField label={t("assets.download_format")}>
                           <StudioSelect

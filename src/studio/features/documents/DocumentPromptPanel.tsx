@@ -1,3 +1,4 @@
+import { StudioTextarea } from "../../ui/StudioFormElements";
 // DocumentPromptPanel: a bundle prompt panel in the page editor's settings
 // sidebar. Two modes:
 //   - "areas" (e.g. "page builder with AI"): the studio sends the prompt
@@ -253,7 +254,7 @@ export function DocumentPromptPanel({ spec, documentId, language, areas, areaRul
             />
           </label>
         )}
-        <textarea
+        <StudioTextarea
           className="document-prompt-input"
           rows={5}
           value={prompt}

@@ -383,3 +383,7 @@ Upload files directly and download individual assets or ZIP archives.
 When closing an edited document, cancel to keep editing or confirm discard
 to remove the private draft and close. Drag a brick to the insertion line.
 Keep the pointer near the preview edge to scroll.
+
+## Form controls
+
+Studio uses shared text fields, checkboxes, switches and dropdowns in feature editors. Choosing the current dropdown option again preserves dependent values. In the tag dialog an empty name shows a translated error after focus leaves the field. See [form conventions](docs/styles.md#shared-form-controls).

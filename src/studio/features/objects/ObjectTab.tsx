@@ -1,3 +1,5 @@
+import { StudioCheckbox, StudioField, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
 // Object tab of the TonkaGo-Studio: create (ref 0) or edit an object with
 // a form generated from the class definition, versioned saving, publish
 // actions and the version history with restore.
@@ -619,24 +621,23 @@ export function ObjectTab({ objectId }: Props) {
           <>
             <label>
               {t("common.type")}
-              <select
+              <StudioSelect
                 value={state.kind}
-                onChange={(event) => update({ kind: event.target.value as "folder" | "object" })}
-              >
-                <option value="folder">{t("objects.type_folder")}</option>
-                <option value="object">{t("objects.type_object")}</option>
-              </select>
+                onChange={(selectedValue) => update({ kind: selectedValue as "folder" | "object" })}
+                options={[
+                  { value: "folder", label: t("objects.type_folder") },
+                  { value: "object", label: t("objects.type_object") },
+                ]}
+              />
             </label>
             <label>
               {t("objects.parent_folder")}
-              <select value={state.parent} onChange={(event) => update({ parent: event.target.value })}>
-                <option value="">{t("objects.root_option")}</option>
-                {folders.map((folder) => (
-                  <option key={folder.id} value={folder.id}>
-                    {folder.path}
-                  </option>
-                ))}
-              </select>
+              <StudioSelect value={state.parent} onChange={(selectedValue) => update({ parent: selectedValue })}
+                options={[
+                  { value: "", label: t("objects.root_option") },
+                  ...folders.map(folder => ({ value: String(folder.id), label: folder.path })),
+                ]}
+              />
             </label>
           </>
         )}
@@ -645,25 +646,21 @@ export function ObjectTab({ objectId }: Props) {
           <>
               <label>
                 {t("objects.class_label")}
-                <select
+                <StudioSelect
                   value={state.className}
-                  onChange={(event) => {
-                    update({ className: event.target.value, data: {} });
+                  onChange={(selectedValue) => {
+                    update({ className: selectedValue, data: {} });
                     setLocalizedData({});
                   }}
-                >
-                  <option value="">{t("common.select_placeholder")}</option>
-                  {classes.map((classDefinition) => (
-                    <option key={classDefinition.id} value={classDefinition.name}>
-                      {classDefinition.name}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: t("common.select_placeholder") },
+                    ...classes.map(({ name }) => ({ value: name, label: name })),
+                  ]}
+                />
               </label>
-            <label>
-              {t("objects.key")}
-              <input value={state.key} onChange={(event) => update({ key: event.target.value })} required />
-            </label>
+            <StudioField label={t("objects.key")} required>
+              <StudioInput value={state.key} onChange={(event) => update({ key: event.target.value })} required />
+            </StudioField>
           </>
         )}
 
@@ -1108,16 +1105,15 @@ function FieldInput({
       break;
     case "textarea":
       input = (
-        <textarea rows={4} id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />
+        <StudioTextarea rows={4} id={id} aria-required={field.required || undefined} value={value} onChange={(event) => onChange(field, event.target.value)} />
       );
       break;
     case "email":
-      input = <input type="email" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      input = <StudioInput type="email" id={id} aria-required={field.required || undefined} value={value} onChange={(event) => onChange(field, event.target.value)} />;
       break;
     case "checkbox":
       input = (
-        <input
-          type="checkbox"
+        <StudioCheckbox
           id={id}
           checked={value === "true" || value === "1"}
           onChange={(event) => onChange(field, event.target.checked ? "true" : "false")}
@@ -1128,30 +1124,25 @@ function FieldInput({
       input = providerMissing ? (
         <p role="alert">{t("objects.provider_missing", { key: field.options_provider ?? "" })}</p>
       ) : (
-        <select id={id} value={value} onChange={(event) => onChange(field, event.target.value)}>
-          <option value="">–</option>
-          {effectiveOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-          {!providerList && (field.options ?? []).map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
+        <StudioSelect id={id} required={field.required} value={value} onChange={(selectedValue) => onChange(field, selectedValue)}
+          options={[
+            { value: "", label: "–" },
+            ...(providerList ? effectiveOptions : (field.options ?? []).map(item => ({ value: item, label: item }))),
+          ]}
+        />
       );
       break;
     case "gender":
       input = (
-        <select id={id} value={value} onChange={(event) => onChange(field, event.target.value)}>
-          <option value="">–</option>
-          <option value="male">{t("objects.gender_male")}</option>
-          <option value="female">{t("objects.gender_female")}</option>
-          <option value="other">{t("objects.gender_other")}</option>
-          <option value="unknown">{t("objects.gender_unknown")}</option>
-        </select>
+        <StudioSelect id={id} required={field.required} value={value} onChange={(selectedValue) => onChange(field, selectedValue)}
+          options={[
+            { value: "", label: "–" },
+            { value: "male", label: t("objects.gender_male") },
+            { value: "female", label: t("objects.gender_female") },
+            { value: "other", label: t("objects.gender_other") },
+            { value: "unknown", label: t("objects.gender_unknown") },
+          ]}
+        />
       );
       break;
     case "country":
@@ -1179,8 +1170,7 @@ function FieldInput({
         <div className="multiselect">
           {msOptions.map((option) => (
             <label key={option.value} className="multiselect-option">
-              <input
-                type="checkbox"
+              <StudioCheckbox
                 checked={selected.has(option.value)}
                 onChange={(event) => {
                   const next = new Set(selected);
@@ -1206,13 +1196,13 @@ function FieldInput({
       input = <DateTimePicker mode="datetime" id={id} value={value} ariaLabel={field.name} onChange={(next) => onChange(field, next)} />;
       break;
     case "time":
-      input = <input type="time" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      input = <StudioInput type="time" id={id} aria-required={field.required || undefined} value={value} onChange={(event) => onChange(field, event.target.value)} />;
       break;
     case "number":
-      input = <input type="number" id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      input = <StudioInput type="number" id={id} aria-required={field.required || undefined} value={value} onChange={(event) => onChange(field, event.target.value)} />;
       break;
     case "password":
-      input = <input type="password" id={id} value={value} autoComplete="new-password" onChange={(event) => onChange(field, event.target.value)} />;
+      input = <StudioInput type="password" id={id} aria-required={field.required || undefined} value={value} autoComplete="new-password" onChange={(event) => onChange(field, event.target.value)} />;
       break;
     case "slider": {
       const [sMin, sMax, sStep] = sliderBoundsOf(field);
@@ -1228,7 +1218,7 @@ function FieldInput({
             value={Number.isFinite(num) ? num : sMin}
             onChange={(event) => onChange(field, event.target.value)}
           />
-          <input
+          <StudioInput
             type="number"
             aria-label={t("objects.slider_value")}
             min={sMin}
@@ -1278,14 +1268,14 @@ function FieldInput({
       const qv = parseQuantityValue(value);
       input = (
         <span className="quantityvalue-field">
-          <input
+          <StudioInput
             type="number"
             id={id}
             aria-label={t("objects.quantity_value")}
             value={qv.value}
             onChange={(event) => onChange(field, JSON.stringify({ value: event.target.value === "" ? null : Number(event.target.value), unit: qv.unit }))}
           />
-          <input
+          <StudioInput
             aria-label={t("objects.quantity_unit")}
             value={qv.unit}
             onChange={(event) => onChange(field, JSON.stringify({ value: qv.value === "" ? null : Number(qv.value), unit: event.target.value }))}
@@ -1315,7 +1305,7 @@ function FieldInput({
       break;
     }
     default:
-      input = <input id={id} value={value} onChange={(event) => onChange(field, event.target.value)} />;
+      input = <StudioInput id={id} aria-required={field.required || undefined} value={value} onChange={(event) => onChange(field, event.target.value)} />;
   }
 
   if (["relation", "relations", "asset", "assets"].includes(field.type)) {
@@ -1484,13 +1474,9 @@ export function CollectionEditor({
       })}
       {allowedKeys.length > 0 && (
         <div className="collection-add">
-          <select value={newKey} onChange={(event) => setNewKey(event.target.value)}>
-            {allowedKeys.map((key) => (
-              <option key={key} value={key}>
-                {key}
-              </option>
-            ))}
-          </select>
+          <StudioSelect value={newKey} onChange={setNewKey}
+            options={allowedKeys.map(key => ({ value: key, label: key }))}
+          />
           <button type="button" onClick={addEntry}>
             <Icon name="add" aria-hidden /> {t("collections.entry_add")}
           </button>
@@ -1537,7 +1523,7 @@ function ColorField({ id, value, onChange }: { id: string; value: string; onChan
           onChange(`rgba(${r}, ${g}, ${b}, ${alpha})`);
         }}
       />
-      <input
+      <StudioInput
         aria-label="RGBA"
         value={value}
         placeholder="rgba(0, 0, 0, 1)"
@@ -1559,7 +1545,7 @@ function LinkField({
   const t = useT();
   return (
     <span className="link-field">
-      <input
+      <StudioInput
         id={id}
         type="url"
         value={value}

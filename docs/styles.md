@@ -101,3 +101,13 @@ after changing spacing rules.
 The object panel removes its top padding when it hosts an embedded object
 grid. The filter toolbar supplies its own padding. Keep the grid flush with
 the toolbar. Normal form tabs keep their panel padding.
+
+## Shared form controls
+
+Use `StudioInput`, `StudioTextarea` and `StudioCheckbox` for native form values and refs. Use `StudioSwitch` for boolean toggles. Pass `disabled` through to controls, including auxiliary actions. Disabled dropdowns omit their named value from form submission.
+
+`StudioField` lays out the label, control, error and hint with one gap. Use `required` on both the field label and the native control where browser validation applies. For inline validation, translate the error, supply a stable `errorId` and link the invalid control with `aria-invalid` and `aria-describedby`. See the tag dialog. Domain validation stays in the host and on the server.
+
+Use `StudioSelect` for string values. Keep the stored key separate from its translated label. Selecting the same key closes the list without firing a change. The host validates required selections. Native selects remain useful for the thumbnail variant overlay and the inline grid editor with its blur and keyboard handling.
+
+Run `tests/form-controls-browser.html` and `tests/field-spacing-browser.html` through Vite to check submission, keyboard selection, errors, disabled actions and spacing.

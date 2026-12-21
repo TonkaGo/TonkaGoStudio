@@ -19,7 +19,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
-import { StudioSwitch } from "../../ui/StudioFormElements";
+import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { LANGUAGE_PRESETS, LanguagePicker, languageFlagCode } from "../../ui/LanguagePicker";
 import { FlagIcon } from "../../ui/FlagIcon";
@@ -201,7 +201,7 @@ export function SettingsTab() {
   const numberField = (key: string, label: string, min: number, max?: number) => (
     <label className="studio-field">
       <span className="studio-field-label">{entry(key)?.label ?? label}</span>
-      <input type="number" min={min} max={max} value={valueOf(key)}
+      <StudioInput type="number" min={min} max={max} value={valueOf(key)}
         onChange={(event) => patch(key, numberOrNull(event.target.value))} />
     </label>
   );
@@ -242,7 +242,7 @@ export function SettingsTab() {
               <>
                 <label className="studio-field">
                   <span className="studio-field-label">{t("settings.main_domain")}</span>
-                  <input value={siteDraft.mainDomain} placeholder="www.example.test"
+                  <StudioInput value={siteDraft.mainDomain} placeholder="www.example.test"
                     onChange={(event) => setSiteDraft({ ...siteDraft, mainDomain: event.target.value })} />
                 </label>
                 <div className="studio-setting">
@@ -255,12 +255,12 @@ export function SettingsTab() {
                 </div>
                 <label className="studio-field">
                   <span className="studio-field-label">{t("settings.default_errordoc")}</span>
-                  <input type="number" min={1} value={siteDraft.errorDocumentId ?? ""}
+                  <StudioInput type="number" min={1} value={siteDraft.errorDocumentId ?? ""}
                     onChange={(event) => setSiteDraft({ ...siteDraft, errorDocumentId: event.target.value === "" ? null : Number(event.target.value) })} />
                 </label>
                 <label className="studio-field">
                   <span className="studio-field-label">{t("settings.mail_from")}</span>
-                  <input value={siteDraft.mailFrom} placeholder={site.effective_mail_from || "info@example.test"}
+                  <StudioInput value={siteDraft.mailFrom} placeholder={site.effective_mail_from || "info@example.test"}
                     onChange={(event) => setSiteDraft({ ...siteDraft, mailFrom: event.target.value })} />
                 </label>
                 <p className="hint">{t("settings.mail_from_hint")}</p>
@@ -287,11 +287,11 @@ export function SettingsTab() {
                   <tr key={kind}>
                     <th scope="row">{{ documents: t("settings.kind_documents"), assets: "Assets", objects: t("settings.kind_objects"), emails: t("settings.kind_emails") }[kind]}</th>
                     <td>
-                      <input type="number" min={1} aria-label={`${t("settings.keep_recent")} (${kind})`} value={valueOf(`versions.keep_steps_${kind}`)}
+                      <StudioInput type="number" min={1} aria-label={`${t("settings.keep_recent")} (${kind})`} value={valueOf(`versions.keep_steps_${kind}`)}
                         onChange={(event) => patch(`versions.keep_steps_${kind}`, numberOrNull(event.target.value))} />
                     </td>
                     <td>
-                      <input type="number" min={1} aria-label={`${t("settings.days")} (${kind})`} value={valueOf(`versions.keep_days_${kind}`)}
+                      <StudioInput type="number" min={1} aria-label={`${t("settings.days")} (${kind})`} value={valueOf(`versions.keep_days_${kind}`)}
                         onChange={(event) => patch(`versions.keep_days_${kind}`, numberOrNull(event.target.value))} />
                     </td>
                   </tr>
@@ -330,7 +330,7 @@ export function SettingsTab() {
                   <span className="settings-source">{t("settings.effective_source")} {mailSource === "env" ? t("settings.source_env") : "Studio"}</span>
                 )}
               </span>
-              <input value={valueOf("mail.debug_to")} placeholder="adresse@example.test, zweite@example.test"
+              <StudioInput value={valueOf("mail.debug_to")} placeholder="adresse@example.test, zweite@example.test"
                 onChange={(event) => patch("mail.debug_to", event.target.value)} />
             </label>
             <p className="hint">{t("settings.debug_mail_hint")}</p>
@@ -689,7 +689,7 @@ function LanguageManager({
             setNewName(preset ? preset.label : languageName(code, locale));
           }}
         />
-        <input
+        <StudioInput
           placeholder={t("settings.language_name_hint")}
           aria-label={t("settings.language_name_hint")}
           value={newName}

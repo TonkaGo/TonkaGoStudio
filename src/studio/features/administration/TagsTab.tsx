@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useId, useCallback, useEffect, useState } from "react";
 import { deleteTag, listTags, saveTag, type Tag } from "../../../api/elements";
 import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
@@ -26,7 +26,10 @@ export function TagsTab() {
   const [query, setQuery] = useState("");
   const [renameTag, setRenameTag] = useState<Tag | null>(null);
   const [creatingParent, setCreatingParent] = useState<number | null | undefined>(undefined);
+  const nameErrorId = useId();
+  const [nameTouched, setNameTouched] = useState(false);
   const [draftName, setDraftName] = useState("");
+  const nameInvalid = nameTouched && !draftName.trim();
   const [draftParent, setDraftParent] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; tag: Tag | null } | null>(null);
@@ -42,12 +45,14 @@ export function TagsTab() {
   const closeDialog = () => {
     setRenameTag(null);
     setCreatingParent(undefined);
+    setNameTouched(false);
     setDraftName("");
   };
 
   const startCreate = (parentId: number | null) => {
     setRenameTag(null);
     setCreatingParent(parentId);
+    setNameTouched(false);
     setDraftName("");
     setDraftParent(parentId);
     setMenu(null);
@@ -56,13 +61,14 @@ export function TagsTab() {
   const startEdit = (tag: Tag) => {
     setCreatingParent(undefined);
     setRenameTag(tag);
+    setNameTouched(false);
     setDraftName(tag.name);
     setDraftParent(tag.parent_id);
     setMenu(null);
   };
 
   const save = async () => {
-    if (!draftName.trim()) return;
+    if (!draftName.trim()) { setNameTouched(true); return; }
     setBusy(true);
     try {
       await saveTag(csrfToken ?? "", {
@@ -128,10 +134,15 @@ export function TagsTab() {
             </>
           }
         >
-          <StudioField label={`${t("tags.name_placeholder")} *`}>
+          <StudioField label={t("tags.name_placeholder")} required
+            error={nameInvalid && t("fields.required")} errorId={nameErrorId}>
             <StudioInput
               autoFocus
               value={draftName}
+              required
+              aria-invalid={nameInvalid || undefined}
+              aria-describedby={nameInvalid ? nameErrorId : undefined}
+              onBlur={() => setNameTouched(true)}
               aria-label={t("tags.name_placeholder")}
               onChange={(event) => setDraftName(event.target.value)}
               disabled={busy}

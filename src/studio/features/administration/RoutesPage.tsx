@@ -194,11 +194,11 @@ export function RoutesPage() {
           )}
         >
           <div className="routes-form">
-            <StudioField label={t("routes.name")} hint={t("routes.name_hint")}>
-              <StudioInput value={draft.name} onChange={(event) => set({ name: event.target.value })} placeholder="shop_product" />
+            <StudioField required label={t("routes.name")} hint={t("routes.name_hint")}>
+              <StudioInput required value={draft.name} onChange={(event) => set({ name: event.target.value })} placeholder="shop_product" />
             </StudioField>
-            <StudioField label={t("routes.pattern")} hint={regexMode ? t("routes.pattern_hint_regex") : t("routes.pattern_hint")}>
-              <StudioInput value={draft.pattern} onChange={(event) => set({ pattern: event.target.value })} placeholder="/shop/{category}/{id:[0-9]+}" />
+            <StudioField required label={t("routes.pattern")} hint={regexMode ? t("routes.pattern_hint_regex") : t("routes.pattern_hint")}>
+              <StudioInput required value={draft.pattern} onChange={(event) => set({ pattern: event.target.value })} placeholder="/shop/{category}/{id:[0-9]+}" />
             </StudioField>
             <StudioField label={t("routes.variables")} hint={t("routes.variables_hint")}>
               <StudioInput value={draft.variables} onChange={(event) => set({ variables: event.target.value })} placeholder="category,id" />
