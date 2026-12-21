@@ -78,3 +78,20 @@ Controls use the locally bundled material symbol font, in React about `Icon`, in
 - **No attachments** to foreign parts: Styles of a new component get their own file.
 - `!important` only for targeted state overrides (e.g. `.grid-row-selected`), otherwise avoid. -IFrame styles (`.tonkago-*` in the layout editor) belong in the partial of the component they inject — they ship with the studio bundle and act in the same-origin preview iframe.
 - The editable workstation injects the inline text field rules along with the other iframe editor rules; they take font and color from the customer template. The inline WYSIWYG mode does not change the styling of the actual text and shows its toolbar outside the layout flow.
+
+## Form row spacing
+
+Use `gap` or `row-gap` in Studio stylesheets to separate field rows. The
+Studio Vite PostCSS hook sets `--studio-label-bottom` alongside those
+declarations. The ordinary label rule in `_forms.scss` inherits the marker
+from the layout, keeping a label's internal spacing independent. A plain
+nested block restores the default margin. The `.object-field-scope`
+fieldset passes spacing through because it uses `display: contents`.
+Checkbox rows and switches retain their own styles.
+
+The hook handles stylesheet declarations at build time. For inline styles
+or separately compiled extensions, set `--studio-label-bottom: 0px` on
+the row container if it supplies its own gap. If a variable can resolve
+to zero, reset the marker to `initial` in the corresponding layout rule.
+Check `tests/field-spacing-browser.html` through the Studio Vite server
+after changing spacing rules.

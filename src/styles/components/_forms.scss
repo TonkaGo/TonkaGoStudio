@@ -17,6 +17,12 @@
   min-height: 0;
 }
 
+// A gap belongs to its immediate layout. Plain nested blocks restart
+// normal spacing. Transparent fieldsets pass the layout through.
+:where(.tab-content, .tab-content :not(label, .object-field-scope)) {
+  --studio-label-bottom: initial;
+}
+
 .tab-content {
   flex: 1;
   min-height: 0;
@@ -26,7 +32,9 @@
   // Stack ordinary fields. Checkbox rows and switches own their layout.
   label:not(.studio-switch):not(:where(:has(> input[type="checkbox"]))) {
     display: block;
-    margin-bottom: var(--tonkago-space-3);
+    // A label's own internal gap must not change its outer margin.
+    --studio-label-bottom: inherit;
+    margin-bottom: var(--studio-label-bottom, var(--tonkago-space-3));
 
     input:not(:where([type="checkbox"])),
     select,
@@ -209,6 +217,10 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--tonkago-space-3);
+}
+
+.object-field-scope {
+  display: contents;
 }
 
 .object-fields {

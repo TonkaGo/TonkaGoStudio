@@ -865,7 +865,7 @@ function ObjectLayoutNode({
         : undefined;
       return (
         <>
-        <fieldset disabled={wholeNull || (isFieldLocked(field) && !adminMode)} style={{ display: "contents" }} title={isFieldLocked(field) && !adminMode ? t("objects.field_locked") : undefined}>
+        <fieldset disabled={wholeNull || (isFieldLocked(field) && !adminMode)} className="object-field-scope" title={isFieldLocked(field) && !adminMode ? t("objects.field_locked") : undefined}>
         <FieldInput
           field={field}
           labelText={translateLayoutText(field.title_key, field.title || field.name, translations)}

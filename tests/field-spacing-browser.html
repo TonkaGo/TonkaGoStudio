@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Studio field spacing</title>
+  <link rel="stylesheet" href="../src/styles/main.scss">
+</head>
+<body>
+  <div class="tab-content">
+    <fieldset class="object-fields">
+      <div class="object-layout">
+        <fieldset class="object-field-scope"><label class="field" id="first">Title<input></label></fieldset>
+        <fieldset class="object-field-scope"><label class="field" id="second">Key<input></label></fieldset>
+      </div>
+    </fieldset>
+    <div class="object-layout-group"><label id="group">Type<input></label></div>
+    <div class="studio-card-fields">
+      <label class="studio-field" id="card">Name<input></label>
+      <div><label id="nested">Plain<input></label></div>
+    </div>
+    <div><label class="studio-field" id="plain">Simple<input></label></div>
+    <label id="checkbox"><input type="checkbox">Active</label>
+  </div>
+  <output id="result"></output>
+  <script>
+    window.addEventListener("load", () => {
+      const el = id => document.getElementById(id);
+      const margin = id => parseFloat(getComputedStyle(el(id)).marginBottom);
+      const gap = parseFloat(getComputedStyle(document.querySelector(".object-layout")).rowGap);
+      const actual = el("second").getBoundingClientRect().top - el("first").getBoundingClientRect().bottom;
+      const pass = gap > 0 && Math.abs(actual - gap) < 0.5 &&
+        ["first", "group", "card", "checkbox"].every(id => margin(id) === 0) &&
+        margin("plain") > 0 && margin("plain") === margin("nested");
+      el("result").textContent = pass ? "PASS" : "FAIL";
+      if (!pass) throw new Error("Unexpected field spacing");
+    });
+  </script>
+</body>
+</html>
