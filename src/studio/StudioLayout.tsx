@@ -127,7 +127,7 @@ export function StudioLayout() {
       active = false;
       unbind();
     };
-  }, [user, navigate]);
+  }, [user, navigate, t]);
 
   // Every tab has its own URL: navigating opens the tab, a reload
   // restores it (and the matching area) from the path.

@@ -278,3 +278,7 @@ Everything else is in the
 ## License
 
 PolyForm Shield 1.0.0, see [LICENSE](LICENSE). The name "TonkaGo" is a trademark, see [TRADEMARK.md](TRADEMARK.md).
+
+## Bundle translations
+
+Run `tonkago translations install` after installing or updating bundles. This adds missing entries and keeps saved edits. In Studio, open **Translations**, select `studio`, then choose **Bundle · <name>**. Edit a cell, save and reload the affected view. The explicit `--overwrite` option resets existing catalog entries across bundles and Core.
