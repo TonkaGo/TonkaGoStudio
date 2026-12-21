@@ -365,3 +365,9 @@ In Translations, keep names such as `{page}` and `{pages}` in every language. Mo
 ## Reference and storage indicators
 
 Administrators can sort **Linked** in the asset and object grids and measure storage in System settings. See [reference and storage conventions](docs/conventions.md#reference-and-storage-indicators).
+
+## Folder lists and columns
+
+Open a document or asset folder in **List** view and select **Columns**.
+Visibility, order and the folder view are saved to your profile. Object
+folders also support class-specific layouts. See [grid conventions](docs/conventions.md#grid-profiles).

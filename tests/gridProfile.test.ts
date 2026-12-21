@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { resolveColumnKeys, type ColumnDef } from "../src/studio/ui/gridProfile";
+import { folderGridKey, resolveColumnKeys, type ColumnDef } from "../src/studio/ui/gridProfile";
 
 const defs: ColumnDef[] = [
   { key: "thumb", label: "Preview", byDefault: true },
@@ -27,4 +27,13 @@ describe("resolveColumnKeys", () => {
   test("removes duplicates", () => {
     expect(resolveColumnKeys(defs, ["name", "name", "size"])).toEqual(["name", "size"]);
   });
+});
+
+test("folder layouts are separate for each kind, folder and class", () => {
+  const keys = [
+    folderGridKey("document", 1), folderGridKey("asset", 1), folderGridKey("object", 1),
+    folderGridKey("object", 2), folderGridKey("object", 1, 2), folderGridKey("object", 1, 3),
+  ];
+  expect(new Set(keys).size).toBe(keys.length);
+  for (const key of keys) expect(key).toMatch(/^[a-z0-9][a-z0-9._-]{0,63}$/);
 });

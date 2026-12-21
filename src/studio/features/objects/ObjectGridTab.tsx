@@ -34,7 +34,7 @@ import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { DataGrid, type GridCellType, type GridColumn, type SortState } from "../../ui/DataGrid";
-import { useGridProfileStore } from "../../ui/gridProfile";
+import { folderGridKey, useGridProfileStore } from "../../ui/gridProfile";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 
 import { Icon } from "../../ui/Icon";
@@ -330,13 +330,15 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
   // Per-user column choice per class (fixed and field columns), stored in the
   // profile on the server. A choice made before in this browser's
   // localStorage (field names only) is moved into the profile once.
-  const profileKey = `obj.${(classKey || "all").toLowerCase().replace(/[^a-z0-9._-]/g, "-")}`.slice(0, 64);
-  const profile = useColumnProfile(profileKey, allColumns);
+  const classProfileKey = `obj.${(classKey || "all").toLowerCase().replace(/[^a-z0-9._-]/g, "-")}`.slice(0, 64);
+  const classId = classes.find((row) => (row.key || row.name) === classKey)?.id;
+  const profileKey = folderId > 0 ? folderGridKey("object", folderId, classId) : classProfileKey;
+  const profile = useColumnProfile(profileKey, allColumns, classProfileKey);
   const columns = profile.columns;
   const profileLoaded = useGridProfileStore((state) => state.loaded);
   const hasProfileLayout = useGridProfileStore((state) => profileKey in state.layouts);
   useEffect(() => {
-    if (!classKey || !profileLoaded || hasProfileLayout) return;
+    if (folderId > 0 || !classKey || !profileLoaded || hasProfileLayout) return;
     const legacyKey = `tonkago:grid:object:${classKey}:columns`;
     try {
       const stored = window.localStorage.getItem(legacyKey);
@@ -351,7 +353,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
     } catch {
       // Ignore corrupt entries.
     }
-  }, [classKey, profileLoaded, hasProfileLayout, fieldColumns, allColumns, profileKey, csrfToken]);
+  }, [folderId, classKey, profileLoaded, hasProfileLayout, fieldColumns, allColumns, profileKey, csrfToken]);
   const visibleFields = useMemo(
     () => fieldColumns.filter((field) => columns.some((column) => column.key === `${FIELD_PREFIX}${field.name}`)),
     [fieldColumns, columns],
@@ -625,7 +627,8 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
         rowKey={(row) => String(row.id)}
         ariaLabel={t("objects.grid_title")}
         loading={loading}
-        storageKey={`objects:${classKey || "all"}`}
+        key={profileKey}
+        storageKey={profileKey}
         selection={{ selected, onChange: setSelected }}
         sort={sort}
         onSortChange={(next) => {

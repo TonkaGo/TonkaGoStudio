@@ -10,6 +10,7 @@ import { listTranslationDomains, listTranslations, type TranslationRow } from ".
 import { useAuthStore } from "../../auth/authStore";
 import { Icon } from "../../ui/Icon";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { useColumnProfile } from "../../ui/useColumnProfile";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { FlagIcon, languageRegionCode } from "../../ui/FlagIcon";
@@ -98,7 +99,6 @@ export function TranslationsTab() {
   const [newKeys, setNewKeys] = useState<string[]>([]);
   const [exportLanguage, setExportLanguage] = useState("");
   const [catalogs, setCatalogs] = useState<Map<string, Map<string, string>>>(new Map());
-  const [hiddenLanguages, setHiddenLanguages] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   // Studio domain only: brick manifest texts (keys brick.…) apart from
   // the studio UI texts.
@@ -154,7 +154,6 @@ export function TranslationsTab() {
 
   const grouped = useMemo(() => groupTranslations(translations), [translations]);
   const languageCodes = [...new Set([...languages.map((language) => language.code), ...translations.map((row) => row.language)])];
-  const visibleLanguages = languageCodes.filter((language) => !hiddenLanguages.includes(language));
   const languageName = (code: string) => languages.find((language) => language.code === code)?.name ?? code;
 
   const bundleScopes = useMemo(() => [...new Set([...grouped.keys()]
@@ -344,6 +343,7 @@ export function TranslationsTab() {
     {
       key: "key",
       header: t("translations.key"),
+      required: true,
       width: 280,
       mono: true,
       value: (row) => row.key,
@@ -355,8 +355,9 @@ export function TranslationsTab() {
         </>
       ),
     },
-    ...visibleLanguages.map<GridColumn<KeyRow>>((code) => ({
+    ...languageCodes.map<GridColumn<KeyRow>>((code) => ({
       key: `lang:${code}`,
+      label: `${languageName(code)} (${code})`,
       header: (
         <span className="translations-lang-head">
           <FlagIcon code={languageRegionCode(code)} size={14} /> {languageName(code)} <span>({code})</span>
@@ -375,6 +376,9 @@ export function TranslationsTab() {
       },
     })),
   ];
+
+  const profile = useColumnProfile(domain === "studio" ? "translations.studio" : "translations.content", columns);
+  const visibleLanguages = profile.columns.filter((column) => column.key.startsWith("lang:")).map((column) => column.key.slice(5));
 
   return (
     <AdminWorkspace
@@ -407,6 +411,7 @@ export function TranslationsTab() {
               </select>
             </span>
           )}
+          {profile.control}
           <details className="translations-language-filter" title={t("translations.toggle_languages")}>
             <summary>
               <Icon name="translate" aria-hidden /> {t("languages.title")}
@@ -416,10 +421,10 @@ export function TranslationsTab() {
             <div>
               {languageCodes.map((code) => (
                 <label key={code}>
-                  <StudioCheckbox checked={!hiddenLanguages.includes(code)} onChange={(event) => {
-                    setHiddenLanguages((current) => event.target.checked
-                      ? current.filter((item) => item !== code)
-                      : [...current, code]);
+                  <StudioCheckbox checked={visibleLanguages.includes(code)} disabled={profile.busy} onChange={(event) => {
+                    const key = `lang:${code}`;
+                    const keys = profile.columns.map((column) => column.key);
+                    void profile.save(event.target.checked ? [...keys, key] : keys.filter((item) => item !== key));
                   }} />
                   <FlagIcon code={languageRegionCode(code)} size={16} /> {languageName(code)} ({code})
                 </label>
@@ -532,7 +537,7 @@ export function TranslationsTab() {
       <DataGrid
         ariaLabel={t("translations.title")}
         rows={rows}
-        columns={columns}
+        columns={profile.columns}
         rowKey={(row) => row.key}
         storageKey={`translations-${domain}`}
         loading={loadedDomain !== domain}

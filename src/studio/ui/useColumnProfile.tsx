@@ -1,7 +1,7 @@
 // Per-user column layout of a grid: the user's choice (which columns, in
 // which order) lives in the profile on the server; the hook returns the
 // visible columns and a "Columns" button that opens the chooser.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 import { useAuthStore } from "../auth/authStore";
 import { useT } from "../i18n";
@@ -22,14 +22,18 @@ export function columnDefsOf<R>(columns: GridColumn<R>[]): ColumnDef[] {
   }));
 }
 
-export function useColumnProfile<R>(gridKey: string, all: GridColumn<R>[]): { columns: GridColumn<R>[]; control: ReactNode } {
+export function useColumnProfile<R>(gridKey: string, all: GridColumn<R>[], fallbackKey?: string) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
-  const saved = useGridProfileStore((state) => state.layouts[gridKey]);
+  const owner = useAuthStore((state) => state.user?.id);
+  const saved = useGridProfileStore((state) => state.owner === owner
+    ? state.layouts[gridKey] ?? (fallbackKey ? state.layouts[fallbackKey] : undefined)
+    : undefined);
+  const loaded = useGridProfileStore((state) => state.owner === owner && state.loaded);
   const loadProfile = useGridProfileStore((state) => state.load);
   useEffect(() => {
-    void loadProfile();
-  }, [loadProfile]);
+    if (owner != null) void loadProfile(owner);
+  }, [loadProfile, owner]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -49,9 +53,10 @@ export function useColumnProfile<R>(gridKey: string, all: GridColumn<R>[]): { co
     }
   };
 
+  const save = (keys: string[]) => run(() => useGridProfileStore.getState().save(csrfToken ?? "", gridKey, keys));
   const control = (
     <>
-      <button type="button" className="ghost" title={t("grid.columns_title")} onClick={() => setOpen(true)}>
+      <button type="button" className="ghost" disabled={!loaded || busy} title={t("grid.columns_title")} onClick={() => setOpen(true)}>
         <Icon name="view_column" aria-hidden /> {t("grid.columns")}
       </button>
       {open && (
@@ -59,12 +64,12 @@ export function useColumnProfile<R>(gridKey: string, all: GridColumn<R>[]): { co
           defs={defs}
           visible={visibleKeys}
           busy={busy}
-          onSave={(keys) => void run(() => useGridProfileStore.getState().save(csrfToken ?? "", gridKey, keys))}
+          onSave={(keys) => void save(keys)}
           onReset={() => void run(() => useGridProfileStore.getState().reset(csrfToken ?? "", gridKey))}
           onClose={() => setOpen(false)}
         />
       )}
     </>
   );
-  return { columns, control };
+  return { columns, control, save, busy: busy || !loaded };
 }

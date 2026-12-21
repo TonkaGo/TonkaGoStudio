@@ -18,6 +18,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { useAuthStore } from "../auth/authStore";
 import { useT } from "../i18n";
 import { messageOf } from "../shared/messages";
 import { Icon } from "./Icon";
@@ -89,6 +90,8 @@ export interface DataGridProps<R> {
   loading?: boolean;
   /** Double-click / Enter on a read-only cell opens the row (element grids). */
   onRowOpen?: (row: R) => void;
+  /** Read-only folder lists use single-click navigation. */
+  openOnClick?: boolean;
   /** Right-click on a row (element grids show their context menu). */
   onRowContextMenu?: (row: R, event: ReactMouseEvent) => void;
   /** Persists column widths in localStorage under this key. */
@@ -251,13 +254,16 @@ export function DataGrid<R>({
   empty,
   loading,
   onRowOpen,
+  openOnClick = false,
   onRowContextMenu,
-  storageKey,
+  storageKey: gridStorageKey,
   focusRequest,
   sort: controlledSort,
   onSortChange,
 }: DataGridProps<R>) {
   const t = useT();
+  const owner = useAuthStore((state) => state.user?.id);
+  const storageKey = gridStorageKey && `${owner}.${gridStorageKey}`;
   const tableRef = useRef<HTMLTableElement>(null);
   const [localSort, setLocalSort] = useState<SortState>(null);
   const serverSorted = onSortChange !== undefined;
@@ -267,6 +273,7 @@ export function DataGrid<R>({
   const [dropCell, setDropCell] = useState<string | null>(null);
   const [pending, setPending] = useState<Map<string, Pending>>(new Map());
   const [widths, setWidths] = useState<Record<string, number>>(() => loadWidths(storageKey));
+  useEffect(() => setWidths(loadWidths(storageKey)), [storageKey]);
 
   const sortedRows = useMemo(() => {
     if (!sort || serverSorted) return rows;
@@ -565,13 +572,14 @@ export function DataGrid<R>({
                       onFocus={() => setActive({ row: rowIndex, col: colIndex })}
                       onClick={(event) => {
                         setActive({ row: rowIndex, col: colIndex });
+                        if (openOnClick && !editable && event.detail === 1) onRowOpen?.(row);
                         // Checkboxes and selects edit with a single click.
                         if (editable && column.type === "checkbox" && (event.target as HTMLElement).tagName !== "INPUT") {
                           startEdit(rowIndex, colIndex);
                         }
                       }}
                       onDoubleClick={() => {
-                        if (!startEdit(rowIndex, colIndex) && onRowOpen) onRowOpen(row);
+                        if (!openOnClick && !startEdit(rowIndex, colIndex) && onRowOpen) onRowOpen(row);
                       }}
                       onKeyDown={(event) => onCellKeyDown(event, rowIndex, colIndex)}
                       onDragOver={column.drop ? (event) => {

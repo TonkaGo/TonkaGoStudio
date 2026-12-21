@@ -1,11 +1,17 @@
 // FolderOverview: the shared folder page of documents and assets —
 // head (folder icon, name, path, counts per type), a filter and a
-// tiles/list switch (remembered per kind), then the children as
+// tiles/list switch (remembered per profile and folder), then the children as
 // cards with a preview tile or as a compact list. Hosts map their
 // rows to FolderOverviewItem; opening a child stays with the host.
 import { useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
 import { useT } from "../i18n";
+import { useAuthStore } from "../auth/authStore";
+import { DataGrid } from "./DataGrid";
+import { messageOf } from "../shared/messages";
+import { pushErrorToast } from "./toastStore";
+import { folderGridKey, useGridProfileStore } from "./gridProfile";
+import { useColumnProfile } from "./useColumnProfile";
 import { Icon } from "./Icon";
 import { StudioSearchInput } from "./StudioFormElements";
 
@@ -30,6 +36,7 @@ type ViewMode = "tiles" | "list";
 
 export function FolderOverview({
   kind,
+  folderId,
   name,
   path,
   items,
@@ -39,6 +46,7 @@ export function FolderOverview({
   onItemContextMenu,
 }: {
   kind: "document" | "asset";
+  folderId: number;
   name: string;
   path: string;
   items: FolderOverviewItem[];
@@ -49,12 +57,38 @@ export function FolderOverview({
   onItemContextMenu?: (item: FolderOverviewItem, event: ReactMouseEvent) => void;
 }) {
   const t = useT();
-  const storageKey = `tonkago.folderView.${kind}`;
-  const [view, setView] = useState<ViewMode>(() => (localStorage.getItem(storageKey) === "list" ? "list" : "tiles"));
+  const owner = useAuthStore((state) => state.user?.id);
+  const profileKey = folderGridKey(kind, folderId);
+  const profile = useColumnProfile<FolderOverviewItem>(profileKey, [
+    { key: "preview", header: t("common.preview"), width: 105, sortable: false,
+      render: (item) => <span className="folder-list-preview"><span>{item.preview}</span></span> },
+    { key: "name", header: t("common.name"), required: true, width: 280,
+      render: (item) => <span title={item.sub ?? item.name}><strong>{item.name}</strong>
+        {item.sub && <span className="folder-list-sub">{item.sub}</span>}</span> },
+    { key: "typeLabel", header: t("common.type"), width: 150,
+      render: (item) => <span className="studio-pill">{item.typeLabel}</span> },
+    { key: "details", header: t("folder.details"), width: 210, sortable: false,
+      render: (item) => <span className="folder-list-details">{item.status}{item.meta && <span>{item.meta}</span>}</span> },
+    { key: "updatedAt", header: t("common.modified"), width: 185,
+      render: (item) => item.updatedAt ? new Date(item.updatedAt).toLocaleString() : "" },
+    { key: "id", header: "ID", width: 85, hidden: true, mono: true },
+  ]);
+  const csrf = useAuthStore((state) => state.csrfToken);
+  const viewKey = `${profileKey}.view`;
+  const savedView = useGridProfileStore((state) => state.owner === owner ? state.layouts[viewKey]?.[0] : undefined);
+  const view = savedView === "list" ? "list" : "tiles";
+  const [savingView, setSavingView] = useState(false);
   const [query, setQuery] = useState("");
-  const changeView = (next: ViewMode) => {
-    setView(next);
-    localStorage.setItem(storageKey, next);
+  const changeView = async (next: ViewMode) => {
+    if (next === view || savingView) return;
+    setSavingView(true);
+    try {
+      await useGridProfileStore.getState().save(csrf ?? "", viewKey, [next]);
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      setSavingView(false);
+    }
   };
 
   const sorted = useMemo(
@@ -95,11 +129,12 @@ export function FolderOverview({
           clearLabel={t("common.search")}
           onChange={(event) => setQuery(event.target.value)}
         />
+        {view === "list" && profile.control}
         <div className="folder-overview-views" role="radiogroup" aria-label={t("folder.view")}>
-          <button type="button" role="radio" aria-checked={view === "tiles"} className={view === "tiles" ? "is-active" : undefined} title={t("folder.view_tiles")} aria-label={t("folder.view_tiles")} onClick={() => changeView("tiles")}>
+          <button type="button" disabled={profile.busy || savingView} role="radio" aria-checked={view === "tiles"} className={view === "tiles" ? "is-active" : undefined} title={t("folder.view_tiles")} aria-label={t("folder.view_tiles")} onClick={() => changeView("tiles")}>
             <Icon name="grid_view" aria-hidden />
           </button>
-          <button type="button" role="radio" aria-checked={view === "list"} className={view === "list" ? "is-active" : undefined} title={t("folder.view_list")} aria-label={t("folder.view_list")} onClick={() => changeView("list")}>
+          <button type="button" disabled={profile.busy || savingView} role="radio" aria-checked={view === "list"} className={view === "list" ? "is-active" : undefined} title={t("folder.view_list")} aria-label={t("folder.view_list")} onClick={() => changeView("list")}>
             <Icon name="view_list" aria-hidden />
           </button>
         </div>
@@ -135,36 +170,19 @@ export function FolderOverview({
           ))}
         </ul>
       ) : (
-        <table className="studio-card-table folder-overview-list">
-          <thead>
-            <tr>
-              <th className="folder-list-preview" aria-hidden />
-              <th>{t("common.name")}</th>
-              <th>{t("common.type")}</th>
-              <th>{t("folder.details")}</th>
-              <th>{t("common.modified")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((item) => (
-              <tr key={item.id} tabIndex={0} onClick={() => onOpen(item)} onContextMenu={onItemContextMenu ? (event) => { event.preventDefault(); onItemContextMenu(item, event); } : undefined} onKeyDown={(event) => { if (event.key === "Enter") onOpen(item); }}>
-                <td className="folder-list-preview"><span>{item.preview}</span></td>
-                <td>
-                  <strong>{item.name}</strong>
-                  {item.sub && <span className="folder-list-sub">{item.sub}</span>}
-                </td>
-                <td><span className="studio-pill">{item.typeLabel}</span></td>
-                <td>
-                  <span className="folder-list-details">
-                    {item.status}
-                    {item.meta && <span>{item.meta}</span>}
-                  </span>
-                </td>
-                <td className="folder-list-date">{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="folder-overview-list">
+          <DataGrid
+            key={profileKey}
+            ariaLabel={path || name || "/"}
+            storageKey={profileKey}
+            rows={visible}
+            columns={profile.columns}
+            rowKey={(item) => String(item.id)}
+            onRowOpen={onOpen}
+            openOnClick
+            onRowContextMenu={onItemContextMenu}
+          />
+        </div>
       )}
     </div>
   );

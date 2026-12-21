@@ -73,6 +73,7 @@ export function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPo
     <>
     <FolderOverview
       kind="asset"
+      folderId={asset.id}
       name={asset.filename || "/"}
       path={asset.path}
       items={items}

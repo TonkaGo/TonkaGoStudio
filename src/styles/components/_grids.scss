@@ -446,7 +446,7 @@
     margin-inline: var(--tonkago-space-4);
   }
 
-  > .page-toolbar + * {
+  > .page-toolbar + :not(.data-grid-wrap) {
     margin-top: var(--tonkago-space-3);
   }
 
@@ -455,6 +455,19 @@
   }
 
   > .grid-pagination {
+    margin-top: var(--tonkago-space-2);
+  }
+}
+
+// The embedded grid toolbar provides its own top padding.
+.object-panel-content:has(> [role="tabpanel"] > .object-grid.is-embedded) {
+  padding-top: 0;
+}
+
+.object-grid.is-embedded {
+  gap: 0;
+
+  > :not(.page-toolbar) + * {
     margin-top: var(--tonkago-space-2);
   }
 }
@@ -526,6 +539,7 @@
 
 .folder-overview-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--tonkago-space-2);
 
@@ -703,12 +717,11 @@
 }
 
 .folder-overview-list {
-  border: 1px solid var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius-lg);
-  border-collapse: separate;
-  border-spacing: 0;
-  overflow: hidden;
-  background: var(--tonkago-color-surface);
+  min-width: 0;
+
+  .data-grid td {
+    height: 3.25rem;
+  }
 
   tbody tr {
     cursor: pointer;
