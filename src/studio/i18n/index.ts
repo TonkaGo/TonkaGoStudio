@@ -24,7 +24,10 @@ export type TranslateParams = Record<string, string | number>;
 
 function interpolate(text: string, params?: TranslateParams): string {
   if (!params) return text;
-  return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match));
+  return text.replace(/\{\{?(\w+)\}\}?/g, (match, name: string) => {
+    if (match.length !== name.length + 2 || !Object.hasOwn(params, name)) return match;
+    return params[name] == null ? match : String(params[name]);
+  });
 }
 
 export const FALLBACK_LANGUAGE = "en";

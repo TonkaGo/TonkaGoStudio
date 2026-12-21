@@ -96,7 +96,7 @@ export function TreePager({ page, pages, onPage }: { page: number; pages: number
         <Icon name="keyboard_arrow_left" aria-hidden />
       </button>
       <span>
-        {t("common.page")} {page} / {pages}
+        {t("common.page_of", { page, pages })}
       </span>
       <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label={t("common.next")}>
         <Icon name="keyboard_arrow_right" aria-hidden />

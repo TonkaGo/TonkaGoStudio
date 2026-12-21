@@ -318,7 +318,7 @@ export function AssetGridTab() {
           <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
         </button>
         <span>
-          {t("common.page")} {page} / {pages}
+          {t("common.page_of", { page, pages })}
         </span>
         <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
           {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
