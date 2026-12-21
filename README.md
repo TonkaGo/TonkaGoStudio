@@ -399,3 +399,10 @@ Delete confirmations start on **Cancel**. Use the arrow keys to move between men
 ## Drag and drop
 
 A line marks insertion before or after a row. A solid outline marks a compatible target. A dashed red outline marks an incompatible target. Hold the pointer near the top or bottom of a scrollable list to scroll. The existing move buttons remain available for ordered references and bricks. See [drag conventions](docs/conventions.md#drag-and-drop-feedback).
+
+## Concurrent editing
+
+Start editing to acquire the element lock. If another editor is named in
+the banner, coordinate with them before taking over. If the server reports
+a newer version, copy local changes before reloading. See the
+[editor lifecycle](docs/architecture.md#concurrent-editing).

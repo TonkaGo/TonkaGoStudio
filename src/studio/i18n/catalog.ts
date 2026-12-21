@@ -1386,6 +1386,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"errors.bad_request": "Invalid request data.",
 	"errors.forbidden": "Insufficient permissions.",
 	"errors.not_found": "Not found.",
+	"errors.document_version_conflict": "A newer version exists. Copy your changes before reloading, then compare them with the latest version.",
 	"errors.conflict": "Conflict — please try again.",
 	"errors.unavailable": "Not available.",
 	"errors.invalid_credentials": "Invalid credentials.",

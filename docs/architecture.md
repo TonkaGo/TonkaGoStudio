@@ -208,3 +208,17 @@ The [UI catalog](sdk-ui.md) in `src/studio/sdk/studioUi.ts` is an explicit list 
 Studio loads the registry for the signed-in user before importing the native SDK. Module tabs also use the workspace lazy loader. Pending registry and import results are checked before starting another module after the session changes. A module already executing owns its async work. Check current permissions on every server request.
 
 Specialized controls still exist. Examples include the inline grid cell editor, login language picker, two property selectors, two thumbnail variant selectors and the document editor's portal menu. An iframe is an independent document and does not inherit React components.
+
+## Concurrent editing
+
+`useEditLock` checks the active element on activation, window focus and
+every 30 seconds while visible. A rejected acquisition or renewal refreshes
+the owner in `EditLockBanner`. A read-only visit from another tab of the
+same account does not claim the existing lock for release on close.
+
+DocumentTab keeps the loaded `base_version` through queued writes and
+advances it only after successful save, publish, restore or a fresh load.
+An HTTP 409 leaves local edits available for comparison. ObjectTab uses
+the object version for its own save flow. Do not automatically retry a
+conflict with a fresh version number. An account shares its private draft
+across tabs, and independently saved properties remain separate.

@@ -543,6 +543,7 @@ export function DocumentTab({ documentId }: Props) {
   const draftRevisionRef = useRef(0);
   const ownDraftRef = useRef(false);
   const beforeAIRef = useRef<{ areas: AreaData; flats: FlatEditables } | null>(null);
+  const baseVersionRef = useRef<number | undefined>(undefined);
   const editableRevisionRef = useRef(0);
   const committedRevisionRef = useRef(0);
   const manualWritesRef = useRef(0);
@@ -550,16 +551,16 @@ export function DocumentTab({ documentId }: Props) {
   const savedSettingsRevisionRef = useRef(0);
   const csrfRef = useRef(csrfToken);
   csrfRef.current = csrfToken;
-  const autoSaveQueueRef = useRef<ReturnType<typeof createAutosaveQueue<{ payload: string; revision: number }>> | null>(null);
+  const autoSaveQueueRef = useRef<ReturnType<typeof createAutosaveQueue<{ payload: ReturnType<typeof buildEditablesPayload>; revision: number }>> | null>(null);
 
   useEffect(() => {
     const queue = createAutosaveQueue(
-      async ({ payload, revision }: { payload: string; revision: number }) => {
+      async ({ payload, revision }: { payload: ReturnType<typeof buildEditablesPayload>; revision: number }) => {
         if (revision <= committedRevisionRef.current) return;
         if (!await refreshAutoSaveSetting()) return;
         // AutoSave writes the private draft (rule 3): no version, the
         // explicit save or publish later discards it.
-        await apiFetch(`/documents/${documentId}/draft`, { method: "PUT", body: payload }, csrfRef.current ?? "");
+        await apiFetch(`/documents/${documentId}/draft`, { method: "PUT", body: JSON.stringify({ editables: payload, base_version: baseVersionRef.current }) }, csrfRef.current ?? "");
         committedRevisionRef.current = Math.max(committedRevisionRef.current, revision);
       },
       () => {
@@ -634,6 +635,7 @@ export function DocumentTab({ documentId }: Props) {
    ;
     const loaded = await getDocument(documentId, { workingEditables: true });
     if (isCurrent && !isCurrent()) return;
+    baseVersionRef.current = loaded.base_version;
     setDocument(loaded);
     setSettings({
       ...emptySettings(loaded.template || DEFAULT_TEMPLATE),
@@ -701,7 +703,7 @@ export function DocumentTab({ documentId }: Props) {
     if (autoSaveEnabled !== true) return;
     const revision = editableRevisionRef.current;
     if (revision <= committedRevisionRef.current) return;
-    const payload = JSON.stringify({ editables: buildEditablesPayload() });
+    const payload = buildEditablesPayload();
     const timer = window.setTimeout(() => {
       if (editorRef.current?.validateEditables(false)) return;
       autoSaveQueueRef.current?.submit({ payload, revision });
@@ -773,8 +775,8 @@ export function DocumentTab({ documentId }: Props) {
           const validation = editorRef.current ? editorRef.current.validateEditables(false) : t("documents.editor_unavailable");
           if (validation) throw new EditableValidationError(validation);
         }
-        if (document.type !== "folder") {
-          const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
+        if (document.type !== "folder" && (!isEditable || settingsRevision !== savedSettingsRevisionRef.current)) {
+          const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings, baseVersionRef.current);
           setDocument(updated);
           savedSettingsRevisionRef.current = settingsRevision;
         }
@@ -783,9 +785,10 @@ export function DocumentTab({ documentId }: Props) {
           if (validation) throw new EditableValidationError(validation);
           const response = await apiFetch(`/documents/${documentId}/save`, {
             method: "POST",
-            body: JSON.stringify({ editables: buildEditablesPayload() }),
+            body: JSON.stringify({ editables: buildEditablesPayload(), base_version: baseVersionRef.current }),
           }, csrfToken ?? "");
           const result = await response.json() as { version: number };
+          baseVersionRef.current = result.version;
           committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
           notifySuccess(t("documents.saved_version", { version: result.version }));
         } else {
@@ -826,7 +829,7 @@ export function DocumentTab({ documentId }: Props) {
       const revision = editableRevisionRef.current;
       await apiFetch(`/documents/${documentId}/draft`, {
         method: "PUT",
-        body: JSON.stringify({ editables: buildEditablesPayload() }),
+        body: JSON.stringify({ editables: buildEditablesPayload(), base_version: baseVersionRef.current }),
       }, csrfRef.current ?? "");
       committedRevisionRef.current = Math.max(committedRevisionRef.current, revision);
       draftRevisionRef.current = revision;
@@ -956,8 +959,8 @@ export function DocumentTab({ documentId }: Props) {
           const validation = editorRef.current ? editorRef.current.validateEditables(true) : t("documents.editor_unavailable");
           if (validation) throw new EditableValidationError(validation);
         }
-        if (document.type !== "folder") {
-          const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings);
+        if (document.type !== "folder" && (!isEditable || settingsRevision !== savedSettingsRevisionRef.current)) {
+          const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings, baseVersionRef.current);
           setDocument(updated);
           savedSettingsRevisionRef.current = settingsRevision;
         }
@@ -965,7 +968,8 @@ export function DocumentTab({ documentId }: Props) {
           const validation = editorRef.current ? editorRef.current.validateEditables(true) : t("documents.editor_unavailable");
           if (validation) throw new EditableValidationError(validation);
         }
-        const result = await publishDocument(csrfToken ?? "", documentId, buildEditablesPayload());
+        const result = await publishDocument(csrfToken ?? "", documentId, buildEditablesPayload(), baseVersionRef.current);
+        baseVersionRef.current = result.version;
         committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
         notifySuccess(t("objects.published_version", { version: result.version }));
         if (warmOnPublish && document.type === "document") {
@@ -1014,7 +1018,8 @@ export function DocumentTab({ documentId }: Props) {
     setBusy(true);
     try {
       await queue.run(async () => {
-        const result = await restoreDocumentVersion(csrfToken ?? "", documentId, version);
+        const result = await restoreDocumentVersion(csrfToken ?? "", documentId, version, baseVersionRef.current);
+        baseVersionRef.current = result.version;
         committedRevisionRef.current = Math.max(committedRevisionRef.current, editableRevision);
         const isCurrent = () => editableRevision === editableRevisionRef.current && settingsRevision === settingsRevisionRef.current;
         if (isCurrent()) {

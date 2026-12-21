@@ -3,7 +3,7 @@
 // and surfaces a foreign holder as a takeover prompt.
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { apiFetch, apiUrl } from "../api/client";
+import { ApiError, apiFetch, apiUrl } from "../api/client";
 import type { ElementKind } from "../api/elements";
 import { useAuthStore } from "./auth/authStore";
 import { useTabsStore } from "./workspace/tabsStore";
@@ -19,6 +19,7 @@ const RENEW_INTERVAL_MS = 5 * 60 * 1000;
 
 export function useEditLock(kind: ElementKind, id: number) {
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const active = useTabsStore((state) => state.activeKey === `${kind}:${id}`);
   const dirty = useTabsStore((state) => (state.tabs.find((tab) => tab.key === `${kind}:${id}`)?.dirty ?? false));
   const [foreignHolder, setForeignHolder] = useState<string | null>(null);
   const [holdingLock, setHoldingLock] = useState(false);
@@ -28,56 +29,64 @@ export function useEditLock(kind: ElementKind, id: number) {
 
   const path = `/elements/${kind}/${id}/editlock`;
 
-  // Initial check: a foreign holder becomes a takeover prompt.
-  useEffect(() => {
-    let cancelled = false;
-    void apiFetch(path)
-      .then((response) => response.json() as Promise<EditLockState>)
-      .then((state) => {
-        if (cancelled) {
-          return;
-        }
-        if (state.locked && !state.mine) {
-          setForeignHolder(state.username || "ein anderer Benutzer");
-        } else if (state.locked && state.mine) {
-          setHoldingLock(true);
-          holdingRef.current = true;
-        }
-      })
-      .catch(() => {
-        // Lock service unavailable — edit freely.
-      });
-    return () => {
-      cancelled = true;
-    };
+  const generation = useRef(0);
+  const acquired = useCallback(() => {
+    generation.current++;
+    setForeignHolder(null);
+    setHoldingLock(true);
+    holdingRef.current = true;
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const check = ++generation.current;
+    try {
+      const response = await apiFetch(path);
+      const state = await response.json() as EditLockState;
+      if (check !== generation.current) return;
+      // A second tab of this account must not release the first tab's lock.
+      if (!state.mine) {
+        holdingRef.current = false;
+        setHoldingLock(false);
+      }
+      setForeignHolder(state.locked && !state.mine ? state.username || "ein anderer Benutzer" : null);
+    } catch {
+      // Preserve the last known owner during transient network errors.
+    }
   }, [path]);
 
-  // Acquire on the clean → dirty transition.
-  const prevDirty = useRef(false);
   useEffect(() => {
-    if (dirty && !prevDirty.current && !holdingRef.current && foreignHolder === null) {
-      void apiFetch(path, { method: "POST" }, tokenRef.current ?? "")
-        .then(() => {
-          setHoldingLock(true);
-          holdingRef.current = true;
-        })
-        .catch(() => {
-          // The lock stays optional; saving still goes through rights.
-        });
-    }
-    prevDirty.current = dirty;
-  }, [dirty, foreignHolder, path]);
+    if (!active) return;
+    const checkVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    void refresh();
+    window.addEventListener("focus", checkVisible);
+    const timer = window.setInterval(checkVisible, 30000);
+    return () => {
+      generation.current++;
+      window.removeEventListener("focus", checkVisible);
+      window.clearInterval(timer);
+    };
+  }, [active, refresh]);
 
-  // Renewal while held.
-  useEffect(() => {
-    if (!holdingLock) {
-      return;
+  const acquire = useCallback(async () => {
+    try {
+      await apiFetch(path, { method: "POST" }, tokenRef.current ?? "");
+      acquired();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) await refresh();
     }
-    const timer = window.setInterval(() => {
-      void apiFetch(path, { method: "POST" }, tokenRef.current ?? "").catch(() => undefined);
-    }, RENEW_INTERVAL_MS);
+  }, [path, acquired, refresh]);
+
+  useEffect(() => {
+    if (dirty && !holdingLock && !foreignHolder) void acquire();
+  }, [dirty, holdingLock, foreignHolder, acquire]);
+
+  useEffect(() => {
+    if (!holdingLock) return;
+    const timer = window.setInterval(() => void acquire(), RENEW_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [holdingLock, path]);
+  }, [holdingLock, acquire]);
 
   // Release on unmount (keepalive so the tab close survives it).
   useEffect(() => {
@@ -98,13 +107,9 @@ export function useEditLock(kind: ElementKind, id: number) {
   // Takeover releases the foreign lock and acquires it.
   const takeover = useCallback(() => {
     void apiFetch(`${path}/takeover`, { method: "POST" }, tokenRef.current ?? "")
-      .then(() => {
-        setForeignHolder(null);
-        setHoldingLock(true);
-        holdingRef.current = true;
-      })
-      .catch(() => undefined);
-  }, [path]);
+      .then(acquired)
+      .catch(() => void refresh());
+  }, [path, acquired, refresh]);
 
   return { foreignHolder, takeover, holdingLock };
 }
