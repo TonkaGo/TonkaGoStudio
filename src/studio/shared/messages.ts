@@ -12,6 +12,7 @@ const BACKEND_CODE_KEYS: Record<string, string> = {
   forbidden: "errors.forbidden",
   not_found: "errors.not_found",
   conflict: "errors.conflict",
+  document_version_conflict: "errors.document_version_conflict",
   unavailable: "errors.unavailable",
   invalid_credentials: "errors.invalid_credentials",
   validation_failed: "errors.validation_failed",

@@ -118,7 +118,7 @@ export async function createDocument(
   return apiJson<Document>("/documents", { method: "POST", body: JSON.stringify(input) }, csrfToken);
 }
 
-export async function getDocument(id: number, options?: { workingEditables?: boolean }): Promise<Document & { editables: DocumentEditableRow[] }> {
+export async function getDocument(id: number, options?: { workingEditables?: boolean }): Promise<Document & { base_version?: number; editables: DocumentEditableRow[] }> {
   const suffix = options?.workingEditables ? "?editables=working" : "";
   return apiJson<Document & { editables: DocumentEditableRow[] }>(`/documents/${id}${suffix}`);
 }
@@ -143,10 +143,11 @@ export async function updateDocumentSettings(
     link_document_id: number | null;
     link_asset_id: number | null;
   },
+  baseVersion?: number,
 ): Promise<Document> {
   return apiJson<Document>(`/documents/${id}/settings`, {
     method: "PUT",
-    body: JSON.stringify(settings),
+    body: JSON.stringify({ ...settings, base_version: baseVersion }),
   }, csrfToken);
 }
 
@@ -154,10 +155,11 @@ export async function publishDocument(
   csrfToken: string,
   id: number,
   editables: DocumentEditableRow[],
+  baseVersion?: number,
 ): Promise<{ version: number }> {
   return apiJson<{ version: number }>(`/documents/${id}/publish`, {
     method: "POST",
-    body: JSON.stringify({ editables }),
+    body: JSON.stringify({ editables, base_version: baseVersion }),
   }, csrfToken);
 }
 
@@ -199,10 +201,10 @@ export function listDocumentVersions(id: number): Promise<DocumentVersion[]> {
 
 // restoreDocumentVersion loads an old version into the working draft:
 // preview and editor show it, publishing makes it live.
-export async function restoreDocumentVersion(csrfToken: string, id: number, version: number): Promise<{ version: number }> {
+export async function restoreDocumentVersion(csrfToken: string, id: number, version: number, baseVersion?: number): Promise<{ version: number }> {
   return apiJson<{ version: number }>(`/documents/${id}/restore`, {
     method: "POST",
-    body: JSON.stringify({ version }),
+    body: JSON.stringify({ version, base_version: baseVersion }),
   }, csrfToken);
 }
 
