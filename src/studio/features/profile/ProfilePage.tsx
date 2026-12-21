@@ -22,12 +22,9 @@ import { StudioSwitch } from "../../ui/StudioFormElements";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useTabsStore } from "../../workspace/tabsStore";
+import { profileInitial } from "./profileInitial";
 
 const TAB_KEY = "profile:0";
-
-export function profileInitial(user: Pick<User, "display_name" | "username">): string {
-  return (user.display_name.trim().charAt(0) || user.username.charAt(0)).toUpperCase();
-}
 
 export function ProfilePage() {
   const t = useT();

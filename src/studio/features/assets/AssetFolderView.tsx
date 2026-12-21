@@ -11,7 +11,7 @@ import { AssetThumb } from "../../ui/AssetThumb";
 import { FolderOverview, type FolderOverviewItem } from "../../ui/FolderOverview";
 import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
-import { formatSize, thumbnailURL } from "./AssetGridTab";
+import { formatSize, thumbnailURL } from "./assetDisplay";
 import { useAssetMenu } from "./useAssetMenu";
 
 const ASSET_TYPE_KEYS: Record<string, string> = {

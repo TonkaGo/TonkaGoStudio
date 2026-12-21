@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { listAssetChildren, type Asset } from "../../api/assets";
-import { thumbnailURL } from "../features/assets/AssetGridTab";
+import { thumbnailURL } from "../features/assets/assetDisplay";
 import { AssetThumb } from "./AssetThumb";
 import { VideoAssetThumb } from "./VideoAssetThumb";
 

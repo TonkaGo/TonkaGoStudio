@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { formatSize } from "../src/studio/features/assets/AssetGridTab";
+import { formatSize } from "../src/studio/features/assets/assetDisplay";
 
 describe("formatSize", () => {
   test("uses the largest fitting unit with two decimals", () => {

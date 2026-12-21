@@ -41,6 +41,17 @@ languages of the website.
 
 ## Guide
 
+### Opening tabs
+
+The dashboard loads with the Studio. Editors and administration views load
+when you first open them. A short loading message can appear on a slow
+connection. Restored background document tabs wait until you select them
+before requesting an edit lock. Once opened, a document stays mounted as
+you switch tabs, preserving its editing state.
+
+If a tab fails to load just after a deployment, save any unsaved work in
+other tabs before refreshing the browser.
+
 ### Layout of the studio
 
 | Area | Purpose |
