@@ -21,6 +21,7 @@ import type { Class } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirm } from "../../ui/dialogs";
+import { ReferenceInput } from "../../ui/ReferenceInput";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
@@ -106,7 +107,9 @@ export function RolesTab({
     setBaseline(JSON.stringify(next));
   };
   const dirty = JSON.stringify(draft) !== baseline;
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [pendingPaths, setPendingPaths] = useState(0);
+  const busy = saving || pendingPaths > 0;
 
   const load = useCallback(() => {
     void listRoles()
@@ -182,10 +185,13 @@ export function RolesTab({
     });
   });
 
-  const patchGrant = (index: number, patch: Partial<WorkspaceGrant>) => {
+  const patchGrant = (index: number, patch: Partial<WorkspaceGrant>, expected?: WorkspaceGrant) => {
     setDraft((current) => ({
       ...current,
-      workspaces: current.workspaces.map((grant, i) => (i === index ? { ...grant, ...patch } : grant)),
+      // A pending tree lookup must never update a replacement row or a different role.
+      workspaces: current.workspaces.map((grant, i) =>
+        i === index && (!expected || grant === expected) ? { ...grant, ...patch } : grant,
+      ),
     }));
   };
 
@@ -199,7 +205,8 @@ export function RolesTab({
   };
 
   const save = async () => {
-    setBusy(true);
+    if (busy) return;
+    setSaving(true);
     const payload = {
       name: draft.name.trim(),
       description: draft.description,
@@ -235,7 +242,7 @@ export function RolesTab({
     } catch (err) {
       pushErrorToast(messageOf(err));
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   };
 
@@ -373,6 +380,9 @@ export function RolesTab({
                       {t("roles.workspace")} {group.label}
                       <span className="studio-pill">{rows.length}</span>
                     </h4>
+                    {group.type === "document" && rows.length > 0 && (
+                      <p className="tree-hint">{t("selector.drag_hint")}</p>
+                    )}
                     {rows.length > 0 && (
                       <table className="workspace-table">
                         <thead>
@@ -388,15 +398,28 @@ export function RolesTab({
                           {rows.map(({ grant, index }) => (
                             <tr key={index}>
                               <td>
-                                <input
-                                  value={grant.path_prefix}
-                                  onChange={(event) => patchGrant(index, { path_prefix: event.target.value })}
-                                />
+                                {grant.element_type === "document" ? (
+                                  <ReferenceInput
+                                    editablePath
+                                    fixedKind="document"
+                                    ariaLabel={t("common.path")}
+                                    value={grant.path_prefix}
+                                    disabled={saving}
+                                    onResolving={(pending) => setPendingPaths((count) => count + (pending ? 1 : -1))}
+                                    onChange={(path) => patchGrant(index, { path_prefix: path }, grant)}
+                                  />
+                                ) : (
+                                  <input
+                                    value={grant.path_prefix}
+                                    onChange={(event) => patchGrant(index, { path_prefix: event.target.value })}
+                                  />
+                                )}
                               </td>
                               {RIGHTS.map((right) => (
                                 <td key={right.key}>
                                   <input
                                     type="checkbox"
+                                    disabled={busy}
                                     checked={grant[right.key]}
                                     onChange={(event) => patchGrant(index, { [right.key]: event.target.checked })}
                                   />
@@ -406,6 +429,7 @@ export function RolesTab({
                                 <button
                                   type="button"
                                   className="icon-button danger"
+                                  disabled={busy}
                                   aria-label={t("roles.workspace_remove")}
                                   onClick={() =>
                                     setDraft((current) => ({
