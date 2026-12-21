@@ -301,7 +301,7 @@ Bundles are Go modules that the project compiles in. In the studio they can:
 - build native React views with the [shared Studio UI catalog](docs/sdk-ui.md) and the [reading list example](examples/readinglist/studio-module.js),
 - provide cards for the dashboard.
 
-Pages in an iframe take over the studio design through `/admin/plugin-ui.css`.
+Bundle pages in an iframe use `/admin/plugin-ui.css` and can opt into [shared React controls](docs/sdk-ui.md#controls-in-bundle-pages) without installing React.
 Everything else is in the
 [bundle documentation](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/bundles.md).
 

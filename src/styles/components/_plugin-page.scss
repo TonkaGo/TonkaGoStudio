@@ -422,3 +422,14 @@ a.document-subnav-item {
 .modal-form .field input:is([type="checkbox"], [type="radio"]) {
   width: auto;
 }
+
+// Bundle grids contain multi-line findings and actions. Do not clip them.
+.studio-plugin-grid {
+  min-width: 0;
+  .data-grid td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-block: 0.4rem;
+  }
+  .data-grid-value { white-space: normal; }
+}
