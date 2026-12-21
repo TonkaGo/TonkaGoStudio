@@ -375,7 +375,7 @@ folders also support class-specific layouts. See [grid conventions](docs/convent
 ## Folder grids and document editing
 
 Asset folders use the asset grid by default. Switch to tiles at any time.
-The CSV actions export the current page or all filtered direct children.
+Upload files directly and download individual assets or ZIP archives.
 When closing an edited document, cancel to keep editing or confirm discard
 to remove the private draft and close. Drag a brick to the insertion line.
 Keep the pointer near the preview edge to scroll.

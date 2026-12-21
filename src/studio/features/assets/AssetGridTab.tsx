@@ -2,7 +2,7 @@
 // filter, server-side sorting and paging. The file name is renamed
 // right in the cell; other cells open the asset on double-click/Enter.
 // Right-click (or the row's more button) shows the same context menu
-// as the asset tree; CSV export and batch delete in the toolbar.
+// as the asset tree; CSV actions stay hidden in asset views.
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -42,6 +42,7 @@ const SERVER_SORT: Record<string, string> = {
 
 export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTiles?: () => void; poster?: string | null } = {}) {
   const t = useT();
+  const showCSVExport = false; // Shared by the global asset grid and all folders.
   const typeFilters: { value: string; label: string }[] = [
     { value: "", label: t("common.all") },
     { value: "image", label: t("assets.type_images") },
@@ -303,12 +304,14 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
         <span className="grid-spacer" />
         {onTiles && <button type="button" className="ghost" onClick={onTiles}><Icon name="grid_view" aria-hidden /> {t("folder.view_tiles")}</button>}
         {profile.control}
-        <button type="button" className="ghost" disabled={loading || items.length === 0} onClick={exportPageCSV}>
-          <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
-        </button>
-        {folder && <button type="button" className="ghost" disabled={loading || exporting || total === 0} onClick={() => void exportFolder()}>
-          <Icon name="download" aria-hidden /> {t("assets.export_folder")}
-        </button>}
+        {showCSVExport && (<>
+          <button type="button" className="ghost" disabled={loading || items.length === 0} onClick={exportPageCSV}>
+            <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
+          </button>
+          {folder && <button type="button" className="ghost" disabled={loading || exporting || total === 0} onClick={() => void exportFolder()}>
+            <Icon name="download" aria-hidden /> {t("assets.export_folder")}
+          </button>}
+        </>)}
         {selected.size > 0 && (
           <button type="button" className="danger" disabled={batchBusy} onClick={() => void batchDelete()}>
             <Icon name="delete" aria-hidden /> {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}

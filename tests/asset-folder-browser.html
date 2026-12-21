@@ -14,7 +14,6 @@
   useAuthStore.setState({ user: { id: 5, is_admin: true } });
   useGridProfileStore.setState({ owner: 5, loaded: true, layouts: {} });
   const requests = [];
-  let csv;
   window.fetch = async (url) => {
     const target = new URL(url, location.href);
     if (target.pathname.endsWith("/assets/grid")) {
@@ -25,8 +24,6 @@
     }
     return Response.json([]);
   };
-  URL.createObjectURL = (blob) => { csv = blob; return "blob:test"; };
-  HTMLAnchorElement.prototype.click = () => {};
   const wait = () => new Promise((resolve) => setTimeout(resolve, 200));
   try {
     createRoot(document.querySelector("#root")).render(createElement(MemoryRouter, {}, createElement(FolderView, {
@@ -34,12 +31,11 @@
     })));
     await wait();
     if (!document.querySelector(".asset-grid .data-grid") || !document.body.innerText.includes("example1.pdf")) throw Error("no rows");
-    const buttons = document.querySelectorAll(".page-toolbar button.ghost");
-    buttons[buttons.length - 1].click();
+    if (/csv/i.test(document.querySelector(".page-toolbar").textContent)) throw Error("unexpected CSV action");
+    document.querySelector(".grid-pagination button:last-of-type").click();
     await wait();
-    if (requests.length !== 3 || requests.some((url) => url.searchParams.get("parent_id") !== "7")) throw Error("wrong scope");
-    const text = await csv.text();
-    if (!text.includes("example1.pdf") || !text.includes("example2.pdf")) throw Error("missing rows");
+    if (requests.length !== 2 || requests.some((url) => url.searchParams.get("parent_id") !== "7")) throw Error("wrong scope");
+    if (!document.body.innerText.includes("example2.pdf")) throw Error("missing second page");
     result.textContent = "PASS";
   } catch (error) { result.textContent = String(error); }
 </script>
