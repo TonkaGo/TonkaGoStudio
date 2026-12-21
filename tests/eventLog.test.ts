@@ -19,5 +19,7 @@ test("distinguish blocked and successful actions from neutral messages", () => {
   expect(eventTone("security.bundle_denied")).toBe("is-danger");
   expect(eventTone("security.login_failed")).toBe("is-danger");
   expect(eventTone("security.login")).toBe("is-success");
+  expect(eventTone("security.recycle_restore")).toBe("is-success");
+  expect(eventTone("security.recycle_purge_failed")).toBe("is-danger");
   expect(eventTone("vendor.custom")).toBe("is-info");
 });
