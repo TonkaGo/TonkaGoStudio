@@ -1,116 +1,57 @@
-# Studio-Konventionen
+# Studio conventions
 
-Verbindliche Muster für das TonkaGo-Studio. Ergänzt die
-Arbeitsregeln aus `AGENTS.md` (§ Arbeitsregeln) — Regel 11 (Doku-Pflege
-für `AGENTS.md` **und** `docs/git.md`) gilt hier genauso, außerdem
-wird diese Datei bei neuen Konventionen mitgepflegt.
+Mandatory model for the TonkaGo-Studio. Completes the work rules `AGENTS.md` (§ Labour Rules) — Rule 11 (Documentary care for `AGENTS.md` **and** `docs/git.md`) also applies here, in addition, this file is maintained with new conventions.
 
-## Verzeichnis
+## Table of contents
 
-1. [Sprache & Form](#1-sprache--form)
-2. [API-Aufrufe](#2-api-aufrufe)
+1. [Language and formatting](#1-language-and-formatting)
+2. [API calls](#2-api-calls)
 3. [State](#3-state)
-4. [Komponenten](#4-komponenten)
-5. [Typisierung & Build](#5-typisierung--build)
+4. [Components](#4-components)
+5. [Type checking and builds](#5-type-checking-and-builds)
 6. [Dependencies](#6-dependencies)
 
----
+## 1. Language and formatting
 
-## 1. Sprache & Form
+- Code/Identifier/Commits English; UI texts only about `t("schluessel")`, catalogs in `translations/studio-*.csv` of the core.
+- React functional components with hooks, not class component code.
+- Technical tabs and their auxiliary building blocks are shared under `src/studio/features/<fachbereich>/`. Workspace views are in `workspace/`, interdisciplinary logic in `shared/`, and reusable UI building blocks in `ui/`. Common building blocks are shared, not copied.
+- Direct DOM injection into the preview iframe only via `IframeLayoutEditor.tsx` (+ `wysiwyg.ts`); server-side rendered markers (`data-tonkago-*`) are the contract.
 
-- Code/Bezeichner/Commits Englisch; UI-Texte nur über
-  `t("schluessel")`, Kataloge in `translations/studio-*.csv` des Cores.
-- React-Funktionskomponenten mit Hooks, kein Klassen-Komponenten-Code.
-- Fachliche Tabs und ihre Hilfsbausteine liegen gemeinsam unter
-  `src/studio/features/<fachbereich>/`. Workspace-Ansichten liegen in
-  `workspace/`, fachübergreifende Logik in `shared/` und wiederverwendbare
-  UI-Bausteine in `ui/`. Gemeinsame Bausteine werden geteilt, nicht kopiert.
-- Direkte DOM-Injektion in den Preview-Iframe nur über
-  `IframeLayoutEditor.tsx` (+ `wysiwyg.ts`); serverseitig gerenderte
-  Marker (`data-tonkago-*`) sind der Vertrag.
+## 2. API calls
 
-## 2. API-Aufrufe
-
-- **Immer über `api/client.ts`** (`apiFetch`/`apiJson`/`apiRaw`) — nie
-  rohes `fetch` mit Base-URL-Strings. Ausnahme: `keepalive`-Requests
-  beim Tab-Schließen (Edit-Lock-Release) nutzen `fetch(apiUrl(...))`.
-- Mutierende Calls übergeben den CSRF-Token (aus `authStore`) explizit.
-- Pro Domain ein Wrapper-Modul in `src/api/`; neue Endpoints bekommen
-  typisierte Funktionen, keine Inline-URLs in Komponenten.
-- Fehler: `messageOf(err)` aus `shared/messages.ts` rendert API-Meldungen;
-  Roh-`alert` nur für Bestätigungen (`window.confirm`).
+- **Always over `api/client.ts`** (`apiFetch`/`apiJson`/`apiRaw`) — never raw `fetch` with base URL strings. `keepalive`Use requests for tab closing (edit-lock release) `fetch(apiUrl(...))`.
+- Mutating calls explicitly pass the CSRF token (from `authStore`).
+- One wrapper module per domain in `src/api/`; new endpoints get typed functions, no inline URLs in components.
+- Error: `messageOf(err)` from `shared/messages.ts` renders API messages; raw `alert` only for confirmations (`window.confirm`).
 
 ## 3. State
 
-- **zustand** für UI-State (Auth, Tabs, Sidebar-Suche) — kein Redux,
-  kein Server-State-Cache: Tab-Daten werden pro Tab geladen und per
-  SSE-Events (`tonkago:tree-changed`) frisch gezogen.
-- Tab-State (Editables, Formulare) lebt **im Tab**, nicht global;
-  `dirty` über `tabsStore.setDirty` — Blockiert das Schließen.
-- AutoSave schreibt Debounced Drafts auf den Server; der Server
-  dedupliziert (Content-Hash).
+- **State** for UI state (auth, tabs, sidebar search) — no redux, no server state cache: Tab data is loaded per tab and freshly pulled via SSE events (`tonkago:tree-changed`).
+- Tab-State (Editables, Forms) lives **in the tab**, not globally; `dirty` over `tabsStore.setDirty` — Blocks closing.
+- AutoSave writes Debounced Drafts to the server; the server deduplicates (content hash).
 
-## 4. Komponenten
+## 4. Components
 
-- Props klein halten; cross-Tab-Navigation über `useOpenTab()`
-  (`workspace/tabRoutes.ts`) — Tabs sind keyed `${kind}:${ref}`.
-- Gemeinsame Aktionsleisten mit `ActionFooter` umsetzen; Dialoge über
-  `uiAlert`, `uiConfirm` und `uiPrompt` statt neuer nativer Dialoge öffnen.
-- Eigene Studio-Dialoge verwenden `ui/Modal` mit Titel, `onClose`,
-  Inhalt und optionalem `footer`; Aktionen und Zustandsprüfung bleiben
-  beim Aufrufer. Für initialen Eingabefokus `data-modal-autofocus` setzen;
-  bei laufenden nicht abbrechbaren Aktionen `closeDisabled` verwenden.
-- Edit-Lock: `useEditLock(kind, id)` im Tab mounten; Acquire beim
-  ersten Edit, Release beim Unmount (keepalive), fremder Holder →
-  `EditLockBanner` mit Takeover.
-- Direkte DOM-Manipulation nur im Iframe-Editor; sonst React-State.
-- Referenzen immer über die globale `ReferenceInput`
- (`ui/ReferenceInput.tsx`) — ein editor-typisches Drop-Feld (Baum-
-  Drag-&-Drop mit `text/tonkago-{document,asset,object}`, Picker,
-  Pfad-Chips, ID-Speicherung) für Objektfelder, Properties,
-  Link-Ziele und Brick-Settings. Keine zweite Referenz-Komponente
-  daneben bauen; Einschränkungen über `field`/`allowedKinds`/
-  `fixedKind`/`multiple` steuern.
-- Geordnete Referenzlisten immer über die gemeinsame
-  `TokenListField` (`ui/TokenListField.tsx`, Sortierung per
-  Drag&Drop und Pfeilen, Löschen-Button hinten, „+ Hinzufügen“
-  unten; Cap über `maxItems`) — genutzt von der `assetlist`-
-  Brick-Einstellung, den Element-/Ordner-Pickern im Brick-Modal
-  und von mehrwertigen `ReferenceInput`-Feldern (Einzel-Referenzen
-  mit Cap 1). Keine zweite Chip-Listen-UI bauen.
-- Sprachen immer über den globalen `LanguagePicker`
-  (`ui/LanguagePicker.tsx`) — Profil-Sprache, Dokument-
-  Einstellungen, Übersetzungseingabe, Sprach-Anlage und
-  Fallback-Ketten in den Systemeinstellungen. Keine zweiten
-  Sprach-Selects (rohe Codes/Freitext) daneben bauen; Flaggen
-  ausschließlich über `FlagIcon` (`ui/FlagIcon.tsx`,
-  Sprache→Land-Zuordnung dort, volle Namen via Intl).
-- Eigenschaften immer über die gemeinsame `PropertiesTable`
-  (`features/elements/`) rendern — Element-Tab und Verwaltung teilen
-  Grid, Inline-Editoren (`PropertyValueEditor`) und SCSS
-  (`components/elements/_properties-table.scss`); keine zweite
-  Tabellen-Implementierung daneben bauen.
-- Erfolgsmeldungen über `useToastStore` (`ui/toastStore.ts`, globaler
-  `ToastStack` im Layout) statt Inline-Banner; Fehler bleiben inline
-  sichtbar. Im Dokumenteditor dockt der Stack in der unteren Ecke
-  des Iframe-Bereichs (`data-studio-toast-host`) über dem Footer.
-- Barrierefreiheit: `role`/`aria-label` bei interaktiven
-  Bausteinen, Fokus-Ring über `_base.scss`.
+- Keep props small; cross-tab navigation over `useOpenTab()` (`workspace/tabRoutes.ts`) — Tabs are keyed `${kind}:${ref}`.
+- Implement common action bars with `ActionFooter`; open dialogs via `uiAlert`, `uiConfirm` and `uiPrompt` instead of new native dialogs.
+- Own Studio dialogs use `ui/Modal` with title, `onClose`, content and optional `footer`; actions and status check remain with the caller. Set `data-modal-autofocus` for initial input focus; use `closeDisabled` for ongoing non-cancellable actions.
+- Edit-Lock: `useEditLock(kind, id)` in the mount tab; Acquire on the first edit, release on the unmount (keepalive), foreign holder → `EditLockBanner` with takeover.
+- Direct DOM manipulation only in the iframe editor; otherwise React-State.
+- Always use the global `ReferenceInput` (`ui/ReferenceInput.tsx`) — an editor-typical drop field (tree drag & drop with `text/tonkago-{document,asset,object}`, picker, path chips, ID storage) for object fields, properties, link destinations and brick settings. build no second reference component next to it; control constraints over `field`/`allowedKinds`/`fixedKind`/`multiple`.
+- Always ordered reference lists via the common `TokenListField` (`ui/TokenListField.tsx`, drag&drop sorting and arrows, delete button at the back, “+ Add” at the bottom; cap over `maxItems`) — used by the `assetlist` Brick setting, the element/folder pickers in brick modal, and multi-valued `ReferenceInput` fields (single references with cap 1).
+- Always use the global `LanguagePicker` (`ui/LanguagePicker.tsx`) — profile language, document settings, translation input, voice attachment and fallback chains in the system settings. No second language selects (raw codes/free text) are built next to it; flags exclusively via `FlagIcon` (`ui/FlagIcon.tsx`, language→country allocation there, full names via Intl).
+- Always render properties via the common `PropertiesTable` (`features/elements/`) — element tab and management share grid, inline editors (`PropertyValueEditor`) and SCSS (`components/elements/_properties-table.scss`); no second table implementation next to build it.
+- Success messages via `useToastStore` (`ui/toastStore.ts`, global `ToastStack` in layout) instead of inline banner; errors remain visible inline. In the document editor, the stack docked in the lower corner of the iframe area (`data-studio-toast-host`) above the footer.
+- Accessibility: `role`/`aria-label` for interactive devices, focus ring over `_base.scss`.
 
-## 5. Typisierung & Build
+## 5. Type checking and builds
 
-- `bun run typecheck` (tsc --noEmit) muss grün sein — **keine** `any`-
-  Escapes ohne Kommentar; API-Formen aus `src/api/types.ts` oder den
-  Wrapper-Modulen.
-- OpenAPI-Typen via `bun run codegen` (`src/api/schema.d.ts`); neuere
-  Endpoints sind noch handgetippt — beim YAML-Update nachziehen.
-- DoD: `bun run typecheck && bun run build` grün, dann committen
-  (Submodule zuerst — siehe `docs/git.md` §5).
+- `bun run typecheck` (tsc --noEmit) must be green — **None** `any`- Escapes without comment; API forms from `src/api/types.ts` or the wrapper modules.
+- OpenAPI types via `bun run codegen` (`src/api/schema.d.ts`); newer endpoints are still hand-typed — follow in the YAML update.
+- DoD: `bun run typecheck && bun run build` green, then committen (submodules first — see `docs/git.md` §5).
 
 ## 6. Dependencies
 
-- Neue npm-Pakete nur MIT/Apache-2.0-kompatibel und nach Rücksprache
-  (AGENTS-Arbeitsregel 5); bevorzugt stdlib-artige Lösungen
-  (z. B. eigener WYSIWYG statt Editor-Framework).
-- `bun.lock` wird committet; Builds nutzen `--frozen-lockfile`
-  (Docker-Stage).
+- New npm packages are only MIT/Apache 2.0 compatible and after consultation (AGENTS working rule 5); prefers stdlib-like solutions (e.g. own WYSIWYG instead of editor framework).
+- `bun.lock` is committed; builds use `--frozen-lockfile` (Docker stage).

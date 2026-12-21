@@ -1,340 +1,94 @@
-# Studio-Architektur
+# Studio architecture
 
-SPA-Architektur des TonkaGo-Studios. Verbindliche Grundregeln stehen in
-`AGENTS.md` (Arbeitsregeln); dieses Dokument beschreibt die Umsetzung im
-Studio-Repo und wird bei jeder Architektur-Änderung mitgepflegt.
+SPA architecture of the TonkaGo-Studios. Binding basic rules are in place `AGENTS.md` (work rules); this document describes the implementation in the studio repo and is taken care of in every architectural change.
 
-## Verzeichnis
+## Table of contents
 
-1. [Grundgerüst & Rendering](#1-grundgerüst--rendering)
-2. [Routing & URL-Sync](#2-routing--url-sync)
-3. [State: zustand-Stores](#3-state-zustand-stores)
-4. [API-Layer](#4-api-layer)
+1. [Application shell and rendering](#1-application-shell-and-rendering)
+2. [Routing and URL synchronization](#2-routing-and-url-synchronization)
+3. [State management with Zustand](#3-state-management-with-zustand)
+4. [API layer](#4-api-layer)
 5. [Events (SSE)](#5-events-sse)
-6. [Editier-Flows](#6-editier-flows)
-7. [Dokument-Editor (Iframe)](#7-dokument-editor-iframe)
+6. [Editing workflows](#6-editing-workflows)
+7. [Document editor (iframe)](#7-document-editor-iframe)
 8. [Styling](#8-styling)
 
----
+## 1. Application shell and rendering
 
-## 1. Grundgerüst & Rendering
+- **Entry:** `src/main.tsx` → `App.tsx` with `BrowserRouter` (`basename="/admin"`): `/login` → `LoginView`, `/*` → `AuthGuard` + `StudioLayout`, global `ModalHost`.
+- **`StudioLayout.tsx`:** left icon bar with logo, profile menu (own profile data, password change and log-out), notifications, search and area switches; left sidebar (contents: document/asset/object tree; administration: modular menu), right the `WorkspaceTabs` area, plus `UploadProgressModal` and `SearchModal`.
+- **Dialogues:** `studio/ui/Modal.tsx` provides the common frame with header, scrollable content and optional footer. Portals allow nested dialogs; Escape and Tab are only applicable to the top dialog, focus returns when closed. `ModalHost` continues to manage the queue for Alert, Confirm and Prompt. Iframe plugins manage their own dialogs.
+- **AutoSave:** `documents.autosave_enabled` controls the document AutoSave for pages and snippets; by default, it is active. If the settings query fails, it does not automatically save and displays an error. AutoSave periodically writes to the private draft (`PUT /documents/{id}/draft` → `version_drafts`, one draft per document and user, without version and without save hooks). Explicit saving, publishing and recovering discard your own, non-newer draft conditionally based on the version time; a parallel newer draft remains preserved. Document detail and editmode preview overlay your own draft (name-based, types of work chain remain); a different draft is offered when opened in the dialog to continue or discard. The rollout is pending along with migration 0046.
+- **Areas:** `area`-State (`content` | `admin`) — initial area from `user.perspective`, URL sync switches automatically.
+- **`SectionSubnav`** (`studio/ui/SectionSubnav.tsx`) is the common horizontal tab bar for editor sections, used in document, asset and object editors and responsive thumbnail media queries, including keyboard navigation and accessible tab panel references. `sdk.SectionSubnav` With plugin-side state over `sdk.useState` use them. `WorkspaceTabs` remains separate and manages open items.
+- ** Folder:** `studio/features/` bundles editors and their auxiliary modules according to department. `studio/shared/` contains interdisciplinary logic, `studio/ui/` reusable UI modules and `studio/workspace/` tab management and independent workspace views.
+- **Object inheritance (working status):** `ClassTab` offers the opt-in `allow_inheritance`. Tree and object editor contain an integration for inheriting children that has not yet been released: effective values, origin and explicit field and language overwrites. The write path transmits only its own values; during storage and reloading, standard field inputs are blocked so that later inputs are not overwritten. The generated API types also contain the experimental object PATCH: When inheritance is activated, it changes its own overrides, where `null` explicitly emptys a value. Inheritable objects are not tractable in the tree. Their context menu sorting writes the complete sibling order under the same parent object and cannot change the inheritance parent reference. The object grid shows effective stored work values; search and
+  Sorting takes place before pagination on these values. Without reading right to an ancestor, the inheriting object is not listed. Multiple selections use structured lists in the editor and in the payload instead of comma-separated strings; localized field collections and multiple selections are also transmitted in a structured manner for each language during regular storage. Date with time and time use their respective native input types. Field changes to classes with inheriting objects are rejected on the server side until complete data migration. Erasing protection, schema changes and full browser checking remain open before release. Automatic and display: Creating an object under an object parent node of the same class automatically inherits when the class sets `allow_inheritance` (Regular-Create-Path, Overrides only);
+  Investment dialog shows a hint if the selected class is parent class. In the editor, inherited values are grayed out italic (`.field-inherited`), own values receive an X in the field line (`.inheritance-restore`), which restores inheritance; the object tree marks hereditary children with `subdirectory_arrow_left` (`.tree-inherited-icon`)The isolated browser run is under `tests/object-inheritance-ui-browser.html`.
+- **Extensions:** Compiled bundles provide navigation records and own workspace tabs as native studio modules or with sandboxed iframe. `/admin/plugin-view/<bundle>/<unterseite>` is separate from the actual plugin route, so reloading loads the SPA instead of the iframe content. Native modules define their saucers themselves via the studio SDK; with `replacesPlugin` a registered native menu entry can hide the iframe entries of the bundle; without this entry, the iframe navigation is retained as a relapse. `sidebar`Entry opens the plugin directly via a button in the left icon bar; native replacements suppress duplicate iframe buttons. iframe plugins manage their own interface. ReactTabs within existing editors are not yet a defined
+  Extension point.
+- **Inline Text-Editables:** `inlineEditable.ts` replaces the content of the built-in input and textarea markers with native text fields and reports inputs via the existing Editable Callback. Custom-Editable-Widgets remain unchanged. In edit mode, the core textarea content renders with an inline element so that nested paragraphs are not separated from the marker by the HTML parser; the live output remains unchanged. WYSIWYG renders its edit marker directly on the public root element and uses the explicit inline mode of `wysiwyg.ts`: the toolbar is outside the content and changes are reported via the same callback. The normal WYSIWYG deployment sites keep their previous editor. Area-Bricks use the same marker and callback paths: Link-Bricks open the common link modal and store the full link data object;
+  Richtext bricks can be edited directly as WYSIWYG. The optional WYSIWYG toolbar configuration comes from the edit mode marker for pages and from the field manifest for bricks; the common inline editor thus filters its controls. Invalid configuration is reported in the iframe; the server-side sanitizer remains independent. Image editors take over alt text and titles from the asset metadata if no editable alt text is set. Page images and image bricks run through the same image edit handler: asset search, blank, marker/hotspots, asset tab, tree position, upload and empty. Uploads use the folder explicitly configured in the edit mode, or the automatically created asset root folder `uploads`.
+  Path and highlights the goal in the “In-Tree” command. Inline mode, only plain text from the clipboard is inserted and content drop is prevented; the server-side HTML allowlist still applies. Other editable types are still open.
+- **Document Writes:** Per open document, `autosaveQueue.ts` serializes AutoSave, save, publish and restore. Newer pending AutoSave values replace older ones, and revision counters prevent an older response from marking newer entries as stored. Open document tabs remain mounted when changing tabs; a browser warning protects when leaving with unsaved changes. The queue does not coordinate disconnected browsers and cannot take back a server request that has already begun when closed. Editor and preview both load the work state, with live fallback only if no draft exists. A database marker distinguishes empty drafts from missing ones. New document version snapshots store its type for each editable; older snapshots without types are not restored.
+  Further studio widgets are partially prepared, but the corresponding template methods and complete core writing paths are missing in this core state. The available interface documents the core in `docs/editables.md`. Table deletions use the common confirmation dialog. The image selection checks the asset type before transfer and keeps the dialog open if there is an error.
+- **`ActionFooter`** unifies the action bars of documents, assets, objects, classes and field collections. Always reload on the left, the “More” menu and the path, on the right save draft and publish.
+- **`SettingsSidebar`** is the right sidebar of all editors. `SidebarResizer` (drawing, arrow keys, double click = default); it applies to all bars and is located per browser in `localStorage` (`ui/sidebarWidth.ts`, CSS variable `--studio-sidebar-width`The element tree (`.studio-tree`) Use the same handle with `treeWidth` and `--studio-tree-width`.
+- **`ModalHost`** keeps the keyboard focus in the dialog and returns it after completing the dialog queue.
 
-- **Entry:** `src/main.tsx` → `App.tsx` mit `BrowserRouter`
-  (`basename="/admin"`): `/login` → `LoginView`, `/*` → `AuthGuard` +
-  `StudioLayout`, globales `ModalHost`.
-- **`StudioLayout.tsx`:** linke Icon-Leiste mit Logo, Profilmenü
-  (eigene Profildaten, Passwortwechsel und Abmelden), Benachrichtigungen,
-  Suche und Bereichs-Umschaltern; linke Sidebar (Inhalte:
-  Dokument-/Asset-/Objekt-Baum; Verwaltung:
-  modulares Menü), rechts der `WorkspaceTabs`-Bereich, dazu
-  `UploadProgressModal` und `SearchModal`.
-- **Dialoge:** `studio/ui/Modal.tsx` stellt den gemeinsamen Rahmen mit
-  Header, scrollbarem Inhalt und optionalem Footer bereit. Portale erlauben
-  verschachtelte Dialoge; Escape und Tab gelten jeweils nur für den
-  obersten Dialog, beim Schließen kehrt der Fokus zurück. `ModalHost`
-  verwaltet weiterhin die Warteschlange für Alert, Confirm und Prompt.
-  Iframe-Plugins verwalten ihre eigenen Dialoge.
-- **AutoSave:** `documents.autosave_enabled` steuert das Dokument-AutoSave
-  für Seiten und Snippets; standardmäßig ist er aktiv. Bei
-  fehlgeschlagener Einstellungsabfrage wird nicht automatisch gespeichert
-  und ein Fehler angezeigt. AutoSave schreibt periodisch in den privaten
-  Entwurf (`PUT /documents/{id}/draft` → `version_drafts`, ein Entwurf je
-  Dokument und Benutzer, ohne Version und ohne Save-Hooks). Explizites
-  Speichern, Veröffentlichen und Wiederherstellen verwerfen den eigenen,
-  nicht neueren Entwurf bedingungsweise anhand der Versionszeit; ein
-  paralleler neuerer Entwurf bleibt erhalten. Dokumentdetail und
-  Editmode-Vorschau überlagern den eigenen Entwurf (Name-basiert, Typen
-  der Arbeitskette bleiben); ein abweichender Entwurf wird beim Öffnen im
-  Dialog zum Fortsetzen oder Verwerfen angeboten. Der Rollout ist
-  gemeinsam mit Migration 0046 ausstehend.
-- **Bereiche:** `area`-State (`content` | `admin`) — initiale Area aus
-  `user.perspective`, URL-Sync schaltet automatisch um.
-- **`SectionSubnav`** (`studio/ui/SectionSubnav.tsx`) ist die gemeinsame
-  horizontale Tab-Leiste für Editorabschnitte. Sie wird in Dokument-, Asset-
-  und Objekt-Editoren sowie für responsive Thumbnail-Media-Queries genutzt,
-  inklusive Tastaturnavigation und zugänglichen Tab-Panel-Referenzen.
-  Native Bundle-Module können dieselbe Komponente als `sdk.SectionSubnav`
-  mit pluginseitigem Zustand über `sdk.useState` verwenden.
-  `WorkspaceTabs` bleibt davon getrennt und verwaltet geöffnete Elemente.
-- **Ordner:** `studio/features/` bündelt Editoren und ihre Hilfsbausteine
-  nach Fachbereich. `studio/shared/` enthält fachübergreifende Logik,
-  `studio/ui/` wiederverwendbare UI-Bausteine und `studio/workspace/`
-  Tabverwaltung und eigenständige Workspace-Ansichten.
-- **Objektvererbung (Arbeitsstand):** `ClassTab` bietet das Opt-in
-  `allow_inheritance`. Baum und Objekteditor enthalten eine noch nicht
-  freigegebene Integration für vererbende Kinder: effektive Werte,
-  Herkunft sowie explizite feld- und sprachweise Überschreibungen. Der
-  Schreibpfad übermittelt nur eigene Werte; während des Speicherns und
-  Neuladens sind Standard-Feldeingaben gesperrt, damit spätere Eingaben
-  nicht überschrieben werden. Die generierten API-Typen enthalten auch
-  den experimentellen Objekt-PATCH: Bei aktivierter Vererbung ändert er
-  eigene Overrides, wobei `null` einen Wert ausdrücklich leert.
-  Vererbende Objekte sind im Baum nicht ziehbar. Ihre Kontextmenü-
-  Sortierung schreibt die vollständige Geschwisterreihenfolge unter
-  demselben Elternobjekt und kann den Vererbungs-Elternbezug nicht ändern.
-  Das Objekt-Grid zeigt effektive gespeicherte Arbeitswerte; Suche und
-  Sortierung erfolgen vor der Pagination auf diesen Werten. Ohne Leserecht
-  auf einen Vorfahren wird das vererbende Objekt nicht aufgeführt.
-  Mehrfachauswahlen verwenden im Editor und in der Payload strukturierte
-  Listen statt kommagetrennter Zeichenketten; lokalisierte Feldsammlungen
-  und Mehrfachauswahlen werden auch beim regulären Speichern je Sprache
-  strukturiert übermittelt. Datum mit Zeit und Uhrzeit verwenden ihre
-  jeweiligen nativen Eingabetypen.
-  Feldänderungen an Klassen mit vererbenden
-  Objekten werden serverseitig bis zur vollständigen Datenmigration
-  abgewiesen. Löschschutz, Schemaänderungen
-  und die vollständige Browserprüfung bleiben vor der Freigabe offen.
-  Automatik und Darstellung: Das Anlegen eines Objekts unter einem
-  Objekt-Elternknoten derselben Klasse erbt automatisch, wenn die Klasse
-  `allow_inheritance` setzt (Regular-Create-Pfad, Overrides only); der
-  Anlagedialog zeigt einen Hinweis, wenn die gewählte Klasse der
-  Elternklasse entspricht. Im Editor sind geerbte Werte ausgegraut-kursiv
-  (`.field-inherited`), eigene Werte erhalten ein X in der Feldzeile
-  (`.inheritance-restore`), das die Vererbung wiederherstellt; der
-  Objektbaum markiert vererbende Kinder mit `subdirectory_arrow_left`
-  (`.tree-inherited-icon`). Der isolierte Browserlauf liegt unter
-  `tests/object-inheritance-ui-browser.html`.
-- **Erweiterungen:** Kompilierte Bundles liefern Navigationseinträge und
-  eigene Workspace-Tabs als native Studio-Module oder mit sandboxed Iframe. Die Studio-URL
-  `/admin/plugin-view/<bundle>/<unterseite>` ist von der tatsächlichen
-  Plugin-Route getrennt, sodass Neuladen die SPA statt des Iframe-Inhalts
-  lädt. Native Module definieren ihre Untertabs selbst über das Studio-SDK;
-  mit `replacesPlugin` kann ein registrierter nativer Menüeintrag die
-  Iframe-Einträge des Bundles ausblenden; ohne diesen Eintrag bleibt die
-  Iframe-Navigation als Rückfall erhalten. Ein optierter `sidebar`-Eintrag
-  öffnet das Plugin direkt über einen Button in der linken Icon-Leiste;
-  native Ersetzungen unterdrücken doppelte Iframe-Buttons. Iframe-Plugins
-  verwalten ihre eigene Oberfläche. Frei injizierbare
-  React-Tabs innerhalb bestehender Editoren sind noch kein definierter
-  Erweiterungspunkt.
-- **Inline-Text-Editables:** `inlineEditable.ts` ersetzt
-  den Inhalt der eingebauten Input- und Textarea-Marker durch native
-  Textfelder und meldet Eingaben über den bestehenden Editable-Callback.
-  Custom-Editable-Widgets bleiben unverändert. Im Bearbeitungsmodus rendert
-  der Core Textarea-Inhalt mit einem Inline-Element, damit verschachtelte
-  Absätze nicht vom HTML-Parser aus dem Marker herausgelöst werden; die
-  Live-Ausgabe bleibt unverändert. WYSIWYG rendert seinen Bearbeitungsmarker
-  direkt am öffentlichen Wurzelelement und nutzt den expliziten Inline-Modus
-  von `wysiwyg.ts`: Die Werkzeugleiste liegt außerhalb des Inhalts und
-  Änderungen werden über denselben Callback gemeldet. Die normalen
-  WYSIWYG-Einsatzstellen behalten ihren bisherigen Editor. Area-Bricks
-  verwenden dieselben Marker und Callback-Pfade: Link-Bricks öffnen das
-  gemeinsame Link-Modal und speichern das vollständige Link-Datenobjekt;
-  Richtext-Bricks sind direkt als WYSIWYG editierbar.
-  Die optionale WYSIWYG-Toolbar-Konfiguration kommt bei Seiten aus dem
-  Editmode-Marker und bei Bricks aus dem Feldmanifest; der gemeinsame
-  Inline-Editor filtert damit seine Bedienelemente. Ungültige Konfiguration
-  wird im Iframe gemeldet; der serverseitige Sanitizer bleibt unabhängig.
-  Bild-Editables übernehmen Alt-Text und Titel aus den Asset-Metadaten, sofern kein
-  Editable-Alt-Text gesetzt ist. Seitenbilder und Bild-Bricks laufen durch
-  denselben Image-Editable-Handler: Asset-Suche, Zuschnitt, Marker/Hotspots,
-  Asset-Tab, Baumposition, Upload und Leeren. Uploads verwenden den
-  im Editable-Marker ausdrücklich konfigurierten Ordner oder den automatisch angelegten Asset-Root-Ordner
-  `uploads`. Leere Bild-Editables stellen im Editmode eine mindestens
-  240 × 160 Pixel große Drop-Fläche bereit. Der Asset-Baum expandiert den
-  Pfad und hebt das Ziel beim „Im Baum“-Befehl hervor. Im Inline-Modus wird ausschließlich
-  Klartext aus der Zwischenablage eingefügt und Inhalts-Drop unterbunden;
-  die serverseitige HTML-Allowlist gilt weiterhin.
-  Weitere Editable-Typen sind noch offen.
-- **Dokument-Schreibvorgänge:** Pro geöffnetem Dokument serialisiert
-  `autosaveQueue.ts` AutoSave, Speichern, Veröffentlichen und Wiederherstellen.
-  Neuere ausstehende AutoSave-Werte ersetzen ältere, und Revisionszähler
-  verhindern, dass eine ältere Antwort neuere Eingaben als gespeichert
-  markiert. Offene Dokument-Tabs bleiben bei Tabwechseln gemountet; eine
-  Browserwarnung schützt beim Verlassen mit ungespeicherten Änderungen.
-  Die Warteschlange koordiniert keine getrennten Browser und kann einen
-  bereits begonnenen Server-Request beim Schließen nicht zurücknehmen.
-  Editor und Vorschau laden beide den Arbeitsstand, mit Live-Fallback nur
-  wenn kein Entwurf existiert. Eine Datenbankmarkierung unterscheidet leere
-  Entwürfe von fehlenden. Neue Dokumentversions-Snapshots speichern zu jedem
-  Editable seinen Typ; ältere Snapshots ohne Typen werden nicht restauriert.
-  Weitere Studio-Widgets sind teilweise vorbereitet, aber die entsprechenden
-  Template-Methoden und vollständigen Core-Schreibpfade fehlen in diesem
-  Core-Stand. Die verfügbare Schnittstelle dokumentiert der Core in
-  `docs/editables.md`.
-  Tabellenlöschungen nutzen den gemeinsamen Bestätigungsdialog. Die
-  Bildauswahl prüft den Asset-Typ vor Übernahme und hält den Dialog bei
-  einem Fehler geöffnet.
-- **`ActionFooter`** vereinheitlicht die Aktionsleisten von Dokumenten,
-  Assets, Objekten, Klassen und Feldsammlungen. Links stehen immer Neu laden,
-  das Menü „Mehr“ und der Pfad, rechts Entwurf speichern und Veröffentlichen.
-- **`SettingsSidebar`** ist die rechte Seitenleiste aller Editoren. Ihre Breite
-  ändert `SidebarResizer` (Ziehen, Pfeiltasten, Doppelklick = Standard); sie gilt
-  für alle Leisten und liegt pro Browser in `localStorage`
-  (`ui/sidebarWidth.ts`, CSS-Variable `--studio-sidebar-width`). Der Elementbaum
-  (`.studio-tree`) nutzt denselben Griff mit `treeWidth` und `--studio-tree-width`.
-- **`ModalHost`** hält den Tastaturfokus
-  im Dialog und gibt ihn nach Abschluss der Dialogwarteschlange zurück.
+## 2. Routing and URL synchronization
 
-## 2. Routing & URL-Sync
+- Each tab has its own URL (`workspace/tabRoutes.ts`): `/admin/documents/17`, `/admin/objects-grid`, `/admin/roles` ... `tabFromPath()` parsed the URL back to a tab destination, a reload restores the open tabs.
+- **`tabsStore`** (`workspace/tabsStore.ts`): Tabs are keyed `${kind}:${ref}`; `dirty` flag blocks closing (close guard in `WorkspaceTabs`), `forceClose` for explicit discard, right-click menu for bulk close.
 
-- Jeder Tab hat eine eigene URL (`workspace/tabRoutes.ts`):
-  `/admin/documents/17`, `/admin/objects-grid`, `/admin/roles` …
-  `tabFromPath()` parsed die URL zurück in ein Tab-Ziel, ein Reload
-  stellt die offenen Tabs wieder her.
-- **`tabsStore`** (`workspace/tabsStore.ts`): Tabs sind keyed
-  `${kind}:${ref}`; `dirty`-Flag blockt das Schließen (Close-Guard im
-  `WorkspaceTabs`), `forceClose` für explizites Verwerfen, Rechtsklick-
-  Menü für Bulk-Close.
+## 3. State management with Zustand
 
-## 3. State: zustand-Stores
-
-| Store | Datei | Zweck |
+| Store | File | Purpose |
 |---|---|---|
-| `authStore` | `studio/auth/authStore.ts` | `user`, `csrfToken`, `ready`; Login/Logout/Refresh; 401 → globales `tonkago:unauthorized`-Event |
-| `tabsStore` | `workspace/tabsStore.ts` | Offene Tabs, aktiver Tab, Dirty-Flags, Close-Guards |
-| `sidebarSearch` | `tree/sidebarSearch.ts` | Suchfeld der Sidebar |
+| `authStore` | `studio/auth/authStore.ts` | `user`, `csrfToken`, `ready`; Login/Logout/Refresh; 401 → global `tonkago:unauthorized` event |
+| `tabsStore` | `workspace/tabsStore.ts` | Open tabs, active tabs, dirty flags, close guards |
+| `sidebarSearch` | `tree/sidebarSearch.ts` | Search field of the sidebar |
 
-Server-State kommt bewusst **nicht** in einen globalen Cache: Daten
-werden pro Tab geladen und per SSE-Events (`useStudioEvents` →
-`tonkago:tree-changed`) invalidiert/aktualisiert.
+Server-State deliberately **doesn’t** get into a global cache: data is loaded per tab and invalidated/updated via SSE events (`useStudioEvents` → `tonkago:tree-changed`).
 
-## 4. API-Layer
+## 4. API layer
 
-- Der Thumbnail-Editor sendet allgemeine Ausgabeoptionen, Gruppe und
-  Beschreibung sowie Media-Query-Varianten mit optionalen eigenen
-  Transformationslisten an die Thumbnail-API. Ohne eigene Liste wird die
-  Standardliste übernommen; eine leere Liste erhält im Pipeline-Modus bei
-  1× die Originalgröße. Bisherige Größen-/Moduskonfigurationen werden für
-  den Editor beim Laden in Transformationen überführt und Varianten-Overrides
-  globaler Optionen einschließlich Qualität entfernt. In der Datenbank
-  werden diese Änderungen erst beim Speichern übernommen. Responsive Quellen
-  werden für Image-Editables und Bild-Bricks im
-  `<picture>`-Element ausgegeben. Beide verwenden denselben serverseitigen
-  Renderer und Asset-Metadaten für Alt-Text/Titel; ein gesetzter Editable-
-  Alt-Text hat Vorrang vor dem Asset-Alt-Text.
-- **`api/client.ts`** ist die Zentrale: `apiFetch`/`apiJson` mit
-  `credentials: "include"`, `X-CSRF-Token`-Header (aus `authStore`),
-  `ApiError` (status/code/message/fields) und 401 → `tonkago:unauthorized`.
-- **Home-Seiten:** Der Seitenbaum bearbeitet für jede Home-Seite eine
-  eigene Site mit Hauptdomain und zusätzlichen Domains; Fehlerseiten können
-  über den Dokumentbaum oder die Dokumentauswahl zugewiesen werden. Interne
-  Link-Dokumente bleiben innerhalb einer Site relativ und nutzen für andere
-  Sites deren Hauptdomain, sofern vorhanden. Die Standard-Home-Seite ist auswählbar. Ohne
-  Auswahl gilt die erste Home-Seite im Dokumentbaum.
-- **Pro Domain ein Wrapper-Modul** in `src/api/`: `documents.ts`,
-  `assets.ts`, `roles.ts`, `fieldcollections.ts`, `search.ts`, … Jedes
-  exportiert typisierte Funktionen; Roh-Responses mit Status-Zugriff
-  gehen durch `apiRaw` (z. B. Data-Loss-Handling beim Klassen-Save).
-- **OpenAPI:** `bun run codegen` generiert `src/api/schema.d.ts` aus
-  `../openapi/admin-v1.yaml` (die späteren Endpoint-Runden liegen noch
-  nicht im YAML — die Wrapper für sie sind handgeschrieben).
-- Mutierende Aufrufe übergeben den CSRF-Token **immer** explizit
-  (drittes Argument).
-- **Eigenes Profil:** `PUT /auth/me` bearbeitet nur eigene Profildaten.
-  `POST /auth/me/password` prüft das aktuelle Passwort und rotiert die
-  aktuelle Session samt CSRF-Token; andere Sessions werden nicht widerrufen.
-  Fehler beim Abmelden werden angezeigt, statt einen erfolgreichen Logout
-  vorzutäuschen.
+- The thumbnail editor sends general output options, group and description as well as media query variants with optional own transformation lists to the thumbnail API. Without own list, the default list is adopted; an empty list gets the original size at 1× in pipeline mode. Previous size/mode configurations are converted into transformations for the editor when loaded and variant overrides of global options including quality are removed in the database. These changes are only adopted when stored. Responsive sources are output for image editing and image bricks in the `<picture>` element. Both use the same server-side renderer and asset metadata for alt text/title; a set editable alt text takes precedence over the asset alt text.
+- **`api/client.ts`** is the control center: `apiFetch`/`apiJson` with `credentials: "include"`, `X-CSRF-Token` header (from `authStore`), `ApiError` (status/code/message/fields) and 401 → `tonkago:unauthorized`.
+- **Home Pages:** The page tree edits a separate site with main domain and additional domains for each home page; error pages can be assigned via the document tree or document selection. Internal link documents remain relative within a site and use their main domain for other sites, if available. The default home page is selectable. Without selection, the first home page in the document tree applies.
+- **Per domain one wrapper module** in `src/api/`: `documents.ts`, `assets.ts`, `roles.ts`, `fieldcollections.ts`, `search.ts`, ... Each exported typed function; raw responses with status access go through `apiRaw` (e.g. data loss handling at the class save).
+- **OpenAPI:** `bun run codegen` generates `src/api/schema.d.ts` from `../openapi/admin-v1.yaml` (the later endpoint rounds are not yet in the YAML — the wrappers for them are handwritten).
+- Mutant calls pass the CSRF token **always** explicitly (third argument).
+- **Own profile:** `PUT /auth/me` only processes its own profile data. `POST /auth/me/password` checks the current password and rotates the current session including CSRF token; other sessions are not revoked. Errors when logging out are displayed instead of simulating a successful logout.
 
 ## 5. Events (SSE)
 
-`useStudioEvents.ts` öffnet `EventSource /admin/api/v1/events`
-(Session-Cookie authentifiziert) und übersetzt Server-Events
-(`document.published`, `job.done`, …) in das window-Event
-`tonkago:tree-changed`, auf das Bäume und Grids mit Reload reagieren.
+`useStudioEvents.ts` opens `EventSource /admin/api/v1/events` (session cookie authenticated) and translates server events (`document.published`, `job.done`, ...) into the window event `tonkago:tree-changed`, to which trees and grids react with reload.
 
-## 6. Editier-Flows
+## 6. Editing workflows
 
-- **Übersetzungen (`features/translations/TranslationsTab.tsx`):** Texte
-  werden je Bereich nach Schlüssel gruppiert und je Sprache in einer
-  bearbeitbaren Tabellenspalte angezeigt. `messages`, `studio` und
-  vorhandene oder neue Bundle-Bereiche sind wählbar. Import und Export
-  beziehen sich auf den gewählten Bereich; das bestätigte Löschen betrifft
-  alle Sprachen des Schlüssels innerhalb dieses Bereichs. Objekt-Layouts
-  lesen ihre Beschriftungen aus `studio`.
-- **Dokumente (`features/documents/DocumentTab.tsx`):** Abschnitts-Navigation (Edit/
-  Preview/Eigenschaften/Versionen/Extras/Workflow), Einstellungs-Sidebar,
-  einklappbare Sidebar mit links angeordneter Symbolleiste, einem aktiven
-  Abschnitt und einer Block-Palette für Klick und Drag-and-drop sowie
-  randbündige Aktionsleiste,
-  **Iframe-Layout-Editor** (`IframeLayoutEditor.tsx`): rendert
-  `/documents/{id}/preview` same-origin und injiziert pro Area eine
-  Brick-Toolbar, pro Brick Feld-Widgets (inkl. WYSIWYG via `wysiwyg.ts`)
-  und pro Editable-Marker Inline-Controls; Struktur-Änderungen mutieren
-  den Iframe-DOM direkt. Draft/AutoSave (Debounce → `PUT /draft`),
-  Publish/Unpublish, Versions-Panel (Restore), Translations-Panel.
-- **Arbeitsbereich:** Bereichsübergreifend randbündige Tab-Leiste und
-  unabhängig scrollender Inhalt; Dokumente, Assets, Objekte, Klassen und
-  Feldsammlungen haben eine untere Aktionsleiste.
-- **E-Mail-Templates:** E-Mail-Dokumente können ein vom Seitenlayout
-  getrenntes `site/emails/*.html`-Template mit Editables und separatem
-  Entwurf verwenden. Für den Versand werden relative Links und Bildquellen
-  derzeit abgewiesen. Ein E-Mail-Dokument soll ohne Unterteilung nach
-  Verwendungszweck für Kontaktformulare und Newsletter einsetzbar sein;
-  „Newsletter“ bezeichnet nur ein Beispiel-Template. Kontaktformulare und
-  ihre MVC-Controller sind im Skeleton vorgesehen; die Verarbeitung wird
-  nicht im Studio konfiguriert. Formularanbindung, Personalisierung und
-  Newsletter-Queue sind offen.
-- **Objekte (`features/objects/ObjectTab.tsx`):** Formular aus der
-  Klassendefinition (inkl. lokalisierte Felder mit Sprach-Chips,
-  Field-Collection-Editor). Die gemeinsame Abschnittsnavigation trennt
-  Bearbeitung, Versionen, ElementExtras und Workflow; die Tabs des
-  Klassenlayouts bleiben innerhalb der Bearbeitung. Optimistic Locking
-  (`base_version`), Publish/Unpublish und Restore.
-- **Klassen und Feldsammlungen:** Der gemeinsame Layouteditor bietet für
-  Objekt-Relationsfelder eine Mehrfachauswahl vorhandener Objektklassen.
-  Gespeicherte Namen und unbekannte Klassen bleiben sichtbar; eine leere
-  Auswahl erlaubt alle Klassen. Bestandswerte werden beim Objektspeichern
-  geprüft, nicht schon beim Ändern der Klassendefinition. Mehrfach-Asset-
-  und Mehrfach-Relationsfelder verwenden den Referenz-Editor; nur echte
-  Feldsammlungen verwenden den Feldsammlungs-Editor.
-- **Gemischte Relationen (in Entwicklung):** `ReferenceInput` speichert
-  typisierte Referenzen und akzeptiert bisherige Objekt-IDs. Auswahl und
-  Drag-and-drop prüfen Ziele und Typfilter; die Prüfung von Bestandswerten
-  bei Definitionsänderungen und die vollständige CMS-Integration sind offen.
-  Asset-Felder nutzen denselben Eingabebaustein, speichern aber weiterhin
-  Asset-IDs; ihre erlaubten Asset-Typen werden separat konfiguriert.
-  Ungültige Feldsammlungen werden angezeigt und beim Speichern abgewiesen,
-  statt ihren Inhalt still durch eine leere Sammlung zu ersetzen.
-  Elementarten im Feldinspektor gruppieren ihre aufklappbaren Untertypen;
-  beim Abwählen der letzten Elementart gilt wieder „alle erlaubt“.
-- **Assets (`features/assets/AssetTab.tsx`):** Vorschau, Metadaten (alt/fokus),
-  Bild bearbeiten (Crop/Resize/Fokus → neue Version), Versionen,
-  Workflow, ElementExtras.
-- **ElementExtras (`ElementExtras.tsx`):** gemeinsames Panel für alle
-  drei Elementtypen: Eigenschaften (mit Vererbung), Tags,
-  Notizen, Abhängigkeiten (Requires/Required-by mit Sprung zum
-  Element), Zeitplan (Dokument/Objekt).
+- **Translations (`features/translations/TranslationsTab.tsx`):** Texts are grouped by key per area and displayed in an editable table column per language. `messages`, `studio` and existing or new bundle areas are selectable. Import and export refer to the selected area; confirmed deletion affects all languages of the key within this area. Object layouts read their captions from `studio`.
+- **Documents (`features/documents/DocumentTab.tsx`):** Section navigation (Edit/Preview/Properties/Versions/Extras/Workflow), Settings Sidebar, Foldable Sidebar with left toolbar, an active section and a block palette for click and drag-and-drop as well as edge-aligned action bar, **Iframe layout editor** (`IframeLayoutEditor.tsx`): renders `/documents/{id}/preview` same-origin and injects one Brick Toolbar per area, per Brick field widgets (incl. WYSIWYG via `wysiwyg.ts`) and per Editable Marker inline controls; structure changes mutate the Iframe DOM directly. Draft/AutoSave (Debounce → `PUT /draft`), Publish/Unpublish, Versions Panel (Restore), Translations Panel.
+- **Workspace:** Cross-area tab bar and independently scrolling content; documents, assets, objects, classes and field collections have a lower action bar.
+- **Email templates:**Email documents can use a separate `site/emails/*.html` template with editables and a separate draft. Relative links and image sources are currently rejected for sending. An email document should be usable for contact forms and newsletters without subdivision by purpose; “Newsletter” means only an example template. Contact forms and their MVC controllers are provided in the skeleton; processing is not configured in the studio. Form connection, personalization and newsletter queue are open.
+- **Objects (`features/objects/ObjectTab.tsx`):** Form from the class definition (including localized fields with voice chips, field collection editor). The common section navigation separates editing, versions, ElementExtras and workflow; the tabs of the class layout remain within the editing. Optimistic Locking (`base_version`), Publish/Unpublish and Restore.
+- **Classes and field collections:** The common layout editor provides multiple selections of existing object classes for object relation fields. Saved names and unknown classes remain visible; blank selection allows all classes. Stock values are checked during object storage, not even when changing the class definition. Multiple asset and multiple relationship fields use the reference editor; only real field collections use the field collection editor.
+- **Mixed relations (in development):** `ReferenceInput` stores typed references and accepts previous object IDs. Selection and drag-and-drop check targets and type filters; checking stock values for definition changes and full CMS integration are open. Asset fields use the same input module but still store asset IDs; their allowed asset types are configured separately. Invalid field collections are displayed and rejected when stored instead of quietly replacing their content with an empty collection. Element types in the field inspector group their foldable subtypes; when the last element type is unselected, “all allowed” applies again.
+- **Assets (`features/assets/AssetTab.tsx`):** Preview, metadata (old/focus), edit image (Crop/Resize/Focus → new version), versions, workflow, ElementExtras.
+- **ElementExtras (`ElementExtras.tsx`):** common panel for all three element types: properties (with inheritance), tags, notes, dependencies (Requires/Required-by with jump to the element), schedule (document/object).
 
-## 7. Dokument-Editor (Iframe)
+## 7. Document editor (iframe)
 
-Der Iframe lädt die echte serverseitige Vorschau; das Studio injiziert
-Editier-Controls direkt in den DOM:
+The iframe loads the real server-side preview; the studio injects editing controls directly into the DOM:
 
-- Brick-Toolbar (Einfügen danach, Reihenfolge, Ausschneiden/Kopieren, Entfernen) und
-  Brick-Feld-Widgets (Manifest-getrieben, `data-tonkago-*`-Marker).
-- Ein manifestgesteuertes Einstellungsmodal bietet Select-, Asset-Ordner-,
-  Thumbnail- und gemischte Elementauswahl. Der Selektor filtert Baum und
-  Suche nach Elementart, Untertyp und Objektklasse; Navigationsordner bleiben
-  sichtbar. Der Core prüft Ziele und Rechte erneut beim Speichern,
-  Veröffentlichen und Wiederherstellen. Die Vorschau wird nach dem Speichern
-  aktualisiert.
-- WYSIWYG-Editables erhalten eine Quill-artige Toolbar
-  (`studio/wysiwyg.ts`) nahe dem aktiven Textfeld, ober- oder unterhalb
-  abhängig vom Platz im Vorschau-Iframe und auf dessen Breite begrenzt.
-  Sie passt sich der Feldbreite an und folgt Scrollen und
-  Größenänderungen. Die Toolbar verwendet `document.execCommand`; der HTML-Output
-  wird beim Speichern **serverseitig** durch den Allowlist-Sanitizer
-  (`internal/core/htmlsan`) gereinigt.
-- Neu eingefügte und kopierte Bricks erhalten ihr HTML asynchron über die
-  CSRF-geschützte serverseitige Brick-Vorschau. Marker werden anschließend
-  mit denselben Editoren wie gespeicherte Bricks verbunden; Fehler erscheinen
-  am Block. In der Zwischenzeit geänderte Daten werden erneut gerendert.
-- Bildauswahl, Drop und Leeren aktualisieren Platzhalter, Vorschau und
-  kontextabhängige Menüaktionen unmittelbar im gemeinsamen Bild-Handler.
-- Die interne Zielauswahl für Rich-Text, Link- und Bild-Editables sowie
-  Link-Felder von Bricks speichert Dokumentlinks als
-  `/_tonkago/document/{id}` und Assetlinks als `/asset/{id}`. Die öffentliche
-  Dokumentroute leitet nur veröffentlichte Ziele zur aktuellen,
-  siteabhängigen URL weiter; bestehende URLs bleiben unverändert.
-- AutoSave: debounced Draft-Write in den privaten Entwurf; explizites
-  Speichern erzeugt die Version (Deduplizierung per Content-Hash) und
- liest die Werte zum Save-Zeitpunkt aus dem Iframe-DOM (Editor-Prinzip:
-  Zustand im Iframe, Dirty-Flags im Studio).
+- Brick toolbar (insert afterwards, order, cut/copy, remove) and Brick field widgets (manifesto-driven, `data-tonkago-*` markers).
+- A manifest-controlled setting modal provides select, asset folder, thumbnail and mixed element selection. The selector filters tree and search by element type, subtype and object class; navigation folders remain visible. The core checks targets and rights again when it is saved, published and restored. The preview is updated after it has been saved.
+- WYSIWYG-Editables receive a quill-like toolbar (`studio/wysiwyg.ts`) near the active text field, above or below depending on the space in the preview iframe and limited to its width. It adapts to the field width and follows scrolling and size changes. The toolbar uses `document.execCommand`; the HTML output is cleaned on the **server side** by the allowlist sanitizer (`internal/core/htmlsan`).
+- Newly pasted and copied bricks receive their HTML asynchronously via the CSRF-protected server-side brick preview. Markers are then connected to the same editors as stored bricks; errors appear on the block. In the meantime, changed data is rendered again.
+- Image selection, drop and blank update placeholders, previews and contextual menu actions immediately in the common image handler.
+- Bricks' internal destination selection for rich text, link and image editing, and link fields stores document links as `/_tonkago/document/{id}` and asset links as `/asset/{id}`; the public document route redirects only published destinations to the current site-dependent URL; existing URLs remain unchanged.
+- AutoSave: debounced draft-write into the private draft; explicit saving generates the version (deduplication via content hash) and reads the save-time values from the iframe DOM (editor principle: state in the iframe, dirty flags in the studio).
 
 ## 8. Styling
 
-SCSS mit Partials pro Komponente — siehe [docs/styles.md](styles.md).
-Design-Tokens (`--tonkago-*`) leben in `_variables.scss` und sind an die
-Logo-Palette angepasst (Espresso/Karamell/Amber).
+SCSS with partials per component — see [docs/styles.md](styles.md). Design tokens (`--tonkago-*`) live in `_variables.scss` and are adapted to the logo range (espresso/caramel/amber).
