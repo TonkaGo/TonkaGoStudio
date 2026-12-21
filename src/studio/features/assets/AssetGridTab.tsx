@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { apiJson } from "../../../api/client";
 import { assetGrid, renameAsset, type Asset } from "../../../api/assets";
+import { LinkedCell } from "../../ui/LinkedCell";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
@@ -30,6 +31,7 @@ import { formatSize, thumbnailURL } from "./assetDisplay";
 
 // Grid column → server sort key.
 const SERVER_SORT: Record<string, string> = {
+  linked: "linked",
   filename: "filename",
   size_bytes: "size",
   updated_at: "updated",
@@ -49,6 +51,7 @@ export function AssetGridTab() {
     { value: "folder", label: t("assets.type_folder") },
   ];
   const openTab = useOpenTab();
+  const isAdmin = useAuthStore((state) => Boolean(state.user?.is_admin));
   const csrfToken = useAuthStore((state) => state.csrfToken);
   // First video thumbnail config (for poster previews of videos);
   // null when none exists (videos then show the movie placeholder).
@@ -233,6 +236,10 @@ export function AssetGridTab() {
       align: "end",
       render: (asset) => (asset.usage ? formatSize(asset.usage.storage_bytes) : ""),
     },
+    ...(isAdmin ? [{
+      key: "linked", header: t("grid.linked"), width: 130,
+      render: (row: Asset) => <LinkedCell linked={row.type === "folder" ? null : row.usage?.linked} />,
+    }] : []),
     { key: "updated_at", header: t("common.modified"), width: 170, render: (asset) => new Date(asset.updated_at).toLocaleString() },
   ];
   const profile = useColumnProfile("assets", allColumns);
