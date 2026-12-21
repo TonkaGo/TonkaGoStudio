@@ -55,3 +55,40 @@ func (*readingListBundle) Labels() map[string]map[string]string {
 ## Trust and permissions
 
 Native modules execute in the Studio origin. Install only trusted code. The frozen catalog prevents accidental entry replacement and provides no isolation. An iframe uses its existing bridge and separate document. Keep authentication, CSRF checks, permissions, workspace and site validation in the server handler. Validate referenced IDs and allowed kinds on every save. A visible control, client-side filter or `sdk.session()` value cannot grant access.
+
+## Controls in bundle pages
+
+For server-rendered pages in an iframe, include the stylesheet and the module once per page. Use the native SDK above for React tabs. Both entry points use the same Studio components.
+
+```html
+<link rel="stylesheet" href="/admin/plugin-ui.css">
+<script type="module" src="/admin/plugin-ui/controls-v1.js"></script>
+<body class="plugin-page">
+  <form method="get">
+    <label>Site
+      <select name="site" data-studio-filter="Site">
+        <option value="">All accessible sites</option>
+      </select>
+    </label>
+    <button type="submit" data-studio-submit>Apply</button>
+  </form>
+  <table data-studio-grid aria-label="Results">
+    <thead><tr><th>Title</th><th data-actions>Actions</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</body>
+```
+
+Supply localized labels from the bundle catalog. Keep the original markup functional so pages work on older installations. The module runs after parsing, reads only marked controls and makes no API calls.
+
+| Attribute | Contract |
+| --- | --- |
+| `data-studio-grid` | One header row and a rectangular body. Replace or append complete rows inside the existing `tbody`. Keep the header stable. Rich content moves into the grid with its event listeners. Bind actions directly to buttons or delegate above the table. Mark action headers with `data-actions`. Empty and spanning rows retain their HTML presentation. |
+| `data-studio-list` | Mark a persistent container when the entire table is replaced. The first direct child table is enhanced. Use one grid marker per list. |
+| `data-studio-filter` | Accessible label on a single, optional select. Option loads and disabled states are observed. Listen for `change` on the original select. Dispatch `change` after assigning a new value programmatically. |
+| `data-studio-search` | Localized clear label on a plain search input. Listen for `input` on the source. Use for client-side filtering without validation. |
+| `data-studio-submit` | Simple text submit button with no independent behavior, name, ID or dynamic state. The replacement uses its class and text. Handle submission on the form. |
+
+Sorting applies to the supplied rows. Widths last for the current view only. Keep server-side paging, expandable detail views and editable multi-row forms in their own components. Authorize every read and write on the server for the active site and user. The controls do not provide access to the parent window or grant permissions.
+
+After `bun run build`, run `CHROMIUM=/path/to/chromium bun scripts/check-plugin-ui.mjs` with `playwright-core` available to the script. The smoke test uses local fixtures and intercepts requests.
