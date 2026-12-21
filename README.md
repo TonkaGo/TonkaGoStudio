@@ -1,203 +1,203 @@
 # TonkaGo Studio
 
-Die Bearbeitungsoberfläche des CMS [TonkaGo](https://github.com/TonkaGo/TonkaGoCore):
-Seiten direkt in der Vorschau bearbeiten, Medien verwalten, strukturierte Daten
-pflegen. Alles in einem Fenster mit Tabs.
+The editing interface of the CMS [TonkaGo](https://github.com/TonkaGo/TonkaGoCore):
+edit pages directly in the preview, manage media, maintain structured data.
+Everything in one window with tabs.
 
-![Seite im Dokumenteditor: links der Seitenbaum, in der Mitte die Seite, rechts die Einstellungen](docs/images/dokument-editor.png)
+![Page in the document editor: page tree on the left, the page in the middle, settings on the right](docs/images/dokument-editor.png)
 
-**Inhalt:** [Loslegen](#loslegen) · [Anleitung](#anleitung) ·
-[Tastenkürzel](#tastenkürzel) · [Häufige Fragen](#häufige-fragen) ·
-[Entwicklung](#entwicklung) · [Erweitern mit Bundles](#erweitern-mit-bundles) ·
-[Dokumentation](#dokumentation)
+**Contents:** [Getting started](#getting-started) · [Guide](#guide) ·
+[Keyboard shortcuts](#keyboard-shortcuts) · [Common questions](#common-questions) ·
+[Development](#development) · [Extending with bundles](#extending-with-bundles) ·
+[Documentation](#documentation)
 
-## Loslegen
+## Getting started
 
-Das Studio gehört zum Core und wird von dessen Server unter `/admin`
-ausgeliefert. Einzeln installieren muss man es nicht.
+The studio belongs to the core and is served by the core server under `/admin`.
+You do not need to install it on its own.
 
-1. TonkaGo installieren: [Quickstart mit Docker](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/deployment.md#quickstart-fresh-server-docker).
-2. Einen Benutzer anlegen. Das Passwort kommt aus der Umgebungsvariable
-   `TONKAGO_USER_PASSWORD`, nie von der Kommandozeile:
+1. Install TonkaGo: [Docker quickstart](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/deployment.md#quickstart-fresh-server-docker).
+2. Create a user. The password comes from the environment variable
+   `TONKAGO_USER_PASSWORD`, never from the command line:
 
    ```bash
-   tonkago user create anna anna@example.com "Anna Muster" --admin
+   tonkago user create anna anna@example.com "Anna Example" --admin
    ```
 
    In Docker: `docker exec -e TONKAGO_USER_PASSWORD <container> /app/tonkago …`
-   (die Variable vorher in der Shell setzen).
+   (set the variable in your shell first).
 
-3. Die Übersetzungen der Oberfläche laden, nach jedem Update erneut:
+3. Load the translations of the interface, and repeat this after every update:
 
    ```bash
    tonkago translations install
    ```
 
-4. `http://localhost:8080/admin` öffnen und anmelden.
+4. Open `http://localhost:8080/admin` and sign in.
 
-Die Oberfläche gibt es auf Deutsch, Englisch, Französisch, Italienisch und
-Spanisch. Die Sprache wählt jede Person in ihrem Profil, unabhängig von den
-Sprachen der Website.
+The interface is available in German, English, French, Italian and Spanish.
+Every person chooses the language in their profile, independently of the
+languages of the website.
 
-## Anleitung
+## Guide
 
-### Aufbau
+### Layout of the studio
 
-| Bereich | Zweck |
+| Area | Purpose |
 |---|---|
-| Leiste ganz links | Dokumente, Assets, Objekte, Verwaltung, Suche, Profil |
-| Baum | Inhalte des gewählten Bereichs; Rechtsklick öffnet die Aktionen, Ziehen verschiebt |
-| Tabs | jedes geöffnete Element hat einen Tab und eine eigene Adresse |
-| Fussleiste | Speichern, Veröffentlichen und weitere Aktionen |
+| Bar on the far left | documents, assets, objects, administration, search, profile |
+| Tree | content of the selected area; right-click opens the actions, dragging moves |
+| Tabs | every open element has a tab and its own address |
+| Footer | save, publish and further actions |
 
-Unter jedem Element liegen Symbole für Eigenschaften, Versionen, Zeitplan,
-Abhängigkeiten, Notizen und Tags. Welche erscheinen, hängt vom Element ab.
+Every element has icons for properties, versions, schedule, dependencies, notes
+and tags. Which ones appear depends on the element.
 
-### Seiten bearbeiten
+### Edit pages
 
-1. Im Baum unter **Dokumente** rechtsklicken und eine Seite anlegen. Sie liegt
-   immer unter einer anderen Seite.
-2. Rechts unter **Inhaltseinstellungen** die Vorlage wählen.
-3. Texte direkt in der Vorschau anklicken und schreiben. Bei formatiertem Text
-   erscheint die Werkzeugleiste am Feld.
-4. Mit **+ Block** Bausteine einfügen, zum Beispiel Bild, Galerie, Video oder
-   Raster. Blöcke lassen sich verschieben, kopieren und ausschneiden.
-5. Bilder und Links aus dem Baum in die Felder ziehen oder über die Auswahl
-   suchen. Bilder kann man dort auch zuschneiden.
-6. **Entwurf speichern** sichert den Stand, ohne ihn zu zeigen. **Speichern &
-   Veröffentlichen** stellt ihn online.
+1. Right-click in the tree under **Documents** and create a page. It always lies
+   below another page.
+2. Choose the template on the right under **Content settings**.
+3. Click texts directly in the preview and write. For formatted text, the
+   toolbar appears next to the field.
+4. Insert bricks with **+ Block**, for example image, gallery, video or grid.
+   Bricks can be moved, copied and cut.
+5. Drag images and links from the tree into the fields, or search for them in
+   the selection. You can also crop images there.
+6. **Save draft** stores the current state without showing it. **Save &
+   Publish** puts it online.
 
-Den linken Rand der rechten Seitenleiste ziehen, um sie breiter oder schmaler zu
-machen. Die Breite gilt für alle Editoren; ein Doppelklick stellt sie zurück.
-Der Baum links lässt sich genauso an seinem rechten Rand ziehen. Beide Breiten
-merkt sich der Browser.
+Drag the left edge of the right sidebar to make it wider or narrower. The width
+applies to all editors; a double-click resets it. The tree on the left can be
+resized at its right edge in the same way. The browser remembers both widths.
 
-Rechts finden sich ausserdem Sprache, SEO und Navigation der Seite. Das Auge in
-der Symbolleiste öffnet die Vorschau in Handy-, Tablet- und Desktop-Grösse.
+On the right you also find the language, SEO and navigation of the page. The eye
+in the icon bar above the page opens the preview in phone, tablet and desktop
+size.
 
-**Automatisch speichern** legt während der Arbeit einen privaten Entwurf an,
-keine Version. Weicht er beim nächsten Öffnen von der Seite ab, fragt das
-Studio, ob du ihn fortsetzen oder verwerfen willst. Abschalten lässt es sich in
-den Systemeinstellungen.
+**Save documents automatically** stores a private draft while you work, not a
+version. If the draft differs from the page the next time you open it, the
+studio asks whether you want to continue or discard it. You can turn this off in
+the system settings.
 
-### E-Mails
+### E-mails
 
-1. Im Baum ein Dokument vom Typ **E-Mail** anlegen und den Inhalt gestalten.
-2. Rechts unter **E-Mail-Einstellungen** Betreff, Absender, Empfänger, CC, BCC
-   und Antwortadresse eintragen. Ohne Absender gilt der Absender der Website.
-   „An“ ist der Standardempfänger, zum Beispiel das Team.
-3. **Mehr → Test senden** schickt die E-Mail an eine Testadresse, **E-Mail jetzt
-   senden** in den E-Mail-Einstellungen an die eingetragenen Empfänger.
+1. Create a document of the type **E-mail** in the tree and design its content.
+2. Enter subject, sender, recipients, CC, BCC and reply address on the right
+   under **E-mail settings**. Without a sender, the sender of the website
+   applies. "To" is the default recipient, for example your team.
+3. **More → Send test** sends the e-mail to a test address. **Send e-mail now**
+   in the e-mail settings sends it to the recipients you entered.
 
-**Verwaltung → Kommunikation → E-Mail-Log** zeigt jede gesendete E-Mail mit
-Parametern und Vorschau. Wie viele aufbewahrt werden, steht in den
-Systemeinstellungen unter **Versionen**.
+**Administration → Communication → E-mail log** shows every e-mail sent, with
+parameters and preview. How many are kept is set in the system settings under
+**Versions**.
 
-### Zusammenarbeiten
+### Work together
 
-- **Bearbeitungssperre:** Wer zu bearbeiten beginnt, sperrt das Element. Andere
-  sehen, wer daran arbeitet, und können die Sperre übernehmen.
-- **Versionen:** Jedes Speichern und Veröffentlichen erzeugt eine Version. Alte
-  Stände lassen sich ansehen und wiederherstellen.
-- **Zeitplan:** Veröffentlichen oder Zurückziehen zu einem festen Zeitpunkt (UTC).
-- **Notizen und Papierkorb:** Hinweise direkt am Element; Gelöschtes lässt sich
-  zurückholen.
+- **Edit lock:** Whoever starts to edit locks the element. Others see who is
+  working on it and can take over the lock.
+- **Versions:** Every save and every publish creates a version. Older states can
+  be viewed and restored.
+- **Schedule:** Publish, unpublish, delete or publish a chosen version at a fixed
+  time (UTC).
+- **Notes and recycle bin:** Notes sit directly on the element; deleted elements
+  can be restored.
 
-### Medien
+### Media
 
-Dateien in **Assets** ziehen, um sie hochzuladen. Der Upload läuft im
-Hintergrund weiter. Der Bildeditor schneidet zu, dreht, spiegelt und speichert
-das Ergebnis als neue Version; das Original bleibt erhalten.
+Drag files into **Assets** to upload them. The upload continues in the
+background. The image editor crops, rotates and mirrors and saves the result as
+a new version; the original is kept.
 
-Vorschaubilder für die Website werden unter **Verwaltung → Medien**
-eingerichtet: Grösse, Zuschnitt, Format, Qualität und eigene Varianten für
-kleine Bildschirme.
+Thumbnails for the website are set up under **Administration → Media**: size,
+crop, format, quality and separate variants for small screens.
 
-### Strukturierte Daten
+### Structured data
 
-Wiederkehrende Inhalte wie Produkte, Personen oder Termine sind Objekte. Ihre
-Felder legt eine Klasse fest.
+Recurring content such as products, people or events is stored as objects. A
+class defines their fields.
 
-![Klasse „Produkt“ mit den Feldern Name, Preis und Beschreibung](docs/images/klassen-editor.png)
+![Class "Produkt" (product) with fields for name, price and description](docs/images/klassen-editor.png)
 
-1. **Verwaltung → Struktur → Klassen**: Klasse anlegen, Felder per Rechtsklick
-   hinzufügen und durch Ziehen ordnen.
-2. Unter **Objekte** Einträge anlegen.
-3. Die Tabelle zeigt viele Objekte zugleich: filtern, sortieren, Spalten wählen,
-   als CSV exportieren und importieren.
+1. **Administration → Structure → Classes**: create a class, add fields with a
+   right-click and arrange them by dragging.
+2. Create entries under **Objects**.
+3. The table shows many objects at once: filter, sort, choose columns, export and
+   import as CSV.
 
-### Verwaltung
+### Administration
 
-![Verwaltungsmenü mit der geöffneten Gruppe Struktur](docs/images/verwaltung.png)
+![Administration menu with the Structure group open](docs/images/verwaltung.png)
 
-| Gruppe | Inhalt |
+| Group | Content |
 |---|---|
-| Konfiguration | Systemeinstellungen, Website-Einstellungen, Schema exportieren und importieren |
-| Struktur | Klassen, Feldsammlungen, Auswahllisten, Mengenwerte, Tags, Vordefinierte Properties |
-| Lokalisierung | Sprachen und Übersetzungen (Export und Import als CSV oder XLIFF) |
-| Benutzer & Rechte | Benutzerverwaltung, Rollen & Rechte |
-| Medien | Thumbnail-Konfigurationen für Bilder und Videos |
-| Kommunikation | E-Mail-Log, Notizen |
+| Configuration | System settings, Website settings, schema export and import |
+| Structure | Classes, Field collections, Select options, Quantity values, Tags, Predefined properties |
+| Localization | Languages and Translations (export as CSV or XLIFF, import of both) |
+| Users & rights | User administration, Roles & rights |
+| Media | thumbnail configurations for images and videos |
+| Communication | E-mail log, Notes |
 | SEO | robots.txt |
-| Wartung | Papierkorb, Weiterleitungen, Routen, Cron-Jobs, Ereignis-Log |
+| Maintenance | Recycle bin, Redirects, Routes, Cron Jobs, Event log, Clear cache |
 
-Jede Person sieht nur, was ihre Rollen erlauben. Installierte Bundles ergänzen
-eigene Einträge, zum Beispiel Newsletter unter „Kommunikation“.
+Every person only sees what their roles allow. Installed bundles add their own
+entries, for example Newsletter under "Communication".
 
-Häufig genutzte Einträge per Rechtsklick **an die Sidebar anheften**. Die
-Auswahl gilt pro Person.
+Right-click an entry you use often and choose **Pin to sidebar**. The selection
+applies per person.
 
-### Profil und Anmeldung
+### Profile and sign-in
 
-Im Profil ändert man Sprache, persönliche Daten und Passwort und richtet
-Passkeys oder die Zwei-Faktor-Anmeldung ein. Anmeldung über ein Firmenkonto
-(OpenID Connect) schaltet der Betreiber frei, siehe
+In the profile you change the language, personal data and password, and set up
+passkeys or two-factor sign-in. Sign-in with a company account (OpenID Connect)
+is enabled by the operator, see
 [Authentication](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/deployment.md#authentication-oidc-passkeys-second-factor).
 
-## Tastenkürzel
+## Keyboard shortcuts
 
-Auf dem Mac gilt die Befehlstaste statt Strg.
+On a Mac, use Cmd instead of Ctrl, except in tables.
 
-| Kürzel | Wirkung |
+| Shortcut | Effect |
 |---|---|
-| Strg + K | Suche über alle Inhalte |
-| Strg + S | speichern in Einstellungen und Profil |
-| Alt + F10 | im Textfeld zur Werkzeugleiste, Esc zurück |
-| Strg + Enter | KI-Auftrag oder Notiz abschicken |
-| Pos1 / Ende | in Tabellen zur ersten / letzten Spalte, mit Strg zur ersten / letzten Zelle |
+| Ctrl + K | search all content |
+| Ctrl + S | save in settings and profile |
+| Alt + F10 | in a text field: go to the toolbar, Esc goes back |
+| Ctrl + Enter | submit an AI prompt or a note |
+| Home / End | in tables: first / last column, with Ctrl first / last cell |
 
-## Häufige Fragen
+## Common questions
 
-**Statt Text stehen Kürzel wie `dashboard.title` da.**
-`tonkago translations install` ausführen und die Seite neu laden.
+**I see keys such as `dashboard.title` instead of text.**
+Run `tonkago translations install` and reload the page.
 
-**Ein Menüpunkt fehlt.**
-Entweder fehlt das Recht (**Rollen & Rechte**) oder das Bundle ist nicht
-installiert.
+**A menu entry is missing.**
+Either the right is missing (**Roles & rights**) or the bundle is not installed.
 
-**Eingefügter Text verliert seine Formatierung.**
-Das ist Absicht: Die Zwischenablage wird aus Sicherheitsgründen nur als Text
-übernommen.
+**Pasted text loses its formatting.**
+This is intended: for security reasons, the clipboard is inserted as plain text
+only.
 
-**Die Seite lässt sich nicht bearbeiten.**
-Jemand anderes hat sie gesperrt. Der Hinweis oben nennt die Person und bietet an,
-die Sperre zu übernehmen.
+**I cannot edit the page.**
+Someone else has locked it. The notice at the top names the person and offers to
+take over the lock.
 
-**Das Studio zeigt nach einem Update noch den alten Stand.**
-Seite ohne Cache neu laden. Bei eigenen Images muss das Studio mitgebaut werden.
+**The studio still shows the old state after an update.**
+Reload the page without the cache. If you build your own images, the studio has
+to be built with them.
 
-**Vererbung zwischen Objekten?**
-Die Option im Klasseneditor ist vorbereitet, vererbende Objekte lassen sich noch
-nicht anlegen.
+**Is there inheritance between objects?**
+Yes, but it is experimental. Turn on **Allow object inheritance** in the class.
+An object you create below an object of the same class then takes over its
+values, and you overwrite single fields.
 
-## Entwicklung
+## Development
 
-React 18, TypeScript, Vite, Zustand und SASS. Gebaut wird mit
+React 18, TypeScript, Vite, Zustand and SASS. The build uses
 [Bun](https://bun.sh).
 
-Das Studio ist ein Submodule des Cores. Code-Generierung und Übersetzungen
-greifen auf Dateien des Cores zu, darum den Core klonen, nicht dieses Repo
-allein:
+The studio is a submodule of the core. Code generation and translations use
+files of the core, so clone the core and not this repository alone:
 
 ```bash
 git clone --recurse-submodules https://github.com/TonkaGo/TonkaGoCore.git
@@ -206,73 +206,75 @@ bun install
 bun run dev          # http://localhost:5173/admin/
 ```
 
-Der Dev-Server leitet `/admin/api/v1` an einen laufenden Core auf
-`http://localhost:8080` weiter. Läuft dieser ohne HTTPS, braucht er
-`TONKAGO_COOKIE_SECURE=false`, sonst klappt die Anmeldung nicht. Seiten von
-Bundles gibt es nur über den Core, nicht über den Dev-Server.
+The dev server forwards `/admin/api/v1` to a running core on
+`http://localhost:8080`. If that core runs without HTTPS, it needs
+`TONKAGO_COOKIE_SECURE=false`, otherwise the sign-in fails. Pages of bundles are
+only available through the core, not through the dev server.
 
-| Befehl | Zweck |
+| Command | Purpose |
 |---|---|
-| `bun run dev` | Dev-Server mit Hot Reload |
-| `bun run typecheck` | Typen prüfen |
-| `bun run build` | Übersetzungen, Typprüfung und Produktions-Build nach `dist/` |
-| `bun run codegen` | API-Typen aus `../openapi/admin-v1.yaml` erzeugen |
-| `bun scripts/extract-i18n.mjs` | alle verwendeten Übersetzungsschlüssel als CSV |
+| `bun run dev` | dev server with hot reload |
+| `bun run typecheck` | check types |
+| `bun run build` | translations, type check and production build to `dist/` |
+| `bun run codegen` | generate API types from `../openapi/admin-v1.yaml` |
+| `bun scripts/extract-i18n.mjs` | all translation keys in use as CSV |
 
-### Projektstruktur
+### Project structure
 
 ```
 src/
-├── main.tsx          Einstieg, Anmeldung, Layout
-├── api/              typisierte API-Aufrufe, schema.d.ts ist generiert
-├── styles/           SASS, Design-Tokens, plugin-ui.scss für Bundle-Seiten
+├── main.tsx          entry point
+├── App.tsx           routes: sign-in, session guard, layout
+├── api/              typed API calls, schema.d.ts is generated
+├── styles/           SASS, design tokens, plugin-ui.scss for bundle pages
 └── studio/
-    ├── features/     Fachbereiche: documents, assets, objects, schema, administration …
-    ├── workspace/    Tabs und ihre Adressen
-    ├── tree/         Bäume für Dokumente, Assets und Objekte
-    ├── ui/           wiederverwendbare Bausteine und Dialoge
-    ├── sdk/          Schnittstelle für Bundles
-    ├── i18n/         Übersetzungen der Oberfläche
-    └── auth/         Anmeldung und Sitzung
+    ├── features/     feature areas: documents, assets, objects, schema, administration …
+    ├── workspace/    tabs and their addresses
+    ├── tree/         trees for documents, assets and objects
+    ├── ui/           reusable building blocks and dialogs
+    ├── sdk/          interface for bundles
+    ├── i18n/         translations of the interface
+    └── auth/         sign-in and session
 ```
 
-### Beitragen
+### Contributing
 
-- Texte nie fest eintragen, sondern `t("bereich.schluessel")` verwenden und den
-  Schlüssel in `translations/studio-*.csv` des Cores ergänzen.
-- Vorhandene Bausteine aus `ui/` nutzen, siehe
-  [Konventionen](docs/conventions.md).
-- Vor dem Commit `bun run typecheck` ausführen.
-- Nach einem Commit hier im Core den Submodule-Stand mit `git add studio`
-  nachziehen, sonst baut er die alte Version.
+- Never hard-code texts. Use `t("area.key")` and add the key to
+  `translations/studio-*.csv` of the core.
+- Use the existing building blocks in `ui/`, see
+  [Conventions](docs/conventions.md).
+- Run `bun run typecheck` before you commit.
+- After a commit here, update the submodule state in the core with
+  `git add studio`, otherwise the core builds the old version.
 
-### Ausliefern
+### Delivery
 
-Der Core liefert das gebaute Studio aus dem Ordner `TONKAGO_ADMIN_DIST_DIR`. Die
-Dockerfiles von Core und Skeleton bauen es selbst.
+The core serves the built studio from the folder `TONKAGO_ADMIN_DIST_DIR`. The
+Dockerfiles of the core and the skeleton build it themselves.
 
-## Erweitern mit Bundles
+## Extending with bundles
 
-Bundles sind Go-Module, die das Projekt einkompiliert. Im Studio können sie:
+Bundles are Go modules that the project compiles in. In the studio they can:
 
-- eigene Menüpunkte und Seiten ergänzen, auch in bestehenden Gruppen,
-- Tabs, Kontextmenüs und Editor-Aktionen hinzufügen,
-- native React-Ansichten über das Studio-SDK einbinden,
-- Karten für das Dashboard liefern.
+- add their own menu entries and pages, also in existing groups,
+- add tabs, context menus and editor actions,
+- include native React views through the studio SDK,
+- provide cards for the dashboard.
 
-Seiten im Iframe übernehmen das Studio-Design über `/admin/plugin-ui.css`. Alles
-Weitere steht in der [Bundle-Dokumentation](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/bundles.md).
+Pages in an iframe take over the studio design through `/admin/plugin-ui.css`.
+Everything else is in the
+[bundle documentation](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/bundles.md).
 
-## Dokumentation
+## Documentation
 
-| Dokument | Inhalt |
+| Document | Content |
 |---|---|
-| [Architektur](docs/architecture.md) | Aufbau, Routing, Zustand, API, Editor |
-| [Konventionen](docs/conventions.md) | Muster für Code, API-Aufrufe und Komponenten |
-| [Styles](docs/styles.md) | SASS-Struktur und Design-Tokens |
-| [Editables](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/editables.md) | bearbeitbare Felder in Vorlagen |
-| [Betrieb](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/deployment.md) | Installation, Konfiguration, Updates |
+| [Architecture](docs/architecture.md) | structure, routing, state, API, editor |
+| [Conventions](docs/conventions.md) | patterns for code, API calls and components |
+| [Styles](docs/styles.md) | SASS structure and design tokens |
+| [Editables](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/editables.md) | editable fields in templates |
+| [Operation](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/deployment.md) | installation, configuration, updates |
 
-## Lizenz
+## License
 
-PolyForm Shield 1.0.0 – siehe [LICENSE](LICENSE). Der Name "TonkaGo" ist Marke, siehe [TRADEMARK.md](TRADEMARK.md).
+PolyForm Shield 1.0.0, see [LICENSE](LICENSE). The name "TonkaGo" is a trademark, see [TRADEMARK.md](TRADEMARK.md).
