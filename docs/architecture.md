@@ -182,7 +182,7 @@ the five Core catalogs. See the [editor guide](../README.md#managing-cached-page
 
 ## Folder grids and document editing
 
-`AssetGridTab` supports global and direct-child queries. Folder views keep
+`AssetGridTab` supports global and direct-child queries. Both views hide the CSV controls through `showCSVExport`. The handlers remain available in the component. Folder views keep
 their own profile key and translate old list column names. Tiles use
 `FolderOverview`. The browser check in `tests/asset-folder-browser.html`
 uses a simulated paged API.
