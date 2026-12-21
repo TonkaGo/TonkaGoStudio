@@ -33,10 +33,16 @@ export function resolveColumnKeys(defs: ColumnDef[], saved?: string[] | null): s
   return keys;
 }
 
+export function folderGridKey(kind: "document" | "asset" | "object", folderId: number, classId?: number): string {
+  return `folder.${kind}.${folderId}${classId ? `.c${classId}` : ""}`;
+}
+
 interface GridProfileState {
+  owner?: number;
+
   loaded: boolean;
   layouts: Record<string, string[]>;
-  load: () => Promise<void>;
+  load: (owner: number) => Promise<void>;
   save: (csrfToken: string, gridKey: string, columns: string[]) => Promise<void>;
   reset: (csrfToken: string, gridKey: string) => Promise<void>;
 }
@@ -46,22 +52,33 @@ let loading: Promise<void> | null = null;
 export const useGridProfileStore = create<GridProfileState>((set, get) => ({
   loaded: false,
   layouts: {},
-  load: () => {
+  load: (owner) => {
+    if (get().owner !== owner) {
+      loading = null;
+      set({ owner, loaded: false, layouts: {} });
+    }
     if (get().loaded) return Promise.resolve();
     loading ??= listGridPrefs()
-      .then((layouts) => set({ layouts, loaded: true }))
-      .catch(() => set({ loaded: true }))
+      .then((layouts) => {
+        if (get().owner === owner) set({ layouts, loaded: true });
+      })
+      .catch(() => {
+        if (get().owner === owner) set({ loaded: true });
+      })
       .finally(() => {
-        loading = null;
+        if (get().owner === owner) loading = null;
       });
     return loading;
   },
   save: async (csrfToken, gridKey, columns) => {
+    const owner = get().owner;
     const stored = await saveGridPref(csrfToken, gridKey, columns);
-    set((state) => ({ layouts: { ...state.layouts, [gridKey]: stored } }));
+    if (get().owner === owner) set((state) => ({ layouts: { ...state.layouts, [gridKey]: stored } }));
   },
   reset: async (csrfToken, gridKey) => {
+    const owner = get().owner;
     await resetGridPref(csrfToken, gridKey);
+    if (get().owner !== owner) return;
     set((state) => {
       const layouts = { ...state.layouts };
       delete layouts[gridKey];

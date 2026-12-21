@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Folder grid profiles</title>
+  <link rel="stylesheet" href="../src/styles/main.scss">
+</head>
+<body>
+  <div class="object-panel-content"><div role="tabpanel">
+    <div class="grid-tab object-grid is-embedded"><div class="page-toolbar">Filter</div><div class="data-grid-wrap">Grid</div></div>
+  </div></div>
+  <div id="root"></div>
+  <output id="result">pending</output>
+  <script type="module">
+    import { createElement } from "react";
+    import { createRoot } from "react-dom/client";
+    import { flushSync } from "react-dom";
+    import { FolderOverview } from "../src/studio/ui/FolderOverview";
+    import { useAuthStore } from "../src/studio/auth/authStore";
+    import { useGridProfileStore } from "../src/studio/ui/gridProfile";
+
+    const result = document.querySelector("#result");
+    const root = createRoot(document.querySelector("#root"));
+    const layout = { "folder.asset.8.view": ["list"], "folder.asset.7": ["name", "id"], "folder.asset.8": ["typeLabel", "name", "details"] };
+    useAuthStore.setState({ user: { id: 5 } });
+    useGridProfileStore.setState({ owner: 5, loaded: true, layouts: layout });
+    window.fetch = async (url, init) => {
+      if (!String(url).endsWith("/auth/me/grids/folder.asset.7.view")) throw new Error("unexpected preference key");
+      return Response.json(JSON.parse(init.body));
+    };
+    let opened = 0;
+    function check(condition, message) {
+      if (!condition) throw new Error(message);
+    }
+    function render(folderId) {
+      flushSync(() => root.render(createElement(FolderOverview, {
+        kind: "asset", folderId, name: "Demo", path: "/demo", loading: false,
+        items: [{ id: 2, name: "Test", typeLabel: "Image", preview: "image", isFolder: false }],
+        onOpen: () => opened++,
+      })));
+    }
+    window.addEventListener("load", async () => {
+      try {
+        const panel = document.querySelector(".object-panel-content").getBoundingClientRect();
+        const filters = document.querySelector(".page-toolbar").getBoundingClientRect();
+        const grid = document.querySelector(".data-grid-wrap").getBoundingClientRect();
+        check(panel.top === filters.top && filters.bottom === grid.top, "toolbar gap");
+        render(7);
+        flushSync(() => document.querySelector(".folder-overview-views button:last-child").click());
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const cells = () => document.querySelectorAll("#root [role=gridcell]");
+        check(cells().length === 2 && cells()[1].textContent === "2", "saved ID column");
+        cells()[0].dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+        check(opened === 1, "single click");
+        render(8);
+        check(cells().length === 3 && cells()[0].textContent === "Image", "folder isolation");
+        render(7);
+        check(cells().length === 2, "return to folder");
+        result.textContent = "PASS";
+      } catch (error) {
+        result.textContent = String(error);
+      }
+    });
+  </script>
+</body>
+</html>

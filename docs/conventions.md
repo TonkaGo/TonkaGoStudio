@@ -69,3 +69,23 @@ Dynamic lookups by path, folder or controller can still use these rows.
 last two values are subsets of the other categories. The hourly cleanup switch
 uses the settings catalog. Only temporary files expire through this job.
 Review previews separately, including any pending restore, before manual cleanup.
+
+## Grid profiles
+
+Use `DataGrid` and `useColumnProfile` for tabular overviews. Mark identifying
+columns as required. Give React headers a plain-text label for the chooser.
+Keep specialized editing controls, permission matrices and version diffs
+separate where their keyboard interaction differs from a listing.
+
+`FolderOverview` supplies tiles and a single-click list for documents and
+assets. `folderGridKey` scopes preferences to an element kind and stable
+folder ID. Object grids include the class ID and fall back to the global
+class layout until a local override exists. Reset removes the override.
+The tile/list choice uses the same profile API under a separate `.view` key.
+Widths stay in browser storage scoped to the user. Translation language
+checkboxes and the chooser update the same layout. Studio and content
+translations have separate preferences.
+
+Run `tests/folder-grid-browser.html` via the Studio Vite server under
+`/admin/tests/` to check single-click navigation, folder switching and
+toolbar alignment with a simulated profile API.

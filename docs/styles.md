@@ -95,3 +95,9 @@ the row container if it supplies its own gap. If a variable can resolve
 to zero, reset the marker to `initial` in the corresponding layout rule.
 Check `tests/field-spacing-browser.html` through the Studio Vite server
 after changing spacing rules.
+
+## Embedded grids
+
+The object panel removes its top padding when it hosts an embedded object
+grid. The filter toolbar supplies its own padding. Keep the grid flush with
+the toolbar. Normal form tabs keep their panel padding.

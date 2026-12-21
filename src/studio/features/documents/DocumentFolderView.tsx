@@ -78,6 +78,7 @@ export function DocumentFolderView({ folderId, folderPath }: { folderId: number;
     <>
     <FolderOverview
       kind="document"
+      folderId={folderId}
       name={name}
       path={folderPath}
       items={items}
