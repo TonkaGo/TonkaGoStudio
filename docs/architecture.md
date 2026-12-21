@@ -147,3 +147,12 @@ The grant's element type sets `fixedKind` for the picker and drop target.
 The existing document, asset or object API resolves the ID. Saving waits
 for pending selections. Late results cannot replace manually edited paths
 or update a different row.
+
+## Event log
+
+EventLogTab reuses DataGrid, column profiles and DateTimePicker. The applied
+query stays fixed during pagination. The API enforces access and filters
+records before returning each page. The browser converts the inclusive end
+date to the next local midnight. Each row resolves `eventlog.message.<name>`
+through the Studio translator and falls back to the technical event name.
+The user column falls back to the recorded ID. JSON is formatted on expansion.

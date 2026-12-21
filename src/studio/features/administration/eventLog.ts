@@ -1,0 +1,29 @@
+export const emptyFilters = { name: "", user: "", bundle: "", site: "", from: "", to: "" };
+
+// API timestamps use a half-open interval. Step by a calendar day in the
+// browser time zone so the last day includes clock changes.
+export function logQuery(filters: typeof emptyFilters): string | null {
+  const params = new URLSearchParams();
+  for (const key of ["name", "user", "bundle", "site"] as const) {
+    const value = filters[key].trim();
+    if (value) params.set(key, value);
+  }
+  if (filters.from && filters.to && filters.to < filters.from) return null;
+  for (const key of ["from", "to"] as const) {
+    if (!filters[key]) continue;
+    const day = new Date(filters[key] + "T00:00:00");
+    if (Number.isNaN(day.getTime())) return null;
+    if (key === "to") day.setDate(day.getDate() + 1);
+    params.set(key === "to" ? "until" : "from", day.toISOString());
+  }
+  return params.toString();
+}
+
+export function eventTone(name: string) {
+  if (/[._](denied|failed)$/.test(name)) return "is-danger";
+  if (/^(document|object|asset)\.(create|save|publish|unpublish|move|rename|delete|convert)$/.test(name) ||
+      ["security.login", "security.bundle_theme", "security.bundle_draft", "mail.sent", "form.submitted"].includes(name)) {
+    return "is-success";
+  }
+  return "is-info";
+}
