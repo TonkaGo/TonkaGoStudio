@@ -222,3 +222,7 @@ An HTTP 409 leaves local edits available for comparison. ObjectTab uses
 the object version for its own save flow. Do not automatically retry a
 conflict with a fresh version number. An account shares its private draft
 across tabs, and independently saved properties remain separate.
+
+### Compiled email templates
+
+The email selector identifies site/emails/*.inky.html with the Foundation Inky prefix and saves the unchanged template path. Core renders the compiled HTML for editing, preview and delivery. The browser edits the declared fields. The project owns the source, CSS and compiler. No browser compiler or external service is needed.

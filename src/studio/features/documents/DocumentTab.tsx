@@ -1555,7 +1555,12 @@ function DocumentSettingsSidebar({
               value={settings.template.startsWith("site/emails/") ? settings.template : ""}
               options={[
                 { value: "", label: t("documents.keep_current_body") },
-                ...emailTemplates.map((template) => ({ value: template.name, label: template.label })),
+                ...emailTemplates.map((template) => ({
+                  value: template.name,
+                  label: template.name.endsWith(".inky.html")
+                    ? "Foundation Inky - " + template.label.replace(/\.inky$/, "")
+                    : template.label,
+                })),
               ]}
               onChange={(value) => onPatch({ template: value })}
             />
