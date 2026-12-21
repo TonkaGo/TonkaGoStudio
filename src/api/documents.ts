@@ -337,3 +337,12 @@ export async function reorderDocuments(csrfToken: string, parentId: number | nul
 export async function unpublishDocument(csrfToken: string, id: number): Promise<void> {
   await apiFetch(`/documents/${id}/unpublish`, { method: "POST", body: JSON.stringify({}) }, csrfToken).then(() => undefined);
 }
+
+export type PageCache = import("./schema").components["schemas"]["PageCache"];
+export type CacheAction = "clear" | "site" | "warm";
+
+export function documentCache(id: number, action?: CacheAction, csrf = "") {
+  return apiJson<PageCache>(`/documents/${id}/cache`, action
+    ? { method: "POST", body: JSON.stringify({ action }) }
+    : { method: "GET" }, csrf);
+}

@@ -166,3 +166,16 @@ The translation language filter uses StudioCheckbox. In tab content, a label wit
 ## Named translation placeholders
 
 Use `t("common.page_of", { page, pages })` for a complete message. Studio and `sdk.t` substitute own properties once, after selecting the language. Unknown names and double-braced tokens stay intact. Tree and grid pagination share one message. Import summaries and row errors each use a complete translation so languages can change the order of values.
+
+## Document cache controls
+
+`PageCachePanel` in `DocumentTab.tsx` uses the existing settings sidebar,
+switch, confirmation dialog and toast stack. `documentCache` uses the
+generated `PageCache` contract and the shared API client. The server
+returns permissions and the cache reason for the saved version. Action
+buttons use these permissions. Server authorization is repeated on every
+request. The publish preference belongs to the tab, outside document
+settings and autosave. Only a successful interactive publish starts the
+optional warm request. It has its own error handling so a warm failure
+does not retry publication. Translation keys use `documents.cache_*` in
+the five Core catalogs. See the [editor guide](../README.md#managing-cached-pages).
