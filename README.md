@@ -117,6 +117,8 @@ the system settings.
 
 ### E-mails
 
+For the optional Dispatch example, select **Foundation Inky - Dispatch** under E-mail template and save. Edit the headline, story, team update and tip in the layout. The subject also supplies the inbox preview text. The project developer can change the design and sample button URL in inky/dispatch.html and rebuild with ./inky/build.sh.
+
 1. Create a document of the type **E-mail** in the tree and design its content.
 2. Enter subject, sender, recipients, CC, BCC and reply address on the right
    under **E-mail settings**. Without a sender, the sender of the website
