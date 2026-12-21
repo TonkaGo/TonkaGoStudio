@@ -162,3 +162,7 @@ The event log uses the shared Studio catalog for recycle bin events. Explicit re
 ## Translation language filter
 
 The translation language filter uses StudioCheckbox. In tab content, a label with a direct checkbox child defaults to a horizontal row. The low-specificity rule lets grids and bundles override spacing. Ordinary fields keep their stacked layout and studio-switch keeps its own styles.
+
+## Named translation placeholders
+
+Use `t("common.page_of", { page, pages })` for a complete message. Studio and `sdk.t` substitute own properties once, after selecting the language. Unknown names and double-braced tokens stay intact. Tree and grid pagination share one message. Import summaries and row errors each use a complete translation so languages can change the order of values.

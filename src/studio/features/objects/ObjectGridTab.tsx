@@ -423,7 +423,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
       const payload = await response.json() as { created: number; updated: number; failed: number; results: Array<{ row: number; key: string; error?: string }> };
       const failures = (payload.results ?? [])
         .filter((row) => row.error)
-        .map((row) => `${t("common.page")} ${row.row} (${row.key}): ${row.error}`);
+        .map((row) => t("objects.import_row_error", { row: row.row, key: row.key, error: row.error ?? "" }));
       setImportReport({ created: payload.created, updated: payload.updated ?? 0, failed: payload.failed, failures });
       void load();
     } catch (err) {
@@ -485,7 +485,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
         <Icon name="keyboard_arrow_left" aria-hidden /> {t("common.back")}
       </button>
       <span>
-        {t("common.page")} {page} / {pages}
+        {t("common.page_of", { page, pages })}
       </span>
       <button type="button" className="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>
         {t("common.next")} <Icon name="keyboard_arrow_right" aria-hidden />
@@ -602,7 +602,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
       )}
       {importReport && (
         <div className="grid-import-report">
-          <strong>{t("objects.import_done")}: {t("objects.import_created")} {importReport.created}, {t("objects.import_updated")} {importReport.updated}, {t("objects.import_failed")} {importReport.failed}</strong>
+          <strong>{t("objects.import_summary", { created: importReport.created, updated: importReport.updated, failed: importReport.failed })}</strong>
           {importReport.failures.length > 0 && (
             <ul>
               {importReport.failures.map((line, index) => (

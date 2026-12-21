@@ -2027,4 +2027,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"eventlog.message.security.recycle_restore_failed": "Restore failed",
 	"eventlog.message.security.recycle_purge": "Item permanently deleted",
 	"eventlog.message.security.recycle_purge_failed": "Permanent deletion failed",
+	"common.page_of": "Page {page} of {pages}",
+	"objects.import_summary": "Import complete. Created {created}, updated {updated}, failed {failed}.",
+	"objects.import_row_error": "Row {row} ({key}): {error}",
 };

@@ -328,3 +328,7 @@ Administrators can review successful and failed restores and permanent deletions
 ## Translation language filter
 
 In Translations, open the language filter and click anywhere on a language row to show or hide its column. Keyboard users can focus the checkbox and press Space.
+
+## Named translation placeholders
+
+In Translations, keep names such as `{page}` and `{pages}` in every language. Move or repeat them as needed. A missing value leaves its placeholder visible. For example, `Page {page} of {pages}` becomes `Seite {page} von {pages}` in German.
