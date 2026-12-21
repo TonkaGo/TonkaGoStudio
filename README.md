@@ -324,3 +324,7 @@ site or bundle keys. Expand details for the raw record. Green indicates a known
 success and red indicates a failure or denial. Other events are informational.
 
 Administrators can review successful and failed restores and permanent deletions in the event log. Filter by `security.recycle_*` and expand a row for its recycle bin ID.
+
+## Translation language filter
+
+In Translations, open the language filter and click anywhere on a language row to show or hide its column. Keyboard users can focus the checkbox and press Space.

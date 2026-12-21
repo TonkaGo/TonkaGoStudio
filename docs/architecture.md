@@ -158,3 +158,7 @@ through the Studio translator and falls back to the technical event name.
 The user column falls back to the recorded ID. JSON is formatted on expansion.
 
 The event log uses the shared Studio catalog for recycle bin events. Explicit restore and purge successes use the success style. The common failure rule covers both failure events.
+
+## Translation language filter
+
+The translation language filter uses StudioCheckbox. In tab content, a label with a direct checkbox child defaults to a horizontal row. The low-specificity rule lets grids and bundles override spacing. Ordinary fields keep their stacked layout and studio-switch keeps its own styles.
