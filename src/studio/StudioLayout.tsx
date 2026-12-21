@@ -203,7 +203,15 @@ export function StudioLayout() {
       <div className="studio-body">
         <nav className="studio-sidebar-rail" aria-label={t("layout.nav_aria")}>
           <div className="studio-rail-group">
-            <img className="studio-brand" src={`${import.meta.env.BASE_URL}favicon-96x96.png`} alt="TonkaGo Studio" />
+            <button
+              type="button"
+              className="studio-brand"
+              title={t("tabs.dashboard")}
+              aria-label={t("tabs.dashboard")}
+              onClick={() => openTab({ kind: "dashboard", ref: 0, title: t("tabs.dashboard") })}
+            >
+              <img src={`${import.meta.env.BASE_URL}favicon-96x96.png`} alt="" />
+            </button>
             <button
               type="button"
               className={railButton(area === "content" && contentSection === "documents")}

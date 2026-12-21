@@ -98,3 +98,15 @@ SCSS with partials per component — see [docs/styles.md](styles.md). Design tok
 Core converts `tonkago.LabelProvider` labels to `studio` entries named `bundle.<key>.<English label>`. Keep English source labels stable because changing them creates new keys. Go templates can bind `bundle.Translator(r)` to `t` for the request. Native Studio modules use the existing Studio function via `sdk.t("bundle.shop.Orders")`. The filter derives bundle names from stored keys. No separate database table or startup import is required.
 
 Run `tonkago translations install` after installing or updating bundles. This adds missing entries and keeps saved edits. In Studio, open **Translations**, select `studio`, then choose **Bundle · <name>**. Edit a cell, save and reload the affected view. The explicit `--overwrite` option resets existing catalog entries across bundles and Core.
+
+## Website limits for roles
+
+In Studio, open **Roles**, choose a role and select its websites under **Limit this role to websites**. Sites need a configured root document. Save the role and assign it under **Users**. For an individual exception, assign a separate role to just that user.
+
+Leaving the list empty preserves access to all sites within the existing workspace grants. Selecting a site grants no extra rights. The deepest matching root determines the site. For example, grant editing on A and reading on B with two roles, each with its own document workspace. Roles add their grants together. Check every membership for broader rights. Administrators retain full access.
+
+The selection covers document paths and features that check website permissions. Manage shared objects and assets with explicit workspace paths. Keep user administration and system settings in unrestricted roles. Restricting a role does not create a separate tenant or database.
+
+## Dashboard shortcut
+
+Activate the TonkaGo logo at the top of the left rail with a click, Enter or Space. Studio opens or focuses the Dashboard tab and keeps unsaved editor tabs open.
