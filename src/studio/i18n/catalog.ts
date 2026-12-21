@@ -1761,6 +1761,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"languages.mandatory_hint": "Required object fields must be filled in this language.",
 	"folder.items_count": "{count} items",
 	"folder.filter_placeholder": "Filter this folder …",
+	"folder.overview": "Overview",
 	"folder.view": "View",
 	"folder.view_tiles": "Tiles",
 	"folder.view_list": "List",

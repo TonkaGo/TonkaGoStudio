@@ -151,6 +151,7 @@ export function StudioLayout() {
     const onLocate = (event: Event) => {
       const section = (event as CustomEvent<{ section?: unknown }>).detail?.section;
       if (section !== "documents" && section !== "assets" && section !== "objects") return;
+      useSidebarSearch.getState().setQuery("");
       setContentSection(section);
       setArea("content");
       setPanelOpen(true);
