@@ -72,6 +72,7 @@ export interface AssetGridResult {
 // assetGrid lists all assets (recursively) with search, type filter,
 // order and pagination for the asset grid tab.
 export async function assetGrid(params: {
+  parent_id?: number;
   q?: string;
   type?: string;
   sort?: string;
@@ -80,6 +81,7 @@ export async function assetGrid(params: {
   per_page?: number;
 }): Promise<AssetGridResult> {
   const search = new URLSearchParams();
+  if (params.parent_id != null) search.set("parent_id", String(params.parent_id));
   if (params.q) search.set("q", params.q);
   if (params.type) search.set("type", params.type);
   if (params.sort) search.set("sort", params.sort);

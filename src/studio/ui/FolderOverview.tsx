@@ -43,6 +43,7 @@ export function FolderOverview({
   loading,
   emptyText,
   onOpen,
+  renderList,
   onItemContextMenu,
 }: {
   kind: "document" | "asset";
@@ -54,6 +55,7 @@ export function FolderOverview({
   emptyText: string;
   onOpen: (item: FolderOverviewItem) => void;
   /** Right click on a tile or list row. */
+  renderList?: (showTiles: () => void) => ReactNode;
   onItemContextMenu?: (item: FolderOverviewItem, event: ReactMouseEvent) => void;
 }) {
   const t = useT();
@@ -76,7 +78,7 @@ export function FolderOverview({
   const csrf = useAuthStore((state) => state.csrfToken);
   const viewKey = `${profileKey}.view`;
   const savedView = useGridProfileStore((state) => state.owner === owner ? state.layouts[viewKey]?.[0] : undefined);
-  const view = savedView === "list" ? "list" : "tiles";
+  const view = savedView === "list" || (renderList && !savedView) ? "list" : "tiles";
   const [savingView, setSavingView] = useState(false);
   const [query, setQuery] = useState("");
   const changeView = async (next: ViewMode) => {
@@ -104,6 +106,8 @@ export function FolderOverview({
     for (const item of items) counts.set(item.typeLabel, (counts.get(item.typeLabel) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [items]);
+
+  if (view === "list" && renderList) return renderList(() => void changeView("tiles"));
 
   return (
     <div className={`folder-overview is-${kind}`}>

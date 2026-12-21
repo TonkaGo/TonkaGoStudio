@@ -1,5 +1,6 @@
 // Document tab of the TonkaGo-Studio with section navigation, inline
 // preview, editable layout, and collapsible document settings.
+import { registerDiscard } from "../../workspace/discardTabChanges";
 import { useT } from "../../i18n";
 import { openDocumentPage } from "../../documentPath";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -660,7 +661,7 @@ export function DocumentTab({ documentId }: Props) {
     setFlatEditables(flats);
     setEmailBodyDirty(false);
 
-    void listDocumentAreas(loaded.template || "")
+    void listDocumentAreas(loaded.template || "", loaded.site_id)
       .then((body) => setAreas(body.areas ?? ["content"]))
       .catch(() => setAreas(["content"]));
 
@@ -670,6 +671,19 @@ export function DocumentTab({ documentId }: Props) {
   useEffect(() => {
     void refreshDocument().catch((err) => pushErrorToast(messageOf(err)));
   }, [refreshDocument]);
+
+  useEffect(() => {
+    if (document?.type !== "document" && document?.type !== "snippet") return;
+    return registerDiscard(tabKey, async () => {
+      const queue = autoSaveQueueRef.current;
+      if (!queue) throw new Error(t("documents.queue_unavailable"));
+      await queue.run(async () => {
+        await discardDocumentDraft(csrfRef.current ?? "", documentId);
+        // A debounce timer may have submitted another autosave during DELETE.
+        queue.dispose();
+      });
+    });
+  }, [document?.type, documentId, tabKey, t]);
 
   // AutoSave effect: debounced draft write for pages and snippets.
   useEffect(() => {

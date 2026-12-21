@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Asset folder grid</title>
+<div id="root"></div>
+<output id="result">pending</output>
+<script type="module">
+  import { MemoryRouter } from "react-router-dom";
+  import { createElement } from "react";
+  import { createRoot } from "react-dom/client";
+  import { FolderView } from "../src/studio/features/assets/AssetFolderView";
+  import { useAuthStore } from "../src/studio/auth/authStore";
+  import { useGridProfileStore } from "../src/studio/ui/gridProfile";
+  const result = document.querySelector("#result");
+  useAuthStore.setState({ user: { id: 5, is_admin: true } });
+  useGridProfileStore.setState({ owner: 5, loaded: true, layouts: {} });
+  const requests = [];
+  let csv;
+  window.fetch = async (url) => {
+    const target = new URL(url, location.href);
+    if (target.pathname.endsWith("/assets/grid")) {
+      requests.push(target);
+      const page = Number(target.searchParams.get("page"));
+      return Response.json({ items: [{ id: page, filename: `example${page}.pdf`, path: "/example", type: "document",
+        size_bytes: 4, updated_at: "2026-01-01", usage: { linked: false } }], total: 101, page, pages: 2 });
+    }
+    return Response.json([]);
+  };
+  URL.createObjectURL = (blob) => { csv = blob; return "blob:test"; };
+  HTMLAnchorElement.prototype.click = () => {};
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 200));
+  try {
+    createRoot(document.querySelector("#root")).render(createElement(MemoryRouter, {}, createElement(FolderView, {
+      asset: { id: 7, path: "/images", type: "folder", filename: "images" }, videoPosterConfig: null,
+    })));
+    await wait();
+    if (!document.querySelector(".asset-grid .data-grid") || !document.body.innerText.includes("example1.pdf")) throw Error("no rows");
+    const buttons = document.querySelectorAll(".page-toolbar button.ghost");
+    buttons[buttons.length - 1].click();
+    await wait();
+    if (requests.length !== 3 || requests.some((url) => url.searchParams.get("parent_id") !== "7")) throw Error("wrong scope");
+    const text = await csv.text();
+    if (!text.includes("example1.pdf") || !text.includes("example2.pdf")) throw Error("missing rows");
+    result.textContent = "PASS";
+  } catch (error) { result.textContent = String(error); }
+</script>

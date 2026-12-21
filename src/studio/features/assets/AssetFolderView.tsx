@@ -1,5 +1,5 @@
 // Asset folder overview: the folder's direct children as preview tiles
-// or a list (shared FolderOverview); a click opens the child asset.
+// or the shared AssetGridTab with a folder scope.
 
 import { useT } from "../../i18n";
 import { useEffect, useState } from "react";
@@ -8,6 +8,8 @@ import { useOpenTab } from "../../workspace/tabRoutes";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AssetThumb } from "../../ui/AssetThumb";
+import { folderGridKey, useGridProfileStore } from "../../ui/gridProfile";
+import { AssetGridTab } from "./AssetGridTab";
 import { FolderOverview, type FolderOverviewItem } from "../../ui/FolderOverview";
 import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
@@ -25,12 +27,14 @@ const ASSET_TYPE_KEYS: Record<string, string> = {
 export function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPosterConfig: string | null }) {
   const t = useT();
   const openTab = useOpenTab();
+  const tiles = useGridProfileStore((state) => state.layouts[`${folderGridKey("asset", asset.id)}.view`]?.[0] === "tiles");
   const [children, setChildren] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
   const [reloadTick, setReloadTick] = useState(0);
   const menu = useAssetMenu(() => setReloadTick((tick) => tick + 1));
 
   useEffect(() => {
+    if (!tiles) return;
     let cancelled = false;
     setLoading(true);
     void listAssetChildren(asset.id)
@@ -44,7 +48,7 @@ export function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPo
     return () => {
       cancelled = true;
     };
-  }, [asset.id, reloadTick]);
+  }, [asset.id, reloadTick, tiles]);
 
   const items: FolderOverviewItem[] = children.map((child) => {
     const extension = child.filename.includes(".") ? child.filename.split(".").pop()?.toUpperCase() : "";
@@ -74,6 +78,7 @@ export function FolderView({ asset, videoPosterConfig }: { asset: Asset; videoPo
     <FolderOverview
       kind="asset"
       folderId={asset.id}
+      renderList={(showTiles) => <AssetGridTab key={asset.id} folder={asset} poster={videoPosterConfig} onTiles={showTiles} />}
       name={asset.filename || "/"}
       path={asset.path}
       items={items}

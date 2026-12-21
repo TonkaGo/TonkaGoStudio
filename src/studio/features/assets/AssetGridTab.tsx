@@ -4,7 +4,7 @@
 // Right-click (or the row's more button) shows the same context menu
 // as the asset tree; CSV export and batch delete in the toolbar.
 import { useT } from "../../i18n";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { apiJson } from "../../../api/client";
 import { assetGrid, renameAsset, type Asset } from "../../../api/assets";
@@ -25,6 +25,7 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
+import { folderGridKey } from "../../ui/gridProfile";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { useAssetMenu } from "./useAssetMenu";
 import { formatSize, thumbnailURL } from "./assetDisplay";
@@ -39,7 +40,7 @@ const SERVER_SORT: Record<string, string> = {
   usage_storage: "storage",
 };
 
-export function AssetGridTab() {
+export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTiles?: () => void; poster?: string | null } = {}) {
   const t = useT();
   const typeFilters: { value: string; label: string }[] = [
     { value: "", label: t("common.all") },
@@ -55,8 +56,9 @@ export function AssetGridTab() {
   const csrfToken = useAuthStore((state) => state.csrfToken);
   // First video thumbnail config (for poster previews of videos);
   // null when none exists (videos then show the movie placeholder).
-  const [videoPosterConfig, setVideoPosterConfig] = useState<string | null>(null);
+  const [videoPosterConfig, setVideoPosterConfig] = useState<string | null>(poster ?? null);
   useEffect(() => {
+    if (folder) { setVideoPosterConfig(poster ?? null); return; }
     let cancelled = false;
     void apiJson<{ name: string }[]>("/video-thumbnails")
       .then((configs) => {
@@ -68,7 +70,7 @@ export function AssetGridTab() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [folder, poster]);
   const [items, setItems] = useState<Asset[]>([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
@@ -87,17 +89,21 @@ export function AssetGridTab() {
   // locate in tree, delete (with the shared force prompt).
   const assetMenu = useAssetMenu(() => void load());
 
+  const latest = useRef(0);
+  const filters = useMemo(() => ({
+    parent_id: folder?.id,
+    q: query.trim() || undefined,
+    type: typeFilter || undefined,
+    sort: sort ? SERVER_SORT[sort.key] : undefined,
+    dir: sort?.dir,
+  }), [folder?.id, query, typeFilter, sort]);
+
   const load = useCallback(async () => {
+    const request = ++latest.current;
     setLoading(true);
     try {
-      const result = await assetGrid({
-        q: query.trim() || undefined,
-        type: typeFilter || undefined,
-        sort: sort ? SERVER_SORT[sort.key] : undefined,
-        dir: sort ? sort.dir : undefined,
-        page,
-        per_page: 25,
-      });
+      const result = await assetGrid({ ...filters, page, per_page: 25 });
+      if (latest.current !== request) return;
       setItems(result.items);
       setTotal(result.total);
       setPages(Math.max(result.pages, 1));
@@ -108,23 +114,40 @@ export function AssetGridTab() {
     } catch (err) {
       pushErrorToast(messageOf(err));
     } finally {
-      setLoading(false);
+      if (latest.current === request) setLoading(false);
     }
-  }, [query, typeFilter, sort, page]);
+  }, [filters, page]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  // exportPageCSV downloads the current page (Grid 2.0 batch action).
-  const exportPageCSV = () => {
-    exportCSV(
-      `assets-seite-${page}.csv`,
-      [t("assets.export_id"), t("assets.export_name"), t("assets.export_path"), t("assets.export_type"), t("assets.export_size"), t("assets.export_changed")],
-      items.map((asset) => [
-        String(asset.id), asset.filename, asset.path, asset.type, String(asset.size_bytes), asset.updated_at,
-      ]),
-    );
+  const [exporting, setExporting] = useState(false);
+  const csvRow = (asset: Asset) => [
+    String(asset.id), asset.filename, asset.path, asset.type, String(asset.size_bytes), asset.updated_at,
+  ];
+  const download = (filename: string, rows: string[][]) => exportCSV(filename,
+    [t("assets.export_id"), t("assets.export_name"), t("assets.export_path"), t("assets.export_type"), t("assets.export_size"), t("assets.export_changed")],
+    rows,
+  );
+  const exportPageCSV = () => download(`assets-${folder?.id ?? "all"}-${page}.csv`, items.map(csvRow));
+  const exportFolder = async () => {
+    if (!folder || exporting) return;
+    setExporting(true);
+    try {
+      const rows: string[][] = [];
+      let pages = 1;
+      for (let current = 1; current <= pages; current++) {
+        const result = await assetGrid({ ...filters, page: current, per_page: 100 });
+        if (current === 1) pages = result.pages;
+        rows.push(...result.items.map(csvRow));
+      }
+      download(`assets-${folder.id}.csv`, rows);
+    } catch (error) {
+      pushErrorToast(messageOf(error));
+    } finally {
+      setExporting(false);
+    }
   };
 
   // batchDelete removes the selected assets sequentially.
@@ -242,13 +265,17 @@ export function AssetGridTab() {
     }] : []),
     { key: "updated_at", header: t("common.modified"), width: 170, render: (asset) => new Date(asset.updated_at).toLocaleString() },
   ];
-  const profile = useColumnProfile("assets", allColumns);
+  const profileKey = folder ? folderGridKey("asset", folder.id) : "assets";
+  // Translate previous folder column keys without replacing saved profiles.
+  const profile = useColumnProfile(profileKey, allColumns, "assets", folder ? {
+    preview: "thumb", name: "filename", typeLabel: "type", details: "size_bytes", updatedAt: "updated_at",
+  } : undefined);
   const columns = profile.columns;
 
   return (
     <div className="grid-tab asset-grid">
       <PageHead
-        title={t("layout.nav_assets")}
+        title={folder?.path ?? t("layout.nav_assets")}
         icon="photo_library"
         meta={t("common.entries_count", { count: total })}
         search={(
@@ -274,10 +301,14 @@ export function AssetGridTab() {
           }}
         />
         <span className="grid-spacer" />
+        {onTiles && <button type="button" className="ghost" onClick={onTiles}><Icon name="grid_view" aria-hidden /> {t("folder.view_tiles")}</button>}
         {profile.control}
-        <button type="button" className="ghost" disabled={items.length === 0} onClick={exportPageCSV}>
+        <button type="button" className="ghost" disabled={loading || items.length === 0} onClick={exportPageCSV}>
           <Icon name="download" aria-hidden /> {t("common.export_csv_page")}
         </button>
+        {folder && <button type="button" className="ghost" disabled={loading || exporting || total === 0} onClick={() => void exportFolder()}>
+          <Icon name="download" aria-hidden /> {t("assets.export_folder")}
+        </button>}
         {selected.size > 0 && (
           <button type="button" className="danger" disabled={batchBusy} onClick={() => void batchDelete()}>
             <Icon name="delete" aria-hidden /> {batchBusy ? batchProgress ?? t("common.delete_busy") : t("common.delete_count", { count: selected.size })}
@@ -290,7 +321,7 @@ export function AssetGridTab() {
         rowKey={(asset) => String(asset.id)}
         ariaLabel={t("layout.nav_assets")}
         loading={loading}
-        storageKey="assets"
+        storageKey={profileKey}
         selection={{ selected, onChange: setSelected }}
         sort={sort}
         onSortChange={(next) => {

@@ -22,7 +22,7 @@ export function columnDefsOf<R>(columns: GridColumn<R>[]): ColumnDef[] {
   }));
 }
 
-export function useColumnProfile<R>(gridKey: string, all: GridColumn<R>[], fallbackKey?: string) {
+export function useColumnProfile<R>(gridKey: string, all: GridColumn<R>[], fallbackKey?: string, aliases?: Record<string, string>) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const owner = useAuthStore((state) => state.user?.id);
@@ -38,7 +38,7 @@ export function useColumnProfile<R>(gridKey: string, all: GridColumn<R>[], fallb
   const [busy, setBusy] = useState(false);
 
   const defs = columnDefsOf(all);
-  const visibleKeys = resolveColumnKeys(defs, saved);
+  const visibleKeys = resolveColumnKeys(defs, aliases ? saved?.map((key) => aliases[key] ?? key) : saved);
   const columns = visibleKeys.flatMap((key) => all.filter((column) => column.key === key));
 
   const run = async (action: () => Promise<void>) => {

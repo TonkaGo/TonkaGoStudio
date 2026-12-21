@@ -2064,4 +2064,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"storage.temporary": "Temporary files and ZIPs",
 	"storage.expired": "Of which expired",
 	"storage.review": "Of which previews to review",
+	"assets.export_folder": "Export CSV (folder)",
 };
