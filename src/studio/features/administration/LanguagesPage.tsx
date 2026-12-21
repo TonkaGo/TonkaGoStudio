@@ -10,7 +10,7 @@ import { apiFetch } from "../../../api/client";
 import { deleteLanguage, listLanguages, type Language } from "../../../api/languages";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { FlagIcon } from "../../ui/FlagIcon";
 import { languageFlagCode } from "../../ui/LanguagePicker";
@@ -55,7 +55,7 @@ export function LanguagesPage({ initialCode }: { initialCode?: string } = {}) {
   };
 
   const deleteByCode = async (code: string, label: string) => {
-    if (!(await uiConfirm(t("languages.delete_confirm", { name: label }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("languages.delete_confirm", { name: label })))) {
       return;
     }
     try {

@@ -30,7 +30,7 @@ import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
-import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
+import { uiAlert, uiConfirmDelete, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
 import { takePendingLocate } from "./locate";
@@ -403,7 +403,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
         // Keep the plain confirmation when the child list cannot load.
       }
     }
-    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(message))) {
       return;
     }
     try {

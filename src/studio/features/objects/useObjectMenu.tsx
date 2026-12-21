@@ -12,7 +12,7 @@ import { messageOf } from "../../shared/messages";
 import { copyToClipboard, cutToClipboard } from "../../tree/clipboardActions";
 import { locateInTree } from "../../tree/locate";
 import { TreeContextMenu, notifyTreeChanged, type MenuItem } from "../../tree/SidebarSection";
-import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
+import { uiAlert, uiConfirmDelete, uiPrompt } from "../../ui/dialogs";
 import { useOpenTab } from "../../workspace/tabRoutes";
 
 export interface MenuObject {
@@ -45,7 +45,7 @@ export function useObjectMenu(onChanged: () => void): { open: (object: MenuObjec
   };
 
   const remove = async (object: MenuObject) => {
-    if (!(await uiConfirm(t("tree.delete_confirm", { path: object.path }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) return;
+    if (!(await uiConfirmDelete(t("tree.delete_confirm", { path: object.path })))) return;
     try {
       await deleteObject(csrfToken ?? "", object.id);
       changed();

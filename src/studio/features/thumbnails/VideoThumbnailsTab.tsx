@@ -8,7 +8,7 @@ import { apiFetch, apiJson } from "../../../api/client";
 import { useAuthStore } from "../../auth/authStore";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
@@ -132,7 +132,7 @@ export function VideoThumbnailsTab({ configRef }: Props) {
 
   const remove = async () => {
     if (!selected) return;
-    if (!(await uiConfirm(t("video_thumbnails.delete_confirm", { name: selected.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("video_thumbnails.delete_confirm", { name: selected.name })))) {
       return;
     }
     setBusy(true);

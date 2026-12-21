@@ -6,7 +6,8 @@
 // comes from _action-footer.scss (.document-more-* classes) —
 // the document editor's cascade menu (DocumentMoreMenu) is the
 // bespoke variant for nested submenus and stays separate.
-import { useEffect, useRef, useState } from "react";
+import { useMenuNavigation } from "./useMenuNavigation";
+import { useRef, useState } from "react";
 
 import { Icon } from "./Icon";
 
@@ -33,27 +34,7 @@ export function FooterMoreMenu({
   const [openGroup, setOpenGroup] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onDown = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useMenuNavigation(rootRef, open, () => setOpen(false));
 
   const run = (item: FooterMoreMenuItem) => () => {
     setOpen(false);
@@ -67,7 +48,7 @@ export function FooterMoreMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => { setOpenGroup(null); setOpen((current) => !current); }}
       >
         {label} <Icon name={open ? "expand_less" : "expand_more"} aria-hidden />
       </button>
@@ -79,6 +60,7 @@ export function FooterMoreMenu({
               <div key={index} className="document-more-group">
                 <button
                   type="button"
+                  role="menuitem"
                   className="document-more-item"
                   aria-haspopup="menu"
                   aria-expanded={openGroup === index}
@@ -94,6 +76,7 @@ export function FooterMoreMenu({
                       <button
                         key={childIndex}
                         type="button"
+                        role="menuitem"
                         className="document-more-item"
                         disabled={child.disabled}
                         onClick={run(child)}
@@ -108,6 +91,7 @@ export function FooterMoreMenu({
               <button
                 key={index}
                 type="button"
+                role="menuitem"
                 className="document-more-item"
                 disabled={item.disabled}
                 onClick={run(item)}

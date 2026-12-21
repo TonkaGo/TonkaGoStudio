@@ -12,7 +12,7 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
 import { Icon } from "../../ui/Icon";
 import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 
 interface ThumbnailConfigRow {
   id: number;
@@ -214,7 +214,7 @@ export function ThumbnailsTab({ configRef }: Props) {
     if (!selected) {
       return;
     }
-    if (!(await uiConfirm(t("thumbnails.delete_confirm", { name: selected.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("thumbnails.delete_confirm", { name: selected.name })))) {
       return;
     }
     setBusy(true);

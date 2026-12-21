@@ -78,7 +78,10 @@ export function Modal({ title, onClose, children, footer, className = "", backdr
       (dialog.querySelector<HTMLElement>("[data-modal-autofocus], [autofocus]") ?? focusable()[0] ?? dialog).focus();
     }
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (!isTop()) return;
+      if (!isTop() || event.defaultPrevented || event.isComposing) return;
+      // Allow an open control to consume Escape before closing its dialog.
+      if (event.key === "Escape" && event.target instanceof Element &&
+          event.target.closest("[data-studio-menu], .studio-select.is-open")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();

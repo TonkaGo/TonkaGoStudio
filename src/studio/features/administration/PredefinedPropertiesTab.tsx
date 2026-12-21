@@ -15,7 +15,7 @@ import {
 } from "../../../api/elements";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { Icon } from "../../ui/Icon";
 import { useToastStore, pushErrorToast } from "../../ui/toastStore";
 import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
@@ -78,7 +78,7 @@ export function PredefinedPropertiesTab() {
   );
 
   const remove = async (definition: PredefinedProperty) => {
-    if (!(await uiConfirm(t("properties.delete_confirm", { name: definition.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("properties.delete_confirm", { name: definition.name })))) {
       return;
     }
     try {

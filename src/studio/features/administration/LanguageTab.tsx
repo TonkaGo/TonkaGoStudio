@@ -16,7 +16,7 @@ import { languageName } from "../../ui/languageCodes";
 import { apiFetch, apiJson } from "../../../api/client";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { StudioField, StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 
@@ -123,7 +123,7 @@ export function LanguageTab({ code, embedded, onActions, onCreated, onDeleted }:
   };
 
   const remove = async () => {
-    if (!(await uiConfirm(t("languages.delete_confirm", { name: target }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("languages.delete_confirm", { name: target })))) {
       return;
     }
     setBusy(true);

@@ -233,7 +233,7 @@
   }
 
   // Secondary actions stay quiet next to the primary one.
-  button:not(.primary, .danger, .danger-solid, .modal-confirm-danger, .icon-button) {
+  button:not(.primary, .danger, .danger-solid, .icon-button) {
     border-color: transparent;
     background: transparent;
     color: var(--tonkago-color-text-muted);
@@ -382,12 +382,6 @@ button.linklike {
 }
 
 
-
-.modal-confirm-danger {
-  color: var(--tonkago-color-text-inverse);
-  background: var(--tonkago-color-danger);
-  border-color: var(--tonkago-color-danger);
-}
 
 .dialog-modal {
   width: min(26rem, 100%);

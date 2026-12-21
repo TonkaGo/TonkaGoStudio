@@ -9,7 +9,7 @@ import { apiFetch } from "../../../api/client";
 import { deleteFieldCollection, listFieldCollections } from "../../../api/fieldcollections";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
@@ -72,7 +72,7 @@ export function FieldCollectionsPage() {
   };
 
   const deleteByKey = async (key: string, label: string) => {
-    if (!(await uiConfirm(t("collections.delete_confirm", { collectionKey: key }), { title: t("collections.delete_title"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("collections.delete_confirm", { collectionKey: key }), t("collections.delete_title")))) {
       return;
     }
     try {

@@ -37,7 +37,7 @@ import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
-import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
+import { uiAlert, uiConfirm, uiConfirmDelete, uiPrompt } from "../ui/dialogs";
 import { useToastStore } from "../ui/toastStore";
 import { Icon } from "../ui/Icon";
 import { ElementSelector } from "../ui/ElementSelector";
@@ -198,7 +198,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
           "\n" +
           (childCount === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count: childCount }))
         : t("tree.delete_confirm", { path: document.path });
-    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(message))) {
       return;
     }
     try {

@@ -18,7 +18,7 @@ import { StudioPager } from "../ui/StudioPager";
 import { TreeChildSearch, usePagedList, useTreePageSize } from "./treePager";
 import { useSdkStore } from "../sdk/sdkStore";
 import { messageOf } from "../shared/messages";
-import { uiAlert, uiConfirm, uiPrompt } from "../ui/dialogs";
+import { uiAlert, uiConfirmDelete, uiPrompt } from "../ui/dialogs";
 import { Icon } from "../ui/Icon";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
@@ -119,7 +119,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
         // Keep the plain confirmation when the child list cannot load.
       }
     }
-    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(message))) {
       return;
     }
     try {

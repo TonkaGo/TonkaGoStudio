@@ -3,6 +3,7 @@
 // ModalHost (mounted once at the app root) renders the current dialog;
 // every dialog resolves its caller's promise.
 import { create } from "zustand";
+import { t } from "../i18n";
 
 type DialogKind = "alert" | "confirm" | "prompt";
 
@@ -52,6 +53,11 @@ export function uiConfirm(
   options?: { title?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean },
 ): Promise<boolean> {
   return open({ kind: "confirm", message, ...options }).then((value) => value === true);
+}
+
+// Keep the warning text and actual deletion with the caller.
+export function uiConfirmDelete(message: string, title = t("common.delete")): Promise<boolean> {
+  return uiConfirm(message, { title, confirmLabel: t("common.delete"), danger: true });
 }
 
 // uiPrompt asks for a text; resolving null means cancelled.

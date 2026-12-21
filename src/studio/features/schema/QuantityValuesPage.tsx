@@ -10,7 +10,7 @@ import { useT } from "../../i18n";
 import { apiFetch, apiJson } from "../../../api/client";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { useColumnProfile } from "../../ui/useColumnProfile";
@@ -121,7 +121,7 @@ export function QuantityValuesPage() {
     const message = targets.length === 1
       ? t("quantityvalues.delete_confirm", { name: targets[0].name || targets[0].id })
       : t("common.confirm_delete_many", { count: targets.length });
-    if (!(await uiConfirm(message, { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) return;
+    if (!(await uiConfirmDelete(message))) return;
     for (const unit of targets) {
       try {
         await apiFetch(`/quantity-values/${encodeURIComponent(unit.id)}`, { method: "DELETE" }, csrfToken ?? "");

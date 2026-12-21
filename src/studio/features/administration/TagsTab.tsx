@@ -4,7 +4,7 @@ import { deleteTag, listTags, saveTag, type Tag } from "../../../api/elements";
 import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { Modal } from "../../ui/Modal";
 import { StudioField, StudioInput } from "../../ui/StudioFormElements";
 import { TagSearchField, TagTree } from "../../ui/TagTree";
@@ -88,7 +88,7 @@ export function TagsTab() {
 
   const remove = async (tag: Tag) => {
     setMenu(null);
-    if (!(await uiConfirm(t("tags.delete_confirm", { name: tag.name }), { title: t("tags.delete_title"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("tags.delete_confirm", { name: tag.name }), t("tags.delete_title")))) {
       return;
     }
     setBusy(true);

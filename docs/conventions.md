@@ -89,3 +89,11 @@ translations have separate preferences.
 Run `tests/folder-grid-browser.html` via the Studio Vite server under
 `/admin/tests/` to check single-click navigation, folder switching and
 toolbar alignment with a simulated profile API.
+
+## Dialogs and menus
+
+Use `uiAlert`, `uiPrompt` and `uiConfirm` from `ui/dialogs` for queued dialogs. For deletion, call `await uiConfirmDelete(message, optionalTitle)` and return early on cancellation. Keep the localized, element-specific warning, permissions and mutation in the caller. The shared host provides a translated action, warning icon, destructive button and initial focus on Cancel. Custom dialogs use `Modal` and can mark the preferred focus target with `data-modal-autofocus`.
+
+`useMenuNavigation` handles the tree and grid context menus, profile menu, element copy menu and standard footer menu. Attach the ref to a menu or its wrapper with a trigger button. Use enabled buttons with `role="menuitem"`. Place a nested menu after its trigger with `aria-haspopup="menu"` and `aria-expanded`. The hook skips headings, separators and disabled actions. It handles outside clicks, arrow keys, Home, End, Escape and Tab. Keep permission checks in the code that supplies menu actions.
+
+The document editor retains its portal-based cascade because its panels live outside the trigger wrapper. The shared hook expects a single DOM subtree. Open `tests/dialogs-menus-browser.html` via Vite to exercise focus, cancellation, prompt submission and nested menus without changing content.

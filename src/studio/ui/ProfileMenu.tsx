@@ -2,7 +2,8 @@
 // identity header (avatar, name, account, role) and the account
 // actions. "Mein Profil" opens the profile as a workspace tab
 // (features/profile/ProfilePage), like every other studio page.
-import { useEffect, useRef, useState } from "react";
+import { useMenuNavigation } from "./useMenuNavigation";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import type { User } from "../../api/types";
@@ -23,19 +24,7 @@ export function ProfileMenu({ user }: { user: User }) {
   const [busy, setBusy] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", escape);
-    return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("keydown", escape);
-    };
-  }, [open]);
+  useMenuNavigation(menuRef, open, () => setOpen(false));
 
   const openProfile = () => {
     setOpen(false);

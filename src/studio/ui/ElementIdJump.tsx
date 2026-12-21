@@ -4,6 +4,7 @@
 // and the locate button that asks the tree to expand and highlight
 // the current element. Styling lives in _document-editor.scss
 // (.element-id-jump), used by both editor headers.
+import { useMenuNavigation } from "./useMenuNavigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useT } from "../i18n";
@@ -41,27 +42,7 @@ export function ElementIdJump({ kind, elementId, path, onJump, onLocate }: Eleme
 
   useEffect(() => setJumpID(String(elementId)), [elementId]);
 
-  useEffect(() => {
-    if (!copyOpen) {
-      return;
-    }
-    const onPointerDown = (event: MouseEvent) => {
-      if (!copyRef.current?.contains(event.target as Node)) {
-        setCopyOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setCopyOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [copyOpen]);
+  useMenuNavigation(copyRef, copyOpen, () => setCopyOpen(false));
 
   const jump = () => {
     const target = isValidJumpID(jumpID, elementId);

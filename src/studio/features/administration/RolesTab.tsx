@@ -22,7 +22,7 @@ import { listClasses } from "../../../api/endpoints";
 import type { Class } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { ReferenceInput } from "../../ui/ReferenceInput";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
@@ -289,7 +289,7 @@ export function RolesTab({
                   className="tree-row-action"
                   aria-label={t("roles.delete_row", { name: role.name })}
                   onClick={() => {
-                    void uiConfirm(t("roles.delete_confirm", { name: role.name }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }).then((confirmed) => {
+                    void uiConfirmDelete(t("roles.delete_confirm", { name: role.name })).then((confirmed) => {
                       if (confirmed) {
                         void remove(role);
                       }

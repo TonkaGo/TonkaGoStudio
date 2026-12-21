@@ -22,7 +22,7 @@ import { DataGrid, type GridColumn, type SortState } from "../../ui/DataGrid";
 import { Icon } from "../../ui/Icon";
 import { StudioPager } from "../../ui/StudioPager";
 import { ElementGrid } from "../../ui/ElementGrid";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
@@ -158,7 +158,7 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
     if (selected.size === 0) {
       return;
     }
-    if (!(await uiConfirm(t("assets.batch_delete_confirm", { count: selected.size }), { title: t("common.delete"), confirmLabel: t("common.delete"), danger: true }))) {
+    if (!(await uiConfirmDelete(t("assets.batch_delete_confirm", { count: selected.size })))) {
       return;
     }
     setBatchBusy(true);

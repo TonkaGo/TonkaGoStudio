@@ -391,3 +391,7 @@ Studio uses shared text fields, checkboxes, switches and dropdowns in feature ed
 ## Buttons and pagination
 
 Standard actions use `StudioButton`. Busy actions show progress and block repeated clicks. The grid, sidebar trees, translation editor and element selector share `StudioPager`. See [button and pager conventions](docs/styles.md#buttons-and-pagination).
+
+## Dialogs and context menus
+
+Delete confirmations start on **Cancel**. Use the arrow keys to move between menu items and Home or End to jump to the first or last available action. Right opens a submenu. Left returns to its parent. Escape closes the active submenu, menu or dropdown before the surrounding dialog. See [dialog and menu conventions](docs/conventions.md#dialogs-and-menus).
