@@ -2023,3 +2023,5 @@ studio;storage.temporary;Fichiers temporaires et ZIP
 studio;storage.expired;Dont expirés
 studio;storage.review;Dont aperçus à vérifier
 studio;assets.export_folder;Exporter le dossier en CSV
+studio;settings.smtp_profile;Serveur SMTP
+studio;settings.smtp_inherit;Utiliser le serveur par défaut

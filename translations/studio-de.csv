@@ -2072,3 +2072,5 @@ studio;storage.temporary;Temporäre Dateien und ZIPs
 studio;storage.expired;Davon abgelaufen
 studio;storage.review;Davon zu prüfende Vorschauen
 studio;assets.export_folder;CSV-Export (Ordner)
+studio;settings.smtp_profile;SMTP-Server
+studio;settings.smtp_inherit;Standardserver verwenden

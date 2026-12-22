@@ -2075,4 +2075,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"storage.expired": "Of which expired",
 	"storage.review": "Of which previews to review",
 	"assets.export_folder": "Export CSV (folder)",
+	"settings.smtp_profile": "SMTP server",
+	"settings.smtp_inherit": "Use default server",
 };

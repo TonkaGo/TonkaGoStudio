@@ -20,6 +20,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { MailProfileSelect } from "../../ui/MailProfileSelect";
 import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { LANGUAGE_PRESETS, LanguagePicker, languageFlagCode } from "../../ui/LanguagePicker";
@@ -45,6 +46,8 @@ interface SiteRow {
   error_document_id: number | null;
   redirect_unknown_domains: boolean;
   mail_from?: string;
+  mail_profile?: string;
+  mail_profiles?: string[];
   effective_mail_from?: string;
 }
 
@@ -152,6 +155,7 @@ export function SettingsTab() {
             error_document_id: siteDraft.errorDocumentId,
             redirect_unknown_domains: siteDraft.redirectUnknown,
             mail_from: siteDraft.mailFrom.trim(),
+            mail_profile: siteDraft.mailProfile !== (site.mail_profile ?? "") ? siteDraft.mailProfile : undefined,
           }),
         }, csrfToken ?? "");
         const next = { ...site, ...updated, domains, error_document_id: siteDraft.errorDocumentId, redirect_unknown_domains: siteDraft.redirectUnknown, mail_from: siteDraft.mailFrom.trim() };
@@ -265,6 +269,7 @@ export function SettingsTab() {
                     onChange={(event) => setSiteDraft({ ...siteDraft, mailFrom: event.target.value })} />
                 </label>
                 <p className="hint">{t("settings.mail_from_hint")}</p>
+        <MailProfileSelect names={site?.mail_profiles} value={siteDraft.mailProfile} onChange={(value) => setSiteDraft({ ...siteDraft, mailProfile: value })} label={t("settings.smtp_profile")} inherit={t("settings.smtp_inherit")} />
                 <p className="hint">{t("settings.sites_hint")}</p>
               </>
             ) : (
@@ -347,6 +352,7 @@ interface SiteDraft {
   redirectUnknown: boolean;
   errorDocumentId: number | null;
   mailFrom: string;
+  mailProfile: string;
 }
 
 function siteDraftOf(site: SiteRow): SiteDraft {
@@ -355,6 +361,7 @@ function siteDraftOf(site: SiteRow): SiteDraft {
     redirectUnknown: site.redirect_unknown_domains,
     errorDocumentId: site.error_document_id,
     mailFrom: site.mail_from ?? "",
+    mailProfile: site.mail_profile ?? "",
   };
 }
 
