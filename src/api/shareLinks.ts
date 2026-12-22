@@ -25,7 +25,7 @@ export async function listShareLinks(kind: ShareKind, id: number): Promise<Share
   return (await apiJson<{ items: ShareLink[] }>(base(kind, id))).items ?? [];
 }
 
-export function createShareLink(csrfToken: string, kind: ShareKind, id: number, input: { label: string; password: string; days: number }): Promise<CreatedShareLink> {
+export function createShareLink(csrfToken: string, kind: ShareKind, id: number, input: { label: string; password: string; expires_at: string }): Promise<CreatedShareLink> {
   return apiJson<CreatedShareLink>(base(kind, id), { method: "POST", body: JSON.stringify(input) }, csrfToken);
 }
 

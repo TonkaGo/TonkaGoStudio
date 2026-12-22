@@ -19,13 +19,19 @@ export interface DateTimePickerProps {
   placeholder?: string;
   ariaLabel?: string;
   id?: string;
+  /** First and last day offered (YYYY-MM-DD). Typed values are not limited, the caller checks them. */
+  min?: string;
+  max?: string;
 }
 
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
+// Names follow the interface language; 4 January 2026 was a Sunday.
+function calendarNames(language: string | undefined) {
+  const weekday = new Intl.DateTimeFormat(language, { weekday: "short" });
+  return {
+    weekdays: Array.from({ length: 7 }, (_, day) => weekday.format(new Date(2026, 0, 4 + day))),
+    month: new Intl.DateTimeFormat(language, { month: "short", year: "numeric" }),
+  };
+}
 
 function pad(value: number): string {
   return String(value).padStart(2, "0");
@@ -57,12 +63,20 @@ export function DateTimePicker({
   placeholder,
   ariaLabel,
   id,
+  min,
+  max,
 }: DateTimePickerProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const selected = parseValue(value, mode);
   const today = new Date();
+  const language = document.documentElement.lang || undefined;
+  const names = useMemo(() => calendarNames(language), [language]);
+  const outside = (date: Date) => {
+    const day = formatValue(date, "date");
+    return (min !== undefined && day < min) || (max !== undefined && day > max);
+  };
   const [cursor, setCursor] = useState<Date>(selected ?? today);
   const [hour, setHour] = useState(selected?.getHours() ?? 0);
   const [minute, setMinute] = useState(selected?.getMinutes() ?? 0);
@@ -112,7 +126,8 @@ export function DateTimePicker({
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !popoverRef.current?.contains(target)) {
         setOpen(false);
       }
     };
@@ -177,7 +192,7 @@ export function DateTimePicker({
     date.getDate() === selected.getDate();
 
   return (
-    <span className="datetime-picker" ref={rootRef}>
+    <span className={`datetime-picker${open ? " is-open" : ""}`} ref={rootRef}>
       <span className="datetime-picker-field">
         <input
           id={id}
@@ -216,14 +231,14 @@ export function DateTimePicker({
           <span className="datetime-picker-head">
             <button type="button" aria-label={t("datetime.previous_year")} onClick={() => shiftMonth(-12)}>«</button>
             <button type="button" aria-label={t("datetime.previous_month")} onClick={() => shiftMonth(-1)}>‹</button>
-            <strong>{MONTHS[cursor.getMonth()]} {cursor.getFullYear()}</strong>
+            <strong>{names.month.format(cursor)}</strong>
             <button type="button" aria-label={t("datetime.next_month")} onClick={() => shiftMonth(1)}>›</button>
             <button type="button" aria-label={t("datetime.next_year")} onClick={() => shiftMonth(12)}>»</button>
           </span>
           <span className="datetime-picker-body">
             <span className="datetime-picker-calendar">
               <span className="datetime-picker-weekdays">
-                {WEEKDAYS.map((day) => (
+                {names.weekdays.map((day) => (
                   <span key={day}>{day}</span>
                 ))}
               </span>
@@ -232,6 +247,7 @@ export function DateTimePicker({
                   <button
                     key={date.toISOString()}
                     type="button"
+                    disabled={outside(date)}
                     className={`${inMonth ? "" : "is-outside"}${isSelectedDay(date) ? " is-selected" : ""}`}
                     onClick={() => pickDay(date)}
                   >
@@ -272,7 +288,7 @@ export function DateTimePicker({
             )}
           </span>
           <span className="datetime-picker-foot">
-            <button type="button" className="datetime-picker-now" onClick={now}>
+            <button type="button" className="datetime-picker-now" disabled={outside(new Date())} onClick={now}>
               {t("datetime.now")}
             </button>
             {mode === "datetime" && (

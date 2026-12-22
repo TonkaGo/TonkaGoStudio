@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { shareEnd, shareRange } from "../src/studio/shared/shareRange";
 import { createShareLink, deleteShareLink, listShareLinks } from "../src/api/shareLinks";
 
 const realFetch = globalThis.fetch;
@@ -16,7 +17,7 @@ test("share links use the address of their element and send the CSRF token", asy
   }) as typeof fetch;
 
   expect((await listShareLinks("document", 3)).map((link) => link.id)).toEqual([5]);
-  const created = await createShareLink("token", "asset", 9, { label: "Print", password: "", days: 7 });
+  const created = await createShareLink("token", "asset", 9, { label: "Print", password: "", expires_at: "2026-12-29T22:59:59.000Z" });
   expect(created.path).toBe("/_tonkago/share/abc");
   await deleteShareLink("token", 6);
 
@@ -24,5 +25,12 @@ test("share links use the address of their element and send the CSRF token", asy
     "GET /documents/3/share-links", "POST /assets/9/share-links", "DELETE /share-links/6",
   ]);
   expect(calls.slice(1).map((call) => call.token)).toEqual(["token", "token"]);
-  expect(calls[1]!.body).toEqual({ label: "Print", password: "", days: 7 });
+  expect(calls[1]!.body).toEqual({ label: "Print", password: "", expires_at: "2026-12-29T22:59:59.000Z" });
+});
+
+test("a link ends at the end of a day within 90 days", () => {
+  const range = shareRange(new Date(2026, 11, 22, 23, 30));
+  expect(range).toMatchObject({ min: "2026-12-22", suggested: "2026-12-29", max: "2027-03-22" });
+  const end = new Date(shareEnd("2026-12-29"));
+  expect([end.getDate(), end.getHours(), end.getMinutes()]).toEqual([29, 23, 59]);
 });

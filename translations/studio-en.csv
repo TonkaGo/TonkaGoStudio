@@ -2202,9 +2202,8 @@ studio;share.hint_document;Anyone with the link sees the saved draft of this pag
 studio;share.hint_asset;Anyone with the link opens this file without an account, until the link ends.
 studio;share.label;Label
 studio;share.label_placeholder;For example the recipient
-studio;share.valid;Valid for
-studio;share.one_day;1 day
-studio;share.days;{count} days
+studio;share.valid;Valid until
+studio;share.date_range;Choose a day from today, at most {count} days ahead.
 studio;share.password;Password
 studio;share.password_optional;Optional
 studio;share.password_short;The password needs at least 8 characters.
@@ -2215,6 +2214,7 @@ studio;share.copy;Copy
 studio;share.active;Active links
 studio;share.unnamed;Without label
 studio;share.has_password;With password
-studio;share.details;until {date}, by {user}, opened {count}×
+studio;share.details;Until {date} · {user} · opened {count}×
+studio;share.no_password;Without password
 studio;share.delete;End link
 studio;share.delete_confirm;The link stops working at once.

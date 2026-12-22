@@ -6,15 +6,18 @@ import { createShareLink, deleteShareLink, listShareLinks, type ShareKind, type 
 import { useAuthStore } from "../auth/authStore";
 import { useT } from "../i18n";
 import { messageOf } from "../shared/messages";
+import { shareEnd, shareRange } from "../shared/shareRange";
+import { DateTimePicker } from "./DateTimePicker";
 import { uiConfirm } from "./dialogs";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { StudioButton } from "./StudioButton";
-import { StudioSelect } from "./StudioSelect";
 import { pushErrorToast, useToastStore } from "./toastStore";
 
-const DAYS = [1, 7, 30, 90];
 const MIN_PASSWORD = 8;
+
+const endDay = (value: string) =>
+  new Date(value).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: "medium" });
 
 interface Props {
   kind: ShareKind;
@@ -30,7 +33,8 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
   const [failure, setFailure] = useState("");
   const [label, setLabel] = useState("");
   const [password, setPassword] = useState("");
-  const [days, setDays] = useState(7);
+  const range = shareRange(new Date());
+  const [until, setUntil] = useState(range.suggested);
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +49,7 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
   const create = async () => {
     setBusy(true);
     try {
-      const { path: created, ...link } = await createShareLink(csrfToken, kind, id, { label: label.trim(), password, days });
+      const { path: created, ...link } = await createShareLink(csrfToken, kind, id, { label: label.trim(), password, expires_at: shareEnd(until) });
       setAddress(new URL(created, window.location.origin).href);
       setLinks((current) => [...(current ?? []), link]);
       setLabel("");
@@ -78,6 +82,7 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
     }
   };
 
+  const dateWrong = !until || until < range.min || until > range.max;
   const passwordShort = password !== "" && [...password].length < MIN_PASSWORD;
 
   return (
@@ -88,7 +93,7 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
         {failure ? <p className="hint" role="alert">{failure}</p> : (
           <>
             <p className="hint">{t(kind === "asset" ? "share.hint_asset" : "share.hint_document")}</p>
-            <form onSubmit={(event) => { event.preventDefault(); if (!passwordShort) void create(); }}>
+            <form onSubmit={(event) => { event.preventDefault(); if (!passwordShort && !dateWrong) void create(); }}>
               <label className="field">
                 <span>{t("share.label")}</span>
                 <input type="text" maxLength={120} value={label} disabled={busy} placeholder={t("share.label_placeholder")} onChange={(event) => setLabel(event.target.value)} />
@@ -96,9 +101,7 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
               <div className="share-links-row">
                 <div className="field">
                   <span>{t("share.valid")}</span>
-                  <StudioSelect value={String(days)} ariaLabel={t("share.valid")} disabled={busy}
-                    options={DAYS.map((count) => ({ value: String(count), label: count === 1 ? t("share.one_day") : t("share.days", { count }) }))}
-                    onChange={(value) => setDays(Number(value))} />
+                  <DateTimePicker value={until} min={range.min} max={range.max} ariaLabel={t("share.valid")} disabled={busy} onChange={setUntil} />
                 </div>
                 <label className="field">
                   <span>{t("share.password")}</span>
@@ -106,8 +109,9 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
                     placeholder={t("share.password_optional")} onChange={(event) => setPassword(event.target.value)} />
                 </label>
               </div>
+              {dateWrong && <p className="hint">{t("share.date_range", { count: range.days })}</p>}
               {passwordShort && <p className="hint">{t("share.password_short")}</p>}
-              <StudioButton type="submit" variant="primary" busy={busy} disabled={links === null || passwordShort}>{t("share.create")}</StudioButton>
+              <StudioButton type="submit" variant="primary" busy={busy} disabled={links === null || passwordShort || dateWrong}>{t("share.create")}</StudioButton>
             </form>
             {address && (
               <div className="share-links-address" role="status">
@@ -119,20 +123,28 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
               </div>
             )}
             {links !== null && links.length > 0 && (
-              <ul className="share-links-list" aria-label={t("share.active")}>
-                {links.map((link) => (
-                  <li key={link.id}>
-                    <div>
-                      <strong>{link.label || t("share.unnamed")}</strong>
-                      {link.has_password && <span title={t("share.has_password")} role="img" aria-label={t("share.has_password")}><Icon name="lock" aria-hidden /></span>}
-                      <small>{t("share.details", { date: new Date(link.expires_at).toLocaleString(document.documentElement.lang || undefined, { dateStyle: "medium", timeStyle: "short" }), user: link.created_by, count: link.uses })}</small>
-                    </div>
-                    <button type="button" className="icon-button" disabled={busy} title={t("share.delete")} aria-label={`${t("share.delete")} ${link.label}`} onClick={() => void remove(link)}>
-                      <Icon name="delete" aria-hidden />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <section className="share-links-active">
+                <h3 id="share-links-active">{t("share.active")}</h3>
+                <ul aria-labelledby="share-links-active">
+                  {links.map((link) => {
+                    const kindLabel = link.has_password ? t("share.has_password") : t("share.no_password");
+                    return (
+                      <li key={link.id}>
+                        <span className="share-links-icon" role="img" aria-label={kindLabel} title={kindLabel}>
+                          <Icon name={link.has_password ? "lock" : "link"} aria-hidden />
+                        </span>
+                        <div>
+                          <strong>{link.label || t("share.unnamed")}</strong>
+                          <small>{t("share.details", { date: endDay(link.expires_at), user: link.created_by, count: link.uses })}</small>
+                        </div>
+                        <button type="button" className="icon-button" disabled={busy} title={t("share.delete")} aria-label={`${t("share.delete")} ${link.label}`} onClick={() => void remove(link)}>
+                          <Icon name="delete" aria-hidden />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             )}
           </>
         )}
