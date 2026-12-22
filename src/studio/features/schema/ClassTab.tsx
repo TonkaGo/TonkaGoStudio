@@ -15,6 +15,7 @@ import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { messageOf } from "../../shared/messages";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
+import { editableRules, noRules, ruleDefinition } from "./fieldRules";
 import { uiConfirm } from "../../ui/dialogs";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { apiFetch, apiJson } from "../../../api/client";
@@ -71,6 +72,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       options: "",
     options_provider: "",
     max_items: 0,
+    ...noRules,
       allowed_classes: "",
       allowed: "",
       allowed_asset_types: "",
@@ -224,6 +226,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
         options: "",
     options_provider: "",
     max_items: 0,
+    ...noRules,
         allowed_classes: "",
         allowed: "",
         allowed_asset_types: "",
@@ -254,6 +257,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       if (options.length > 0) definition.options = options;
       if (field.options_provider.trim() !== "") definition.options_provider = field.options_provider.trim();
       if (field.max_items && field.max_items > 0) definition.max_items = field.max_items;
+      Object.assign(definition, ruleDefinition(field.type, field));
       const allowedClasses = splitList(field.allowed_classes);
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
       const allowed = splitList(field.allowed);
@@ -482,6 +486,7 @@ export function toEditable(field: ClassField): EditableField {
     options: (field.options ?? []).join(", "),
     options_provider: field.options_provider ?? "",
     max_items: field.max_items ?? 0,
+    ...editableRules(field),
     allowed_classes: (field.allowed_classes ?? []).join(", "),
     allowed: (field.allowed ?? []).join(", "),
     allowed_asset_types: (field.allowed_asset_types ?? []).join(", "),

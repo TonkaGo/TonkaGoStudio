@@ -32,6 +32,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { deleteSequential, failureSummary } from "../../shared/gridBatch";
+import { CompletenessPill, completenessOf } from "./ObjectCompleteness";
 import { EMPTY_OBJECT_FILTER, parseObjectFilter, usableConditions, type ObjectGridFilterState } from "../../shared/gridFilters";
 import { messageOf } from "../../shared/messages";
 import { BulkEditDialog, type BulkField } from "../../ui/BulkEditDialog";
@@ -297,6 +298,14 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
         ? { ...candidate, data: withField(candidate.data ?? {}, field, language, stored), updated_at: new Date().toISOString() }
         : candidate
     )));
+    if (row.completeness) {
+      // The value is saved; the server rates the completeness.
+      const saved = await getObject(row.id).catch(() => null);
+      if (saved) {
+        const completeness = Object.fromEntries((saved.completeness ?? []).map((entry) => [entry.language, entry.percent]));
+        setRows((current) => current.map((candidate) => (candidate.id === row.id ? { ...candidate, completeness } : candidate)));
+      }
+    }
   };
 
   // Fields that one plain value describes can be set for many objects.
@@ -360,6 +369,20 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           <span className={`studio-pill${row.published ? " is-success" : ""}`}>
             {row.published ? t("common.published") : t("common.unpublished")}
           </span>
+        ),
+      },
+      {
+        key: "completeness",
+        sortable: false,
+        header: t("objects.completeness"),
+        width: 130,
+        hidden: !fieldColumns.some((field) => field.required || field.completeness),
+        value: (row) => completenessOf(row.completeness, language) ?? "",
+        render: (row, value) => value === "" ? "" : (
+          <CompletenessPill
+            percent={Number(value)}
+            title={Object.entries(row.completeness ?? {}).filter(([code]) => code).map(([code, percent]) => `${code.toUpperCase()} ${percent} %`).join(" · ")}
+          />
         ),
       },
       { key: "created_at", header: t("common.created_at"), width: 160, render: dateCell },

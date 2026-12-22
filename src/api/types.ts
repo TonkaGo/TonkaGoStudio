@@ -95,6 +95,22 @@ export interface ClassField {
   tooltip_key?: string;
   width?: string;
   max_items?: number;
+  min?: number;
+  max?: number;
+  min_length?: number;
+  max_length?: number;
+  pattern?: string;
+  completeness?: boolean;
+}
+
+export interface LanguageCompleteness {
+  /** Empty for classes without localized counted fields. */
+  language: string;
+  filled: number;
+  total: number;
+  percent: number;
+  missing: string[];
+  invalid: string[];
 }
 
 export interface ClassLayoutNode {
@@ -171,6 +187,7 @@ export interface ObjectDetail {
     origins: Record<string, { object_id?: number; languages?: Record<string, number> }>;
     base_version: number;
   };
+  completeness?: LanguageCompleteness[] | null;
   versions: Version[];
 }
 

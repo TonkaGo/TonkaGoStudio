@@ -231,6 +231,12 @@
   gap: var(--tonkago-space-2);
 }
 
+.class-layout-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tonkago-space-2);
+}
+
 .class-layout-allowed-classes {
   display: grid;
   gap: var(--tonkago-space-2);

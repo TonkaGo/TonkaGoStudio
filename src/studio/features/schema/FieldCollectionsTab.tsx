@@ -21,6 +21,7 @@ import { useTabsStore } from "../../workspace/tabsStore";
 import { uiConfirm, uiConfirmDelete } from "../../ui/dialogs";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
+import { ruleDefinition } from "./fieldRules";
 import { nextFieldName, removeLayoutField, renameLayoutField, splitList, toEditable } from "./ClassTab";
 import { apiFetch, apiJson } from "../../../api/client";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
@@ -204,6 +205,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
       const options = splitList(field.options);
       if (field.options_provider?.trim()) definition.options_provider = field.options_provider.trim();
       if (field.max_items && field.max_items > 0) definition.max_items = field.max_items;
+      Object.assign(definition, ruleDefinition(field.type, field));
       if (options.length > 0) definition.options = options;
       const allowedClasses = splitList(field.allowed_classes);
       if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;

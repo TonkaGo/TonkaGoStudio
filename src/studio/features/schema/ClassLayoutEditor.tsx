@@ -16,8 +16,10 @@ import {
   type LayoutDropTarget,
 } from "./classLayoutTree";
 import { IconPicker } from "../../ui/IconPicker";
+import { FieldRulesInputs } from "./FieldRulesInputs";
+import type { EditableRules } from "./fieldRules";
 
-export interface EditableField {
+export interface EditableField extends EditableRules {
   name: string;
   type: string;
   required: boolean;
@@ -532,6 +534,7 @@ export function ClassLayoutEditor({
               classes={classes}
               collectionKeys={collectionKeys}
           optionLists={optionLists}
+              countable={allowLocalized}
               onPatch={(patch) => patchFieldByName(selectedField.name, patch)}
               onRemove={() => removeFieldByName(selectedField.name)}
               onPlace={selected.kind === "unplaced" ? () => placeUnplacedField(selectedField.name) : undefined}
@@ -593,6 +596,7 @@ export function FieldInspector({
   classes,
   collectionKeys,
   optionLists = [],
+  countable = true,
   onPatch,
   onRemove,
   onPlace,
@@ -602,6 +606,8 @@ export function FieldInspector({
   classes: Class[] | null;
   collectionKeys: string[];
   optionLists?: { key: string; title: string }[];
+  /** Only class fields count for completeness, not those of a collection. */
+  countable?: boolean;
   onPatch: (patch: Partial<EditableField>) => void;
   onRemove: () => void;
   onPlace?: () => void;
@@ -636,6 +642,7 @@ export function FieldInspector({
           {t("schema.locked")}
         </label>
       )}
+      <FieldRulesInputs type={field.type} required={field.required} rules={field} countable={countable} onPatch={onPatch} />
       {field.localized && <p className="hint">{t("schema.localized_hint")}</p>}
       {isRelation && (
         <RelationRestrictions field={field} classes={classes} onPatch={onPatch} />

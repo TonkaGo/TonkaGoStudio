@@ -34,10 +34,15 @@ const FIELD_CODE_KEYS: Record<string, string> = {
   too_many: "fields.too_many",
   option: "fields.option",
   invalid: "fields.invalid",
+  unknown_language: "fields.unknown_language",
+  min: "fields.min",
+  max: "fields.max",
+  min_length: "fields.min_length",
+  max_length: "fields.max_length",
+  pattern: "fields.pattern",
 };
 
 function localizeFieldCode(code: string): string {
-  if (useI18nStore.getState().language === "de") return code;
   const key = FIELD_CODE_KEYS[code];
   return key ? t(key) : code;
 }
@@ -57,8 +62,12 @@ export function messageOf(err: unknown): string {
       const details = Object.entries(err.fields)
         .map(([field, codes]) => `${field}: ${codes.map((code) => localizeFieldCode(code)).join(", ")}`)
         .join("; ");
-      return `${localize(err.code, err.message)} (${details})`;
+      // The message of field errors only repeats the raw codes.
+      const summary = err.code === "validation_failed" ? t("errors.validation_failed") : localize(err.code, err.message);
+      return `${summary} (${details})`;
     }
+    // The server names the reason in the language of the user.
+    if (err.code === "validation_failed" && err.message) return err.message;
     return localize(err.code, err.message);
   }
   if (err instanceof TypeError) {

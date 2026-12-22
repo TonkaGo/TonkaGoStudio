@@ -2165,3 +2165,23 @@ studio;profile.picture_remove;Profilbild entfernen
 studio;profile.picture_remove_confirm;Dein Profilbild wirklich entfernen?
 studio;profile.picture_removed;Profilbild entfernt.
 studio;profile.picture_saved;Profilbild gespeichert.
+studio;schema.completeness;Zählt zur Vollständigkeit
+studio;schema.completeness_hint;Pflichtfelder zählen immer.
+studio;schema.rule_min;Minimum
+studio;schema.rule_max;Maximum
+studio;schema.rule_min_length;Min. Zeichen
+studio;schema.rule_max_length;Max. Zeichen
+studio;schema.rule_pattern;Muster
+studio;schema.rule_pattern_hint;Regulärer Ausdruck für den ganzen Wert.
+studio;schema.rules_hint;Regeln werden beim Veröffentlichen geprüft. Entwürfe lassen sich immer speichern.
+studio;fields.unknown_language;Unbekannte Sprache
+studio;fields.min;Wert ist zu klein
+studio;fields.max;Wert ist zu gross
+studio;fields.min_length;Text ist zu kurz
+studio;fields.max_length;Text ist zu lang
+studio;fields.pattern;Entspricht nicht dem Muster
+studio;objects.completeness;Vollständigkeit
+studio;objects.completeness_hint;Stand der letzten Speicherung.
+studio;objects.completeness_missing;Fehlt
+studio;objects.completeness_invalid;Verletzt eine Regel
+studio;objects.completeness_done;Vollständig
