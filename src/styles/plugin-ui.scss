@@ -32,3 +32,5 @@
 .material-symbol {
   @include icon-glyph;
 }
+
+:root[data-studio-dark] { @include dark-theme; }

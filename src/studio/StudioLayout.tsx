@@ -305,7 +305,7 @@ export function StudioLayout() {
               </button>
             )}
             <NotificationBell />
-            <ProfileMenu user={user} />
+            <ProfileMenu key={user.id} user={user} />
           </div>
         </nav>
         {area === "content" && (

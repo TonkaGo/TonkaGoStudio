@@ -624,6 +624,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"profile.email": "E-mail",
 	"profile.language": "Language",
 	"profile.logout": "Log out",
+	"profile.dark_mode": "Dark mode",
+	"profile.light_mode": "Light mode",
 	"profile.modal_title": "My profile",
 	"profile.new_password": "New password",
 	"profile.passkey_added": "Passkey registered.",

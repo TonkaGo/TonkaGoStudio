@@ -621,6 +621,8 @@ studio;profile.edit;Modifier le profil
 studio;profile.email;E-mail
 studio;profile.language;Langue
 studio;profile.logout;Se déconnecter
+studio;profile.dark_mode;Mode sombre
+studio;profile.light_mode;Mode clair
 studio;profile.modal_title;Mon profil
 studio;profile.new_password;Nouveau mot de passe
 studio;profile.passkey_added;Passkey enregistrée.

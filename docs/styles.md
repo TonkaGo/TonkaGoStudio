@@ -67,6 +67,21 @@ All colors, radii, distances and fonts run via `--tonkago-*`-Custom Properties i
 
 Controls use the locally bundled material symbol font, in React about `Icon`, in the document preview of the iframe styles injected there. The symbols inherit the color of the control; icon buttons are given accessible captioning. Studio dialogues use the common header, body and footer styles in `_modals.scss`; only technical content and sizes are designed separately.
 
+### Dark mode
+
+Use the shared `--tonkago-color-*` variables for foregrounds, backgrounds,
+borders and states. Pair `primary` with `text-inverse` on solid buttons.
+The `dark-theme` mixin in `_variables.scss` supplies the dark palette to
+both build entries. Studio applies it at the document root while the user
+is signed in. This also covers dialogs rendered outside the workspace.
+
+Studio applies `data-studio-dark` to same-origin pages under `/admin/plugins/`
+when a frame loads and when the user switches modes. Bundle frames loading
+`/admin/plugin-ui.css` pick up the palette automatically. Reuse Studio classes or tokens in custom
+controls. Fixed colors, images and third-party widgets require their own
+contrast checks. Test both modes with the same bundle tab open. Keep
+website and email preview styles independent of the editor.
+
 ## 4. Adding a component
 
 1. Partially create in the appropriate area (`components/<bereich>/_<name>.scss` for specialist areas such as documents/elements/administration, otherwise directly under `components/`), at the top the two `@use` lines with correct depth.

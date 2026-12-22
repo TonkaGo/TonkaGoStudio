@@ -607,6 +607,8 @@ studio;profile.edit;Modifica profilo
 studio;profile.email;E-mail
 studio;profile.language;Lingua
 studio;profile.logout;Disconnetti
+studio;profile.dark_mode;Modalità scura
+studio;profile.light_mode;Modalità chiara
 studio;profile.modal_title;Il mio profilo
 studio;profile.new_password;Nuova password
 studio;profile.passkey_added;Passkey registrata.

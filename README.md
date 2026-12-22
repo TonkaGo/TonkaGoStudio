@@ -11,6 +11,18 @@ Everything in one window with tabs.
 [Development](#development) · [Extending with bundles](#extending-with-bundles) ·
 [Documentation](#documentation)
 
+## Dark mode
+
+Open the avatar menu at the bottom left and choose **Dark mode**. Use
+**Light mode** to switch back. The change applies immediately, including
+open bundle pages using the shared stylesheet. Website and email previews
+keep their own styling.
+
+The choice is local to this browser, installation origin and user ID.
+Each account starts in light mode. Tabs for the same account stay in sync.
+Clearing browser storage resets the choice. No new permission is required.
+See [Studio styling](docs/styles.md#dark-mode) for bundle integration.
+
 ## Managing cached pages
 
 Open a page, then open **Settings → Content → Static page generator**.

@@ -621,6 +621,8 @@ studio;profile.edit;Edit profile
 studio;profile.email;E-mail
 studio;profile.language;Language
 studio;profile.logout;Log out
+studio;profile.dark_mode;Dark mode
+studio;profile.light_mode;Light mode
 studio;profile.modal_title;My profile
 studio;profile.new_password;New password
 studio;profile.passkey_added;Passkey registered.
