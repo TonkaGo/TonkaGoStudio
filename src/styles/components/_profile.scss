@@ -111,3 +111,95 @@
     font-size: var(--tonkago-font-size-xs);
   }
 }
+
+.style-picker {
+  margin: var(--tonkago-space-3) 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--tonkago-space-2);
+    padding: 0;
+  }
+
+  strong {
+    font-size: var(--tonkago-font-size-sm);
+  }
+}
+
+.style-picker-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--tonkago-space-2);
+}
+
+.style-picker-option {
+  // Contains the hidden input, which otherwise moves the page on focus.
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  font-size: var(--tonkago-font-size-xs);
+  text-align: center;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.style-picker-preview {
+  display: flex;
+  width: 100%;
+  height: 3.5rem;
+  overflow: hidden;
+  border-radius: var(--tonkago-radius-md);
+  outline: 1px solid var(--tonkago-color-border-strong);
+
+  input:checked + & {
+    outline: 2px solid var(--tonkago-color-primary);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible + & {
+    box-shadow: 0 0 0 5px var(--tonkago-color-focus);
+  }
+}
+
+// A half shows page, text and primary colour of its mode.
+.style-picker-half {
+  @include light-theme;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 0.5rem;
+  background: var(--tonkago-color-bg);
+
+  &.is-dark {
+    @include dark-theme;
+  }
+
+  i {
+    height: 5px;
+    border-radius: var(--tonkago-radius-pill);
+    background: var(--tonkago-color-text);
+
+    &:nth-child(2) {
+      width: 70%;
+      background: var(--tonkago-color-border-strong);
+    }
+
+    &:nth-child(3) {
+      height: 12px;
+      background: var(--tonkago-color-primary);
+    }
+  }
+}

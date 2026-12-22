@@ -11,6 +11,12 @@ Everything in one window with tabs.
 [Development](#development) · [Extending with bundles](#extending-with-bundles) ·
 [Documentation](#documentation)
 
+## Colour styles
+
+Choose a colour style under **Profile → Workspace**. TonkaGo, Espresso,
+Slate, Forest, Berry and Graphite are included. A project adds its own in
+`config/studio.yaml`. See [Studio styling](docs/styles.md#colour-styles).
+
 ## Dark mode
 
 Open the avatar menu at the bottom left and choose **Dark mode**, or use

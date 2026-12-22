@@ -6,7 +6,7 @@ const stored = new Map<string, string>();
 
 beforeEach(() => {
   stored.clear();
-  useStudioThemeStore.setState({ dark: {} });
+  useStudioThemeStore.setState({ users: {}, config: null });
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
     value: {
@@ -18,12 +18,14 @@ beforeEach(() => {
 });
 
 test("dark mode is kept per user and browser", () => {
-  const { setDark } = useStudioThemeStore.getState();
-  setDark(5, true);
-  setDark(6, false);
-  expect(useStudioThemeStore.getState().dark).toEqual({ 5: true, 6: false });
+  const { change } = useStudioThemeStore.getState();
+  change(5, { dark: true });
+  change(6, { dark: false });
+  expect(useStudioThemeStore.getState().users).toMatchObject({ 5: { dark: true }, 6: { dark: false } });
   expect([...stored]).toEqual([["tonkago.studio.dark.5", "1"]]);
-  setDark(5, false);
+  change(5, { style: "slate" });
+  expect(stored.get("tonkago.studio.style.5")).toBe("slate");
+  change(5, { dark: false, style: undefined });
   expect(stored.size).toBe(0);
 });
 
@@ -32,6 +34,6 @@ test("blocked storage keeps the choice for the session", () => {
     configurable: true,
     get() { throw new Error("blocked"); },
   });
-  useStudioThemeStore.getState().setDark(5, true);
-  expect(useStudioThemeStore.getState().dark[5]).toBe(true);
+  useStudioThemeStore.getState().change(5, { dark: true });
+  expect(useStudioThemeStore.getState().users[5]?.dark).toBe(true);
 });

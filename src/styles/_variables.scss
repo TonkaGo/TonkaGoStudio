@@ -2,7 +2,8 @@
 // custom properties so deployments can rebrand with one override file.
 // Palette derived from the TonkaGo logo: espresso #6e4522, caramel
 // #b86828, amber #e09040 on warm cream surfaces.
-:root {
+@mixin light-theme {
+  color-scheme: light;
   --tonkago-color-bg: #f8f4ee;
   --tonkago-color-surface: #fffdf9;
   --tonkago-color-surface-muted: #f1e9de;
@@ -31,6 +32,11 @@
   --tonkago-color-row-hover: #faf4ec;
   --tonkago-color-row-selected: #f6eae2;
   --tonkago-color-cell-modified: #fff3d6;
+  --tonkago-color-on-primary: var(--tonkago-color-text-inverse);
+}
+
+:root {
+  @include light-theme;
 
   --tonkago-radius-sm: 4px;
   --tonkago-radius-md: 8px;

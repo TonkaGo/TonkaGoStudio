@@ -67,6 +67,19 @@ All colors, radii, distances and fonts run via `--tonkago-*`-Custom Properties i
 
 Controls use the locally bundled material symbol font, in React about `Icon`, in the document preview of the iframe styles injected there. The symbols inherit the color of the control; icon buttons are given accessible captioning. Studio dialogues use the common header, body and footer styles in `_modals.scss`; only technical content and sizes are designed separately.
 
+### Colour styles
+
+The profile page offers colour styles per user and browser.
+`src/studio/ui/studioStyles.ts` lists the shipped ones and computes the
+`--tonkago-color-*` values of a style from one accent colour, for light and
+dark mode. `tests/studioStyles.test.ts` checks the contrast of each style.
+The style `tonkago` is the palette of `_variables.scss`.
+
+Developers add company colours in `config/studio.yaml` of their project,
+without a Studio build. See "Studio colour styles" in `docs/deployment.md`
+of TonkaGoCore. Components must use the colour properties, fixed colours do
+not follow a style.
+
 ### Dark mode
 
 The dark palette uses slate blue surfaces and light blue actions. Reserve amber for warnings and modified cells.

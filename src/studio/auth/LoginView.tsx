@@ -20,9 +20,11 @@ import logoUrl from "../ui/tonka-logo.png";
 import { PasswordInput } from "./PasswordInput";
 import { useAuthStore } from "./authStore";
 import { passkeysSupported } from "./passkey";
+import { useInstallationStyle } from "../ui/useStudioTheme";
 
 export function LoginView() {
   const t = useT();
+  useInstallationStyle();
   const login = useAuthStore((state) => state.login);
   const verifyEmailCode = useAuthStore((state) => state.verifyEmailCode);
   const loginWithPasskey = useAuthStore((state) => state.loginWithPasskey);

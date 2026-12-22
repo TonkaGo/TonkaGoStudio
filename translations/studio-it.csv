@@ -609,6 +609,8 @@ studio;profile.language;Lingua
 studio;profile.logout;Disconnetti
 studio;profile.dark_mode;Modalità scura
 studio;profile.dark_mode_hint;Vale per il tuo account in questo browser
+studio;profile.style;Stile dei colori
+studio;profile.style_hint;Colori dello Studio per il tuo account in questo browser
 studio;profile.light_mode;Modalità chiara
 studio;profile.modal_title;Il mio profilo
 studio;profile.new_password;Nuova password

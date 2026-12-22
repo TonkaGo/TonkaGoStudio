@@ -626,6 +626,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"profile.logout": "Log out",
 	"profile.dark_mode": "Dark mode",
 	"profile.dark_mode_hint": "Applies to your account in this browser",
+	"profile.style": "Colour style",
+	"profile.style_hint": "Colours of the Studio for your account in this browser",
 	"profile.light_mode": "Light mode",
 	"profile.modal_title": "My profile",
 	"profile.new_password": "New password",
