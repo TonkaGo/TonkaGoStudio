@@ -13,8 +13,9 @@ Everything in one window with tabs.
 
 ## Dark mode
 
-Open the avatar menu at the bottom left and choose **Dark mode**. Use
-**Light mode** to switch back. The change applies immediately, including
+Open the avatar menu at the bottom left and choose **Dark mode**, or use
+the switch under **My profile → Workspace**. Choose **Light mode** or the
+same switch to go back. The change applies immediately, including
 open bundle pages using the shared stylesheet. Website and email previews
 keep their own styling.
 

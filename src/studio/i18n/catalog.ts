@@ -625,6 +625,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"profile.language": "Language",
 	"profile.logout": "Log out",
 	"profile.dark_mode": "Dark mode",
+	"profile.dark_mode_hint": "Applies to your account in this browser",
 	"profile.light_mode": "Light mode",
 	"profile.modal_title": "My profile",
 	"profile.new_password": "New password",

@@ -2,7 +2,7 @@
 // identity header (avatar, name, account, role) and the account
 // actions. "Mein Profil" opens the profile as a workspace tab
 // (features/profile/ProfilePage), like every other studio page.
-import { useStudioTheme } from "./useStudioTheme";
+import { useApplyStudioTheme, useStudioTheme } from "./useStudioTheme";
 import { useMenuNavigation } from "./useMenuNavigation";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -24,7 +24,8 @@ export function ProfileMenu({ user }: { user: User }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { dark, toggleTheme } = useStudioTheme(user.id);
+  const { dark, setDark } = useStudioTheme(user.id);
+  useApplyStudioTheme(user.id);
   useMenuNavigation(menuRef, open, () => setOpen(false));
 
   const openProfile = () => {
@@ -73,7 +74,7 @@ export function ProfileMenu({ user }: { user: User }) {
             <button type="button" role="menuitem" onClick={openProfile}>
               <Icon name="account_circle" aria-hidden /> {t("profile.modal_title")}
             </button>
-            <button type="button" role="menuitem" onClick={() => { toggleTheme(); setOpen(false); }}>
+            <button type="button" role="menuitem" onClick={() => { setDark(!dark); setOpen(false); }}>
               <Icon name={dark ? "light_mode" : "dark_mode"} aria-hidden />
               {t(dark ? "profile.light_mode" : "profile.dark_mode")}
             </button>

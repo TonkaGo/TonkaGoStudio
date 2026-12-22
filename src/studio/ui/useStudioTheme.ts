@@ -1,12 +1,41 @@
-import { useLayoutEffect, useState } from "react";
+// Dark mode of the Studio: a choice per user and browser. The avatar menu
+// and the profile page share one store, so both always show the same state.
+import { useLayoutEffect } from "react";
+import { create } from "zustand";
 
-// ProfileMenu is keyed by user ID so changing accounts resets the local state.
-export function useStudioTheme(userId: number) {
-  const themeKey = `tonkago.studio.dark.${userId}`;
-  const [dark, setDark] = useState(() => {
-    try { return localStorage.getItem(themeKey) === "1"; }
-    catch { return false; }
-  });
+const themeKey = (userId: number) => `tonkago.studio.dark.${userId}`;
+
+function storedTheme(userId: number): boolean {
+  try { return localStorage.getItem(themeKey(userId)) === "1"; }
+  catch { return false; }
+}
+
+interface StudioThemeState {
+  /** Choices of this session; without one the stored choice applies. */
+  dark: Record<number, boolean>;
+  setDark: (userId: number, dark: boolean) => void;
+}
+
+export const useStudioThemeStore = create<StudioThemeState>((set) => ({
+  dark: {},
+  setDark: (userId, dark) => {
+    set((state) => ({ dark: { ...state.dark, [userId]: dark } }));
+    try {
+      if (dark) localStorage.setItem(themeKey(userId), "1");
+      else localStorage.removeItem(themeKey(userId));
+    } catch { /* Keep the choice for this session when storage is blocked. */ }
+  },
+}));
+
+/** The choice of a user with its setter. */
+export function useStudioTheme(userId: number): { dark: boolean; setDark: (dark: boolean) => void } {
+  const dark = useStudioThemeStore((state) => state.dark[userId]) ?? storedTheme(userId);
+  return { dark, setDark: (next) => useStudioThemeStore.getState().setDark(userId, next) };
+}
+
+/** Puts the choice on the page. Mounted once, by the avatar menu. */
+export function useApplyStudioTheme(userId: number) {
+  const { dark } = useStudioTheme(userId);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -22,23 +51,19 @@ export function useStudioTheme(userId: number) {
     const onLoad = (event: Event) => applyFrame(event.target);
     document.addEventListener("load", onLoad, true);
     document.querySelectorAll("iframe").forEach(applyFrame);
-    const sync = (event: StorageEvent) => {
-      if (event.key === themeKey || event.key === null) setDark(event.newValue === "1");
-    };
-    window.addEventListener("storage", sync);
     return () => {
       document.removeEventListener("load", onLoad, true);
       root.removeAttribute("data-studio-dark");
-      window.removeEventListener("storage", sync);
     };
-  }, [dark, themeKey]);
+  }, [dark]);
 
-  const toggleTheme = () => {
-    setDark(!dark);
-    try {
-      if (dark) localStorage.removeItem(themeKey);
-      else localStorage.setItem(themeKey, "1");
-    } catch { /* Keep the choice for this session when storage is blocked. */ }
-  };
-  return { dark, toggleTheme };
+  // A change in another browser tab applies here, too.
+  useLayoutEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key !== themeKey(userId) && event.key !== null) return;
+      useStudioThemeStore.setState((state) => ({ dark: { ...state.dark, [userId]: event.newValue === "1" } }));
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [userId]);
 }
