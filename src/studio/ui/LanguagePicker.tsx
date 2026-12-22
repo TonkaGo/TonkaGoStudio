@@ -315,7 +315,7 @@ export function LanguagePicker({
             {options.length === 0 && <li className="muted language-picker-empty">{t("languages.none")}</li>}
           </ul>
           {multiple && (
-            <div className="language-picker-footer">
+            <div className="language-picker-popover-footer">
               <button type="button" onClick={() => { popover.close(); inputRef.current?.focus(); }}>
                 {t("common.done")}
               </button>
