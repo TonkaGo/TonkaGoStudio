@@ -1694,11 +1694,6 @@ studio;folder.document_type_folder;Cartella
 studio;folder.document_type_link;Link
 studio;folder.document_type_snippet;Snippet
 studio;folder.document_type_email;E-mail
-studio;folder.asset_type_folder;Cartella
-studio;folder.asset_type_image;Immagine
-studio;folder.asset_type_video;Video
-studio;folder.asset_type_audio;Audio
-studio;folder.asset_type_document;Documento
 studio;common.reload_discard_confirm;Ci sono modifiche non salvate. Ricaricare comunque e scartarle?
 studio;documents.area_brick_not_allowed;«{brick}» non è consentito nell'area «{area}».
 studio;documents.area_limit_reached;L'area «{area}» è piena (max {limit}).

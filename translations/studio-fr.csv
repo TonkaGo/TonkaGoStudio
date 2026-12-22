@@ -1728,11 +1728,6 @@ studio;folder.document_type_folder;Dossier
 studio;folder.document_type_link;Lien
 studio;folder.document_type_snippet;Extrait
 studio;folder.document_type_email;E-mail
-studio;folder.asset_type_folder;Dossier
-studio;folder.asset_type_image;Image
-studio;folder.asset_type_video;Vidéo
-studio;folder.asset_type_audio;Audio
-studio;folder.asset_type_document;Document
 studio;common.reload_discard_confirm;Des modifications ne sont pas enregistrées. Recharger quand même et les abandonner ?
 studio;documents.area_brick_not_allowed;« {brick} » n'est pas autorisé dans la zone « {area} ».
 studio;documents.area_limit_reached;La zone « {area} » est pleine (max. {limit}).

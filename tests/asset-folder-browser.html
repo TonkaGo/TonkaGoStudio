@@ -7,14 +7,15 @@
   import { MemoryRouter } from "react-router-dom";
   import { createElement } from "react";
   import { createRoot } from "react-dom/client";
-  import { FolderView } from "../src/studio/features/assets/AssetFolderView";
+  import { AssetGridTab } from "../src/studio/features/assets/AssetGridTab";
   import { useAuthStore } from "../src/studio/auth/authStore";
   import { useGridProfileStore } from "../src/studio/ui/gridProfile";
   const result = document.querySelector("#result");
   useAuthStore.setState({ user: { id: 5, is_admin: true } });
   useGridProfileStore.setState({ owner: 5, loaded: true, layouts: {} });
   const requests = [];
-  window.fetch = async (url) => {
+  const savedKeys = [];
+  window.fetch = async (url, init) => {
     const target = new URL(url, location.href);
     if (target.pathname.endsWith("/assets/grid")) {
       requests.push(target);
@@ -22,12 +23,17 @@
       return Response.json({ items: [{ id: page, filename: `example${page}.pdf`, path: "/example", type: "document",
         size_bytes: 4, updated_at: "2026-01-01", usage: { linked: false } }], total: 101, page, pages: 2 });
     }
+    if (target.pathname.includes("/auth/me/grids/")) {
+      savedKeys.push(decodeURIComponent(target.pathname.split("/").pop()));
+      return Response.json(JSON.parse(init.body));
+    }
     return Response.json([]);
   };
   const wait = () => new Promise((resolve) => setTimeout(resolve, 200));
   try {
-    createRoot(document.querySelector("#root")).render(createElement(MemoryRouter, {}, createElement(FolderView, {
-      asset: { id: 7, path: "/images", type: "folder", filename: "images" }, videoPosterConfig: null,
+    const root = createRoot(document.querySelector("#root"));
+    root.render(createElement(MemoryRouter, {}, createElement(AssetGridTab, {
+      key: 7, folder: { id: 7, path: "/images", type: "folder", filename: "images" }, poster: null,
     })));
     await wait();
     if (!document.querySelector(".asset-grid .data-grid") || !document.body.innerText.includes("example1.pdf")) throw Error("no rows");
@@ -36,6 +42,27 @@
     await wait();
     if (requests.length !== 2 || requests.some((url) => url.searchParams.get("parent_id") !== "7")) throw Error("wrong scope");
     if (!document.body.innerText.includes("example2.pdf")) throw Error("missing second page");
+    // The global grid and folders offer the same tiles, each with its own key.
+    const viewButton = () => document.querySelector(".page-toolbar .grid-spacer + button");
+    const tiles = async (key, page) => {
+      viewButton().click();
+      await wait();
+      if (savedKeys.at(-1) !== key) throw Error(`view key ${savedKeys.at(-1)}`);
+      if (!document.querySelector(".folder-tile")?.textContent.includes(`example${page}.pdf`) || document.querySelector(".data-grid")) throw Error("no tiles");
+      if (document.querySelector(".page-toolbar .grid-spacer + button + button")) throw Error("columns in tiles");
+    };
+    await tiles("folder.asset.7.view", 2);
+    root.render(createElement(MemoryRouter, {}, createElement(AssetGridTab, { key: "all" })));
+    await wait();
+    if (!document.querySelector(".data-grid")) throw Error("folder view leaked into the global grid");
+    await tiles("assets.view", 1);
+    document.querySelector(".grid-pagination button:last-of-type").click();
+    await wait();
+    if (!document.querySelector(".folder-tile")?.textContent.includes("example2.pdf")) throw Error("tiles without paging");
+    if (requests.at(-1).searchParams.has("parent_id")) throw Error("global scope");
+    viewButton().click();
+    await wait();
+    if (!document.querySelector(".data-grid")) throw Error("back to list");
     result.textContent = "PASS";
   } catch (error) { result.textContent = String(error); }
 </script>

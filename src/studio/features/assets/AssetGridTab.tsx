@@ -1,6 +1,7 @@
-// Asset grid tab: one DataGrid over all assets with search, type
-// filter, server-side sorting and paging. The file name is renamed
-// right in the cell; other cells open the asset on double-click/Enter.
+// Asset grid tab: all assets, or the children of one folder, with search,
+// type filter, server-side sorting and paging. List and preview tiles
+// share the header, filters and pager. In the list the file name is
+// renamed right in the cell; other cells open the asset on double-click.
 // Right-click (or the row's more button) shows the same context menu
 // as the asset tree; CSV actions stay hidden in asset views.
 import { StudioButton } from "../../ui/StudioButton";
@@ -27,7 +28,9 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
+import { FolderTiles, type FolderOverviewItem } from "../../ui/FolderTiles";
 import { folderGridKey } from "../../ui/gridProfile";
+import { useGridView } from "../../ui/useGridView";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { useAssetMenu } from "./useAssetMenu";
 import { formatSize, thumbnailURL } from "./assetDisplay";
@@ -42,7 +45,7 @@ const SERVER_SORT: Record<string, string> = {
   usage_storage: "storage",
 };
 
-export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTiles?: () => void; poster?: string | null } = {}) {
+export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: string | null } = {}) {
   const t = useT();
   const showCSVExport = false; // Shared by the global asset grid and all folders.
   const typeFilters: { value: string; label: string }[] = [
@@ -197,6 +200,30 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
 
   const typeLabels = useMemo(() => new Map(typeFilters.map((filter) => [filter.value, filter.label])), [typeFilters]);
 
+  const preview = (asset: Asset) => (
+    asset.type === "folder" ? (
+      <FolderPreview folderID={asset.id} label={asset.filename} videoPosterConfig={videoPosterConfig} />
+    ) : asset.type === "video" && videoPosterConfig ? (
+      <VideoAssetThumb assetID={asset.id} configName={videoPosterConfig} label={asset.filename} />
+    ) : (
+      <AssetThumb src={thumbnailURL(asset)} icon={asset.type === "video" ? "movie" : asset.type === "document" ? "description" : "image"} label={asset.filename} />
+    )
+  );
+
+  const tileOf = (asset: Asset): FolderOverviewItem => ({
+    id: asset.id,
+    name: asset.filename,
+    sub: asset.path,
+    typeLabel: typeLabels.get(asset.type) ?? asset.type,
+    isFolder: asset.type === "folder",
+    preview: preview(asset),
+    meta: asset.type === "folder" ? undefined : [
+      asset.filename.includes(".") ? asset.filename.split(".").pop()?.toUpperCase() : "",
+      asset.width && asset.height ? `${asset.width} × ${asset.height}` : "",
+      formatSize(asset.size_bytes),
+    ].filter(Boolean).join(" · "),
+  });
+
   const allColumns: GridColumn<Asset>[] = [
     {
       key: "thumb",
@@ -206,13 +233,7 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
       sortable: false,
       render: (asset) => (
         <span className="grid-thumb">
-          {asset.type === "folder" ? (
-            <FolderPreview folderID={asset.id} label={asset.filename} videoPosterConfig={videoPosterConfig} />
-          ) : asset.type === "video" && videoPosterConfig ? (
-            <VideoAssetThumb assetID={asset.id} configName={videoPosterConfig} label={asset.filename} />
-          ) : (
-            <AssetThumb src={thumbnailURL(asset)} icon={asset.type === "video" ? "movie" : asset.type === "document" ? "description" : "image"} label={asset.filename} />
-          )}
+          {preview(asset)}
         </span>
       ),
     },
@@ -274,6 +295,10 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
     preview: "thumb", name: "filename", typeLabel: "type", details: "size_bytes", updatedAt: "updated_at",
   } : undefined);
   const columns = profile.columns;
+  const { view, viewButton } = useGridView(profileKey, profile.busy);
+  // Tiles show no selection, so none may stay active behind them.
+  useEffect(() => setSelected(new Set()), [view]);
+  const empty = folder && !query.trim() && !typeFilter ? t("assets.empty_folder_hint") : t("assets.none_found");
 
   return (
     <ElementGrid
@@ -294,7 +319,7 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
           />
       )}
       pagination={<StudioPager variant="grid" page={page} pages={pages} onPage={setPage} />}
-      editHint
+      editHint={view === "list"}
       toolbar={(
         <>
           <StudioSelect
@@ -306,8 +331,8 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
             }}
           />
           <span className="grid-spacer" />
-          {onTiles && <StudioButton icon="grid_view" variant="ghost" onClick={onTiles}>{t("folder.view_tiles")}</StudioButton>}
-          {profile.control}
+          {viewButton}
+          {view === "list" && profile.control}
           {showCSVExport && (<>
             <StudioButton icon="download" variant="ghost" disabled={loading || items.length === 0} onClick={exportPageCSV}>
               {t("common.export_csv_page")}
@@ -316,7 +341,7 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
               {t("assets.export_folder")}
             </StudioButton>}
           </>)}
-          {selected.size > 0 && (
+          {view === "list" && selected.size > 0 && (
             <StudioButton busy={batchBusy} busyLabel={batchProgress ?? t("common.delete_busy")} icon="delete" variant="danger" onClick={() => void batchDelete()}>
               {t("common.delete_count", { count: selected.size })}
             </StudioButton>
@@ -324,36 +349,49 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
         </>
       )}
     >
-      <DataGrid<Asset>
-        rows={items}
-        columns={columns}
-        rowKey={(asset) => String(asset.id)}
-        ariaLabel={t("layout.nav_assets")}
-        loading={loading}
-        storageKey={profileKey}
-        selection={{ selected, onChange: setSelected }}
-        sort={sort}
-        onSortChange={(next) => {
-          setPage(1);
-          setSort(next);
-        }}
-        onRowOpen={openAsset}
-        onRowContextMenu={(asset, event) => showMenu(asset, event.clientX, event.clientY)}
-        onCellCommit={(asset, key, value) => (key === "filename" ? renameInline(asset, value) : undefined)}
-        rowActions={(asset) => (
-          <>
-            <StudioButton icon="open_in_new" variant="icon-button" title={t("common.open")} aria-label={t("common.open")} onClick={() => openAsset(asset)} />
-            <StudioButton icon="more_vert"
-              variant="icon-button"
-              aria-label={t("common.actions")}
-              onClick={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect();
-                showMenu(asset, rect.left, rect.bottom);
-              }} />
-          </>
-        )}
-        empty={t("assets.none_found")}
-      />
+      {view === "tiles" ? (
+        <FolderTiles
+          items={items.map(tileOf)}
+          loading={loading && items.length === 0}
+          empty={empty}
+          onOpen={(item) => openTab({ kind: "asset", title: item.sub || item.name, ref: item.id })}
+          onItemContextMenu={(item, event) => {
+            const asset = items.find((candidate) => candidate.id === item.id);
+            if (asset) assetMenu.open(asset, event.clientX, event.clientY);
+          }}
+        />
+      ) : (
+        <DataGrid<Asset>
+          rows={items}
+          columns={columns}
+          rowKey={(asset) => String(asset.id)}
+          ariaLabel={t("layout.nav_assets")}
+          loading={loading}
+          storageKey={profileKey}
+          selection={{ selected, onChange: setSelected }}
+          sort={sort}
+          onSortChange={(next) => {
+            setPage(1);
+            setSort(next);
+          }}
+          onRowOpen={openAsset}
+          onRowContextMenu={(asset, event) => showMenu(asset, event.clientX, event.clientY)}
+          onCellCommit={(asset, key, value) => (key === "filename" ? renameInline(asset, value) : undefined)}
+          rowActions={(asset) => (
+            <>
+              <StudioButton icon="open_in_new" variant="icon-button" title={t("common.open")} aria-label={t("common.open")} onClick={() => openAsset(asset)} />
+              <StudioButton icon="more_vert"
+                variant="icon-button"
+                aria-label={t("common.actions")}
+                onClick={(event) => {
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  showMenu(asset, rect.left, rect.bottom);
+                }} />
+            </>
+          )}
+          empty={empty}
+        />
+      )}
       {assetMenu.element}
     </ElementGrid>
   );

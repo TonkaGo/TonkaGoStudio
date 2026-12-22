@@ -77,8 +77,9 @@ columns as required. Give React headers a plain-text label for the chooser.
 Keep specialized editing controls, permission matrices and version diffs
 separate where their keyboard interaction differs from a listing.
 
-`FolderOverview` supplies tiles and a single-click list for documents and
-assets. Both views render inside `ElementGrid`; do not add a second header
+`FolderOverview` supplies tiles and a single-click list for documents.
+`AssetGridTab` does the same for assets with server pages. Both use
+`FolderTiles` and `useGridView`. Both views render inside `ElementGrid`; do not add a second header
 or toolbar for a view. `folderGridKey` scopes preferences to an element kind and stable
 folder ID. Object grids include the class ID and fall back to the global
 class layout until a local override exists. Reset removes the override.

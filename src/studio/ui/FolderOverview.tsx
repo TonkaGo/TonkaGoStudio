@@ -1,41 +1,20 @@
-// FolderOverview: the shared folder page of documents and assets. Both
-// views use the ElementGrid frame of all lists (path, search, filter,
-// paging); only the content is a table or preview tiles. The view is
-// remembered per profile and folder. Hosts map their rows to
-// FolderOverviewItem; opening a child stays with the host.
-import { StudioButton } from "./StudioButton";
-import { useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+// FolderOverview: a folder page over rows that are already loaded
+// (documents). Both views use the ElementGrid frame of all lists (path,
+// search, filter, paging); only the content is a table or preview tiles.
+// Hosts map their rows to FolderOverviewItem; opening a child stays with
+// the host. Assets page on the server, see AssetGridTab.
+import { useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
 
 import { useT } from "../i18n";
-import { useAuthStore } from "../auth/authStore";
 import { StudioPager } from "./StudioPager";
 import { ElementGrid } from "./ElementGrid";
 import { StudioSelect } from "./StudioSelect";
 import { DataGrid } from "./DataGrid";
-import { messageOf } from "../shared/messages";
-import { pushErrorToast } from "./toastStore";
-import { folderGridKey, useGridProfileStore } from "./gridProfile";
+import { FolderTiles, type FolderOverviewItem } from "./FolderTiles";
+import { folderGridKey } from "./gridProfile";
+import { useGridView } from "./useGridView";
 import { useColumnProfile } from "./useColumnProfile";
 import { StudioSearchInput } from "./StudioFormElements";
-
-export interface FolderOverviewItem {
-  id: number;
-  name: string;
-  /** Secondary line (path, file type). */
-  sub?: string;
-  /** Label for the type filter and the list "type" column. */
-  typeLabel: string;
-  isFolder: boolean;
-  /** Preview tile content (thumbnail or icon). */
-  preview: ReactNode;
-  /** Short facts under the name (size, dimensions ...). */
-  meta?: ReactNode;
-  /** Status pill (published / draft ...). */
-  status?: ReactNode;
-  updatedAt?: string;
-}
-
-type ViewMode = "tiles" | "list";
 
 export function FolderOverview({
   kind,
@@ -46,7 +25,6 @@ export function FolderOverview({
   loading,
   emptyText,
   onOpen,
-  renderList,
   onItemContextMenu,
 }: {
   kind: "document" | "asset";
@@ -57,13 +35,10 @@ export function FolderOverview({
   loading: boolean;
   emptyText: string;
   onOpen: (item: FolderOverviewItem) => void;
-  /** Replaces the list view (assets use their server-side grid). */
-  renderList?: (showTiles: () => void) => ReactNode;
   /** Right click on a tile or list row. */
   onItemContextMenu?: (item: FolderOverviewItem, event: ReactMouseEvent) => void;
 }) {
   const t = useT();
-  const owner = useAuthStore((state) => state.user?.id);
   const profileKey = folderGridKey(kind, folderId);
   const profile = useColumnProfile<FolderOverviewItem>(profileKey, [
     { key: "preview", header: t("common.preview"), width: 105, sortable: false,
@@ -79,26 +54,10 @@ export function FolderOverview({
       render: (item) => item.updatedAt ? new Date(item.updatedAt).toLocaleString() : "" },
     { key: "id", header: "ID", width: 85, hidden: true, mono: true },
   ]);
-  const csrf = useAuthStore((state) => state.csrfToken);
-  const viewKey = `${profileKey}.view`;
-  const savedView = useGridProfileStore((state) => state.owner === owner ? state.layouts[viewKey]?.[0] : undefined);
-  const view = savedView === "tiles" ? "tiles" : "list";
-  const [savingView, setSavingView] = useState(false);
+  const { view, viewButton } = useGridView(profileKey, profile.busy);
   const [page, setPage] = useState(1);
   const [type, setType] = useState("");
   const [query, setQuery] = useState("");
-  const changeView = async (next: ViewMode) => {
-    if (next === view || savingView) return;
-    setSavingView(true);
-    try {
-      await useGridProfileStore.getState().save(csrf ?? "", viewKey, [next]);
-    } catch (err) {
-      pushErrorToast(messageOf(err));
-    } finally {
-      setSavingView(false);
-    }
-  };
-
   const sorted = useMemo(
     () => [...items].sort((a, b) => (a.isFolder !== b.isFolder ? (a.isFolder ? -1 : 1) : a.name.localeCompare(b.name))),
     [items],
@@ -112,8 +71,6 @@ export function FolderOverview({
     for (const item of items) counts.set(item.typeLabel, (counts.get(item.typeLabel) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [items]);
-
-  if (view === "list" && renderList) return renderList(() => void changeView("tiles"));
 
   const rows = type ? visible.filter((item) => item.typeLabel === type) : visible;
   const size = 25;
@@ -147,14 +104,7 @@ export function FolderOverview({
             onChange={(value) => { setType(value); setPage(1); }}
           />
           <span className="grid-spacer" />
-          <StudioButton
-            icon={view === "tiles" ? "view_list" : "grid_view"}
-            variant="ghost"
-            disabled={profile.busy || savingView}
-            onClick={() => void changeView(view === "tiles" ? "list" : "tiles")}
-          >
-            {t(view === "tiles" ? "folder.view_list" : "folder.view_tiles")}
-          </StudioButton>
+          {viewButton}
           {view === "list" && profile.control}
         </>
       )}
@@ -185,40 +135,5 @@ export function FolderOverview({
         />
       )}
     </ElementGrid>
-  );
-}
-
-function FolderTiles({ items, loading, empty, onOpen, onItemContextMenu }: {
-  items: FolderOverviewItem[];
-  loading: boolean;
-  empty: string;
-  onOpen: (item: FolderOverviewItem) => void;
-  onItemContextMenu?: (item: FolderOverviewItem, event: ReactMouseEvent) => void;
-}) {
-  const t = useT();
-  if (loading || items.length === 0) {
-    return <p className="folder-tiles-empty">{loading ? t("common.loading") : empty}</p>;
-  }
-  return (
-    <ul className="folder-tiles">
-      {items.map((item) => (
-        <li key={item.id}>
-          <button
-            type="button"
-            className={`folder-tile${item.isFolder ? " is-folder" : ""}`}
-            title={item.sub ?? item.name}
-            onClick={() => onOpen(item)}
-            onContextMenu={onItemContextMenu ? (event) => { event.preventDefault(); onItemContextMenu(item, event); } : undefined}
-          >
-            <span className="folder-tile-preview">{item.preview}</span>
-            <span className="folder-tile-body">
-              <strong>{item.name}</strong>
-              <span className="folder-tile-meta">{item.meta ?? item.typeLabel}</span>
-            </span>
-            {item.status && <span className="folder-tile-status">{item.status}</span>}
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }

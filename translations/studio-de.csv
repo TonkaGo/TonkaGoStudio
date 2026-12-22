@@ -1777,11 +1777,6 @@ studio;folder.document_type_folder;Ordner
 studio;folder.document_type_link;Link
 studio;folder.document_type_snippet;Snippet
 studio;folder.document_type_email;E-Mail
-studio;folder.asset_type_folder;Ordner
-studio;folder.asset_type_image;Bild
-studio;folder.asset_type_video;Video
-studio;folder.asset_type_audio;Audio
-studio;folder.asset_type_document;Dokument
 studio;common.reload_discard_confirm;Es gibt ungespeicherte Änderungen. Trotzdem neu laden und die Änderungen verwerfen?
 studio;documents.area_brick_not_allowed;„{brick}“ ist im Bereich „{area}“ nicht erlaubt.
 studio;documents.area_limit_reached;Der Bereich „{area}“ ist voll (max. {limit}).

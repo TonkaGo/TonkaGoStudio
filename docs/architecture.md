@@ -187,9 +187,10 @@ the five Studio catalogs. See the [editor guide](../README.md#managing-cached-pa
 Document folders expose the existing edit panel as **Overview**. All three trees use `useLocateBranch` to select a page after children load and `useLocateTarget` to scroll and briefly highlight the row. The default site home follows the same ancestor chain.
 
 `AssetGridTab` supports global and direct-child queries. Both views hide the CSV controls through `showCSVExport`. The handlers remain available in the component. Folder views keep
-their own profile key and translate old list column names. Tiles use
-`FolderOverview` inside the same `ElementGrid`: header, type filter, view
-button and pager keep their place, only the column chooser is left out.
+their own profile key and translate old list column names. The global asset grid and
+asset folders offer tiles through the same component: `useGridView` stores the
+choice and supplies the button, `FolderTiles` draws the previews. Header, type
+filter, view button and pager keep their place, only the column chooser is left out.
 The browser check in `tests/asset-folder-browser.html`
 uses a simulated paged API.
 
