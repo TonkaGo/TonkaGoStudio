@@ -216,6 +216,11 @@ class defines their fields.
 3. The table shows many objects at once: filter, sort, choose columns, export and
    import as CSV.
 
+In the settings of a field, **Minimum**, **Maximum**, the number of characters and a
+**Pattern** limit its value. The rules are checked when publishing. **Counts for
+completeness** adds a field to the percentage that the object editor and the table
+show for each language. Required fields always count.
+
 Object lists use server-side filtering and pagination. Counts respect
 workspace permissions. In the object editor, the layout controls spacing
 between rows, including grouped fields and tabs. Ordinary forms without a
