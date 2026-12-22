@@ -856,7 +856,7 @@ studio;selector.load_failed;Caricamento non riuscito
 studio;selector.name_column;Nome
 studio;selector.no_results;Nessun asset trovato.
 studio;selector.object_folder_unavailable;Le cartelle oggetti non possono essere selezionate.
-studio;selector.page_of;Pagina {page} di {pages} — {total} asset
+studio;selector.page_of;Pagina {page} di {pages} — {total} voci
 studio;selector.path_column;Ruta
 studio;selector.pick_asset;Seleziona asset
 studio;selector.pick_element;Seleziona elemento

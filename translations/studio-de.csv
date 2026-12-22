@@ -870,7 +870,7 @@ studio;selector.load_failed;Laden fehlgeschlagen
 studio;selector.name_column;Name
 studio;selector.no_results;Keine Assets gefunden.
 studio;selector.object_folder_unavailable;Objektordner können nicht ausgewählt werden.
-studio;selector.page_of;Seite {page} von {pages} — {total} Assets
+studio;selector.page_of;Seite {page} von {pages} — {total} Einträge
 studio;selector.path_column;Pfad
 studio;selector.pick_asset;Asset auswählen
 studio;selector.pick_element;Element auswählen

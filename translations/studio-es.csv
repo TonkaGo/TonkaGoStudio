@@ -870,7 +870,7 @@ studio;selector.load_failed;Error al cargar
 studio;selector.name_column;Nombre
 studio;selector.no_results;No se encontraron assets.
 studio;selector.object_folder_unavailable;Las carpetas de objetos no se pueden seleccionar.
-studio;selector.page_of;Página {page} de {pages} — {total} assets
+studio;selector.page_of;Página {page} de {pages} — {total} entradas
 studio;selector.path_column;Ruta
 studio;selector.pick_asset;Seleccionar asset
 studio;selector.pick_element;Seleccionar elemento

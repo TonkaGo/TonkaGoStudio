@@ -413,12 +413,10 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
                     onChange={(license) => change({ license: license as AssetGridFilterState["license"] })}
                   />
                 </div>
-                <div className="field">
-                  <label className="class-layout-check">
-                    <StudioCheckbox checked={draft.duplicates} onChange={(event) => change({ duplicates: event.target.checked })} />
-                    {t("assets.only_duplicates")}
-                  </label>
-                </div>
+                <label className="class-layout-check">
+                  <StudioCheckbox checked={draft.duplicates} onChange={(event) => change({ duplicates: event.target.checked })} />
+                  {t("assets.only_duplicates")}
+                </label>
                 <div className="field">
                   <span>{t("grid.updated_from")}</span>
                   <DateTimePicker value={draft.updated_from} ariaLabel={t("grid.updated_from")} onChange={(date) => change({ updated_from: date ?? "" })} />
