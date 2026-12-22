@@ -1837,6 +1837,55 @@ studio;grid.columns_reset;Standard
 studio;grid.columns_required;immer sichtbar
 studio;grid.move_up;Nach oben
 studio;grid.move_down;Nach unten
+studio;grid.filter;Filter
+studio;grid.filter_count;Filter ({count})
+studio;grid.filter_hint;Es erscheinen nur Einträge, die alle Kriterien erfüllen.
+studio;grid.filter_none;Kein gespeicherter Filter
+studio;grid.filter_saved_list;Gespeicherte Filter
+studio;grid.filter_name;Speichern unter
+studio;grid.filter_save;Filter speichern
+studio;grid.filter_saved;Filter «{name}» gespeichert.
+studio;grid.filter_delete_confirm;Gespeicherten Filter «{name}» löschen?
+studio;grid.filter_reset;Zurücksetzen
+studio;grid.tag;Tag
+studio;grid.language;Sprache
+studio;grid.missing;Fehlende Angabe
+studio;grid.meta_title;Titel
+studio;grid.meta_alt;Alternativtext
+studio;grid.meta_seo_description;SEO-Beschreibung
+studio;grid.meta_copyright;Copyright
+studio;grid.updated_from;Geändert ab
+studio;grid.updated_to;Geändert bis
+studio;grid.conditions;Feldbedingungen
+studio;grid.conditions_need_class;Wähle eine Klasse, um nach ihren Feldern zu filtern.
+studio;grid.condition_add;Bedingung hinzufügen
+studio;grid.condition_field;Feld
+studio;grid.condition_op;Vergleich
+studio;grid.condition_value;Wert
+studio;grid.op_contains;enthält
+studio;grid.op_equals;ist
+studio;grid.op_not_equals;ist nicht
+studio;grid.op_min;mindestens
+studio;grid.op_max;höchstens
+studio;grid.op_empty;ist leer
+studio;grid.op_not_empty;ist nicht leer
+studio;grid.value_yes;Ja
+studio;grid.value_no;Nein
+studio;grid.bulk_edit;Bearbeiten ({count})
+studio;grid.bulk_title;Mehrere Einträge bearbeiten
+studio;grid.bulk_subtitle;{count} ausgewählt
+studio;grid.bulk_action;Aktion
+studio;grid.bulk_set;Feld setzen
+studio;grid.bulk_add_tag;Tag hinzufügen
+studio;grid.bulk_remove_tag;Tag entfernen
+studio;grid.bulk_publish;Veröffentlichen
+studio;grid.bulk_unpublish;Veröffentlichung aufheben
+studio;grid.bulk_value;Neuer Wert
+studio;grid.bulk_empty_hint;Ein leerer Wert leert das Feld. Andere Sprachen bleiben unverändert.
+studio;grid.bulk_need_class;Wähle in der Liste eine Klasse, um ihre Felder zu setzen.
+studio;grid.bulk_run;{count} ändern
+studio;grid.bulk_done;{count} geändert.
+studio;grid.bulk_failures;{count} von {total} nicht geändert — {summary}
 studio;assets.col_preview;Vorschau
 studio;dashboard.greeting;Hallo {name}
 studio;dashboard.documents;Dokumente

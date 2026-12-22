@@ -26,12 +26,17 @@ import { listLanguages, type Language } from "../../../api/languages";
 import { getAsset } from "../../../api/assets";
 import { getDocument } from "../../../api/documents";
 import type { Class, ClassField } from "../../../api/types";
+import type { GridCondition } from "../../../api/gridFilters";
 import { LinkedCell } from "../../ui/LinkedCell";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { deleteSequential, failureSummary } from "../../shared/gridBatch";
+import { EMPTY_OBJECT_FILTER, parseObjectFilter, usableConditions, type ObjectGridFilterState } from "../../shared/gridFilters";
 import { messageOf } from "../../shared/messages";
+import { BulkEditDialog, type BulkField } from "../../ui/BulkEditDialog";
+import { GridFilterControl } from "../../ui/GridFilterControl";
+import { TagSelect } from "../../ui/TagSelect";
 import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { DataGrid, type GridCellType, type GridColumn, type SortState } from "../../ui/DataGrid";
@@ -45,6 +50,7 @@ import { ElementGrid } from "../../ui/ElementGrid";
 import { StudioCheckbox, StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { Modal } from "../../ui/Modal";
+import { ConditionList } from "./ConditionList";
 import { useObjectMenu } from "./useObjectMenu";
 
 // Field types that render well in a table; blocks and structured
@@ -164,6 +170,10 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
   const [perPage, setPerPage] = useState(25);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortState>(null);
+  const [published, setPublished] = useState<ObjectGridFilterState["published"]>("");
+  const [tag, setTag] = useState(0);
+  const [conditions, setConditions] = useState<GridCondition[]>([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchBusy, setBatchBusy] = useState(false);
@@ -223,6 +233,20 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
 
   const order = sort ? `${sort.key.startsWith(FIELD_PREFIX) ? sort.key.slice(FIELD_PREFIX.length) : sort.key} ${sort.dir}` : "";
 
+  const activeConditions = useMemo(() => usableConditions(conditions, classFields), [conditions, classFields]);
+  const filter = parseObjectFilter({ class: classKey, q: query.trim(), published, tag, conditions, order });
+  const applyFilter = (next: ObjectGridFilterState) => {
+    const [column, direction] = next.order.split(" ");
+    const isField = (classes.find((row) => (row.key || row.name) === next.class)?.definition?.fields ?? []).some((field) => field.name === column);
+    setPage(1);
+    setClassKey(next.class);
+    setQuery(next.q);
+    setPublished(next.published);
+    setTag(next.tag);
+    setConditions(next.conditions);
+    setSort(column ? { key: isField ? `${FIELD_PREFIX}${column}` : column, dir: direction === "desc" ? "desc" : "asc" } : null);
+  };
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -233,6 +257,9 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
         page,
         per_page: perPage,
         parent: folderId > 0 ? folderId : undefined,
+        published: published || undefined,
+        tag: tag || undefined,
+        conditions: activeConditions,
       });
       setRows(result.items);
       setTotal(result.total);
@@ -244,7 +271,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
     } finally {
       setLoading(false);
     }
-  }, [classKey, query, order, page, perPage, folderId]);
+  }, [classKey, query, order, page, perPage, folderId, published, tag, activeConditions]);
 
   useEffect(() => {
     void load();
@@ -272,8 +299,19 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
     )));
   };
 
-  // Names of referenced elements, loaded for the visible rows only.
+  // Fields that one plain value describes can be set for many objects.
   const adminMode = useAdminModeStore((state) => state.on);
+  const bulkFields = useMemo<BulkField[]>(() => classFields
+    .filter((field) => field.type in INLINE_TYPES && (field.type !== "select" || !field.options_provider) && (!isFieldLocked(field) || adminMode))
+    .map((field) => ({
+      name: field.name,
+      label: field.title || field.name.replace(/_/g, " "),
+      type: field.type as BulkField["type"],
+      localized: field.localized,
+      options: field.type === "select" ? field.options ?? [] : undefined,
+    })), [classFields, adminMode]);
+
+  // Names of referenced elements, loaded for the visible rows only.
   const [refLabels, setRefLabels] = useState<RefLabels>({});
   const requestedRefs = useRef(new Set<string>());
 
@@ -457,6 +495,9 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           class: classKey || undefined,
           q: query.trim() || undefined,
           parent_id: folderId > 0 ? folderId : undefined,
+          published: published ? published === "true" : undefined,
+          tag: tag || undefined,
+          conditions: activeConditions,
           columns: exportColumns,
         }),
       }, csrfToken ?? "");
@@ -534,6 +575,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
             onChange={(value) => {
               setPage(1);
               setSort(null);
+              setConditions([]);
               setClassKey(value);
             }}
           />
@@ -544,6 +586,52 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
               onChange={setLanguage}
             />
           )}
+          <GridFilterControl<ObjectGridFilterState>
+            grid="object"
+            value={filter}
+            empty={EMPTY_OBJECT_FILTER}
+            active={(published ? 1 : 0) + (tag ? 1 : 0) + activeConditions.length}
+            parse={parseObjectFilter}
+            onApply={applyFilter}
+          >
+            {(draft, change) => (
+              <>
+                <div className="field">
+                  <span>{t("objects.class_column")}</span>
+                  <StudioSelect
+                    value={draft.class}
+                    ariaLabel={t("objects.class_column")}
+                    searchable
+                    options={[{ value: "", label: t("objects.all_classes") }, ...classes.map((row) => ({ value: row.key || row.name, label: row.name }))]}
+                    onChange={(value) => change({ class: value, conditions: [], order: "" })}
+                  />
+                </div>
+                <div className="field">
+                  <span>{t("objects.published_column")}</span>
+                  <StudioSelect
+                    value={draft.published}
+                    ariaLabel={t("objects.published_column")}
+                    options={[{ value: "", label: t("common.all") }, { value: "true", label: t("common.published") }, { value: "false", label: t("common.unpublished") }]}
+                    onChange={(value) => change({ published: value as ObjectGridFilterState["published"] })}
+                  />
+                </div>
+                <div className="field">
+                  <span>{t("grid.tag")}</span>
+                  <TagSelect value={draft.tag} emptyLabel={t("common.all")} ariaLabel={t("grid.tag")} onChange={(value) => change({ tag: value })} />
+                </div>
+                <h4>{t("grid.conditions")}</h4>
+                {draft.class ? (
+                  <ConditionList
+                    fields={classes.find((row) => (row.key || row.name) === draft.class)?.definition?.fields ?? []}
+                    languages={languages}
+                    language={language}
+                    conditions={draft.conditions}
+                    onChange={(next) => change({ conditions: next })}
+                  />
+                ) : <p className="hint">{t("grid.conditions_need_class")}</p>}
+              </>
+            )}
+          </GridFilterControl>
           {embedded && search}
           {embedded && <span className="grid-total">{t("common.entries_count", { count: total })}</span>}
           <span className="grid-spacer" />
@@ -566,6 +654,11 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
             }}
           />
           {selected.size > 0 && (
+            <StudioButton icon="edit_note" disabled={batchBusy} onClick={() => setBulkOpen(true)}>
+              {t("grid.bulk_edit", { count: selected.size })}
+            </StudioButton>
+          )}
+          {selected.size > 0 && (
             <StudioButton busy={batchBusy} busyLabel={batchProgress ?? t("common.delete_busy")} icon="delete" variant="danger" onClick={() => void batchDelete()}>
               {t("common.delete_count", { count: selected.size })}
             </StudioButton>
@@ -573,6 +666,21 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
         </>
       )}
     >
+      {bulkOpen && (
+        <BulkEditDialog
+          grid="object"
+          ids={[...selected].map(Number)}
+          fields={bulkFields}
+          languages={languages}
+          language={language}
+          fieldsHint={classKey ? undefined : t("grid.bulk_need_class")}
+          onClose={() => setBulkOpen(false)}
+          onDone={() => {
+            setBulkOpen(false);
+            void load();
+          }}
+        />
+      )}
       {exportOpen && (
         <Modal
           title={t("objects.export_title")}

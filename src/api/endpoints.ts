@@ -1,6 +1,7 @@
 // Typed endpoint functions for the studio API (thin wrappers over the
 // central client).
 
+import type { GridCondition } from "./gridFilters";
 import { ApiError, apiFetch, apiJson } from "./client";
 import type {
   Class,
@@ -236,6 +237,8 @@ export async function objectGrid(params: {
   page?: number;
   per_page?: number;
   parent?: number;
+  tag?: number;
+  conditions?: GridCondition[];
 }): Promise<ObjectGridResult> {
   const search = new URLSearchParams();
   if (params.class) search.set("class", params.class);
@@ -245,6 +248,8 @@ export async function objectGrid(params: {
   if (params.page) search.set("page", String(params.page));
   if (params.per_page) search.set("per_page", String(params.per_page));
   if (params.parent) search.set("parent", String(params.parent));
+  if (params.tag) search.set("tag", String(params.tag));
+  if (params.conditions?.length) search.set("conditions", JSON.stringify(params.conditions));
   return apiJson<ObjectGridResult>(`/objects/grid?${search.toString()}`);
 }
 

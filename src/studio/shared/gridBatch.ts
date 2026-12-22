@@ -48,7 +48,7 @@ export async function deleteSequential(
     try {
       await remove(id);
     } catch (err) {
-      progress.failures.push({ id, message: err instanceof ApiError ? err.message : "Aktion fehlgeschlagen." });
+      progress.failures.push({ id, message: err instanceof ApiError ? err.message : t("errors.action_failed") });
     }
     progress.done += 1;
     onProgress?.({ ...progress });

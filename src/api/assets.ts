@@ -79,6 +79,10 @@ export async function assetGrid(params: {
   dir?: string;
   page?: number;
   per_page?: number;
+  tag?: number;
+  missing?: string;
+  updated_from?: string;
+  updated_to?: string;
 }): Promise<AssetGridResult> {
   const search = new URLSearchParams();
   if (params.parent_id != null) search.set("parent_id", String(params.parent_id));
@@ -88,6 +92,10 @@ export async function assetGrid(params: {
   if (params.dir) search.set("dir", params.dir);
   if (params.page) search.set("page", String(params.page));
   if (params.per_page) search.set("per_page", String(params.per_page));
+  if (params.tag) search.set("tag", String(params.tag));
+  if (params.missing) search.set("missing", params.missing);
+  if (params.updated_from) search.set("updated_from", params.updated_from);
+  if (params.updated_to) search.set("updated_to", params.updated_to);
   return apiJson<AssetGridResult>(`/assets/grid?${search.toString()}`);
 }
 

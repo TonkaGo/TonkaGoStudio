@@ -1788,6 +1788,55 @@ studio;grid.columns_reset;Predeterminado
 studio;grid.columns_required;siempre visible
 studio;grid.move_up;Subir
 studio;grid.move_down;Bajar
+studio;grid.filter;Filtrar
+studio;grid.filter_count;Filtrar ({count})
+studio;grid.filter_hint;Solo se muestran las entradas que cumplen todos los criterios.
+studio;grid.filter_none;Ningún filtro guardado
+studio;grid.filter_saved_list;Filtros guardados
+studio;grid.filter_name;Guardar como
+studio;grid.filter_save;Guardar filtro
+studio;grid.filter_saved;Filtro «{name}» guardado.
+studio;grid.filter_delete_confirm;¿Eliminar el filtro guardado «{name}»?
+studio;grid.filter_reset;Restablecer
+studio;grid.tag;Etiqueta
+studio;grid.language;Idioma
+studio;grid.missing;Información que falta
+studio;grid.meta_title;Título
+studio;grid.meta_alt;Texto alternativo
+studio;grid.meta_seo_description;Descripción SEO
+studio;grid.meta_copyright;Copyright
+studio;grid.updated_from;Modificado desde
+studio;grid.updated_to;Modificado hasta
+studio;grid.conditions;Condiciones de campo
+studio;grid.conditions_need_class;Elige una clase para filtrar por sus campos.
+studio;grid.condition_add;Añadir condición
+studio;grid.condition_field;Campo
+studio;grid.condition_op;Comparación
+studio;grid.condition_value;Valor
+studio;grid.op_contains;contiene
+studio;grid.op_equals;es
+studio;grid.op_not_equals;no es
+studio;grid.op_min;como mínimo
+studio;grid.op_max;como máximo
+studio;grid.op_empty;está vacío
+studio;grid.op_not_empty;no está vacío
+studio;grid.value_yes;Sí
+studio;grid.value_no;No
+studio;grid.bulk_edit;Editar ({count})
+studio;grid.bulk_title;Editar varias entradas
+studio;grid.bulk_subtitle;{count} seleccionadas
+studio;grid.bulk_action;Acción
+studio;grid.bulk_set;Establecer un campo
+studio;grid.bulk_add_tag;Añadir una etiqueta
+studio;grid.bulk_remove_tag;Quitar una etiqueta
+studio;grid.bulk_publish;Publicar
+studio;grid.bulk_unpublish;Despublicar
+studio;grid.bulk_value;Nuevo valor
+studio;grid.bulk_empty_hint;Un valor vacío borra el campo. Los demás idiomas no cambian.
+studio;grid.bulk_need_class;Elige una clase en la lista para establecer sus campos.
+studio;grid.bulk_run;Cambiar {count}
+studio;grid.bulk_done;{count} cambiadas.
+studio;grid.bulk_failures;{count} de {total} sin cambiar — {summary}
 studio;assets.col_preview;Vista previa
 studio;dashboard.greeting;Hola {name}
 studio;dashboard.documents;Documentos

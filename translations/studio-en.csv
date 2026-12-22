@@ -1837,6 +1837,55 @@ studio;grid.columns_reset;Default
 studio;grid.columns_required;always visible
 studio;grid.move_up;Move up
 studio;grid.move_down;Move down
+studio;grid.filter;Filter
+studio;grid.filter_count;Filter ({count})
+studio;grid.filter_hint;Only entries that meet all criteria are shown.
+studio;grid.filter_none;No saved filter
+studio;grid.filter_saved_list;Saved filters
+studio;grid.filter_name;Save as
+studio;grid.filter_save;Save filter
+studio;grid.filter_saved;Filter “{name}” saved.
+studio;grid.filter_delete_confirm;Delete the saved filter “{name}”?
+studio;grid.filter_reset;Reset
+studio;grid.tag;Tag
+studio;grid.language;Language
+studio;grid.missing;Missing information
+studio;grid.meta_title;Title
+studio;grid.meta_alt;Alternative text
+studio;grid.meta_seo_description;SEO description
+studio;grid.meta_copyright;Copyright
+studio;grid.updated_from;Modified from
+studio;grid.updated_to;Modified until
+studio;grid.conditions;Field conditions
+studio;grid.conditions_need_class;Choose a class to filter by its fields.
+studio;grid.condition_add;Add condition
+studio;grid.condition_field;Field
+studio;grid.condition_op;Comparison
+studio;grid.condition_value;Value
+studio;grid.op_contains;contains
+studio;grid.op_equals;is
+studio;grid.op_not_equals;is not
+studio;grid.op_min;at least
+studio;grid.op_max;at most
+studio;grid.op_empty;is empty
+studio;grid.op_not_empty;is not empty
+studio;grid.value_yes;Yes
+studio;grid.value_no;No
+studio;grid.bulk_edit;Edit ({count})
+studio;grid.bulk_title;Edit several entries
+studio;grid.bulk_subtitle;{count} selected
+studio;grid.bulk_action;Action
+studio;grid.bulk_set;Set a field
+studio;grid.bulk_add_tag;Add a tag
+studio;grid.bulk_remove_tag;Remove a tag
+studio;grid.bulk_publish;Publish
+studio;grid.bulk_unpublish;Unpublish
+studio;grid.bulk_value;New value
+studio;grid.bulk_empty_hint;An empty value clears the field. Other languages stay unchanged.
+studio;grid.bulk_need_class;Choose a class in the list to set its fields.
+studio;grid.bulk_run;Change {count}
+studio;grid.bulk_done;{count} changed.
+studio;grid.bulk_failures;{count} of {total} not changed — {summary}
 studio;assets.col_preview;Preview
 studio;dashboard.greeting;Hello {name}
 studio;dashboard.documents;Documents
