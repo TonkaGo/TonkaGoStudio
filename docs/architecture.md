@@ -273,3 +273,5 @@ the SMTP credentials. A hidden selector does not grant permission to send.
 Studio unwraps `options.publicKey` for registration and sign-in. It decodes the base64url challenge, user ID and credential IDs before calling the browser. Core verifies the result against the session and configured origin. Set `TONKAGO_WEBAUTHN_RP_ID` to the domain and `TONKAGO_WEBAUTHN_RP_ORIGIN` to the exact HTTPS origin without a path.
 
 Password login can return HTTP 200 with `two_factor_required`. Studio waits for a verified second factor before opening the workspace. Registration passes a user-defined name to Core. Studio suggests a numbered name, adds a suffix for duplicates and shows the stored label before removal. Existing credentials keep their original names.
+
+Redirect targets keep the link and edit action separate. The pencil sends a DataGrid focus request with the row ID and target column. The same inline editor handles keyboard and touch input. Press Enter or leave the field to save.
