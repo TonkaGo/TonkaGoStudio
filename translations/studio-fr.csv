@@ -1716,10 +1716,8 @@ studio;languages.name_hint;Nom affiché dans le studio et les sélecteurs de lan
 studio;languages.active_hint;Les langues inactives sont masquées dans l’éditeur et sur le site.
 studio;languages.default_hint;Utilisée lorsqu’aucune autre langue ne correspond.
 studio;languages.mandatory_hint;Les champs obligatoires des objets doivent être remplis dans cette langue.
-studio;folder.items_count;{count} éléments
 studio;folder.filter_placeholder;Filtrer ce dossier …
 studio;folder.overview;Vue d'ensemble
-studio;folder.view;Affichage
 studio;folder.view_tiles;Vignettes
 studio;folder.view_list;Liste
 studio;folder.no_match;Aucun élément ne correspond au filtre.
@@ -2040,3 +2038,52 @@ studio;eventlog.message.security.twofa_email;Connexion par code e-mail modifiée
 studio;eventlog.message.security.passkey_add;Clé d’accès ajoutée
 studio;eventlog.message.security.passkey_delete;Clé d’accès supprimée
 studio;roles.global_rights_hint;Les classes et les langues concernent toute l’installation. Une sélection de sites ne limite pas les droits de les gérer.
+studio;redirects.new_simple;Redirection
+studio;redirects.mode_expert;Mode expert
+studio;redirects.mode_simple;Mode simple
+studio;redirects.search_placeholder;Rechercher
+studio;redirects.source_site;Site source
+studio;redirects.target_site;Site cible
+studio;redirects.actions;Actions
+studio;redirects.none;Aucune redirection pour le moment.
+studio;redirects.type_path;Chemin
+studio;redirects.type_uri;URI complète
+studio;redirects.type_auto;Créée automatiquement
+studio;redirects.new_title;Nouvelle redirection
+studio;redirects.edit_title;Modifier la redirection
+studio;redirects.created;Redirection créée.
+studio;redirects.saved;Redirection enregistrée.
+studio;redirects.deleted;Redirection supprimée.
+studio;redirects.confirm_delete;Supprimer la redirection pour {source} ?
+studio;redirects.cleanup;Nettoyer les redirections expirées
+studio;redirects.cleaned;{count} redirection(s) expirée(s) supprimée(s).
+studio;redirects.csv_export;Export CSV
+studio;redirects.csv_import;Import CSV
+studio;redirects.imported;{imported} importées, {skipped} ignorées.
+studio;schema.nothing_available;Rien de disponible pour le moment.
+studio;schema.include_selectoptions;Inclure les listes d'options de sélection des classes choisies
+studio;schema.include_quantityvalues;Inclure les valeurs de quantité
+studio;schema.drop_file;Déposez le fichier bundle ici ou cliquez pour parcourir
+studio;schema.bundle_content;Contenu du bundle
+studio;schema.confirm_data_loss;Des classes existantes peuvent perdre des données (champs supprimés dans le bundle) : confirmez l'écrasement
+studio;schema.import_done;Bundle importé.
+studio;schema.import_unknown_format;Format de bundle inconnu.
+studio;redirects.required_fields;La source et la cible sont obligatoires.
+studio;schema.bulk_title;Export/import en masse du schéma
+studio;assets.preview_zoom;Zoom de l'aperçu
+studio;website.title;Paramètres du site web
+studio;website.new;Nouveau paramètre
+studio;website.type;Type
+studio;website.type_text;Texte
+studio;website.type_document;Document
+studio;website.name;Nom
+studio;website.language;Langue
+studio;website.value;Valeur
+studio;website.document_id;ID du document
+studio;website.document_id_hint;ID du document
+studio;website.none;Aucun paramètre du site web pour le moment.
+studio;website.name_required;Le nom est obligatoire.
+studio;website.saved;Paramètre enregistré.
+studio;website.deleted;Paramètre supprimé.
+studio;website.confirm_delete;"Supprimer le paramètre ""{name}"" ?"
+studio;documents.template_none;Aucun template (vue du contrôleur / par défaut)
