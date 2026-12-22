@@ -13,9 +13,43 @@ Everything in one window with tabs.
 
 ## Colour styles
 
-Choose a colour style under **Profile → Workspace**. TonkaGo, Espresso,
-Slate, Forest, Berry and Graphite are included. A project adds its own in
-`config/studio.yaml`. See [Studio styling](docs/styles.md#colour-styles).
+Choose the colours of the Studio for your account:
+
+1. Open the avatar menu at the bottom left and choose your profile.
+2. Go to **Workspace → Colour style**. Each preview shows the light colours on
+   the left and the dark colours on the right.
+3. Click a style. It applies at once, without saving.
+
+TonkaGo, Espresso, Slate, Forest, Berry and Graphite are always available,
+unless your project offers company colours only. The choice belongs to your
+account in this browser and does not change the website or other users. Dark
+mode is a separate switch and works with every style.
+
+### Company colours
+
+Developers add styles in `config/studio.yaml` of the project and restart the
+CMS. No Studio build is needed:
+
+```yaml
+studio:
+  default: acme          # for users without a choice, and the login page
+  hide_builtin: false    # true offers only the styles below
+  styles:
+    - key: acme
+      name: Acme
+      accent: "#0a7d5a"
+```
+
+One accent colour is enough. The Studio computes surfaces, text and hover
+colours for light and dark mode and keeps text on the accent readable (WCAG
+AA). The Skeleton contains a complete example in `config/studio.example.yaml`,
+the TonkaGoCore deployment guide describes every setting.
+
+The file accepts style names, known colour names and values of the form
+`#rrggbb`, nothing else. CSS, addresses and scripts are refused at the start,
+so a style cannot load foreign content. Only who deploys the project can change
+the file, not Studio users. Do not put anything confidential in it: the login
+page reads the styles.
 
 ## Dark mode
 
