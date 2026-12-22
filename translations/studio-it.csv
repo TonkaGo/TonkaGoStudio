@@ -1754,6 +1754,55 @@ studio;grid.columns_reset;Predefinito
 studio;grid.columns_required;sempre visibile
 studio;grid.move_up;Su
 studio;grid.move_down;Giù
+studio;grid.filter;Filtra
+studio;grid.filter_count;Filtra ({count})
+studio;grid.filter_hint;Vengono mostrate solo le voci che soddisfano tutti i criteri.
+studio;grid.filter_none;Nessun filtro salvato
+studio;grid.filter_saved_list;Filtri salvati
+studio;grid.filter_name;Salva come
+studio;grid.filter_save;Salva filtro
+studio;grid.filter_saved;Filtro «{name}» salvato.
+studio;grid.filter_delete_confirm;Eliminare il filtro salvato «{name}»?
+studio;grid.filter_reset;Reimposta
+studio;grid.tag;Tag
+studio;grid.language;Lingua
+studio;grid.missing;Informazione mancante
+studio;grid.meta_title;Titolo
+studio;grid.meta_alt;Testo alternativo
+studio;grid.meta_seo_description;Descrizione SEO
+studio;grid.meta_copyright;Copyright
+studio;grid.updated_from;Modificato dal
+studio;grid.updated_to;Modificato fino al
+studio;grid.conditions;Condizioni sui campi
+studio;grid.conditions_need_class;Scegli una classe per filtrare in base ai suoi campi.
+studio;grid.condition_add;Aggiungi condizione
+studio;grid.condition_field;Campo
+studio;grid.condition_op;Confronto
+studio;grid.condition_value;Valore
+studio;grid.op_contains;contiene
+studio;grid.op_equals;è
+studio;grid.op_not_equals;non è
+studio;grid.op_min;almeno
+studio;grid.op_max;al massimo
+studio;grid.op_empty;è vuoto
+studio;grid.op_not_empty;non è vuoto
+studio;grid.value_yes;Sì
+studio;grid.value_no;No
+studio;grid.bulk_edit;Modifica ({count})
+studio;grid.bulk_title;Modifica più voci
+studio;grid.bulk_subtitle;{count} selezionate
+studio;grid.bulk_action;Azione
+studio;grid.bulk_set;Imposta un campo
+studio;grid.bulk_add_tag;Aggiungi un tag
+studio;grid.bulk_remove_tag;Rimuovi un tag
+studio;grid.bulk_publish;Pubblica
+studio;grid.bulk_unpublish;Annulla pubblicazione
+studio;grid.bulk_value;Nuovo valore
+studio;grid.bulk_empty_hint;Un valore vuoto svuota il campo. Le altre lingue restano invariate.
+studio;grid.bulk_need_class;Scegli una classe nell'elenco per impostarne i campi.
+studio;grid.bulk_run;Modifica {count}
+studio;grid.bulk_done;{count} modificate.
+studio;grid.bulk_failures;{count} su {total} non modificate — {summary}
 studio;assets.col_preview;Anteprima
 studio;dashboard.greeting;Ciao {name}
 studio;dashboard.documents;Documenti

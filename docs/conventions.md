@@ -93,6 +93,16 @@ Run `tests/folder-grid-browser.html` via the Studio Vite server under
 `/admin/tests/` to check single-click navigation, folder switching and
 toolbar alignment with a simulated profile API.
 
+## Grid filters and bulk edits
+
+`GridFilterControl` provides the filter button, the dialog and the saved
+filters. The grid passes its criteria as `value` and renders the fields.
+Read saved filters only through `parseObjectFilter` or `parseAssetFilter`
+in `shared/gridFilters.ts`, since stored content can be outdated. The kinds
+and operators there mirror `internal/service/grid_conditions.go` in Core.
+`BulkEditDialog` sends one change in small requests to `/objects/bulk` or
+`/assets/bulk` and lists failed elements. Do not loop over single saves.
+
 ## Dialogs and menus
 
 Use `uiAlert`, `uiPrompt` and `uiConfirm` from `ui/dialogs` for queued dialogs. For deletion, call `await uiConfirmDelete(message, optionalTitle)` and return early on cancellation. Keep the localized, element-specific warning, permissions and mutation in the caller. The shared host provides a translated action, warning icon, destructive button and initial focus on Cancel. Custom dialogs use `Modal` and can mark the preferred focus target with `data-modal-autofocus`.

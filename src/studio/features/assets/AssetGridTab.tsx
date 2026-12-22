@@ -15,7 +15,13 @@ import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { deleteSequential, exportCSV, failureSummary } from "../../shared/gridBatch";
 import { deleteAssetWithForcePrompt } from "../../shared/deleteWithForce";
+import { EMPTY_ASSET_FILTER, parseAssetFilter, type AssetGridFilterState } from "../../shared/gridFilters";
 import { messageOf } from "../../shared/messages";
+import { listLanguages, type Language } from "../../../api/languages";
+import { BulkEditDialog, type BulkField } from "../../ui/BulkEditDialog";
+import { DateTimePicker } from "../../ui/DateTimePicker";
+import { GridFilterControl } from "../../ui/GridFilterControl";
+import { TagSelect } from "../../ui/TagSelect";
 import { AssetThumb } from "../../ui/AssetThumb";
 import { FolderPreview } from "../../ui/FolderPreview";
 import { VideoAssetThumb } from "../../ui/VideoAssetThumb";
@@ -83,6 +89,12 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
+  const [extra, setExtra] = useState({ tag: 0, missing: "", updated_from: "", updated_to: "" } as Omit<AssetGridFilterState, "q" | "type">);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [languages, setLanguages] = useState<Language[]>([]);
+  useEffect(() => {
+    void listLanguages().then((all) => setLanguages(all.filter((entry) => entry.active))).catch(() => undefined);
+  }, []);
   const [sort, setSort] = useState<SortState>(null);
   const [loading, setLoading] = useState(true);
 
@@ -100,9 +112,10 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
     parent_id: folder?.id,
     q: query.trim() || undefined,
     type: typeFilter || undefined,
+    ...extra,
     sort: sort ? SERVER_SORT[sort.key] : undefined,
     dir: sort?.dir,
-  }), [folder?.id, query, typeFilter, sort]);
+  }), [folder?.id, query, typeFilter, extra, sort]);
 
   const load = useCallback(async () => {
     const request = ++latest.current;
@@ -298,7 +311,14 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
   const { view, viewButton } = useGridView(profileKey, profile.busy);
   // Tiles show no selection, so none may stay active behind them.
   useEffect(() => setSelected(new Set()), [view]);
-  const empty = folder && !query.trim() && !typeFilter ? t("assets.empty_folder_hint") : t("assets.none_found");
+  const activeExtras = Object.values(extra).filter(Boolean).length;
+  const bulkFields: BulkField[] = [
+    { name: "title", label: t("grid.meta_title"), type: "input", localized: true },
+    { name: "alt", label: t("grid.meta_alt"), type: "input", localized: true },
+    { name: "seo_description", label: t("grid.meta_seo_description"), type: "textarea", localized: true },
+    { name: "copyright", label: t("grid.meta_copyright"), type: "input" },
+  ];
+  const empty = folder && !query.trim() && !typeFilter && activeExtras === 0 ? t("assets.empty_folder_hint") : t("assets.none_found");
 
   return (
     <ElementGrid
@@ -330,6 +350,54 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
               setTypeFilter(value);
             }}
           />
+          <GridFilterControl<AssetGridFilterState>
+            grid="asset"
+            value={parseAssetFilter({ q: query.trim(), type: typeFilter, ...extra })}
+            empty={EMPTY_ASSET_FILTER}
+            active={activeExtras}
+            parse={parseAssetFilter}
+            onApply={({ q, type, ...rest }) => {
+              setPage(1);
+              setQuery(q);
+              setTypeFilter(type);
+              setExtra(rest);
+            }}
+          >
+            {(draft, change) => (
+              <>
+                <div className="field">
+                  <span>{t("common.type")}</span>
+                  <StudioSelect value={draft.type} ariaLabel={t("common.type")} options={typeFilters} onChange={(type) => change({ type })} />
+                </div>
+                <div className="field">
+                  <span>{t("grid.tag")}</span>
+                  <TagSelect value={draft.tag} emptyLabel={t("common.all")} ariaLabel={t("grid.tag")} onChange={(tag) => change({ tag })} />
+                </div>
+                <div className="field">
+                  <span>{t("grid.missing")}</span>
+                  <StudioSelect
+                    value={draft.missing}
+                    ariaLabel={t("grid.missing")}
+                    options={[
+                      { value: "", label: "—" },
+                      { value: "title", label: t("grid.meta_title") },
+                      { value: "alt", label: t("grid.meta_alt") },
+                      { value: "copyright", label: t("grid.meta_copyright") },
+                    ]}
+                    onChange={(missing) => change({ missing: missing as AssetGridFilterState["missing"] })}
+                  />
+                </div>
+                <div className="field">
+                  <span>{t("grid.updated_from")}</span>
+                  <DateTimePicker value={draft.updated_from} ariaLabel={t("grid.updated_from")} onChange={(date) => change({ updated_from: date ?? "" })} />
+                </div>
+                <div className="field">
+                  <span>{t("grid.updated_to")}</span>
+                  <DateTimePicker value={draft.updated_to} ariaLabel={t("grid.updated_to")} onChange={(date) => change({ updated_to: date ?? "" })} />
+                </div>
+              </>
+            )}
+          </GridFilterControl>
           <span className="grid-spacer" />
           {viewButton}
           {view === "list" && profile.control}
@@ -341,6 +409,11 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
               {t("assets.export_folder")}
             </StudioButton>}
           </>)}
+          {view === "list" && selected.size > 0 && (
+            <StudioButton icon="edit_note" disabled={batchBusy} onClick={() => setBulkOpen(true)}>
+              {t("grid.bulk_edit", { count: selected.size })}
+            </StudioButton>
+          )}
           {view === "list" && selected.size > 0 && (
             <StudioButton busy={batchBusy} busyLabel={batchProgress ?? t("common.delete_busy")} icon="delete" variant="danger" onClick={() => void batchDelete()}>
               {t("common.delete_count", { count: selected.size })}
@@ -390,6 +463,20 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
             </>
           )}
           empty={empty}
+        />
+      )}
+      {bulkOpen && (
+        <BulkEditDialog
+          grid="asset"
+          ids={[...selected].map(Number)}
+          fields={bulkFields}
+          languages={languages}
+          language={(languages.find((entry) => entry.is_default) ?? languages[0])?.code ?? ""}
+          onClose={() => setBulkOpen(false)}
+          onDone={() => {
+            setBulkOpen(false);
+            void load();
+          }}
         />
       )}
       {assetMenu.element}

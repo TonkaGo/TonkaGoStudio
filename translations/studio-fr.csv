@@ -1788,6 +1788,55 @@ studio;grid.columns_reset;Par défaut
 studio;grid.columns_required;toujours visible
 studio;grid.move_up;Monter
 studio;grid.move_down;Descendre
+studio;grid.filter;Filtrer
+studio;grid.filter_count;Filtrer ({count})
+studio;grid.filter_hint;Seules les entrées qui remplissent tous les critères sont affichées.
+studio;grid.filter_none;Aucun filtre enregistré
+studio;grid.filter_saved_list;Filtres enregistrés
+studio;grid.filter_name;Enregistrer sous
+studio;grid.filter_save;Enregistrer le filtre
+studio;grid.filter_saved;Filtre « {name} » enregistré.
+studio;grid.filter_delete_confirm;Supprimer le filtre enregistré « {name} » ?
+studio;grid.filter_reset;Réinitialiser
+studio;grid.tag;Tag
+studio;grid.language;Langue
+studio;grid.missing;Information manquante
+studio;grid.meta_title;Titre
+studio;grid.meta_alt;Texte alternatif
+studio;grid.meta_seo_description;Description SEO
+studio;grid.meta_copyright;Copyright
+studio;grid.updated_from;Modifié à partir du
+studio;grid.updated_to;Modifié jusqu'au
+studio;grid.conditions;Conditions de champ
+studio;grid.conditions_need_class;Choisissez une classe pour filtrer selon ses champs.
+studio;grid.condition_add;Ajouter une condition
+studio;grid.condition_field;Champ
+studio;grid.condition_op;Comparaison
+studio;grid.condition_value;Valeur
+studio;grid.op_contains;contient
+studio;grid.op_equals;est
+studio;grid.op_not_equals;n'est pas
+studio;grid.op_min;au moins
+studio;grid.op_max;au plus
+studio;grid.op_empty;est vide
+studio;grid.op_not_empty;n'est pas vide
+studio;grid.value_yes;Oui
+studio;grid.value_no;Non
+studio;grid.bulk_edit;Modifier ({count})
+studio;grid.bulk_title;Modifier plusieurs entrées
+studio;grid.bulk_subtitle;{count} sélectionnées
+studio;grid.bulk_action;Action
+studio;grid.bulk_set;Définir un champ
+studio;grid.bulk_add_tag;Ajouter un tag
+studio;grid.bulk_remove_tag;Retirer un tag
+studio;grid.bulk_publish;Publier
+studio;grid.bulk_unpublish;Dépublier
+studio;grid.bulk_value;Nouvelle valeur
+studio;grid.bulk_empty_hint;Une valeur vide efface le champ. Les autres langues restent inchangées.
+studio;grid.bulk_need_class;Choisissez une classe dans la liste pour définir ses champs.
+studio;grid.bulk_run;Modifier {count}
+studio;grid.bulk_done;{count} modifiées.
+studio;grid.bulk_failures;{count} sur {total} non modifiées — {summary}
 studio;assets.col_preview;Aperçu
 studio;dashboard.greeting;Bonjour {name}
 studio;dashboard.documents;Documents
