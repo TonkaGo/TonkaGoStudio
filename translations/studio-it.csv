@@ -2165,3 +2165,23 @@ studio;profile.picture_remove;Rimuovi l'immagine del profilo
 studio;profile.picture_remove_confirm;Rimuovere davvero la tua immagine del profilo?
 studio;profile.picture_removed;Immagine del profilo rimossa.
 studio;profile.picture_saved;Immagine del profilo salvata.
+studio;schema.completeness;Conta per la completezza
+studio;schema.completeness_hint;I campi obbligatori contano sempre.
+studio;schema.rule_min;Minimo
+studio;schema.rule_max;Massimo
+studio;schema.rule_min_length;Caratteri min.
+studio;schema.rule_max_length;Caratteri max.
+studio;schema.rule_pattern;Modello
+studio;schema.rule_pattern_hint;Espressione regolare per l’intero valore.
+studio;schema.rules_hint;Le regole vengono verificate alla pubblicazione. Le bozze si possono sempre salvare.
+studio;fields.unknown_language;Lingua sconosciuta
+studio;fields.min;Valore troppo piccolo
+studio;fields.max;Valore troppo grande
+studio;fields.min_length;Testo troppo corto
+studio;fields.max_length;Testo troppo lungo
+studio;fields.pattern;Non corrisponde al modello
+studio;objects.completeness;Completezza
+studio;objects.completeness_hint;Stato dell’ultimo salvataggio.
+studio;objects.completeness_missing;Mancante
+studio;objects.completeness_invalid;Viola una regola
+studio;objects.completeness_done;Completo

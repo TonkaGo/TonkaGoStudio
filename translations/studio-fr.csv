@@ -2165,3 +2165,23 @@ studio;profile.picture_remove;Supprimer la photo de profil
 studio;profile.picture_remove_confirm;Vraiment supprimer votre photo de profil ?
 studio;profile.picture_removed;Photo de profil supprimée.
 studio;profile.picture_saved;Photo de profil enregistrée.
+studio;schema.completeness;Compte pour la complétude
+studio;schema.completeness_hint;Les champs obligatoires comptent toujours.
+studio;schema.rule_min;Minimum
+studio;schema.rule_max;Maximum
+studio;schema.rule_min_length;Caractères min.
+studio;schema.rule_max_length;Caractères max.
+studio;schema.rule_pattern;Modèle
+studio;schema.rule_pattern_hint;Expression régulière pour la valeur entière.
+studio;schema.rules_hint;Les règles sont vérifiées à la publication. Les brouillons peuvent toujours être enregistrés.
+studio;fields.unknown_language;Langue inconnue
+studio;fields.min;Valeur trop petite
+studio;fields.max;Valeur trop grande
+studio;fields.min_length;Texte trop court
+studio;fields.max_length;Texte trop long
+studio;fields.pattern;Ne correspond pas au modèle
+studio;objects.completeness;Complétude
+studio;objects.completeness_hint;État du dernier enregistrement.
+studio;objects.completeness_missing;Manquant
+studio;objects.completeness_invalid;Enfreint une règle
+studio;objects.completeness_done;Complet

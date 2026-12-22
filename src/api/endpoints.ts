@@ -217,6 +217,7 @@ export interface ObjectGridRow {
   class: string;
   published: boolean;
   data: Record<string, unknown>;
+  completeness?: Record<string, number> | null;
   created_at: string;
   updated_at: string;
 }

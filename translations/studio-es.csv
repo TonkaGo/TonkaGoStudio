@@ -2165,3 +2165,23 @@ studio;profile.picture_remove;Eliminar la foto de perfil
 studio;profile.picture_remove_confirm;¿Eliminar de verdad tu foto de perfil?
 studio;profile.picture_removed;Foto de perfil eliminada.
 studio;profile.picture_saved;Foto de perfil guardada.
+studio;schema.completeness;Cuenta para la integridad
+studio;schema.completeness_hint;Los campos obligatorios siempre cuentan.
+studio;schema.rule_min;Mínimo
+studio;schema.rule_max;Máximo
+studio;schema.rule_min_length;Caracteres mín.
+studio;schema.rule_max_length;Caracteres máx.
+studio;schema.rule_pattern;Patrón
+studio;schema.rule_pattern_hint;Expresión regular para el valor completo.
+studio;schema.rules_hint;Las reglas se comprueban al publicar. Los borradores siempre se pueden guardar.
+studio;fields.unknown_language;Idioma desconocido
+studio;fields.min;Valor demasiado pequeño
+studio;fields.max;Valor demasiado grande
+studio;fields.min_length;Texto demasiado corto
+studio;fields.max_length;Texto demasiado largo
+studio;fields.pattern;No coincide con el patrón
+studio;objects.completeness;Integridad
+studio;objects.completeness_hint;Estado del último guardado.
+studio;objects.completeness_missing;Falta
+studio;objects.completeness_invalid;Incumple una regla
+studio;objects.completeness_done;Completo
