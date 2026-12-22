@@ -1,5 +1,5 @@
 // Dashboard of the TonkaGo-Studio: overview figures, recent activity,
-// upcoming schedules, newest notes and quick actions. Every figure comes
+// upcoming schedules and newest notes. Every figure comes
 // from /dashboard and already respects the user's rights.
 import { useEffect, useState } from "react";
 
@@ -96,24 +96,9 @@ export function DashboardTab() {
 
   return (
     <div className="dashboard">
-      <header className="dashboard-head">
-        <div>
-          <h2>{t("dashboard.greeting", { name: user?.display_name || user?.username || "" })}</h2>
-          <p className="dashboard-hint">{new Date().toLocaleDateString(locale || undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
-        </div>
-        <div className="dashboard-actions">
-          {user?.is_admin && (
-            <button type="button" onClick={() => openTab({ kind: "class", title: t("classes.new"), ref: 0 })}>
-              <Icon name="add" aria-hidden /> {t("dashboard.create_class")}
-            </button>
-          )}
-          <button type="button" onClick={() => openTab({ kind: "object", title: t("objects.new"), ref: 0 })}>
-            <Icon name="add" aria-hidden /> {t("tree.create_object")}
-          </button>
-          <button type="button" onClick={() => openTab({ kind: "asset-grid", title: t("layout.nav_assets"), ref: 0 })}>
-            <Icon name="upload" aria-hidden /> {t("layout.nav_assets")}
-          </button>
-        </div>
+      <header>
+        <h2>{t("dashboard.greeting", { name: user?.display_name || user?.username || "" })}</h2>
+        <p className="dashboard-hint">{new Date().toLocaleDateString(locale || undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
       </header>
 
       {failed && <p className="dashboard-hint">{t("dashboard.load_failed")}</p>}

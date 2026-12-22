@@ -172,7 +172,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"countries.title_single": "Select country",
 	"dashboard.classes_count": "Classes defined",
 	"dashboard.classes_title": "Classes",
-	"dashboard.create_class": "Create class",
 	"dashboard.hint": "“Select classes and objects in the tree on the left; changes are versioned and can be restored at any time.”",
 	"dashboard.object_tree": "Object tree",
 	"dashboard.root_nodes": "Root nodes",
