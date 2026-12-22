@@ -15,8 +15,19 @@
 }
 
 // Keep object actions reachable when the available footer width is narrow.
-.studio-action-footer .studio-action-info:has(.object-completeness) {
+.studio-action-footer:has(.object-completeness) {
   flex-wrap: wrap;
+
+  .studio-action-info {
+    flex: 1 1 44rem;
+    flex-wrap: wrap;
+
+    > strong { max-width: 12rem; }
+    .language-picker-footer { min-width: 0; max-width: calc(100% - 3rem); }
+    .language-picker-root { min-width: 0; }
+  }
+
+  .studio-toolbar-actions { margin-left: auto; }
 }
 
 .language-picker-footer {
