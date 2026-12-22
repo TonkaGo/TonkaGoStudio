@@ -2087,3 +2087,19 @@ studio;eventlog.message.security.twofa_email;Email code sign-in changed
 studio;eventlog.message.security.passkey_add;Passkey added
 studio;eventlog.message.security.passkey_delete;Passkey deleted
 studio;roles.global_rights_hint;Classes and languages belong to the whole installation. A website selection does not limit the rights to manage them.
+studio;layout.group_logs;Logs
+studio;errorlog.title;Error log
+studio;errorlog.last_seen;Last seen
+studio;errorlog.first_seen;First seen
+studio;errorlog.level;Level
+studio;errorlog.all_levels;All levels
+studio;errorlog.error;Error
+studio;errorlog.warning;Warning
+studio;errorlog.message;Message
+studio;errorlog.count;Count
+studio;errorlog.cause;Cause
+studio;errorlog.area;Area
+studio;errorlog.source;Source code
+studio;errorlog.search;Search message, source or details
+studio;errorlog.no_results;No matching entries
+studio;errorlog.none_yet;No errors recorded.

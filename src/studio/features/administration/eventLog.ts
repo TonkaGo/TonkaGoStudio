@@ -2,11 +2,11 @@ export const emptyFilters = { name: "", user: "", bundle: "", site: "", from: ""
 
 // API timestamps use a half-open interval. Step by a calendar day in the
 // browser time zone so the last day includes clock changes.
-export function logQuery(filters: typeof emptyFilters): string | null {
+export function logQuery(filters: { from: string; to: string } & Record<string, string>): string | null {
   const params = new URLSearchParams();
-  for (const key of ["name", "user", "bundle", "site"] as const) {
-    const value = filters[key].trim();
-    if (value) params.set(key, value);
+  for (const [key, text] of Object.entries(filters)) {
+    const value = text.trim();
+    if (value && key !== "from" && key !== "to") params.set(key, value);
   }
   if (filters.from && filters.to && filters.to < filters.from) return null;
   for (const key of ["from", "to"] as const) {

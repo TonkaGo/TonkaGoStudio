@@ -2087,3 +2087,19 @@ studio;assets.ai_applied;Modifica IA salvata come nuova versione.
 studio;documents.ai_theme_download_only;Solo download
 studio;documents.ai_theme_download;Scarica file
 studio;documents.ai_panel_modes;Modalità IA
+studio;layout.group_logs;Registri
+studio;errorlog.title;Registro errori
+studio;errorlog.last_seen;Ultima occorrenza
+studio;errorlog.first_seen;Prima occorrenza
+studio;errorlog.level;Livello
+studio;errorlog.all_levels;Tutti i livelli
+studio;errorlog.error;Errore
+studio;errorlog.warning;Avviso
+studio;errorlog.message;Messaggio
+studio;errorlog.count;Numero
+studio;errorlog.cause;Causa
+studio;errorlog.area;Area
+studio;errorlog.source;Codice sorgente
+studio;errorlog.search;Cerca messaggio, codice o dettagli
+studio;errorlog.no_results;Nessuna voce corrispondente
+studio;errorlog.none_yet;Nessun errore registrato.

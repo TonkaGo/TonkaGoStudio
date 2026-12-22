@@ -2087,3 +2087,19 @@ studio;website.saved;Paramètre enregistré.
 studio;website.deleted;Paramètre supprimé.
 studio;website.confirm_delete;"Supprimer le paramètre ""{name}"" ?"
 studio;documents.template_none;Aucun template (vue du contrôleur / par défaut)
+studio;layout.group_logs;Journaux
+studio;errorlog.title;Journal des erreurs
+studio;errorlog.last_seen;Dernière occurrence
+studio;errorlog.first_seen;Première occurrence
+studio;errorlog.level;Niveau
+studio;errorlog.all_levels;Tous les niveaux
+studio;errorlog.error;Erreur
+studio;errorlog.warning;Avertissement
+studio;errorlog.message;Message
+studio;errorlog.count;Nombre
+studio;errorlog.cause;Cause
+studio;errorlog.area;Domaine
+studio;errorlog.source;Code source
+studio;errorlog.search;Rechercher message, code ou détails
+studio;errorlog.no_results;Aucune entrée correspondante
+studio;errorlog.none_yet;Aucune erreur enregistrée.
