@@ -1765,10 +1765,8 @@ studio;languages.name_hint;Display name in the studio and language pickers.
 studio;languages.active_hint;Inactive languages are hidden in the editor and on the website.
 studio;languages.default_hint;Used when no other language matches.
 studio;languages.mandatory_hint;Required object fields must be filled in this language.
-studio;folder.items_count;{count} items
 studio;folder.filter_placeholder;Filter this folder …
 studio;folder.overview;Overview
-studio;folder.view;View
 studio;folder.view_tiles;Tiles
 studio;folder.view_list;List
 studio;folder.no_match;No items match the filter.

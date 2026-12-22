@@ -46,11 +46,23 @@
         const grid = document.querySelector(".data-grid-wrap").getBoundingClientRect();
         check(panel.top === filters.top && filters.bottom === grid.top, "toolbar gap");
         render(7);
-        flushSync(() => document.querySelector(".folder-overview-views button:last-child").click());
+        // Tiles and list share header, toolbar and pager; only the list
+        // offers columns.
+        const viewButton = () => document.querySelector("#root .page-toolbar .grid-spacer + button");
+        const columnButton = () => document.querySelector("#root .page-toolbar .grid-spacer + button + button");
+        const frame = () => ["page-head", "page-toolbar", "grid-pagination"].map((name) => {
+          const element = document.querySelector(`#root .document-grid > .${name}`);
+          check(element, `shared ${name}`);
+          return name === "grid-pagination" ? "" : JSON.stringify(element.getBoundingClientRect());
+        }).join();
+        check(document.querySelectorAll("#root .folder-tiles .folder-tile").length === 1, "tiles");
+        check(viewButton() && !columnButton(), "tiles without columns");
+        const tilesFrame = frame();
+        flushSync(() => viewButton().click());
         await new Promise((resolve) => setTimeout(resolve, 100));
-        check(document.querySelector(".document-grid > .page-head"), "shared header");
-        check(document.querySelector(".document-grid > .page-toolbar"), "shared toolbar");
-        check(document.querySelector(".document-grid > .grid-pagination"), "shared pager");
+        check(document.querySelector("#root .data-grid") && !document.querySelector("#root .folder-tiles"), "list");
+        check(columnButton(), "list with columns");
+        check(frame() === tilesFrame, "header and toolbar keep their place");
         const cells = () => document.querySelectorAll("#root [role=gridcell]");
         check(cells().length === 2 && cells()[1].textContent === "2", "saved ID column");
         cells()[0].dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));

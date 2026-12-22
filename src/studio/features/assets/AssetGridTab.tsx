@@ -279,7 +279,7 @@ export function AssetGridTab({ folder, onTiles, poster }: { folder?: Asset; onTi
     <ElementGrid
       kind="asset"
       title={folder?.path ?? t("layout.nav_assets")}
-      icon="photo_library"
+      icon={folder ? "folder_open" : "photo_library"}
       total={total}
       search={(
           <StudioSearchInput

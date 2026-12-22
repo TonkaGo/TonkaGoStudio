@@ -1682,10 +1682,8 @@ studio;languages.name_hint;Nome visualizzato nello studio e nei selettori di lin
 studio;languages.active_hint;Le lingue inattive sono nascoste nell’editor e sul sito.
 studio;languages.default_hint;Usata quando nessun’altra lingua corrisponde.
 studio;languages.mandatory_hint;I campi obbligatori degli oggetti devono essere compilati in questa lingua.
-studio;folder.items_count;{count} elementi
 studio;folder.filter_placeholder;Filtra questa cartella …
 studio;folder.overview;Panoramica
-studio;folder.view;Vista
 studio;folder.view_tiles;Riquadri
 studio;folder.view_list;Elenco
 studio;folder.no_match;Nessun elemento corrisponde al filtro.
@@ -2017,3 +2015,75 @@ studio;eventlog.message.security.twofa_email;Accesso con codice e-mail modificat
 studio;eventlog.message.security.passkey_add;Passkey aggiunta
 studio;eventlog.message.security.passkey_delete;Passkey eliminata
 studio;roles.global_rights_hint;Classi e lingue valgono per l’intera installazione. Una selezione di siti non limita i diritti di gestirle.
+studio;redirects.new_simple;Reindirizzamento
+studio;redirects.mode_expert;Modalità esperto
+studio;redirects.mode_simple;Modalità semplice
+studio;redirects.search_placeholder;Cerca
+studio;redirects.source_site;Sito di origine
+studio;redirects.target_site;Sito di destinazione
+studio;redirects.actions;Azioni
+studio;redirects.none;Ancora nessun reindirizzamento.
+studio;redirects.type_path;Percorso
+studio;redirects.type_uri;URI completo
+studio;redirects.type_auto;Creato automaticamente
+studio;redirects.new_title;Nuovo reindirizzamento
+studio;redirects.edit_title;Modifica reindirizzamento
+studio;redirects.created;Reindirizzamento creato.
+studio;redirects.saved;Reindirizzamento salvato.
+studio;redirects.deleted;Reindirizzamento eliminato.
+studio;redirects.confirm_delete;Eliminare il reindirizzamento per {source}?
+studio;redirects.cleanup;Rimuovi i reindirizzamenti scaduti
+studio;redirects.cleaned;{count} reindirizzamento/i scaduto/i rimosso/i.
+studio;redirects.csv_export;Esportazione CSV
+studio;redirects.csv_import;Importazione CSV
+studio;redirects.imported;{imported} importati, {skipped} ignorati.
+studio;schema.nothing_available;Ancora nulla di disponibile.
+studio;schema.include_selectoptions;Includi le liste di opzioni di selezione delle classi scelte
+studio;schema.include_quantityvalues;Includi i valori di quantità
+studio;schema.drop_file;Trascinare qui il file bundle o fare clic per sfogliare
+studio;schema.bundle_content;Contenuto del bundle
+studio;schema.confirm_data_loss;Le classi esistenti possono perdere dati (campi rimossi nel bundle): confermare la sovrascrittura
+studio;schema.import_done;Bundle importato.
+studio;schema.import_unknown_format;Formato del bundle sconosciuto.
+studio;redirects.required_fields;Origine e destinazione sono obbligatorie.
+studio;schema.bulk_title;Esportazione/importazione in blocco dello schema
+studio;assets.preview_zoom;Zoom anteprima
+studio;website.title;Impostazioni del sito web
+studio;website.new;Nuova impostazione
+studio;website.type;Tipo
+studio;website.type_text;Testo
+studio;website.type_document;Documento
+studio;website.name;Nome
+studio;website.language;Lingua
+studio;website.value;Valore
+studio;website.document_id;ID documento
+studio;website.document_id_hint;ID documento
+studio;website.none;Ancora nessuna impostazione del sito web.
+studio;website.name_required;Il nome è obbligatorio.
+studio;website.saved;Impostazione salvata.
+studio;website.deleted;Impostazione eliminata.
+studio;website.confirm_delete;"Eliminare l'impostazione ""{name}""?"
+studio;documents.template_none;Nessun template (vista del controller / predefinito)
+studio;assets.ai_pending_changes;Salvare o ripristinare prima le modifiche correnti.
+studio;assets.ai_prompt_placeholder;Descrivere la modifica, ad es. rendere il cielo più blu e rimuovere la persona a destra
+studio;assets.ai_generate;Genera anteprima
+studio;assets.ai_working;L'IA sta lavorando…
+studio;assets.ai_close;Chiudi modifica IA
+studio;assets.ai_quick;Azioni rapide
+studio;assets.ai_mark;Seleziona area
+studio;assets.ai_eraser;Gomma
+studio;assets.ai_brush_size;Dimensione pennello
+studio;assets.ai_clear_mask;Cancella selezione
+studio;assets.ai_compare;Tenere premuto per vedere l'originale
+studio;assets.ai_before;Prima
+studio;assets.ai_continue_hint;Un'ulteriore richiesta parte da questa anteprima.
+studio;assets.ai_discard;Scarta
+studio;assets.ai_apply;Applica come nuova versione
+studio;assets.ai_prompt_required;Descrivere la modifica o scegliere un'azione rapida.
+studio;assets.ai_mask_required;Selezionare prima l'area sull'immagine.
+studio;assets.ai_no_result;L'IA non ha restituito alcuna immagine.
+studio;assets.ai_hint_mark;Dipingere sull'area da modificare (facoltativo). Senza selezione viene modificata l'intera immagine.
+studio;assets.ai_applied;Modifica IA salvata come nuova versione.
+studio;documents.ai_theme_download_only;Solo download
+studio;documents.ai_theme_download;Scarica file
+studio;documents.ai_panel_modes;Modalità IA

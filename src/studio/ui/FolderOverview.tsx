@@ -1,8 +1,8 @@
-// FolderOverview: the shared folder page of documents and assets —
-// head (folder icon, name, path, counts per type), a filter and a
-// tiles/list switch (remembered per profile and folder), then the children as
-// cards with a preview tile or as a compact list. Hosts map their
-// rows to FolderOverviewItem; opening a child stays with the host.
+// FolderOverview: the shared folder page of documents and assets. Both
+// views use the ElementGrid frame of all lists (path, search, filter,
+// paging); only the content is a table or preview tiles. The view is
+// remembered per profile and folder. Hosts map their rows to
+// FolderOverviewItem; opening a child stays with the host.
 import { StudioButton } from "./StudioButton";
 import { useMemo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
@@ -16,7 +16,6 @@ import { messageOf } from "../shared/messages";
 import { pushErrorToast } from "./toastStore";
 import { folderGridKey, useGridProfileStore } from "./gridProfile";
 import { useColumnProfile } from "./useColumnProfile";
-import { Icon } from "./Icon";
 import { StudioSearchInput } from "./StudioFormElements";
 
 export interface FolderOverviewItem {
@@ -24,7 +23,7 @@ export interface FolderOverviewItem {
   name: string;
   /** Secondary line (path, file type). */
   sub?: string;
-  /** Grouping label for the head statistics and the list "type" column. */
+  /** Label for the type filter and the list "type" column. */
   typeLabel: string;
   isFolder: boolean;
   /** Preview tile content (thumbnail or icon). */
@@ -58,8 +57,9 @@ export function FolderOverview({
   loading: boolean;
   emptyText: string;
   onOpen: (item: FolderOverviewItem) => void;
-  /** Right click on a tile or list row. */
+  /** Replaces the list view (assets use their server-side grid). */
   renderList?: (showTiles: () => void) => ReactNode;
+  /** Right click on a tile or list row. */
   onItemContextMenu?: (item: FolderOverviewItem, event: ReactMouseEvent) => void;
 }) {
   const t = useT();
@@ -113,7 +113,21 @@ export function FolderOverview({
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [items]);
 
-  const search = (
+  if (view === "list" && renderList) return renderList(() => void changeView("tiles"));
+
+  const rows = type ? visible.filter((item) => item.typeLabel === type) : visible;
+  const size = 25;
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const current = Math.min(page, pages);
+  const title = path || name || "/";
+  const noRows = items.length ? t("folder.no_match") : emptyText;
+  return (
+    <ElementGrid
+      kind={kind}
+      title={title}
+      icon="folder_open"
+      total={rows.length}
+      search={(
         <StudioSearchInput
           value={query}
           placeholder={t("folder.filter_placeholder")}
@@ -121,116 +135,90 @@ export function FolderOverview({
           clearLabel={t("common.search")}
           onChange={(event) => { setPage(1); setQuery(event.target.value); }}
         />
-  );
-  if (view === "list") {
-    if (renderList) return renderList(() => void changeView("tiles"));
-    const rows = type ? visible.filter(item => item.typeLabel === type) : visible;
-    const size = 25;
-    const pages = Math.max(1, Math.ceil(rows.length / size));
-    const current = Math.min(page, pages);
-    return (
-      <ElementGrid
-        kind={kind}
-        title={path || name || "/"}
-        icon="folder_open"
-        total={rows.length}
-        search={search}
-        toolbar={(
-          <>
-            <StudioSelect
-              value={type}
-              options={[
-                { value: "", label: t("common.all") },
-                ...stats.map(([value, count]) => ({ value, label: `${value} · ${count}` })),
-              ]}
-              onChange={value => { setType(value); setPage(1); }}
-            />
-            <span className="grid-spacer" />
-            <StudioButton icon="grid_view" variant="ghost" disabled={profile.busy || savingView}
-              onClick={() => { setType(""); setPage(1); void changeView("tiles"); }}>
-              {t("folder.view_tiles")}
-            </StudioButton>
-            {profile.control}
-          </>
-        )}
-        pagination={<StudioPager variant="grid" page={current} pages={pages} onPage={setPage} />}
-      >
+      )}
+      toolbar={(
+        <>
+          <StudioSelect
+            value={type}
+            options={[
+              { value: "", label: t("common.all") },
+              ...stats.map(([value, count]) => ({ value, label: `${value} · ${count}` })),
+            ]}
+            onChange={(value) => { setType(value); setPage(1); }}
+          />
+          <span className="grid-spacer" />
+          <StudioButton
+            icon={view === "tiles" ? "view_list" : "grid_view"}
+            variant="ghost"
+            disabled={profile.busy || savingView}
+            onClick={() => void changeView(view === "tiles" ? "list" : "tiles")}
+          >
+            {t(view === "tiles" ? "folder.view_list" : "folder.view_tiles")}
+          </StudioButton>
+          {view === "list" && profile.control}
+        </>
+      )}
+      pagination={<StudioPager variant="grid" page={current} pages={pages} onPage={setPage} />}
+    >
+      {view === "tiles" ? (
+        <FolderTiles
+          items={rows.slice((current - 1) * size, current * size)}
+          loading={loading}
+          empty={noRows}
+          onOpen={onOpen}
+          onItemContextMenu={onItemContextMenu}
+        />
+      ) : (
         <DataGrid
           key={profileKey}
-          ariaLabel={path || name || "/"}
+          ariaLabel={title}
           storageKey={profileKey}
           rows={rows}
           clientPage={{ page: current, size }}
           columns={profile.columns}
           loading={loading}
-          empty={items.length ? t("folder.no_match") : emptyText}
+          empty={noRows}
           rowKey={(item) => String(item.id)}
           onRowOpen={onOpen}
           openOnClick
           onRowContextMenu={onItemContextMenu}
         />
-      </ElementGrid>
-    );
-  }
-
-  return (
-    <div className={`folder-overview is-${kind}`}>
-      <header className="folder-overview-head">
-        <span className="folder-overview-icon" aria-hidden><Icon name="folder_open" /></span>
-        <div className="folder-overview-titles">
-          <h3>{name || "/"}</h3>
-          <span className="folder-overview-path" title={path}>{path}</span>
-        </div>
-        <div className="folder-overview-stats">
-          <span className="studio-pill is-primary">{t("folder.items_count", { count: items.length })}</span>
-          {stats.map(([label, count]) => (
-            <span key={label} className="studio-pill">{label} · {count}</span>
-          ))}
-        </div>
-      </header>
-
-      <div className="folder-overview-toolbar">
-        {search}
-        <div className="folder-overview-views" role="radiogroup" aria-label={t("folder.view")}>
-          <button type="button" disabled={profile.busy || savingView} role="radio" aria-checked={true} className="is-active" title={t("folder.view_tiles")} aria-label={t("folder.view_tiles")} onClick={() => changeView("tiles")}>
-            <Icon name="grid_view" aria-hidden />
-          </button>
-          <button type="button" disabled={profile.busy || savingView} role="radio" aria-checked={false} title={t("folder.view_list")} aria-label={t("folder.view_list")} onClick={() => changeView("list")}>
-            <Icon name="view_list" aria-hidden />
-          </button>
-        </div>
-      </div>
-
-      {loading ? (
-        <p className="folder-overview-empty">{t("common.loading")}</p>
-      ) : items.length === 0 ? (
-        <div className="folder-overview-empty">
-          <Icon name="folder_off" aria-hidden />
-          <span>{emptyText}</span>
-        </div>
-      ) : visible.length === 0 ? (
-        <div className="folder-overview-empty">
-          <Icon name="search_off" aria-hidden />
-          <span>{t("folder.no_match")}</span>
-        </div>
-      ) : (
-        <ul className="folder-overview-tiles">
-          {visible.map((item) => (
-            <li key={item.id}>
-              <button type="button" className={`folder-tile${item.isFolder ? " is-folder" : ""}`} title={item.sub ?? item.name} onClick={() => onOpen(item)} onContextMenu={onItemContextMenu ? (event) => { event.preventDefault(); onItemContextMenu(item, event); } : undefined}>
-                <span className="folder-tile-preview">{item.preview}</span>
-                <span className="folder-tile-body">
-                  <strong>{item.name}</strong>
-                  <span className="folder-tile-meta">
-                    {item.meta ?? item.typeLabel}
-                  </span>
-                </span>
-                {item.status && <span className="folder-tile-status">{item.status}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
       )}
-    </div>
+    </ElementGrid>
+  );
+}
+
+function FolderTiles({ items, loading, empty, onOpen, onItemContextMenu }: {
+  items: FolderOverviewItem[];
+  loading: boolean;
+  empty: string;
+  onOpen: (item: FolderOverviewItem) => void;
+  onItemContextMenu?: (item: FolderOverviewItem, event: ReactMouseEvent) => void;
+}) {
+  const t = useT();
+  if (loading || items.length === 0) {
+    return <p className="folder-tiles-empty">{loading ? t("common.loading") : empty}</p>;
+  }
+  return (
+    <ul className="folder-tiles">
+      {items.map((item) => (
+        <li key={item.id}>
+          <button
+            type="button"
+            className={`folder-tile${item.isFolder ? " is-folder" : ""}`}
+            title={item.sub ?? item.name}
+            onClick={() => onOpen(item)}
+            onContextMenu={onItemContextMenu ? (event) => { event.preventDefault(); onItemContextMenu(item, event); } : undefined}
+          >
+            <span className="folder-tile-preview">{item.preview}</span>
+            <span className="folder-tile-body">
+              <strong>{item.name}</strong>
+              <span className="folder-tile-meta">{item.meta ?? item.typeLabel}</span>
+            </span>
+            {item.status && <span className="folder-tile-status">{item.status}</span>}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

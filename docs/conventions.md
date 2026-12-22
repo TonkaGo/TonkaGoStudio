@@ -78,7 +78,8 @@ Keep specialized editing controls, permission matrices and version diffs
 separate where their keyboard interaction differs from a listing.
 
 `FolderOverview` supplies tiles and a single-click list for documents and
-assets. `folderGridKey` scopes preferences to an element kind and stable
+assets. Both views render inside `ElementGrid`; do not add a second header
+or toolbar for a view. `folderGridKey` scopes preferences to an element kind and stable
 folder ID. Object grids include the class ID and fall back to the global
 class layout until a local override exists. Reset removes the override.
 The tile/list choice uses the same profile API under a separate `.view` key.

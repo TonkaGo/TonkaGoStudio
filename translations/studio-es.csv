@@ -1716,10 +1716,8 @@ studio;languages.name_hint;Nombre visible en el estudio y en los selectores de i
 studio;languages.active_hint;Los idiomas inactivos se ocultan en el editor y en el sitio web.
 studio;languages.default_hint;Se usa cuando ningún otro idioma coincide.
 studio;languages.mandatory_hint;Los campos obligatorios de los objetos deben rellenarse en este idioma.
-studio;folder.items_count;{count} elementos
 studio;folder.filter_placeholder;Filtrar esta carpeta …
 studio;folder.overview;Vista general
-studio;folder.view;Vista
 studio;folder.view_tiles;Mosaico
 studio;folder.view_list;Lista
 studio;folder.no_match;Ningún elemento coincide con el filtro.
@@ -2040,3 +2038,52 @@ studio;eventlog.message.security.twofa_email;Inicio con código por correo cambi
 studio;eventlog.message.security.passkey_add;Clave de acceso añadida
 studio;eventlog.message.security.passkey_delete;Clave de acceso eliminada
 studio;roles.global_rights_hint;Las clases y los idiomas pertenecen a toda la instalación. La selección de sitios no limita los permisos para gestionarlos.
+studio;redirects.new_simple;Redirección
+studio;redirects.mode_expert;Modo experto
+studio;redirects.mode_simple;Modo simple
+studio;redirects.search_placeholder;Buscar
+studio;redirects.source_site;Sitio de origen
+studio;redirects.target_site;Sitio de destino
+studio;redirects.actions;Acciones
+studio;redirects.none;Todavía no hay redirecciones.
+studio;redirects.type_path;Ruta
+studio;redirects.type_uri;URI completa
+studio;redirects.type_auto;Creada automáticamente
+studio;redirects.new_title;Nueva redirección
+studio;redirects.edit_title;Editar redirección
+studio;redirects.created;Redirección creada.
+studio;redirects.saved;Redirección guardada.
+studio;redirects.deleted;Redirección eliminada.
+studio;redirects.confirm_delete;¿Eliminar la redirección de {source}?
+studio;redirects.cleanup;Limpiar redirecciones caducadas
+studio;redirects.cleaned;{count} redirección(es) caducada(s) eliminada(s).
+studio;redirects.csv_export;Exportación CSV
+studio;redirects.csv_import;Importación CSV
+studio;redirects.imported;{imported} importadas, {skipped} omitidas.
+studio;schema.nothing_available;Todavía no hay nada disponible.
+studio;schema.include_selectoptions;Incluir las listas de opciones de selección de las clases elegidas
+studio;schema.include_quantityvalues;Incluir valores de cantidad
+studio;schema.drop_file;Suelte aquí el archivo del paquete o haga clic para examinar
+studio;schema.bundle_content;Contenido del paquete
+studio;schema.confirm_data_loss;Las clases existentes pueden perder datos (campos eliminados en el paquete): confirme la sobrescritura
+studio;schema.import_done;Paquete importado.
+studio;schema.import_unknown_format;Formato de paquete desconocido.
+studio;redirects.required_fields;El origen y el destino son obligatorios.
+studio;schema.bulk_title;Exportación/importación masiva del esquema
+studio;assets.preview_zoom;Zoom de la vista previa
+studio;website.title;Ajustes del sitio web
+studio;website.new;Nuevo ajuste
+studio;website.type;Tipo
+studio;website.type_text;Texto
+studio;website.type_document;Documento
+studio;website.name;Nombre
+studio;website.language;Idioma
+studio;website.value;Valor
+studio;website.document_id;ID del documento
+studio;website.document_id_hint;ID del documento
+studio;website.none;Todavía no hay ajustes del sitio web.
+studio;website.name_required;El nombre es obligatorio.
+studio;website.saved;Ajuste guardado.
+studio;website.deleted;Ajuste eliminado.
+studio;website.confirm_delete;"¿Eliminar el ajuste ""{name}""?"
+studio;documents.template_none;Sin plantilla (vista del controlador / predeterminada)
