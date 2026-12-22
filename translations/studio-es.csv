@@ -2202,9 +2202,8 @@ studio;share.hint_document;Quien tenga el enlace ve el borrador guardado de esta
 studio;share.hint_asset;Quien tenga el enlace abre este archivo sin cuenta, hasta que el enlace termine.
 studio;share.label;Etiqueta
 studio;share.label_placeholder;Por ejemplo, el destinatario
-studio;share.valid;Válido durante
-studio;share.one_day;1 día
-studio;share.days;{count} días
+studio;share.valid;Válido hasta
+studio;share.date_range;Elija un día a partir de hoy, como máximo con {count} días de antelación.
 studio;share.password;Contraseña
 studio;share.password_optional;Opcional
 studio;share.password_short;La contraseña necesita al menos 8 caracteres.
@@ -2215,6 +2214,7 @@ studio;share.copy;Copiar
 studio;share.active;Enlaces activos
 studio;share.unnamed;Sin etiqueta
 studio;share.has_password;Con contraseña
-studio;share.details;hasta el {date}, por {user}, abierto {count}×
+studio;share.details;Hasta el {date} · {user} · abierto {count}×
+studio;share.no_password;Sin contraseña
 studio;share.delete;Desactivar enlace
 studio;share.delete_confirm;El enlace dejará de funcionar de inmediato.

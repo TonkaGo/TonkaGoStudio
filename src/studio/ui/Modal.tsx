@@ -81,7 +81,7 @@ export function Modal({ title, onClose, children, footer, className = "", backdr
       if (!isTop() || event.defaultPrevented || event.isComposing) return;
       // Allow an open control to consume Escape before closing its dialog.
       if (event.key === "Escape" && event.target instanceof Element &&
-          event.target.closest("[data-studio-menu], .studio-select.is-open")) return;
+          event.target.closest("[data-studio-menu], .studio-select.is-open, .datetime-picker.is-open, .datetime-picker-popover")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();

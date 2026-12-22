@@ -66,7 +66,7 @@
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 70;
+  z-index: 3010; // Above modal dialogs (3000), which contain date fields too
   display: flex;
   flex-direction: column;
   gap: var(--tonkago-space-2);
@@ -138,6 +138,12 @@
   &.is-outside {
     color: var(--tonkago-color-text-muted);
     opacity: 0.55;
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: default;
+    border-color: transparent;
   }
 
   &.is-selected {

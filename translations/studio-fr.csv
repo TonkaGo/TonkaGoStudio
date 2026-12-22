@@ -2202,9 +2202,8 @@ studio;share.hint_document;Toute personne disposant du lien voit le brouillon en
 studio;share.hint_asset;Toute personne disposant du lien ouvre ce fichier sans compte, jusqu'à la fin du lien.
 studio;share.label;Libellé
 studio;share.label_placeholder;Par exemple le destinataire
-studio;share.valid;Valable
-studio;share.one_day;1 jour
-studio;share.days;{count} jours
+studio;share.valid;Valable jusqu'au
+studio;share.date_range;Choisissez un jour à partir d'aujourd'hui, au plus {count} jours à l'avance.
 studio;share.password;Mot de passe
 studio;share.password_optional;Facultatif
 studio;share.password_short;Le mot de passe doit comporter au moins 8 caractères.
@@ -2215,6 +2214,7 @@ studio;share.copy;Copier
 studio;share.active;Liens actifs
 studio;share.unnamed;Sans libellé
 studio;share.has_password;Avec mot de passe
-studio;share.details;jusqu'au {date}, par {user}, ouvert {count}×
+studio;share.details;Jusqu'au {date} · {user} · ouvert {count}×
+studio;share.no_password;Sans mot de passe
 studio;share.delete;Désactiver le lien
 studio;share.delete_confirm;Le lien cessera immédiatement de fonctionner.
