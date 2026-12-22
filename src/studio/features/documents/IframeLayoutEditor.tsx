@@ -1847,11 +1847,16 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           outline-color: #b86828 !important;
         }
         html.tonkago-editables-visible .tonkago-editable-label { opacity: 1; }
-        .tonkago-editable-label {
+        /* A headline's negative tracking can collapse a small editor label. */
+        [data-tonkago-editable] > .tonkago-editable-label {
+          all: initial;
+          letter-spacing: normal !important;
+          word-spacing: normal !important;
+          text-transform: none !important;
           position: absolute; left: 0; top: -1.15em; z-index: 40;
           padding: 1px 5px; border-radius: 3px;
           background: #6b7280; color: #fff;
-          font: 10px/1.4 system-ui, sans-serif; white-space: nowrap;
+          font: 10px/1.4 system-ui, sans-serif !important; white-space: nowrap;
           pointer-events: none; opacity: 0; transition: opacity .12s ease;
         }
         [data-tonkago-editable]:hover > .tonkago-editable-label,

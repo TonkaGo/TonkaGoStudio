@@ -500,3 +500,5 @@ multiple allowed profiles exist. Empty means inherit. Studio never needs
 the SMTP credentials. A hidden selector does not grant permission to send.
 
 Passkey registration and login require a configured HTTPS domain. See the [browser integration](docs/architecture.md#passkey-options).
+
+Editable field names use isolated Studio typography inside the preview. See [Styles](docs/styles.md).
