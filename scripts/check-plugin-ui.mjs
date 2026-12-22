@@ -90,7 +90,7 @@ try {
     const surface = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue("--tonkago-color-surface").trim()
     );
-    assert.equal(surface, colorScheme === "dark" ? "#24211e" : "#fffdf9");
+    assert.equal(surface, colorScheme === "dark" ? "#182231" : "#fffdf9");
   }
   assert.deepEqual(errors, []);
   console.log("Passed dynamic filters, form validation, search, sorting, keyboard actions and list refresh");

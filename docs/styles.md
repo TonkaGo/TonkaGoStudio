@@ -69,6 +69,8 @@ Controls use the locally bundled material symbol font, in React about `Icon`, in
 
 ### Dark mode
 
+The dark palette uses slate blue surfaces and light blue actions. Reserve amber for warnings and modified cells.
+
 Use the shared `--tonkago-color-*` variables for foregrounds, backgrounds,
 borders and states. Pair `primary` with `text-inverse` on solid buttons.
 The `dark-theme` mixin in `_variables.scss` supplies the dark palette to
