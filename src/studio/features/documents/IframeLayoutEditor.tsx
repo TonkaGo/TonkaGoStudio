@@ -1819,7 +1819,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         .tonkago-inline-text:hover { outline-color: #9aa3ab; }
         .tonkago-inline-text:focus { outline: 1px solid #b86828; outline-offset: 2px; }
         textarea.tonkago-inline-text { display: block; width: 100%; min-height: 1lh; resize: none; overflow: hidden; }
-        .tonkago-inline-measure { position: absolute; visibility: hidden; white-space: pre; font: inherit; letter-spacing: inherit; }
+        .tonkago-inline-measure { position: fixed; top: 0; right: 100%; width: max-content; visibility: hidden; white-space: pre; font: inherit; letter-spacing: inherit; }
         /* Eye toggle: with the class on <html> every editable is
  outlined and labelled (Editor eye). Without it, fields
            stay quiet and only react on hover/focus. */
