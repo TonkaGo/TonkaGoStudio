@@ -1,6 +1,7 @@
-import { useRef, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 
 import { Icon } from "./Icon";
+import { revealSection } from "./revealSection";
 
 export interface SectionNavItem<Key extends string = string> {
   key: Key;
@@ -26,6 +27,10 @@ export function SectionSubnav<Key extends string>({
   showLabels = "active",
 }: SectionSubnavProps<Key>) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useLayoutEffect(() => {
+    revealSection(tabRefs.current[items.findIndex(item => item.key === activeKey)] ?? null);
+  }, [activeKey, items.length]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (items.length === 0) return;

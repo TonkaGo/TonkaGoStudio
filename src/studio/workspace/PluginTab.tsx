@@ -1,4 +1,5 @@
 import { useT } from "../i18n";
+import { revealSection } from "../ui/revealSection";
 
 export function PluginTab({ route }: { route: string }) {
   const t = useT();
@@ -24,6 +25,10 @@ export function PluginTab({ route }: { route: string }) {
       className="plugin-tab"
       title="Plugin"
       src={route}
+      onLoad={({ currentTarget }) => {
+        const doc = currentTarget.contentDocument;
+        if (doc) revealSection(doc.querySelector<HTMLElement>(".page-head .document-subnav > .document-subnav-item-active"));
+      }}
       sandbox="allow-same-origin allow-scripts allow-forms allow-downloads"
     />
   );
