@@ -257,6 +257,7 @@ only available through the core, not through the dev server.
 |---|---|
 | `bun run dev` | dev server with hot reload |
 | `bun run typecheck` | check types |
+| `bun run test` | run the unit tests |
 | `bun run build` | translations, type check and production build to `dist/` |
 | `bun run codegen` | generate API types from `../openapi/admin-v1.yaml` |
 | `bun scripts/extract-i18n.mjs` | all translation keys in use as CSV |

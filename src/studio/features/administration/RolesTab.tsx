@@ -325,6 +325,7 @@ export function RolesTab({
                 <section key={group || "core"} className="roles-card">
                   <h4>{group === "scope.site" ? t("roles.site_scope") : group || t("roles.global_rights")}</h4>
                   {group === "scope.site" && <p className="tree-hint">{t("roles.site_scope_hint")}</p>}
+                  {group === "" && <p className="tree-hint">{t("roles.global_rights_hint")}</p>}
                   <div className="permission-grid">
                     {entries.map((permission) => (
                       <label key={permission.key} className="checkbox" title={permission.description || undefined}>

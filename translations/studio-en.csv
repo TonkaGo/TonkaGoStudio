@@ -2074,3 +2074,18 @@ studio;storage.review;Of which previews to review
 studio;assets.export_folder;Export CSV (folder)
 studio;settings.smtp_profile;SMTP server
 studio;settings.smtp_inherit;Use default server
+studio;eventlog.message.security.user_create;User created
+studio;eventlog.message.security.user_update;User changed
+studio;eventlog.message.security.user_password_reset;User password reset
+studio;eventlog.message.security.user_twofa_reset;User two-factor sign-in reset
+studio;eventlog.message.security.role_create;Role created
+studio;eventlog.message.security.role_update;Role changed
+studio;eventlog.message.security.role_delete;Role deleted
+studio;eventlog.message.security.role_assign;Role assigned
+studio;eventlog.message.security.role_unassign;Role removed from user
+studio;eventlog.message.security.password_change;Own password changed
+studio;eventlog.message.security.email_change;Own email address changed
+studio;eventlog.message.security.twofa_email;Email code sign-in changed
+studio;eventlog.message.security.passkey_add;Passkey added
+studio;eventlog.message.security.passkey_delete;Passkey deleted
+studio;roles.global_rights_hint;Classes and languages belong to the whole installation. A website selection does not limit the rights to manage them.

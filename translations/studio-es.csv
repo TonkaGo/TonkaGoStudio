@@ -2025,3 +2025,18 @@ studio;storage.review;De ellas vistas previas por revisar
 studio;assets.export_folder;Exportar carpeta en CSV
 studio;settings.smtp_profile;Servidor SMTP
 studio;settings.smtp_inherit;Usar el servidor predeterminado
+studio;eventlog.message.security.user_create;Usuario creado
+studio;eventlog.message.security.user_update;Usuario modificado
+studio;eventlog.message.security.user_password_reset;Contraseña de un usuario restablecida
+studio;eventlog.message.security.user_twofa_reset;Autenticación en dos pasos de un usuario restablecida
+studio;eventlog.message.security.role_create;Rol creado
+studio;eventlog.message.security.role_update;Rol modificado
+studio;eventlog.message.security.role_delete;Rol eliminado
+studio;eventlog.message.security.role_assign;Rol asignado
+studio;eventlog.message.security.role_unassign;Rol retirado
+studio;eventlog.message.security.password_change;Contraseña propia cambiada
+studio;eventlog.message.security.email_change;Correo propio cambiado
+studio;eventlog.message.security.twofa_email;Inicio con código por correo cambiado
+studio;eventlog.message.security.passkey_add;Clave de acceso añadida
+studio;eventlog.message.security.passkey_delete;Clave de acceso eliminada
+studio;roles.global_rights_hint;Las clases y los idiomas pertenecen a toda la instalación. La selección de sitios no limita los permisos para gestionarlos.

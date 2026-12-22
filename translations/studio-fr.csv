@@ -2025,3 +2025,18 @@ studio;storage.review;Dont aperçus à vérifier
 studio;assets.export_folder;Exporter le dossier en CSV
 studio;settings.smtp_profile;Serveur SMTP
 studio;settings.smtp_inherit;Utiliser le serveur par défaut
+studio;eventlog.message.security.user_create;Utilisateur créé
+studio;eventlog.message.security.user_update;Utilisateur modifié
+studio;eventlog.message.security.user_password_reset;Mot de passe d’un utilisateur réinitialisé
+studio;eventlog.message.security.user_twofa_reset;Double authentification d’un utilisateur réinitialisée
+studio;eventlog.message.security.role_create;Rôle créé
+studio;eventlog.message.security.role_update;Rôle modifié
+studio;eventlog.message.security.role_delete;Rôle supprimé
+studio;eventlog.message.security.role_assign;Rôle attribué
+studio;eventlog.message.security.role_unassign;Rôle retiré
+studio;eventlog.message.security.password_change;Mot de passe personnel modifié
+studio;eventlog.message.security.email_change;Adresse e-mail personnelle modifiée
+studio;eventlog.message.security.twofa_email;Connexion par code e-mail modifiée
+studio;eventlog.message.security.passkey_add;Clé d’accès ajoutée
+studio;eventlog.message.security.passkey_delete;Clé d’accès supprimée
+studio;roles.global_rights_hint;Les classes et les langues concernent toute l’installation. Une sélection de sites ne limite pas les droits de les gérer.
