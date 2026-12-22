@@ -25,6 +25,7 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useStudioTheme } from "../../ui/useStudioTheme";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { profileInitial } from "./profileInitial";
+import { StylePicker } from "./StylePicker";
 
 const TAB_KEY = "profile:0";
 
@@ -42,7 +43,7 @@ export function ProfilePage() {
   const [passkeys, setPasskeys] = useState<PasskeyInfo[] | null>(null);
   const [twofaEmail, setTwofaEmail] = useState(user?.twofa_email_enabled ?? false);
   const [persistTabs, setPersistTabs] = useState(user?.persist_tabs ?? true);
-  const { dark, setDark } = useStudioTheme(user?.id ?? 0);
+  const { dark, style, setDark, setStyle } = useStudioTheme(user?.id ?? 0);
   const [passwordPolicy, setPasswordPolicy] = useState<LoginOptions["password_policy"] | null>(null);
 
   const dirty = !!user && (email !== user.email || name !== user.display_name || language !== user.language);
@@ -366,6 +367,7 @@ export function ProfilePage() {
               </div>
               <StudioSwitch checked={dark} ariaLabel={t("profile.dark_mode")} onChange={setDark} />
             </div>
+            <StylePicker value={style.key} onChange={setStyle} />
             <div className="studio-setting">
               <div>
                 <strong>{t("profile.persist_tabs")}</strong>

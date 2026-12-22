@@ -623,6 +623,8 @@ studio;profile.language;Sprache
 studio;profile.logout;Abmelden
 studio;profile.dark_mode;Dunkler Modus
 studio;profile.dark_mode_hint;Gilt für dein Konto in diesem Browser
+studio;profile.style;Farbstil
+studio;profile.style_hint;Farben des Studios für dein Konto in diesem Browser
 studio;profile.light_mode;Heller Modus
 studio;profile.modal_title;Mein Profil
 studio;profile.new_password;Neues Passwort

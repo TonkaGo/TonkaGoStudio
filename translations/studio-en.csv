@@ -623,6 +623,8 @@ studio;profile.language;Language
 studio;profile.logout;Log out
 studio;profile.dark_mode;Dark mode
 studio;profile.dark_mode_hint;Applies to your account in this browser
+studio;profile.style;Colour style
+studio;profile.style_hint;Colours of the Studio for your account in this browser
 studio;profile.light_mode;Light mode
 studio;profile.modal_title;My profile
 studio;profile.new_password;New password

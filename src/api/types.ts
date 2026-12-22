@@ -1,6 +1,8 @@
 // Domain types of the studio API (mirrors openapi/admin-v1.yaml; the
 // generated schema.d.ts stays authoritative once codegen is wired).
 
+import type { StudioStylesConfig } from "../studio/ui/studioStyles";
+
 export interface User {
   id: number;
   username: string;
@@ -30,6 +32,8 @@ export interface LoginOptions {
   password_enabled: boolean;
   passkeys_enabled: boolean;
   passkey_passwordless: boolean;
+  /** Colour styles of the installation; an older core omits them. */
+  studio_styles?: StudioStylesConfig;
   // Shipped password policy mirrored from the server so the
   // strength meter matches the enforced rules exactly.
   password_policy: {
