@@ -870,7 +870,7 @@ studio;selector.load_failed;Loading failed
 studio;selector.name_column;Name
 studio;selector.no_results;No assets found.
 studio;selector.object_folder_unavailable;Object folders cannot be selected.
-studio;selector.page_of;Page {page} of {pages} — {total} assets
+studio;selector.page_of;Page {page} of {pages} — {total} entries
 studio;selector.path_column;Path
 studio;selector.pick_asset;Select asset
 studio;selector.pick_element;Select element

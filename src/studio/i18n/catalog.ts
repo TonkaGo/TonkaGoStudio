@@ -873,7 +873,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"selector.name_column": "Name",
 	"selector.no_results": "No assets found.",
 	"selector.object_folder_unavailable": "Object folders cannot be selected.",
-	"selector.page_of": "Page {page} of {pages} — {total} assets",
+	"selector.page_of": "Page {page} of {pages} — {total} entries",
 	"selector.path_column": "Path",
 	"selector.pick_asset": "Select asset",
 	"selector.pick_element": "Select element",
