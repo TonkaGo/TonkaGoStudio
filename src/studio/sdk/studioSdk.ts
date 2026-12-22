@@ -18,7 +18,7 @@ import { useAuthStore } from "../auth/authStore";
 import { useTabsStore } from "../workspace/tabsStore";
 import { useToastStore } from "../ui/toastStore";
 import { SectionSubnav, type SectionSubnavProps } from "../ui/SectionSubnav";
-import { useSdkStore, type ModuleEditorActionSpec, type ModuleFieldWidget, type ModuleMenuSpec, type ModuleNavSpec, type ModuleTabSpec, type ModuleWysiwygActionSpec, type ModuleDocumentPanelSpec, type ModuleImageToolSpec } from "./sdkStore";
+import { useSdkStore, type ModuleEditorActionSpec, type ModuleFieldWidget, type ModuleMenuSpec, type ModuleNavSpec, type ModuleTabSpec, type ModuleWysiwygActionSpec, type ModuleDocumentPanelSpec, type ModuleImageToolSpec, type ModuleAssetTextToolSpec } from "./sdkStore";
 
 export interface StudioSession {
   user_id: number;
@@ -48,6 +48,7 @@ export interface StudioSdk {
   registerWysiwygAction: (spec: ModuleWysiwygActionSpec) => void;
   registerDocumentPanel: (spec: ModuleDocumentPanelSpec) => void;
   registerImageTool: (spec: ModuleImageToolSpec) => void;
+  registerAssetTextTool: (spec: ModuleAssetTextToolSpec) => void;
   // Services.
   session: () => StudioSession | null;
   openTab: (tab: { module: string; title: string }) => void;
@@ -140,6 +141,7 @@ export function getStudioSdk(): StudioSdk {
     registerWysiwygAction: (spec) => useSdkStore.getState().registerWysiwygAction(spec),
     registerDocumentPanel: (spec) => useSdkStore.getState().registerDocumentPanel(spec),
     registerImageTool: (spec) => useSdkStore.getState().registerImageTool(spec),
+    registerAssetTextTool: (spec) => useSdkStore.getState().registerAssetTextTool(spec),
     session: () => {
       const user = useAuthStore.getState().user;
       if (!user) {

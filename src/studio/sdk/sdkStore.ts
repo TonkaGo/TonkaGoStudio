@@ -206,6 +206,18 @@ export interface ModuleImageToolSpec {
   send: (payload: ImageToolRequest) => Promise<ImageToolResponse>;
 }
 
+// ModuleAssetTextToolSpec suggests texts and tags for an image
+// (declarative: Integration.AssetTextTools). The answer is checked in
+// features/assets/assetSuggestions.ts.
+export interface ModuleAssetTextToolSpec {
+  key: string;
+  label: string;
+  icon?: string;
+  description?: string;
+  permission?: string;
+  send: (payload: { asset_id: number; tags: { id: number; name: string }[] }) => Promise<unknown>;
+}
+
 interface SdkState {
   tabs: Record<string, ModuleTabSpec>;
   nav: ModuleNavSpec[];
@@ -215,6 +227,7 @@ interface SdkState {
   wysiwygActions: ModuleWysiwygActionSpec[];
   documentPanels: ModuleDocumentPanelSpec[];
   imageTools: ModuleImageToolSpec[];
+  assetTextTools: ModuleAssetTextToolSpec[];
   registerTab: (spec: ModuleTabSpec) => void;
   registerNav: (spec: ModuleNavSpec) => void;
   registerContextMenu: (spec: ModuleMenuSpec) => void;
@@ -223,6 +236,7 @@ interface SdkState {
   registerWysiwygAction: (spec: ModuleWysiwygActionSpec) => void;
   registerDocumentPanel: (spec: ModuleDocumentPanelSpec) => void;
   registerImageTool: (spec: ModuleImageToolSpec) => void;
+  registerAssetTextTool: (spec: ModuleAssetTextToolSpec) => void;
   // reset clears every registry before a module reload.
   reset: () => void;
 }
@@ -236,6 +250,7 @@ export const useSdkStore = create<SdkState>((set) => ({
   wysiwygActions: [],
   documentPanels: [],
   imageTools: [],
+  assetTextTools: [],
 
   registerTab: (spec) => {
     if (!spec.kind || !spec.title || typeof spec.render !== "function") {
@@ -310,5 +325,14 @@ export const useSdkStore = create<SdkState>((set) => ({
     }));
   },
 
-  reset: () => set({ tabs: {}, nav: [], menus: [], widgets: {}, editorActions: [], wysiwygActions: [], documentPanels: [], imageTools: [] }),
+  registerAssetTextTool: (spec) => {
+    if (!spec.key || !spec.label || typeof spec.send !== "function") {
+      return;
+    }
+    set((state) => ({
+      assetTextTools: [...state.assetTextTools.filter((entry) => entry.key !== spec.key), spec],
+    }));
+  },
+
+  reset: () => set({ tabs: {}, nav: [], menus: [], widgets: {}, editorActions: [], wysiwygActions: [], documentPanels: [], imageTools: [], assetTextTools: [] }),
 }));

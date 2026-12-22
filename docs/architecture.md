@@ -279,3 +279,5 @@ Password login can return HTTP 200 with `two_factor_required`. Studio waits for 
 Redirect targets keep the link and edit action separate. The pencil sends a DataGrid focus request with the row ID and target column. The same inline editor handles keyboard and touch input. Press Enter or leave the field to save.
 
 Sign-in reads username and password through FormData on submit. Keep these fields uncontrolled so asynchronous options and translations preserve autofill even without input events. Other password editors still use controlled values.
+
+**Suggestions for images:** Bundles add a tool with `registerAssetTextTool` (Core `Integration.AssetTextTools`). `AssetSuggestDialog` sends one request when it opens. `assetSuggestions.ts` accepts only known languages, fields and tags. Texts go into the metadata form, chosen tags are assigned at once.

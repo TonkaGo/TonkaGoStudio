@@ -18,11 +18,14 @@ import {
   type EmbeddedMetadataEntry,
 } from "../../../api/assets";
 import { listLanguages, type Language } from "../../../api/languages";
+import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
+import { useSdkStore, type ModuleAssetTextToolSpec } from "../../sdk/sdkStore";
 import { messageOf } from "../../shared/messages";
 import { FlagIcon, languageRegionCode } from "../../ui/FlagIcon";
 import { Icon } from "../../ui/Icon";
 import { StudioInput, StudioSearchInput, StudioSwitch, StudioTextarea } from "../../ui/StudioFormElements";
+import { AssetSuggestDialog } from "./AssetSuggestDialog";
 
 const CUSTOM_TYPES: AssetCustomMetadataType[] = ["input", "textarea", "checkbox", "date"];
 
@@ -67,6 +70,9 @@ export function AssetMetadataPanel({
   const [embeddedError, setEmbeddedError] = useState<string | null>(null);
   const [embeddedAvailable, setEmbeddedAvailable] = useState(true);
   const [filter, setFilter] = useState("");
+  const hasPermission = useAuthStore((state) => state.hasPermission);
+  const textTools = useSdkStore((state) => state.assetTextTools);
+  const [suggest, setSuggest] = useState<ModuleAssetTextToolSpec | null>(null);
 
   useEffect(() => {
     void listLanguages().then((rows) => setLanguages(rows.filter((row) => row.active))).catch(() => setLanguages([]));
@@ -177,7 +183,18 @@ export function AssetMetadataPanel({
     <div className="asset-meta">
       <div className="asset-meta-column">
         <section className="studio-card">
-          <header><Icon name="edit_note" aria-hidden /><h4>{t("assets.meta_base")}</h4></header>
+          <header><Icon name="edit_note" aria-hidden /><h4>{t("assets.meta_base")}</h4>
+            {asset.mime_type.startsWith("image/") && languages.length > 0 && textTools
+              .filter((tool) => !tool.permission || hasPermission(tool.permission))
+              .map((tool) => (
+                <button key={tool.key} type="button" className="studio-card-head-action" disabled={asset.locked} title={tool.description} onClick={() => setSuggest(tool)}>
+                  <Icon name={tool.icon || "auto_awesome"} aria-hidden /> {tool.label}
+                </button>
+              ))}
+          </header>
+          {suggest && (
+            <AssetSuggestDialog tool={suggest} asset={asset} metadata={metadata} languages={languages} onPatch={onPatch} onClose={() => setSuggest(null)} />
+          )}
           <div className="asset-meta-langtabs" role="tablist" aria-label={t("profile.language")}>
             {altLanguages.map((code) => {
               const filled = [alt[code], titles[code], descriptions[code]].filter((value) => value?.trim()).length;

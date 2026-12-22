@@ -2246,4 +2246,10 @@ export const EN_FALLBACK: Record<string, string> = {
 	"translation_status.this_page": "This page",
 	"translation_status.truncated": "Only the first {count} entries are shown.",
 	"translation_status.none": "No open translations",
+	"assets.suggest_loading": "The image is being described …",
+	"assets.suggest_none": "No new suggestions for this image.",
+	"assets.suggest_replaces": "Replaces: {text}",
+	"assets.suggest_applied": "Suggestions taken over. Save to keep the texts.",
+	"assets.suggest_tags_applied": "Tags assigned.",
+	"assets.suggest_tags_hint": "Selected tags are assigned at once.",
 };
