@@ -267,3 +267,7 @@ editor may use, together with the appropriate website and content rights.
 The website dialog and default website settings share a selector when
 multiple allowed profiles exist. Empty means inherit. Studio never needs
 the SMTP credentials. A hidden selector does not grant permission to send.
+
+## Passkey options
+
+Studio unwraps `options.publicKey` for registration and sign-in. It decodes the base64url challenge, user ID and credential IDs before calling the browser. Core verifies the result against the session and configured origin. Set `TONKAGO_WEBAUTHN_RP_ID` to the domain and `TONKAGO_WEBAUTHN_RP_ORIGIN` to the exact HTTPS origin without a path.
