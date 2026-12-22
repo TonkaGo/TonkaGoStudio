@@ -59,3 +59,11 @@
 @use "components/elements/element-properties";
 @use "components/elements/properties-table";
 @use "components/drag-drop";
+
+:root { color-scheme: light; }
+:root[data-studio-dark] { @include dark-theme; }
+
+// Editorial previews display site content independently of Studio.
+.document-preview-frame, .layout-frame, .document-version-frame, .email-log-preview {
+  color-scheme: light;
+}

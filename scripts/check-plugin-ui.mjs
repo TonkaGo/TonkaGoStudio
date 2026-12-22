@@ -85,6 +85,13 @@ try {
   });
   await grid.getByText("Two").waitFor();
   assert.equal(await grid.count(), 1);
+  for (const colorScheme of ["dark", "light"]) {
+    await page.evaluate(dark => document.documentElement.toggleAttribute("data-studio-dark", dark), colorScheme === "dark");
+    const surface = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--tonkago-color-surface").trim()
+    );
+    assert.equal(surface, colorScheme === "dark" ? "#24211e" : "#fffdf9");
+  }
   assert.deepEqual(errors, []);
   console.log("Passed dynamic filters, form validation, search, sorting, keyboard actions and list refresh");
 } finally {
