@@ -2196,3 +2196,25 @@ studio;assets.license_expired_on;La licence a expiré le {date}.
 studio;assets.duplicates_found;Même contenu que :
 studio;assets.only_duplicates;Doublons uniquement
 studio;assets.upload_duplicates;{count} fichier(s) existent déjà : {files}
+studio;share.menu;Lien à durée limitée
+studio;share.title;Liens à durée limitée
+studio;share.hint_document;Toute personne disposant du lien voit le brouillon enregistré de cette page sans compte, jusqu'à la fin du lien.
+studio;share.hint_asset;Toute personne disposant du lien ouvre ce fichier sans compte, jusqu'à la fin du lien.
+studio;share.label;Libellé
+studio;share.label_placeholder;Par exemple le destinataire
+studio;share.valid;Valable
+studio;share.one_day;1 jour
+studio;share.days;{count} jours
+studio;share.password;Mot de passe
+studio;share.password_optional;Facultatif
+studio;share.password_short;Le mot de passe doit comporter au moins 8 caractères.
+studio;share.create;Créer le lien
+studio;share.created;Copiez le lien maintenant. Il ne sera plus affiché.
+studio;share.address;Adresse du lien
+studio;share.copy;Copier
+studio;share.active;Liens actifs
+studio;share.unnamed;Sans libellé
+studio;share.has_password;Avec mot de passe
+studio;share.details;jusqu'au {date}, par {user}, ouvert {count}×
+studio;share.delete;Désactiver le lien
+studio;share.delete_confirm;Le lien cessera immédiatement de fonctionner.

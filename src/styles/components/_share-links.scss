@@ -1,0 +1,59 @@
+// Dialog with the time-limited links of a page or file.
+.share-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-3);
+
+  > .hint {
+    margin: 0;
+  }
+
+  .share-links-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--tonkago-space-3);
+  }
+}
+
+.share-links-address {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-md);
+}
+
+.share-links-copy {
+  display: flex;
+  gap: var(--tonkago-space-2);
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.share-links-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tonkago-space-3);
+    padding: var(--tonkago-space-2) 0;
+    border-top: 1px solid var(--tonkago-color-border);
+  }
+
+  strong {
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    display: block;
+    color: var(--tonkago-color-text-muted);
+  }
+}

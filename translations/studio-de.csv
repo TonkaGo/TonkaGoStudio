@@ -2196,3 +2196,25 @@ studio;assets.license_expired_on;Die Lizenz ist am {date} abgelaufen.
 studio;assets.duplicates_found;Gleicher Inhalt wie:
 studio;assets.only_duplicates;Nur Dubletten
 studio;assets.upload_duplicates;{count} Datei(en) gibt es bereits: {files}
+studio;share.menu;Befristeter Link
+studio;share.title;Befristete Links
+studio;share.hint_document;Wer den Link hat, sieht den gespeicherten Entwurf dieser Seite ohne Konto, bis der Link endet.
+studio;share.hint_asset;Wer den Link hat, öffnet diese Datei ohne Konto, bis der Link endet.
+studio;share.label;Bezeichnung
+studio;share.label_placeholder;Zum Beispiel der Empfänger
+studio;share.valid;Gültig
+studio;share.one_day;1 Tag
+studio;share.days;{count} Tage
+studio;share.password;Passwort
+studio;share.password_optional;Optional
+studio;share.password_short;Das Passwort braucht mindestens 8 Zeichen.
+studio;share.create;Link erstellen
+studio;share.created;Kopieren Sie den Link jetzt. Er wird nicht mehr angezeigt.
+studio;share.address;Adresse des Links
+studio;share.copy;Kopieren
+studio;share.active;Aktive Links
+studio;share.unnamed;Ohne Bezeichnung
+studio;share.has_password;Mit Passwort
+studio;share.details;bis {date}, von {user}, {count}× geöffnet
+studio;share.delete;Link beenden
+studio;share.delete_confirm;Der Link funktioniert dann sofort nicht mehr.

@@ -92,9 +92,15 @@ export async function loadStudioTranslations(language: string): Promise<void> {
     ]);
     if (token !== loadToken) return;
     useI18nStore.setState({ language, messages: messagesFor(language, [...base, ...overlay]) });
+    setPageLanguage(language);
   } catch {
     if (token === loadToken) useI18nStore.setState({ language, messages: { ...EN_FALLBACK } });
   }
+}
+
+// setPageLanguage tells browsers, screen readers and date formats the language.
+function setPageLanguage(language: string): void {
+  if (typeof document !== "undefined") document.documentElement.lang = language;
 }
 
 // Sign-in language: chosen on the login page before a session exists.
@@ -151,7 +157,7 @@ export function applyLoginTranslations(language: string, rows: { key: string; la
   if (useAuthStore.getState().user) return;
   loadToken++;
   useI18nStore.setState({ language, messages: messagesFor(language, rows) });
-  if (typeof document !== "undefined") document.documentElement.lang = language;
+  setPageLanguage(language);
 }
 
 let started = false;

@@ -2196,3 +2196,25 @@ studio;assets.license_expired_on;La licencia caducó el {date}.
 studio;assets.duplicates_found;Mismo contenido que:
 studio;assets.only_duplicates;Solo duplicados
 studio;assets.upload_duplicates;{count} archivo(s) ya existen: {files}
+studio;share.menu;Enlace temporal
+studio;share.title;Enlaces temporales
+studio;share.hint_document;Quien tenga el enlace ve el borrador guardado de esta página sin cuenta, hasta que el enlace termine.
+studio;share.hint_asset;Quien tenga el enlace abre este archivo sin cuenta, hasta que el enlace termine.
+studio;share.label;Etiqueta
+studio;share.label_placeholder;Por ejemplo, el destinatario
+studio;share.valid;Válido durante
+studio;share.one_day;1 día
+studio;share.days;{count} días
+studio;share.password;Contraseña
+studio;share.password_optional;Opcional
+studio;share.password_short;La contraseña necesita al menos 8 caracteres.
+studio;share.create;Crear enlace
+studio;share.created;Copie el enlace ahora. No se volverá a mostrar.
+studio;share.address;Dirección del enlace
+studio;share.copy;Copiar
+studio;share.active;Enlaces activos
+studio;share.unnamed;Sin etiqueta
+studio;share.has_password;Con contraseña
+studio;share.details;hasta el {date}, por {user}, abierto {count}×
+studio;share.delete;Desactivar enlace
+studio;share.delete_confirm;El enlace dejará de funcionar de inmediato.

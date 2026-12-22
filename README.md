@@ -207,6 +207,10 @@ The metadata of a file include its **Licence** and the last valid day. Notices o
 asset page show a licence that ends within 30 days or has ended, and other files with
 the same content. The list filters by both.
 
+**More > Time-limited link** opens a page draft, an email or a file without an account.
+The dialog lists the active links, creates new ones with an end date and an optional
+password, and ends them. The address is shown once.
+
 ### Structured data
 
 Recurring content such as products, people or events is stored as objects. A
