@@ -44,7 +44,7 @@ import { Icon } from "../../ui/Icon";
 import { ZoomBar } from "../../ui/ZoomBar";
 import { AssetMetadataPanel, cleanAssetMetadata } from "./AssetMetadataPanel";
 import { assetSections, type Section } from "./assetSections";
-import { FolderView } from "./AssetFolderView";
+import { AssetGridTab } from "./AssetGridTab";
 import { ImageEditor, type ImageEditOperation } from "./ImageEditor";
 import { EditorShell } from "../../ui/EditorShell";
 import { ReloadButton } from "../../ui/ReloadButton";
@@ -254,7 +254,7 @@ export function AssetTab({ assetId }: Props) {
   // Folders have no preview/metadata/versions — the tab lists the folder
   // contents instead (editor-style folder view).
   if (asset.type === "folder") {
-    return <FolderView asset={asset} videoPosterConfig={videoPosterConfig} />;
+    return <AssetGridTab key={asset.id} folder={asset} poster={videoPosterConfig} />;
   }
 
   const patch = (entry: Partial<AssetMetadata>) => {

@@ -313,9 +313,12 @@ function ProposalCard({ proposal, busy, onDecide }: ProposalCardProps) {
     discarded: t("documents.ai_theme_status_discarded"),
     undone: t("documents.ai_theme_status_undone"),
   };
+  // AI bundles before v0.2.0-beta.4 send German codes.
+  const isNew = (change: string) => change === "new" || change === "neu";
+  const isDeleted = (change: string) => change === "deleted" || change === "gelöscht";
   const changeLabel = (change: string) =>
-    change === "neu" ? t("documents.ai_theme_new") : change === "gelöscht" ? t("documents.ai_theme_deleted") : t("documents.ai_theme_changed");
-  const changeClass = (change: string) => (change === "neu" ? "is-new" : change === "gelöscht" ? "is-deleted" : "is-changed");
+    isNew(change) ? t("documents.ai_theme_new") : isDeleted(change) ? t("documents.ai_theme_deleted") : t("documents.ai_theme_changed");
+  const changeClass = (change: string) => (isNew(change) ? "is-new" : isDeleted(change) ? "is-deleted" : "is-changed");
   return (
     <div className={`document-proposal${proposal.blocked ? " is-blocked" : ""}`}>
       <div className={`document-proposal-review ${safe ? "is-ok" : "is-blocked"}`}>

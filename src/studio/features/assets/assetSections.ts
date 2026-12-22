@@ -21,6 +21,3 @@ export function assetSections(isImage: boolean, t: (key: string) => string): Sec
     { key: "tags", label: t("extras.tags"), icon: "sell" },
   ];
 }
-
-// FolderView lists the direct children of a folder; a row click opens
-// the asset or folder tab of that child.
