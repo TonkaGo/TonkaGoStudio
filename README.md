@@ -525,3 +525,5 @@ The sign-in form supports browser and password-manager autofill, including entri
 Bundle section links use the shared, horizontally scrollable Studio navigation with touch and wheel support. See [navigation styles](docs/styles.md#bundle-section-navigation).
 
 The object editor aligns its language selector with the object path. See [picker styling](docs/styles.md#object-language-selector).
+
+Open the status icon beside the object language picker to check saved completeness by language. A warning marks missing or invalid fields. Press Escape or click outside to close the panel.
