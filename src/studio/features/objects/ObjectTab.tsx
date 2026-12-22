@@ -595,6 +595,15 @@ export function ObjectTab({ objectId }: Props) {
               />
             </span>
           )}
+          {!isCreate && (
+            <ObjectCompleteness
+              entries={detail?.completeness ?? []}
+              labelOf={(name) => {
+                const field = definition?.fields.find((candidate) => candidate.name === name);
+                return field ? translateLayoutText(field.title_key, field.title || field.name, translations) : name;
+              }}
+            />
+          )}
           {published && <span className="document-published">{t("objects.published_suffix")}</span>}
           {isDirty && <span>{t("objects.unsaved_suffix")}</span>}
         </>}
@@ -618,15 +627,6 @@ export function ObjectTab({ objectId }: Props) {
           {adminMode && <p className="hint object-admin-mode" role="status"><Icon name="admin_panel_settings" aria-hidden /> {t("objects.admin_mode_banner")}</p>}
         <div hidden={activePanel !== "edit"}>
         {isCreate && <h2>{t("objects.new_node")}</h2>}
-        {!isCreate && (
-          <ObjectCompleteness
-            entries={detail?.completeness ?? []}
-            labelOf={(name) => {
-              const field = definition?.fields.find((candidate) => candidate.name === name);
-              return field ? translateLayoutText(field.title_key, field.title || field.name, translations) : name;
-            }}
-          />
-        )}
         {isCreate && (
           <>
             <label>

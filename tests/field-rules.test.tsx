@@ -34,3 +34,17 @@ test("the editor lists what is missing with the field labels", () => {
   expect(html).toContain("&lt;title&gt;");
   expect(html).toContain("&lt;sku&gt;");
 });
+
+test("the object footer reports every language and starts collapsed", () => {
+  const html = renderToStaticMarkup(
+    <ObjectCompleteness labelOf={name => name} entries={[
+      { language: "de", filled: 2, total: 2, percent: 100, missing: [], invalid: [] },
+      { language: "en", filled: 1, total: 2, percent: 50, missing: ["title"], invalid: [] },
+    ]} />,
+  );
+  expect(html).toContain('aria-expanded="false"');
+  expect(html).toContain("DE 100%, EN 50%");
+  expect(html).toContain("is-incomplete");
+  expect(html).toContain('value="50"');
+  expect(renderToStaticMarkup(<ObjectCompleteness labelOf={name => name} entries={[]} />)).toBe("");
+});

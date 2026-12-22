@@ -14,7 +14,11 @@
   }
 }
 
-// Compact language picker in the object footer (next to the chips).
+// Keep object actions reachable when the available footer width is narrow.
+.studio-action-footer .studio-action-info:has(.object-completeness) {
+  flex-wrap: wrap;
+}
+
 .language-picker-footer {
   display: inline-flex;
 
