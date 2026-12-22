@@ -253,9 +253,20 @@ export function RedirectsPage() {
       editable: true,
       placeholder: "/neuer-pfad",
       render: (row) => {
-        if (!row.target) return null;
+        const editLabel = t("redirects.edit_title") + " · " + t("redirects.target") + " " + row.source;
         const domain = sites.find((site) => site.id === (row.target_site_id ?? row.site_id))?.domains[0] ?? "";
-        return <UrlChip target={row.target} domain={domain} />;
+        return (
+          <span className="redirect-target">
+            <StudioButton
+              icon="edit"
+              variant="icon-button"
+              aria-label={editLabel}
+              title={editLabel}
+              onClick={() => setFocusRequest({ rowKey: String(row.id), columnKey: "target", edit: true, nonce: Date.now() })}
+            />
+            {row.target ? <UrlChip target={row.target} domain={domain} /> : <span className="data-grid-placeholder">/neuer-pfad</span>}
+          </span>
+        );
       },
     },
     {

@@ -573,3 +573,16 @@
     margin: 0.15rem 0 0;
   }
 }
+
+.redirect-target {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+
+  > button { flex: none; }
+  .url-chip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  @media (any-pointer: coarse) {
+    > button { min-width: 44px; min-height: 44px; }
+  }
+}
