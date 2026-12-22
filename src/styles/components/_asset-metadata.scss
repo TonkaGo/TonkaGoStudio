@@ -232,3 +232,35 @@
     background: var(--tonkago-color-success, #3a9a5b);
   }
 }
+
+.asset-notices {
+  display: grid;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-3) var(--tonkago-space-4) 0;
+}
+
+.asset-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tonkago-space-2);
+  margin: 0;
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
+  border-radius: var(--tonkago-radius-lg);
+  background: var(--tonkago-color-surface-muted);
+  overflow-wrap: anywhere;
+
+  &.is-expired {
+    border-color: var(--tonkago-color-danger);
+  }
+
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--tonkago-color-primary);
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}

@@ -71,13 +71,15 @@ export interface AssetGridFilterState {
   q: string;
   type: string;
   tag: number;
-  missing: "" | "title" | "alt" | "copyright";
+  missing: "" | "title" | "alt" | "copyright" | "license";
   updated_from: string;
   updated_to: string;
+  duplicates: boolean;
+  license: "" | "expired" | "soon";
 }
 
 export const EMPTY_OBJECT_FILTER: ObjectGridFilterState = { class: "", q: "", published: "", tag: 0, conditions: [], order: "" };
-export const EMPTY_ASSET_FILTER: AssetGridFilterState = { q: "", type: "", tag: 0, missing: "", updated_from: "", updated_to: "" };
+export const EMPTY_ASSET_FILTER: AssetGridFilterState = { q: "", type: "", tag: 0, missing: "", updated_from: "", updated_to: "", duplicates: false, license: "" };
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -115,8 +117,10 @@ export function parseAssetFilter(value: unknown): AssetGridFilterState {
     q: text(source.q),
     type: text(source.type),
     tag: id(source.tag),
-    missing: oneOf(source.missing, ["title", "alt", "copyright"] as const),
+    missing: oneOf(source.missing, ["title", "alt", "copyright", "license"] as const),
     updated_from: text(source.updated_from),
     updated_to: text(source.updated_to),
+    duplicates: source.duplicates === true,
+    license: oneOf(source.license, ["expired", "soon"] as const),
   };
 }

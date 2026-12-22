@@ -30,6 +30,7 @@ import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useSdkStore } from "../sdk/sdkStore";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
+import { useToastStore } from "../ui/toastStore";
 import { uiAlert, uiConfirmDelete, uiPrompt } from "../ui/dialogs";
 import { beginTreeDrag, endTreeDrag, treeDrop } from "./treeDrop";
 import { Icon } from "../ui/Icon";
@@ -210,6 +211,7 @@ export async function uploadFilesTo(
       detail: { files: list.map((file, index) => `${index + 1}. ${file.webkitRelativePath || file.name}`) },
     }),
   );
+  const duplicates: string[] = [];
   try {
     for (let index = 0; index < list.length; index++) {
       const file = list[index];
@@ -243,7 +245,7 @@ export async function uploadFilesTo(
           ? file.webkitRelativePath.slice(0, file.webkitRelativePath.lastIndexOf("/"))
           : "";
         const target = relativeDir ? await ensureSubFolder(relativeDir) : parentId;
-        await uploadAsset(csrfToken, target, file, (fraction) => {
+        const uploaded = await uploadAsset(csrfToken, target, file, (fraction) => {
           window.dispatchEvent(
             new CustomEvent("tonkago:upload-progress", {
               detail: { file: label, index, total: list.length, status: "uploading", progress: fraction },
@@ -255,6 +257,7 @@ export async function uploadFilesTo(
             detail: { file: label, index, total: list.length, status: "done" },
           }),
         );
+        if (uploaded.duplicates?.length) duplicates.push(`${label} = ${uploaded.duplicates[0].path}`);
         // Show the new file in the navigation right away instead of
         // only after the whole queue finished.
         notifyTreeChanged();
@@ -281,6 +284,10 @@ export async function uploadFilesTo(
     }
   } finally {
     window.removeEventListener("tonkago:upload-cancel", onCancel);
+    if (duplicates.length > 0) {
+      const more = duplicates.length > 3 ? " …" : "";
+      useToastStore.getState().push(translateText("assets.upload_duplicates", { count: duplicates.length, files: duplicates.slice(0, 3).join(", ") + more }), "info");
+    }
     window.dispatchEvent(
       new CustomEvent("tonkago:upload-finished", { detail: { cancelled: controller.signal.aborted } }),
     );

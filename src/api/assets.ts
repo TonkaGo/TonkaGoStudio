@@ -25,6 +25,13 @@ export interface Asset {
   updated_at: string;
   // Grid only: storage footprint (folders sum everything below them).
   usage?: AssetUsage;
+  // Single asset and upload only: other files with the same content.
+  duplicates?: AssetDuplicate[];
+}
+
+export interface AssetDuplicate {
+  id: number;
+  path: string;
 }
 
 export interface AssetUsage {
@@ -83,6 +90,8 @@ export async function assetGrid(params: {
   missing?: string;
   updated_from?: string;
   updated_to?: string;
+  duplicates?: boolean;
+  license?: string;
 }): Promise<AssetGridResult> {
   const search = new URLSearchParams();
   if (params.parent_id != null) search.set("parent_id", String(params.parent_id));
@@ -96,6 +105,8 @@ export async function assetGrid(params: {
   if (params.missing) search.set("missing", params.missing);
   if (params.updated_from) search.set("updated_from", params.updated_from);
   if (params.updated_to) search.set("updated_to", params.updated_to);
+  if (params.duplicates) search.set("duplicates", "true");
+  if (params.license) search.set("license", params.license);
   return apiJson<AssetGridResult>(`/assets/grid?${search.toString()}`);
 }
 
@@ -480,6 +491,9 @@ export interface AssetMetadata {
   /** Localized; a plain string (legacy) applies to every language. */
   title?: LocalizedAssetText;
   copyright?: string;
+  license?: string;
+  /** Last valid day of the licence, YYYY-MM-DD. */
+  license_until?: string;
   /** Where an imported image came from. */
   source_url?: string;
   focus_x?: number;

@@ -234,6 +234,15 @@ export function AssetMetadataPanel({
                 </span>
               )}
             </label>
+            <label className="studio-field">
+              <span className="studio-field-label">{t("assets.license")}</span>
+              <StudioInput value={metadata.license ?? ""} placeholder="CC BY 4.0" onChange={(event) => onPatch({ license: event.target.value })} />
+            </label>
+            <label className="studio-field">
+              <span className="studio-field-label">{t("assets.license_until")}</span>
+              <StudioInput type="date" value={metadata.license_until ?? ""} onChange={(event) => onPatch({ license_until: event.target.value })} />
+              <span className="studio-field-hint">{t("assets.license_hint")}</span>
+            </label>
           </div>
         </section>
 
@@ -399,6 +408,8 @@ export function cleanAssetMetadata(metadata: AssetMetadata): AssetMetadata {
   };
   const next: AssetMetadata = { ...metadata };
   next.alt = compact(metadata.alt);
+  next.license = metadata.license?.trim() || undefined;
+  next.license_until = metadata.license_until || undefined;
   if (metadata.title !== undefined) next.title = compact(localizedAssetMap(metadata.title));
   if (metadata.seo_description !== undefined) next.seo_description = compact(localizedAssetMap(metadata.seo_description));
   if (metadata.custom) {
