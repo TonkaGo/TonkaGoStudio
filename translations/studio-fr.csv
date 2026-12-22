@@ -2185,3 +2185,14 @@ studio;objects.completeness_hint;État du dernier enregistrement.
 studio;objects.completeness_missing;Manquant
 studio;objects.completeness_invalid;Enfreint une règle
 studio;objects.completeness_done;Complet
+studio;assets.license;Licence
+studio;assets.license_until;Licence valable jusqu’au
+studio;assets.license_hint;Les administrateurs et la personne ayant téléversé le fichier sont avertis 30 jours avant la fin et après l’expiration. Le fichier reste disponible.
+studio;assets.license_valid;Licence valable
+studio;assets.license_soon;Expire dans les 30 jours
+studio;assets.license_expired;Expirée
+studio;assets.license_ends_on;La licence expire le {date}.
+studio;assets.license_expired_on;La licence a expiré le {date}.
+studio;assets.duplicates_found;Même contenu que :
+studio;assets.only_duplicates;Doublons uniquement
+studio;assets.upload_duplicates;{count} fichier(s) existent déjà : {files}

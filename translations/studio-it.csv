@@ -2185,3 +2185,14 @@ studio;objects.completeness_hint;Stato dell’ultimo salvataggio.
 studio;objects.completeness_missing;Mancante
 studio;objects.completeness_invalid;Viola una regola
 studio;objects.completeness_done;Completo
+studio;assets.license;Licenza
+studio;assets.license_until;Licenza valida fino al
+studio;assets.license_hint;Gli amministratori e chi ha caricato il file vengono avvisati 30 giorni prima della fine e dopo la scadenza. Il file resta disponibile.
+studio;assets.license_valid;Licenza valida
+studio;assets.license_soon;Scade entro 30 giorni
+studio;assets.license_expired;Scaduta
+studio;assets.license_ends_on;La licenza scade il {date}.
+studio;assets.license_expired_on;La licenza è scaduta il {date}.
+studio;assets.duplicates_found;Stesso contenuto di:
+studio;assets.only_duplicates;Solo duplicati
+studio;assets.upload_duplicates;{count} file esistono già: {files}

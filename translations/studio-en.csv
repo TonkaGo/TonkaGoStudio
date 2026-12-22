@@ -2185,3 +2185,14 @@ studio;objects.completeness_hint;Based on the last saved state.
 studio;objects.completeness_missing;Missing
 studio;objects.completeness_invalid;Breaks a rule
 studio;objects.completeness_done;Complete
+studio;assets.license;Licence
+studio;assets.license_until;Licence valid until
+studio;assets.license_hint;Administrators and the uploader are notified 30 days before the end and when it has passed. The file stays available.
+studio;assets.license_valid;Licence valid
+studio;assets.license_soon;Ends within 30 days
+studio;assets.license_expired;Expired
+studio;assets.license_ends_on;The licence ends on {date}.
+studio;assets.license_expired_on;The licence ended on {date}.
+studio;assets.duplicates_found;Same content as:
+studio;assets.only_duplicates;Only duplicates
+studio;assets.upload_duplicates;{count} file(s) already exist: {files}

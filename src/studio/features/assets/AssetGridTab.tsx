@@ -4,6 +4,8 @@
 // renamed right in the cell; other cells open the asset on double-click.
 // Right-click (or the row's more button) shows the same context menu
 // as the asset tree; CSV actions stay hidden in asset views.
+import { StudioCheckbox } from "../../ui/StudioFormElements";
+import { LicensePill } from "./assetLicense";
 import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -89,7 +91,7 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
-  const [extra, setExtra] = useState({ tag: 0, missing: "", updated_from: "", updated_to: "" } as Omit<AssetGridFilterState, "q" | "type">);
+  const [extra, setExtra] = useState({ tag: 0, missing: "", updated_from: "", updated_to: "", duplicates: false, license: "" } as Omit<AssetGridFilterState, "q" | "type">);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [languages, setLanguages] = useState<Language[]>([]);
   useEffect(() => {
@@ -296,6 +298,14 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
       align: "end",
       render: (asset) => (asset.usage ? formatSize(asset.usage.storage_bytes) : ""),
     },
+    {
+      key: "license_until",
+      header: t("assets.license_until"),
+      hidden: true,
+      width: 140,
+      sortable: false,
+      render: (asset) => <LicensePill until={asset.metadata?.license_until} />,
+    },
     ...(isAdmin ? [{
       key: "linked", header: t("grid.linked"), width: 130,
       render: (row: Asset) => <LinkedCell linked={row.type === "folder" ? null : row.usage?.linked} />,
@@ -317,6 +327,8 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
     { name: "alt", label: t("grid.meta_alt"), type: "input", localized: true },
     { name: "seo_description", label: t("grid.meta_seo_description"), type: "textarea", localized: true },
     { name: "copyright", label: t("grid.meta_copyright"), type: "input" },
+    { name: "license", label: t("assets.license"), type: "input" },
+    { name: "license_until", label: t("assets.license_until"), type: "date" },
   ];
   const empty = folder && !query.trim() && !typeFilter && activeExtras === 0 ? t("assets.empty_folder_hint") : t("assets.none_found");
 
@@ -383,9 +395,29 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
                       { value: "title", label: t("grid.meta_title") },
                       { value: "alt", label: t("grid.meta_alt") },
                       { value: "copyright", label: t("grid.meta_copyright") },
+                      { value: "license", label: t("assets.license") },
                     ]}
                     onChange={(missing) => change({ missing: missing as AssetGridFilterState["missing"] })}
                   />
+                </div>
+                <div className="field">
+                  <span>{t("assets.license")}</span>
+                  <StudioSelect
+                    value={draft.license}
+                    ariaLabel={t("assets.license")}
+                    options={[
+                      { value: "", label: t("common.all") },
+                      { value: "soon", label: t("assets.license_soon") },
+                      { value: "expired", label: t("assets.license_expired") },
+                    ]}
+                    onChange={(license) => change({ license: license as AssetGridFilterState["license"] })}
+                  />
+                </div>
+                <div className="field">
+                  <label className="class-layout-check">
+                    <StudioCheckbox checked={draft.duplicates} onChange={(event) => change({ duplicates: event.target.checked })} />
+                    {t("assets.only_duplicates")}
+                  </label>
                 </div>
                 <div className="field">
                   <span>{t("grid.updated_from")}</span>

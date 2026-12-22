@@ -30,7 +30,7 @@ describe("grid filters", () => {
   test("a broken saved filter falls back to defaults", () => {
     expect(parseObjectFilter({ class: 5, tag: -1, published: "maybe", conditions: [null, { field: "a" }, { field: "a", op: "empty", value: 3 }] }))
       .toEqual({ class: "", q: "", published: "", tag: 0, order: "", conditions: [{ field: "a", op: "empty" }] });
-    expect(parseAssetFilter(null)).toEqual({ q: "", type: "", tag: 0, missing: "", updated_from: "", updated_to: "" });
+    expect(parseAssetFilter(null)).toEqual({ q: "", type: "", tag: 0, missing: "", updated_from: "", updated_to: "", duplicates: false, license: "" });
     expect(parseAssetFilter({ missing: "alt", tag: 4 })).toMatchObject({ missing: "alt", tag: 4 });
   });
 });

@@ -45,6 +45,7 @@ import { ZoomBar } from "../../ui/ZoomBar";
 import { AssetMetadataPanel, cleanAssetMetadata } from "./AssetMetadataPanel";
 import { assetSections, type Section } from "./assetSections";
 import { AssetGridTab } from "./AssetGridTab";
+import { AssetNotices } from "./assetLicense";
 import { ImageEditor, type ImageEditOperation } from "./ImageEditor";
 import { EditorShell } from "../../ui/EditorShell";
 import { ReloadButton } from "../../ui/ReloadButton";
@@ -303,7 +304,7 @@ export function AssetTab({ assetId }: Props) {
       const payload = cleanAssetMetadata(metadata);
       const updated = await updateAssetMetadata(csrfToken ?? "", assetId, payload);
       setMetadata(payload);
-      setAsset(updated);
+      setAsset({ ...updated, duplicates: updated.duplicates ?? asset?.duplicates });
       setVersions(await listAssetVersions(assetId));
       useToastStore.getState().push(t("assets.meta_saved"), "success");
       setDirty(activeKey, false);
@@ -448,6 +449,7 @@ export function AssetTab({ assetId }: Props) {
         <div id="asset-panel-content" className="asset-panel-content" role="tabpanel">
           <div className={`asset-edit-layout${downloadOpen ? "" : " asset-edit-layout-collapsed"}`}>
             <div className="asset-edit-main">
+              <AssetNotices until={asset.metadata?.license_until} duplicates={asset.duplicates ?? []} />
         <div className="asset-content">
           {section === "vorschau" && (
             <div className="asset-preview-viewport">

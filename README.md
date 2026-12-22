@@ -203,6 +203,10 @@ a new version; the original is kept.
 Thumbnails for the website are set up under **Administration → Media**: size,
 crop, format, quality and separate variants for small screens.
 
+The metadata of a file include its **Licence** and the last valid day. Notices on the
+asset page show a licence that ends within 30 days or has ended, and other files with
+the same content. The list filters by both.
+
 ### Structured data
 
 Recurring content such as products, people or events is stored as objects. A
