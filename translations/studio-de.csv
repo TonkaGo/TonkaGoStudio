@@ -2074,3 +2074,18 @@ studio;storage.review;Davon zu prüfende Vorschauen
 studio;assets.export_folder;CSV-Export (Ordner)
 studio;settings.smtp_profile;SMTP-Server
 studio;settings.smtp_inherit;Standardserver verwenden
+studio;eventlog.message.security.user_create;Benutzer angelegt
+studio;eventlog.message.security.user_update;Benutzer geändert
+studio;eventlog.message.security.user_password_reset;Passwort eines Benutzers zurückgesetzt
+studio;eventlog.message.security.user_twofa_reset;Zwei-Faktor-Anmeldung eines Benutzers zurückgesetzt
+studio;eventlog.message.security.role_create;Rolle angelegt
+studio;eventlog.message.security.role_update;Rolle geändert
+studio;eventlog.message.security.role_delete;Rolle gelöscht
+studio;eventlog.message.security.role_assign;Rolle zugewiesen
+studio;eventlog.message.security.role_unassign;Rolle entzogen
+studio;eventlog.message.security.password_change;Eigenes Passwort geändert
+studio;eventlog.message.security.email_change;Eigene E-Mail-Adresse geändert
+studio;eventlog.message.security.twofa_email;Anmeldung mit E-Mail-Code umgestellt
+studio;eventlog.message.security.passkey_add;Passkey hinzugefügt
+studio;eventlog.message.security.passkey_delete;Passkey gelöscht
+studio;roles.global_rights_hint;Klassen und Sprachen gelten für die ganze Installation. Eine Website-Auswahl begrenzt das Verwalten von Klassen und Sprachen nicht.

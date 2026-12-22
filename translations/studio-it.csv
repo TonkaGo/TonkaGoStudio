@@ -2002,3 +2002,18 @@ studio;storage.review;Di cui anteprime da verificare
 studio;assets.export_folder;Esporta cartella in CSV
 studio;settings.smtp_profile;Server SMTP
 studio;settings.smtp_inherit;Usa il server predefinito
+studio;eventlog.message.security.user_create;Utente creato
+studio;eventlog.message.security.user_update;Utente modificato
+studio;eventlog.message.security.user_password_reset;Password di un utente reimpostata
+studio;eventlog.message.security.user_twofa_reset;Autenticazione a due fattori di un utente reimpostata
+studio;eventlog.message.security.role_create;Ruolo creato
+studio;eventlog.message.security.role_update;Ruolo modificato
+studio;eventlog.message.security.role_delete;Ruolo eliminato
+studio;eventlog.message.security.role_assign;Ruolo assegnato
+studio;eventlog.message.security.role_unassign;Ruolo revocato
+studio;eventlog.message.security.password_change;Propria password modificata
+studio;eventlog.message.security.email_change;Proprio indirizzo e-mail modificato
+studio;eventlog.message.security.twofa_email;Accesso con codice e-mail modificato
+studio;eventlog.message.security.passkey_add;Passkey aggiunta
+studio;eventlog.message.security.passkey_delete;Passkey eliminata
+studio;roles.global_rights_hint;Classi e lingue valgono per l’intera installazione. Una selezione di siti non limita i diritti di gestirle.

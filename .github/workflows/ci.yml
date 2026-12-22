@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  studio:
+    name: typecheck, tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # The API types come from the OpenAPI file of the Core.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: TonkaGo/TonkaGoCore
+          path: .core
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Generated API types are up to date
+        env:
+          TONKAGO_CORE_DIR: .core
+        run: bun run codegen && git diff --exit-code src/api/schema.d.ts
+      - run: bun run typecheck
+      - name: Unit tests
+        run: bun run test
+      - run: bun run build
+      - name: Generated catalog is up to date
+        run: git diff --exit-code src/studio/i18n/catalog.ts
