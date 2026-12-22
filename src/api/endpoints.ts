@@ -11,13 +11,14 @@ import type {
   ObjectNode,
   PasskeyInfo,
   SessionResponse,
+  TwoFactorRequired,
   VersionResult,
 } from "./types";
 
 // --- auth ---
 
-export async function login(username: string, password: string): Promise<SessionResponse> {
-  return apiJson<SessionResponse>("/auth/login", {
+export async function login(username: string, password: string): Promise<SessionResponse | TwoFactorRequired> {
+  return apiJson<SessionResponse | TwoFactorRequired>("/auth/login", {
     method: "POST",
     body: JSON.stringify({ username, password }),
   });

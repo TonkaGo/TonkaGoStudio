@@ -176,7 +176,7 @@ export function LoginView() {
         )}
         {pendingTwoFactor ? (
           <div className="login-two-factor">
-            <p>{t("login.two_factor_hint")}</p>
+            <p>{showEmailStep && showPasskeyStep ? t("login.two_factor_hint") : showEmailStep ? t("login.email_code") : t("login.with_passkey")}</p>
             {showEmailStep && (
               <form onSubmit={(event) => void submitCode(event)}>
                 <label>
