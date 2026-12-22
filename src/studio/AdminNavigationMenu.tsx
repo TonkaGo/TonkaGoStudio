@@ -74,6 +74,7 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
       links: [
         { label: t("languages.title"), title: t("languages.title"), kind: "language-list", ref: 0 },
         { label: t("translations.nav"), title: t("translations.nav"), kind: "translations", ref: 0 },
+        { label: t("translation_status.title"), title: t("translation_status.title"), kind: "translation-status", ref: 0 },
       ],
     },
     {

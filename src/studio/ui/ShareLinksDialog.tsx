@@ -6,7 +6,7 @@ import { createShareLink, deleteShareLink, listShareLinks, type ShareKind, type 
 import { useAuthStore } from "../auth/authStore";
 import { useT } from "../i18n";
 import { messageOf } from "../shared/messages";
-import { shareEnd, shareRange } from "../shared/shareRange";
+import { shareEnd, shareEndValid, shareRange } from "../shared/shareRange";
 import { DateTimePicker } from "./DateTimePicker";
 import { uiConfirm } from "./dialogs";
 import { Icon } from "./Icon";
@@ -16,8 +16,8 @@ import { pushErrorToast, useToastStore } from "./toastStore";
 
 const MIN_PASSWORD = 8;
 
-const endDay = (value: string) =>
-  new Date(value).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: "medium" });
+const endTime = (value: string) =>
+  new Date(value).toLocaleString(document.documentElement.lang || undefined, { dateStyle: "medium", timeStyle: "short" });
 
 interface Props {
   kind: ShareKind;
@@ -82,7 +82,7 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
     }
   };
 
-  const dateWrong = !until || until < range.min || until > range.max;
+  const dateWrong = !shareEndValid(until, new Date());
   const passwordShort = password !== "" && [...password].length < MIN_PASSWORD;
 
   return (
@@ -100,8 +100,8 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
               </label>
               <div className="share-links-row">
                 <div className="field">
-                  <span>{t("share.valid")}</span>
-                  <DateTimePicker value={until} min={range.min} max={range.max} ariaLabel={t("share.valid")} disabled={busy} onChange={setUntil} />
+                  <span>{t("share.valid_until")}</span>
+                  <DateTimePicker mode="datetime" value={until} min={range.min} max={range.max} ariaLabel={t("share.valid_until")} disabled={busy} onChange={setUntil} />
                 </div>
                 <label className="field">
                   <span>{t("share.password")}</span>
@@ -109,7 +109,7 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
                     placeholder={t("share.password_optional")} onChange={(event) => setPassword(event.target.value)} />
                 </label>
               </div>
-              {dateWrong && <p className="hint">{t("share.date_range", { count: range.days })}</p>}
+              {dateWrong && <p className="hint">{t("share.time_range", { count: range.days })}</p>}
               {passwordShort && <p className="hint">{t("share.password_short")}</p>}
               <StudioButton type="submit" variant="primary" busy={busy} disabled={links === null || passwordShort || dateWrong}>{t("share.create")}</StudioButton>
             </form>
@@ -135,7 +135,7 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
                         </span>
                         <div>
                           <strong>{link.label || t("share.unnamed")}</strong>
-                          <small>{t("share.details", { date: endDay(link.expires_at), user: link.created_by, count: link.uses })}</small>
+                          <small>{t("share.details", { date: endTime(link.expires_at), user: link.created_by, count: link.uses })}</small>
                         </div>
                         <button type="button" className="icon-button" disabled={busy} title={t("share.delete")} aria-label={`${t("share.delete")} ${link.label}`} onClick={() => void remove(link)}>
                           <Icon name="delete" aria-hidden />

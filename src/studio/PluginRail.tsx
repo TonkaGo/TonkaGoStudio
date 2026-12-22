@@ -37,6 +37,7 @@ export const ADMIN_RAIL_SPECS: AdminRailSpec[] = [
   { kind: "predefined-properties", labelKey: "properties.nav", icon: "science", permission: "classes.manage" },
   { kind: "language-list", labelKey: "languages.title", icon: "language", permission: "languages.manage" },
   { kind: "translations", labelKey: "translations.nav", icon: "translate", permission: "" },
+  { kind: "translation-status", labelKey: "translation_status.title", icon: "g_translate", permission: "" },
   { kind: "users", labelKey: "users.nav", icon: "group", permission: "users.manage" },
   { kind: "roles", labelKey: "roles.nav", icon: "lock", permission: "users.manage" },
   { kind: "thumbnails", labelKey: "thumbnails.nav", icon: "image", permission: "" },

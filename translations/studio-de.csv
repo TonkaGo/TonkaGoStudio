@@ -2202,8 +2202,8 @@ studio;share.hint_document;Wer den Link hat, sieht den gespeicherten Entwurf die
 studio;share.hint_asset;Wer den Link hat, öffnet diese Datei ohne Konto, bis der Link endet.
 studio;share.label;Bezeichnung
 studio;share.label_placeholder;Zum Beispiel der Empfänger
-studio;share.valid;Gültig bis
-studio;share.date_range;Wählen Sie einen Tag ab heute, höchstens {count} Tage im Voraus.
+studio;share.valid_until;Gültig bis
+studio;share.time_range;Wählen Sie einen Zeitpunkt ab jetzt, höchstens {count} Tage im Voraus.
 studio;share.password;Passwort
 studio;share.password_optional;Optional
 studio;share.password_short;Das Passwort braucht mindestens 8 Zeichen.
@@ -2218,3 +2218,28 @@ studio;share.details;Bis {date} · {user} · {count}× geöffnet
 studio;share.no_password;Ohne Passwort
 studio;share.delete;Link beenden
 studio;share.delete_confirm;Der Link funktioniert dann sofort nicht mehr.
+studio;versions.compare_with;Vergleichen mit
+studio;versions.no_comparison;Kein Vergleich
+studio;versions.only_changes;Nur Änderungen
+studio;versions.no_changes;Keine Unterschiede
+studio;versions.changes_count;Änderungen: {count}
+studio;versions.formatting_only;Nur die Formatierung wurde geändert
+studio;translation_status.title;Übersetzungsstatus
+studio;translation_status.missing;Fehlt
+studio;translation_status.unchecked;Nicht geprüft
+studio;translation_status.outdated;Veraltet
+studio;translation_status.current;Aktuell
+studio;translation_status.open;Alle offenen
+studio;translation_status.all_languages;Alle Sprachen
+studio;translation_status.source;Ausgangsseite
+studio;translation_status.source_language;Ausgangssprache
+studio;translation_status.language;Sprache
+studio;translation_status.translation;Übersetzung
+studio;translation_status.source_changed;Ausgangsseite geändert
+studio;translation_status.checked;Geprüft
+studio;translation_status.checked_by;Geprüft von
+studio;translation_status.confirm;Als aktuell markieren
+studio;translation_status.confirmed;{path} ist als aktuell markiert.
+studio;translation_status.this_page;Diese Seite
+studio;translation_status.truncated;Nur die ersten {count} Einträge werden angezeigt.
+studio;translation_status.none;Keine offenen Übersetzungen

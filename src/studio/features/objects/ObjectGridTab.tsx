@@ -5,6 +5,7 @@
 // localized fields edit the chosen language. Read-only cells open the
 // object on double-click/Enter. Column choice is per user and class;
 // CSV export/import and batch delete stay in the toolbar.
+import { workingData } from "./objectWorkingData";
 import { StudioButton } from "../../ui/StudioButton";
 import { useT } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -290,7 +291,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
       const overrides = withField(detail.inheritance.overrides, field, language, stored);
       await saveInheritedObject(csrfToken ?? "", row.id, overrides, baseVersion);
     } else {
-      const data = withField(isRecord(detail.object.data) ? detail.object.data : {}, field, language, stored);
+      const data = withField(workingData(detail), field, language, stored);
       await saveObject(csrfToken ?? "", row.id, data, baseVersion);
     }
     setRows((current) => current.map((candidate) => (

@@ -7,11 +7,13 @@
 // with a diff against the current values.
 import { StudioButton } from "../../ui/StudioButton";
 import { useT, useI18nStore } from "../../i18n";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import {
   deleteDocumentVersion,
+  getDocumentVersionData,
   listDocumentVersions,
+  type DocumentEditableRow,
   publishDocumentVersion,
 } from "../../../api/documents";
 import {
@@ -31,6 +33,12 @@ import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
 import { formatSize } from "../assets/assetDisplay";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { uiConfirm, uiConfirmDelete } from "../../ui/dialogs";
+import { StudioSelect } from "../../ui/StudioSelect";
+import { VersionCompareTable } from "./VersionCompareTable";
+import { documentValues, objectValues } from "./versionDiff";
+
+/** The other side of a comparison: a version, the open editor or none. */
+type CompareTarget = number | "current" | null;
 
 export interface VersionListItem {
   number: number;
@@ -45,7 +53,9 @@ export interface VersionListItem {
 
 interface ShellProps {
   loadVersions: () => Promise<VersionListItem[]>;
-  renderPreview: (item: VersionListItem) => ReactNode;
+  renderPreview: (item: VersionListItem, against: CompareTarget) => ReactNode;
+  /** Offers "Compare with": the open editor state or nothing by default. */
+  compare?: "current" | "none";
   renderActions?: (item: VersionListItem) => ReactNode;
   // onDelete removes one version on the server (save right needed).
   onDelete: (csrfToken: string, number: number) => Promise<void>;
@@ -54,7 +64,7 @@ interface ShellProps {
   reloadKey?: unknown;
 }
 
-function VersionHistoryShell({ loadVersions, renderPreview, renderActions, onDelete, busy, emptyText, reloadKey }: ShellProps) {
+function VersionHistoryShell({ loadVersions, renderPreview, renderActions, compare, onDelete, busy, emptyText, reloadKey }: ShellProps) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [deleting, setDeleting] = useState(false);
@@ -63,6 +73,7 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, onDel
   const [versions, setVersions] = useState<VersionListItem[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [expandedNumber, setExpandedNumber] = useState<number | null>(null);
+  const [target, setTarget] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +87,6 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, onDel
       .catch((err) => {
         if (!cancelled) {
           pushErrorToast(messageOf(err));
-          pushErrorToast(messageOf(err));
         }
       });
     return () => {
@@ -87,6 +97,10 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, onDel
   }, [reloadKey]);
 
   const selectedItem = versions.find((v) => v.number === selected) ?? null;
+
+  // A deleted or just selected version cannot be the other side.
+  const other = versions.find((v) => String(v.number) === target && v.number !== selected)?.number ?? null;
+  const against: CompareTarget = other ?? (compare === "current" ? "current" : null);
 
   // The newest version is the working state and the live one is online:
   // the server keeps both, so they have no delete button.
@@ -181,8 +195,25 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, onDel
             <div className="document-version-stage-head">
               <strong>{selectedItem ? `${t("documents.version")} ${selectedItem.number}` : "—"}</strong>
               {selectedItem?.metaLabel && <span className="hint">{selectedItem.metaLabel}</span>}
+              {compare && selectedItem && (
+                <div className="document-version-compare-select">
+                  <span>{t("versions.compare_with")}</span>
+                  <StudioSelect
+                    ariaLabel={t("versions.compare_with")}
+                    value={other === null ? "" : String(other)}
+                    options={[
+                      { value: "", label: t(compare === "current" ? "versions.current" : "versions.no_comparison") },
+                      ...versions.filter((v) => v.number !== selected).map((v) => ({
+                        value: String(v.number),
+                        label: `${t("documents.version")} ${v.number} · ${new Date(v.createdAt).toLocaleDateString(locale)}`,
+                      })),
+                    ]}
+                    onChange={setTarget}
+                  />
+                </div>
+              )}
             </div>
-            {selectedItem ? renderPreview(selectedItem) : <p className="hint">{t("documents.version_preview_loading")}</p>}
+            {selectedItem ? renderPreview(selectedItem, against) : <p className="hint">{t("documents.version_preview_loading")}</p>}
           </div>
         </div>
       )}
@@ -232,6 +263,53 @@ function DocumentVersionPreview({ documentId, number, title }: { documentId: num
       title={title}
       onError={() => setFailed(true)}
     />
+  );
+}
+
+// DocumentVersionCompare shows two versions of a page side by side and
+// the changed contents below.
+function DocumentVersionCompare({ documentId, before, after, title }: { documentId: number; before: number; after: number; title: string }) {
+  const t = useT();
+  const [loaded, setLoaded] = useState<{ key: string; before: DocumentEditableRow[]; after: DocumentEditableRow[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const key = `${documentId}:${before}:${after}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    setFailed(false);
+    void Promise.all([getDocumentVersionData(documentId, before), getDocumentVersionData(documentId, after)])
+      .then(([left, right]) => {
+        if (!cancelled) setLoaded({ key, before: left, after: right });
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [documentId, before, after, key]);
+
+  const left = useMemo(() => documentValues(loaded?.before ?? []), [loaded]);
+  const right = useMemo(() => documentValues(loaded?.after ?? []), [loaded]);
+  const label = (number: number) => `${t("documents.version")} ${number}`;
+  return (
+    <div className="document-version-scroll">
+      <div className="document-version-pair">
+        {[before, after].map((number) => (
+          <section key={number} aria-label={label(number)}>
+            <strong>{label(number)}</strong>
+            <DocumentVersionPreview documentId={documentId} number={number} title={`${title} · ${label(number)}`} />
+          </section>
+        ))}
+      </div>
+      {failed ? (
+        <p role="alert" className="document-version-error">{t("documents.version_preview_failed")}</p>
+      ) : loaded?.key !== key ? (
+        <p className="hint">{t("documents.version_preview_loading")}</p>
+      ) : (
+        <VersionCompareTable before={left} after={right} beforeLabel={label(before)} afterLabel={label(after)} />
+      )}
+    </div>
   );
 }
 
@@ -308,7 +386,18 @@ export function DocumentVersionsPanel({
       emptyText={t("documents.no_versions")}
       onDelete={(token, number) => deleteDocumentVersion(token, documentId, number)}
       busy={busy || documentBusy}
-      renderPreview={(item) => <DocumentVersionPreview documentId={documentId} number={item.number} title={title} />}
+      compare="none"
+      renderPreview={(item, against) =>
+        typeof against === "number" ? (
+          <DocumentVersionCompare
+            documentId={documentId}
+            before={Math.min(item.number, against)}
+            after={Math.max(item.number, against)}
+            title={title}
+          />
+        ) : (
+          <DocumentVersionPreview documentId={documentId} number={item.number} title={title} />
+        )}
       renderActions={(item) => (
         <>
           <StudioButton icon="publish" disabled={busy || documentBusy || item.isLive} onClick={() => void publishVersion(item)}>
@@ -514,45 +603,31 @@ export function AssetVersionsPanel({
 
 // --- objects ---------------------------------------------------------
 
-function formatVersionValue(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "string") return value === "" ? "—" : value;
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
-  if (Array.isArray(value)) {
-    return value.length > 0 ? value.map((entry) => formatVersionValue(entry)).join(", ") : "—";
-  }
-  if (typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>);
-    if (entries.length > 0 && entries.every(([, v]) => v === null || ["string", "number", "boolean"].includes(typeof v))) {
-      return entries.map(([key, v]) => `${key}: ${formatVersionValue(v)}`).join(" · ");
-    }
-    return JSON.stringify(value);
-  }
-  return String(value);
-}
-
 function ObjectVersionPreview({
   objectId,
   number,
+  against,
   fields,
   currentData,
 }: {
   objectId: number;
   number: number;
+  against: CompareTarget;
   fields: ClassField[];
   currentData: Record<string, unknown>;
 }) {
   const t = useT();
-  const [data, setData] = useState<Record<string, unknown> | null>(null);
+  const other = typeof against === "number" ? against : null;
+  const [loaded, setLoaded] = useState<{ key: string; mine: Record<string, unknown>; theirs: Record<string, unknown> | null } | null>(null);
   const [failed, setFailed] = useState(false);
+  const key = `${objectId}:${number}:${other ?? ""}`;
 
   useEffect(() => {
     let cancelled = false;
-    setData(null);
     setFailed(false);
-    void getObjectVersionData(objectId, number)
-      .then((snapshot) => {
-        if (!cancelled) setData(snapshot);
+    void Promise.all([getObjectVersionData(objectId, number), other === null ? null : getObjectVersionData(objectId, other)])
+      .then(([mine, theirs]) => {
+        if (!cancelled) setLoaded({ key, mine, theirs });
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -560,49 +635,27 @@ function ObjectVersionPreview({
     return () => {
       cancelled = true;
     };
-  }, [objectId, number]);
+  }, [objectId, number, other, key]);
 
+  const mine = useMemo(() => objectValues(loaded?.mine ?? {}, fields), [loaded, fields]);
+  const theirs = useMemo(() => objectValues(loaded?.theirs ?? currentData, fields), [loaded, currentData, fields]);
   if (failed) {
     return <p role="alert" className="document-version-error">{t("documents.version_preview_failed")}</p>;
   }
-  if (!data) {
+  if (loaded?.key !== key) {
     return <p className="hint">{t("documents.version_preview_loading")}</p>;
   }
-
-  const fieldByName = new Map(fields.map((field) => [field.name, field]));
-  const ordered: string[] = [];
-  for (const field of fields) {
-    if (field.name in data || field.name in currentData) ordered.push(field.name);
-  }
-  for (const key of [...Object.keys(data), ...Object.keys(currentData)].sort()) {
-    if (!ordered.includes(key)) ordered.push(key);
-  }
-
+  const label = (value: number) => `${t("documents.version")} ${value}`;
+  const older = other !== null && other < number;
   return (
-    <table className="version-fields-table">
-      <thead>
-        <tr>
-          <th>{t("versions.field")}</th>
-          <th>{t("documents.version")} {number}</th>
-          <th>{t("versions.current")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ordered.map((key) => {
-          const mine = formatVersionValue(data[key]);
-          const theirs = formatVersionValue(currentData[key]);
-          const field = fieldByName.get(key);
-          const label = field?.title ? field.title : key;
-          return (
-            <tr key={key}>
-              <td>{label}</td>
-              <td className={mine !== theirs ? "is-changed" : undefined}>{mine}</td>
-              <td>{theirs}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="document-version-scroll">
+      <VersionCompareTable
+        before={older ? theirs : mine}
+        after={older ? mine : theirs}
+        beforeLabel={older ? label(other) : label(number)}
+        afterLabel={older ? label(number) : other === null ? t("versions.current") : label(other)}
+      />
+    </div>
   );
 }
 
@@ -650,8 +703,9 @@ export function ObjectVersionsPanel({
         onDeleted(number);
       }}
       busy={busy}
-      renderPreview={(item) => (
-        <ObjectVersionPreview objectId={objectId} number={item.number} fields={fields} currentData={currentData} />
+      compare="current"
+      renderPreview={(item, against) => (
+        <ObjectVersionPreview objectId={objectId} number={item.number} against={against} fields={fields} currentData={currentData} />
       )}
       renderActions={(item) => {
         const raw = versions.find((v) => v.number === item.number);

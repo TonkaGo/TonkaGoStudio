@@ -197,6 +197,12 @@ export interface DocumentVersion {
   created_at: string;
 }
 
+// getDocumentVersionData loads the contents of one version for the
+// comparison.
+export async function getDocumentVersionData(id: number, version: number): Promise<DocumentEditableRow[]> {
+  return (await apiJson<{ editables: DocumentEditableRow[] }>(`/documents/${id}/versions/${version}`)).editables;
+}
+
 export function listDocumentVersions(id: number): Promise<DocumentVersion[]> {
   return apiJson<DocumentVersion[]>(`/documents/${id}/versions`);
 }

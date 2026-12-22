@@ -56,6 +56,8 @@ export function pathForTab(tab: { kind: TabKind; ref: number | string }): string
       return "/admin/emails";
     case "eventlog":
       return "/admin/event-log";
+    case "translation-status":
+      return "/admin/translation-status";
     case "errorlog":
       return "/admin/error-log";
     case "notes":
@@ -156,6 +158,8 @@ export function tabFromPath(pathname: string): TabTarget | null {
       return { kind: "emails", ref: 0, title: t("emaillog.title") };
     case "event-log":
       return { kind: "eventlog", ref: 0, title: t("eventlog.title") };
+    case "translation-status":
+      return { kind: "translation-status", ref: 0, title: t("translation_status.title") };
     case "error-log":
       return { kind: "errorlog", ref: 0, title: t("errorlog.title") };
     case "notes":

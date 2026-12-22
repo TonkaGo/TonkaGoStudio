@@ -188,6 +188,8 @@ export interface ObjectDetail {
     base_version: number;
   };
   completeness?: LanguageCompleteness[] | null;
+  /** The newest saved state; object.data is the published one. */
+  working_data?: Record<string, unknown>;
   versions: Version[];
 }
 

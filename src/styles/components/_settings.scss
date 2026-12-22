@@ -586,3 +586,27 @@
     > button { min-width: 44px; min-height: 44px; }
   }
 }
+
+// Translation status: paths open the page.
+.translation-status-link {
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--tonkago-color-primary);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    background: none;
+    text-decoration: underline;
+  }
+}
+
+.translation-status-filter > * {
+  flex: 0 1 16rem;
+}

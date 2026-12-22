@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { shareEnd, shareRange } from "../src/studio/shared/shareRange";
+import { shareEnd, shareEndValid, shareRange } from "../src/studio/shared/shareRange";
 import { createShareLink, deleteShareLink, listShareLinks } from "../src/api/shareLinks";
 
 const realFetch = globalThis.fetch;
@@ -28,9 +28,11 @@ test("share links use the address of their element and send the CSRF token", asy
   expect(calls[1]!.body).toEqual({ label: "Print", password: "", expires_at: "2026-12-29T22:59:59.000Z" });
 });
 
-test("a link ends at the end of a day within 90 days", () => {
-  const range = shareRange(new Date(2026, 11, 22, 23, 30));
-  expect(range).toMatchObject({ min: "2026-12-22", suggested: "2026-12-29", max: "2027-03-22" });
-  const end = new Date(shareEnd("2026-12-29"));
-  expect([end.getDate(), end.getHours(), end.getMinutes()]).toEqual([29, 23, 59]);
+test("a link ends at a chosen time within 90 days", () => {
+  const now = new Date(2026, 11, 22, 23, 30);
+  expect(shareRange(now)).toMatchObject({ min: "2026-12-22", suggested: "2026-12-29T23:59", max: "2027-03-22" });
+  const end = new Date(shareEnd("2026-12-29T14:05"));
+  expect([end.getDate(), end.getHours(), end.getMinutes()]).toEqual([29, 14, 5]);
+  expect(["2026-12-22T23:31", "2027-03-22T23:59"].map((value) => shareEndValid(value, now))).toEqual([true, true]);
+  expect(["", "2026-12-22T23:30", "2026-12-21T12:00", "2027-03-23T00:00"].map((value) => shareEndValid(value, now))).toEqual([false, false, false, false]);
 });
