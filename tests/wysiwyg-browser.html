@@ -19,7 +19,7 @@
       .layout > .tonkago-editable-wysiwyg { font: 22px/1.5 Georgia; color: rgb(120, 10, 20); }
       .layout > .tonkago-editable-wysiwyg p { margin: 17px 0; }
       #first { width: 400px; }
-      #second { margin-top: 350px; width: 600px; }
+      #second { font-size: 0; margin-top: 350px; width: 600px; }
     </style>
     <div class="layout">
       <div id="first" class="tonkago-editable-wysiwyg"><p>Hallo Welt</p></div>
@@ -37,7 +37,14 @@
     let chooseLink;
     buildWysiwygEditor(doc, first, "<p>Hallo Welt</p>", (html) => changes.push(html),
       "Text", "80px", [], (pick) => { chooseLink = pick; }, { inline: true });
-    buildWysiwygEditor(doc, second, "", () => {}, "Leer", "80px", [], undefined, { inline: true });
+    const empty = buildWysiwygEditor(doc, second, "", () => {}, "Leer", "80px", [], undefined, { inline: true });
+    assert(second.offsetHeight >= 80 && frame.contentWindow.getComputedStyle(second).fontSize === "16px", "Collapsed empty email field");
+    empty.setHTML("<p>Text</p>");
+    assert(!second.hasAttribute("data-empty") && second.offsetHeight > 0, "Filled field lost natural height");
+    second.innerHTML = "<p><br></p>";
+    second.dispatchEvent(new Event("input"));
+    assert(second.offsetHeight >= 80, "Cleared field collapsed");
+    empty.setHTML("");
     const normal = buildWysiwygEditor(doc, doc.getElementById("normal"), "<p>Normal</p>",
       () => {}, "Normal");
     const toolbars = doc.querySelectorAll(".tonkago-wysiwyg-inline-toolbar");
