@@ -152,3 +152,7 @@ Pass the pending state of the specific action as `busy` and optionally supply a 
 `ui/StudioPager` expects one-based `page`, `pages` and `onPage`. Standard mode accepts custom status text. The `tree` variant hides itself for a single page. The `grid` variant renders into the existing footer alongside optional page-size controls. The caller still owns fetching, filtering and page size. Native bundle modules can use the [same components through `sdk.ui`](sdk-ui.md).
 
 Open `tests/buttons-pager-browser.html` through Vite for the form, busy state and pagination checks.
+
+## Editable field labels
+
+Studio resets the label inside the preview iframe so heading tracking, text transforms and shadows do not cascade into field names. Style the content in your theme and leave the editor labels to Studio.
