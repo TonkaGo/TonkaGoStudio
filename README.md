@@ -416,3 +416,11 @@ or use the right arrow to open a side panel. Use the left arrow to go
 back. Document translations can be linked, opened or detached under
 **More → Translation**. Save language changes before linking.
 Bundle actions can request a destination language and report progress.
+
+## v0.2.0-beta.1
+
+Studio targets Admin API v1 and the existing plugin SDK v1. Build independently
+with `bun install --frozen-lockfile && bun run build`. To refresh generated
+types and labels, export `TONKAGO_CORE_DIR` pointing to a matching Core
+checkout before `bun run codegen && bun run build`. Review generated diffs
+before release. The checked-in schema and catalog support standalone builds.

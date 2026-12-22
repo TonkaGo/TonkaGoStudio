@@ -240,3 +240,11 @@ ElementSelector. The SDK exposes `chooseDocumentLanguage` and `actionProgress`.
 The progress dialog can be dismissed without cancelling the request.
 Final messages are also shown through the toast system. Keep provider
 selection and translation policy in the responsible bundle.
+
+## v0.2.0-beta.1
+
+Studio targets Admin API v1 and the existing plugin SDK v1. Build independently
+with `bun install --frozen-lockfile && bun run build`. To refresh generated
+types and labels, export `TONKAGO_CORE_DIR` pointing to a matching Core
+checkout before `bun run codegen && bun run build`. Review generated diffs
+before release. The checked-in schema and catalog support standalone builds.
