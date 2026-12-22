@@ -922,6 +922,11 @@ studio;settings.save_website;Website speichern
 studio;settings.saved;Einstellungen gespeichert.
 studio;settings.section_localization;Lokalisierung & Internationalisierung
 studio;settings.section_versions;Versionen
+studio;settings.section_appearance;Darstellung
+studio;settings.default_style;Standard-Farbstil
+studio;settings.default_style_config;Aus der Konfigurationsdatei
+studio;settings.default_style_hint;Gilt auf der Anmeldeseite und für alle, die im Profil keinen eigenen Stil gewählt haben.
+studio;settings.default_style_env;Die Umgebungsvariable TONKAGO_STUDIO_STYLE legt diesen Stil fest.
 studio;settings.section_website;Website – Standard-Site
 studio;settings.sites_hint;Die übrigen Sites behalten ihre eigenen Domains und Fehlerdokumente. Die Fehlerdokument lässt sich auch per Dokumentauswahl im Dokumentenbaum setzen.
 studio;settings.source_env;Umgebung (ENV)

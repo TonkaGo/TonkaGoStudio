@@ -75,6 +75,8 @@ The profile page offers colour styles per user and browser.
 dark mode. `tests/studioStyles.test.ts` checks the contrast of each style.
 The style `tonkago` is the palette of `_variables.scss`.
 
+Administrators choose the default in the system settings (`studio.style`);
+`TONKAGO_STUDIO_STYLE` takes precedence and locks the field.
 Developers add company colours in `config/studio.yaml` of their project,
 without a Studio build. See "Studio colour styles" in `docs/deployment.md`
 of TonkaGoCore. Components must use the colour properties, fixed colours do
