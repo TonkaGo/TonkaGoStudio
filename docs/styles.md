@@ -77,7 +77,7 @@ Controls use the locally bundled material symbol font, in React about `Icon`, in
 
 - **No attachments** to foreign parts: Styles of a new component get their own file.
 - `!important` only for targeted state overrides (e.g. `.grid-row-selected`), otherwise avoid. -IFrame styles (`.tonkago-*` in the layout editor) belong in the partial of the component they inject — they ship with the studio bundle and act in the same-origin preview iframe.
-- The editable workstation injects the inline text field rules along with the other iframe editor rules; they take font and color from the customer template. The inline WYSIWYG mode does not change the styling of the actual text and shows its toolbar outside the layout flow. Empty inline editors reserve the requested minimum height (80px in document previews), including after clearing text. A computed font size of zero falls back to 16px in Studio. Set a font size on the template wrapper for delivery as well.
+- The editable workstation injects the inline text field rules along with the other iframe editor rules; they take font and color from the customer template. The inline WYSIWYG mode does not change the styling of the actual text and shows its toolbar outside the layout flow. Empty inline editors reserve the requested minimum height (80px in document previews), including after clearing text. A computed font size of zero falls back to 16px in Studio. Set a font size on the template wrapper for delivery as well. Hidden input measurement spans sit outside the viewport to avoid introducing horizontal scrolling.
 
 ## Form row spacing
 
