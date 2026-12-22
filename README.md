@@ -498,3 +498,5 @@ editor may use, together with the appropriate website and content rights.
 The website dialog and default website settings share a selector when
 multiple allowed profiles exist. Empty means inherit. Studio never needs
 the SMTP credentials. A hidden selector does not grant permission to send.
+
+Passkey registration and login require a configured HTTPS domain. See the [browser integration](docs/architecture.md#passkey-options).
