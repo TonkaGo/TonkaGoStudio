@@ -11,13 +11,13 @@ studio;assets.actions;Azioni asset
 studio;assets.alt_text_de;Testo alt (de)
 studio;assets.batch_delete_confirm;Eliminare {count} asset? Gli elementi bloccati o con dipendenze vengono rifiutati.
 studio;assets.batch_deleted;{count} asset eliminati.
-studio;assets.crop_hint;“Senza impostazioni di ritaglio, l'immagine viene ritagliata attorno al punto focale alla dimensione di destinazione. Il ritaglio può essere tagliato e incollato tra le aree.”
+studio;assets.crop_hint;Senza impostazioni di ritaglio, l'immagine viene ritagliata attorno al punto focale alla dimensione di destinazione. Il ritaglio può essere tagliato e incollato tra le aree.
 studio;assets.edit_image;Modifica immagine
 studio;assets.edit_saved_version;Modifica salvata come nuova versione.
 studio;assets.empty_folder_hint;Questa cartella è vuota. Carica file tramite la struttura o trascinali qui.
-studio;assets.focus_hint;“Punto focale: un clic imposta il punto su cui le miniature (modalità ‘focus’) vengono ritagliate in modo centrato.”
+studio;assets.focus_hint;Punto focale: un clic imposta il punto su cui le miniature (modalità ‘focus’) vengono ritagliate in modo centrato.
 studio;assets.folder_unresolved;La cartella di asset non è stata determinata.
-studio;assets.invalid_folder_path;“Il percorso della cartella asset non è valido.”
+studio;assets.invalid_folder_path;Il percorso della cartella asset non è valido.
 studio;assets.linked_objects;Oggetti
 studio;assets.meta_saved;Metadati salvati.
 studio;assets.metadata_tab;Metadati
@@ -188,7 +188,7 @@ studio;documents.asset_folder_link_denied;Le cartelle asset non possono essere c
 studio;documents.autosave_draft_offer;Esiste una bozza salvata automaticamente del {date} per questo documento. È mostrata nell'editor. Scartarla la elimina e carica l'ultimo stato salvato.
 studio;documents.autosave_draft_title;Bozza salvata automaticamente
 studio;documents.autosave_failed;Salvataggio automatico non riuscito: {error}
-studio;documents.autosave_setting_invalid;“L'impostazione AutoSave non è valida o non è disponibile.”
+studio;documents.autosave_setting_invalid;L'impostazione AutoSave non è valida o non è disponibile.
 studio;documents.body_publish_hint;"“Il corpo viene applicato alla pubblicazione; i documenti e-mail non sono pubblici.”"
 studio;documents.confirm_row_col_delete;Eliminare davvero la riga o la colonna e il suo contenuto?
 studio;documents.content_settings;Impostazioni contenuto
@@ -472,7 +472,7 @@ studio;languages.tab_title;Lingua {second}
 studio;languages.title;Lingue
 studio;layout.admin_extensions;Amministrazione ed estensioni
 studio;layout.administration;Amministrazione
-studio;layout.areas_hint;“Le aree sono predefinite nel modello. I brick si possono ordinare con trascina e rilascia e tagliare e incollare tra le aree.”
+studio;layout.areas_hint;Le aree sono predefinite nel modello. I brick si possono ordinare con trascina e rilascia e tagliare e incollare tra le aree.
 studio;layout.cache_cleared;Cache svuotata.
 studio;layout.clear_cache;Svuota cache
 studio;layout.close_nav;Chiudi navigazione
@@ -991,16 +991,16 @@ studio;thumbnails.variant_transforms_title;Trasformazioni della variante
 studio;thumbnails.variant_up;Sposta variante in alto
 studio;thumbnails.width;Larghezza
 studio;translations.add_button;Nuovo
-studio;translations.catalog_backup;“Testo di catalogo fornito (ripristinato tramite Aggiorna cataloghi)”
-studio;translations.catalog_badge;“Catalogo”
-studio;translations.catalogs_overwrite_confirm;“Sovrascrivere i testi di catalogo forniti? Le modifiche esistenti alle chiavi di catalogo andranno perdute.”
-studio;translations.catalogs_reinstalled;“Cataloghi reinstallati: {count} voci.”
-studio;translations.catalogs_update;“Aggiorna cataloghi”
+studio;translations.catalog_backup;Testo di catalogo fornito (ripristinato tramite Aggiorna cataloghi)
+studio;translations.catalog_badge;Catalogo
+studio;translations.catalogs_overwrite_confirm;Sovrascrivere i testi di catalogo forniti? Le modifiche esistenti alle chiavi di catalogo andranno perdute.
+studio;translations.catalogs_reinstalled;Cataloghi reinstallati: {count} voci.
+studio;translations.catalogs_update;Aggiorna cataloghi
 studio;translations.choose_domain;Scegli l'area
 studio;translations.cleanup;Pulisci
 studio;translations.cleanup_hint;Usa l’icona cestino di una riga per eliminare le sue traduzioni.
 studio;translations.delete_all_confirm;Eliminare “{key}” e tutte le sue versioni di lingua?
-studio;translations.delete_blocked;“Le chiavi di catalogo non possono essere eliminate.”
+studio;translations.delete_blocked;Le chiavi di catalogo non possono essere eliminate.
 studio;translations.delete_cell;Elimina {key}
 studio;translations.delete_title;Elimina traduzione
 studio;translations.deleted;Traduzione “{key}” eliminata.

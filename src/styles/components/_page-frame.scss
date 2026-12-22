@@ -536,11 +536,26 @@
   margin: 0 auto;
 }
 
+// Cards of different heights fill the columns without gaps between them.
 .studio-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
-  align-items: start;
-  gap: var(--tonkago-space-4);
+  columns: 22rem;
+  column-gap: var(--tonkago-space-4);
+  margin-bottom: calc(-1 * var(--tonkago-space-4));
+
+  > * {
+    margin-bottom: var(--tonkago-space-4);
+    break-inside: avoid;
+  }
+
+  // One card, or a wide one, takes the whole width; two share it.
+  > :only-child,
+  > .is-wide {
+    column-span: all;
+  }
+
+  &:has(> :nth-child(2):last-child) {
+    column-count: 2;
+  }
 }
 
 .studio-card {
@@ -553,11 +568,6 @@
   border-radius: var(--tonkago-radius-lg);
   background: var(--tonkago-color-surface);
   box-shadow: var(--tonkago-shadow-sm);
-
-  // Spans the whole card grid (wide tables, lists).
-  &.is-wide {
-    grid-column: 1 / -1;
-  }
 
   > header {
     display: flex;

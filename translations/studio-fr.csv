@@ -11,13 +11,13 @@ studio;assets.actions;Actions d'asset
 studio;assets.alt_text_de;Texte alt (de)
 studio;assets.batch_delete_confirm;Supprimer {count} asset(s) – Les éléments verrouillés ou avec des dépendances sont refusés.
 studio;assets.batch_deleted;{count} asset(s) supprimé(s).
-studio;assets.crop_hint;« Sans réglages de recadrage, l'image est recadrée autour du point focal à la taille cible. Le recadrage peut être coupé et collé entre les zones. »
+studio;assets.crop_hint;Sans réglages de recadrage, l'image est recadrée autour du point focal à la taille cible. Le recadrage peut être coupé et collé entre les zones.
 studio;assets.edit_image;Modifier l'image
 studio;assets.edit_saved_version;Modification enregistrée comme nouvelle version.
 studio;assets.empty_folder_hint;Ce dossier est vide. Téléversez des fichiers via l'arborescence ou déposez-les ici.
-studio;assets.focus_hint;« Point focal : un clic définit le point vers lequel les vignettes (mode “ focus ”) sont recadrées de façon centrée. »
+studio;assets.focus_hint;Point focal : un clic définit le point vers lequel les vignettes (mode “ focus ”) sont recadrées de façon centrée.
 studio;assets.folder_unresolved;Le dossier d'assets n'a pas pu être déterminé.
-studio;assets.invalid_folder_path;« Le chemin du dossier d'asset est invalide. »
+studio;assets.invalid_folder_path;Le chemin du dossier d'asset est invalide.
 studio;assets.linked_objects;Objets
 studio;assets.meta_saved;Métadonnées enregistrées.
 studio;assets.metadata_tab;Métadonnées
@@ -188,7 +188,7 @@ studio;documents.asset_folder_link_denied;Les dossiers d'asset ne peuvent pas ê
 studio;documents.autosave_draft_offer;Un brouillon enregistré automatiquement du {date} existe pour ce document. Il est affiché dans l'éditeur. L'abandonner le supprime et recharge le dernier état enregistré.
 studio;documents.autosave_draft_title;Brouillon enregistré automatiquement
 studio;documents.autosave_failed;Échec de l'enregistrement automatique : {error}
-studio;documents.autosave_setting_invalid;« Le paramètre AutoSave est invalide ou indisponible. »
+studio;documents.autosave_setting_invalid;Le paramètre AutoSave est invalide ou indisponible.
 studio;documents.body_publish_hint;"« Le corps est repris lors de la publication ; les documents e-mail ne sont pas publics. »"
 studio;documents.confirm_row_col_delete;Supprimer vraiment la ligne ou la colonne et son contenu ?
 studio;documents.content_settings;Paramètres du contenu
@@ -486,7 +486,7 @@ studio;languages.tab_title;Langue {second}
 studio;languages.title;Langues
 studio;layout.admin_extensions;Administration et extensions
 studio;layout.administration;Administration
-studio;layout.areas_hint;« Les zones sont prédéfinies dans le modèle. Les bricks peuvent être triés par glisser-déposer et coupés et collés entre les zones. »
+studio;layout.areas_hint;Les zones sont prédéfinies dans le modèle. Les bricks peuvent être triés par glisser-déposer et coupés et collés entre les zones.
 studio;layout.cache_cleared;Cache vidé.
 studio;layout.clear_cache;Vider le cache
 studio;layout.close_nav;Fermer la navigation
@@ -1005,16 +1005,16 @@ studio;thumbnails.variant_transforms_title;Transformations de la variante
 studio;thumbnails.variant_up;Déplacer la variante vers le haut
 studio;thumbnails.width;Largeur
 studio;translations.add_button;Nouveau
-studio;translations.catalog_backup;« Texte de catalogue livré (restauré par Mettre à jour les catalogues) »
-studio;translations.catalog_badge;« Catalogue »
-studio;translations.catalogs_overwrite_confirm;« Remplacer les textes de catalogue livrés ? Les modifications existantes des clés de catalogue seront perdues. »
-studio;translations.catalogs_reinstalled;« Catalogues réinstallés : {count} entrées. »
-studio;translations.catalogs_update;« Mettre à jour les catalogues »
+studio;translations.catalog_backup;Texte de catalogue livré (restauré par Mettre à jour les catalogues)
+studio;translations.catalog_badge;Catalogue
+studio;translations.catalogs_overwrite_confirm;Remplacer les textes de catalogue livrés ? Les modifications existantes des clés de catalogue seront perdues.
+studio;translations.catalogs_reinstalled;Catalogues réinstallés : {count} entrées.
+studio;translations.catalogs_update;Mettre à jour les catalogues
 studio;translations.choose_domain;Choisir le domaine
 studio;translations.cleanup;Nettoyer
 studio;translations.cleanup_hint;Utilisez l’icône corbeille d’une ligne pour supprimer ses traductions.
 studio;translations.delete_all_confirm;Supprimer « {key} » et toutes ses versions de langue ?
-studio;translations.delete_blocked;« Les clés de catalogue ne peuvent pas être supprimées. »
+studio;translations.delete_blocked;Les clés de catalogue ne peuvent pas être supprimées.
 studio;translations.delete_cell;Supprimer {key}
 studio;translations.delete_title;Supprimer la traduction
 studio;translations.deleted;Traduction « {key} » supprimée.
