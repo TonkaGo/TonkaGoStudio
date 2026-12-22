@@ -378,3 +378,12 @@ export async function copyObject(
     csrfToken,
   );
 }
+
+/** Stores the image as the picture of the signed-in user. */
+export function setAvatar(image: Blob, csrfToken: string): Promise<{ avatar: string }> {
+  return apiJson<{ avatar: string }>("/auth/me/avatar", { method: "PUT", body: image, headers: { "Content-Type": image.type } }, csrfToken);
+}
+
+export function deleteAvatar(csrfToken: string): Promise<void> {
+  return apiJson<void>("/auth/me/avatar", { method: "DELETE" }, csrfToken);
+}

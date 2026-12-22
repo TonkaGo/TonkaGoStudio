@@ -2102,3 +2102,12 @@ studio;errorlog.source;Codice sorgente
 studio;errorlog.search;Cerca messaggio, codice o dettagli
 studio;errorlog.no_results;Nessuna voce corrispondente
 studio;errorlog.none_yet;Nessun errore registrato.
+studio;imagecrop.hint;Trascina il riquadro per spostarlo e gli angoli per ridimensionarlo. Anche i tasti freccia lo spostano.
+studio;imagecrop.size;Dimensione del ritaglio
+studio;imagecrop.unreadable;Questo file non può essere letto come immagine. Usa JPEG, PNG, GIF o WebP.
+studio;profile.picture;Immagine del profilo
+studio;profile.picture_choose;Scegli un'immagine del profilo
+studio;profile.picture_remove;Rimuovi l'immagine del profilo
+studio;profile.picture_remove_confirm;Rimuovere davvero la tua immagine del profilo?
+studio;profile.picture_removed;Immagine del profilo rimossa.
+studio;profile.picture_saved;Immagine del profilo salvata.

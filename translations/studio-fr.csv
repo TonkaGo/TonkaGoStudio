@@ -2102,3 +2102,12 @@ studio;errorlog.source;Code source
 studio;errorlog.search;Rechercher message, code ou détails
 studio;errorlog.no_results;Aucune entrée correspondante
 studio;errorlog.none_yet;Aucune erreur enregistrée.
+studio;imagecrop.hint;Faites glisser le cadre pour le déplacer et ses coins pour le redimensionner. Les flèches le déplacent aussi.
+studio;imagecrop.size;Taille du cadrage
+studio;imagecrop.unreadable;Ce fichier ne peut pas être lu comme image. Utilisez JPEG, PNG, GIF ou WebP.
+studio;profile.picture;Photo de profil
+studio;profile.picture_choose;Choisir une photo de profil
+studio;profile.picture_remove;Supprimer la photo de profil
+studio;profile.picture_remove_confirm;Vraiment supprimer votre photo de profil ?
+studio;profile.picture_removed;Photo de profil supprimée.
+studio;profile.picture_saved;Photo de profil enregistrée.

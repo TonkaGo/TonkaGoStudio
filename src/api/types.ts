@@ -20,6 +20,8 @@ export interface User {
   open_tabs?: { kind: string; ref: number | string; title: string }[];
   active_tab?: string;
   persist_tabs?: boolean;
+  // Hash of the profile picture; empty without one.
+  avatar?: string;
   // Password login disabled for this user (SSO/passkey only).
   password_login_disabled?: boolean;
 }

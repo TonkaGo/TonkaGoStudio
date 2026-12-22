@@ -9,12 +9,12 @@ import { useNavigate } from "react-router-dom";
 
 import type { User } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
-import { profileInitial } from "../features/profile/profileInitial";
 import { useT } from "../i18n";
 import { messageOf } from "../shared/messages";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { Icon } from "./Icon";
 import { pushErrorToast } from "./toastStore";
+import { UserAvatar } from "./UserAvatar";
 
 export function ProfileMenu({ user }: { user: User }) {
   const t = useT();
@@ -56,12 +56,12 @@ export function ProfileMenu({ user }: { user: User }) {
         title={user.display_name || user.username}
         onClick={() => setOpen(!open)}
       >
-        {profileInitial(user)}
+        <UserAvatar user={user} />
       </button>
       {open && (
         <div className="studio-profile-menu" role="menu">
           <div className="studio-profile-head">
-            <span className="profile-avatar" aria-hidden="true">{profileInitial(user)}</span>
+            <UserAvatar user={user} className="profile-avatar" />
             <div>
               <strong>{user.display_name || user.username}</strong>
               <small>{user.email || `@${user.username}`}</small>

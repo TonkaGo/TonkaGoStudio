@@ -2102,3 +2102,12 @@ studio;errorlog.source;Código fuente
 studio;errorlog.search;Buscar mensaje, código o detalles
 studio;errorlog.no_results;Ninguna entrada coincide
 studio;errorlog.none_yet;No hay errores registrados.
+studio;imagecrop.hint;Arrastra el marco para moverlo y sus esquinas para cambiar el tamaño. Las flechas también lo mueven.
+studio;imagecrop.size;Tamaño del recorte
+studio;imagecrop.unreadable;Este archivo no se puede leer como imagen. Usa JPEG, PNG, GIF o WebP.
+studio;profile.picture;Foto de perfil
+studio;profile.picture_choose;Elegir una foto de perfil
+studio;profile.picture_remove;Eliminar la foto de perfil
+studio;profile.picture_remove_confirm;¿Eliminar de verdad tu foto de perfil?
+studio;profile.picture_removed;Foto de perfil eliminada.
+studio;profile.picture_saved;Foto de perfil guardada.

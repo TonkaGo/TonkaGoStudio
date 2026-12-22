@@ -24,6 +24,18 @@
   box-shadow: 0 0 0 4px var(--tonkago-color-surface), 0 0 0 5px var(--tonkago-color-border);
 }
 
+.profile-picture {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-3);
+}
+
+.profile-picture-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-1);
+}
+
 .profile-identity-text {
   flex: 1;
   min-width: 12rem;

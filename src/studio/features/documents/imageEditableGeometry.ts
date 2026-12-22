@@ -3,12 +3,9 @@
 // original image (percent) a thumbnail config shows, given the editable
 // crop and the asset focus point.
 
-export interface Rect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+import { fullRect, type Rect } from "../../ui/cropGeometry";
+
+export { clampRect, cropForAspect, fullRect, type Rect } from "../../ui/cropGeometry";
 
 /** The fields of a thumbnail config that shape its geometry. */
 export interface RenditionConfig {
@@ -18,19 +15,6 @@ export interface RenditionConfig {
   mode: string;
   transformations?: unknown[];
   pipeline_only?: boolean;
-}
-
-export const fullRect: Rect = { x: 0, y: 0, w: 100, h: 100 };
-
-export function clampRect(rect: Rect): Rect {
-  const w = Math.max(0, Math.min(100, rect.w));
-  const h = Math.max(0, Math.min(100, rect.h));
-  return {
-    x: Math.max(0, Math.min(100 - w, rect.x)),
-    y: Math.max(0, Math.min(100 - h, rect.y)),
-    w,
-    h,
-  };
 }
 
 function focusCropSize(srcW: number, srcH: number, targetW: number, targetH: number): [number, number] {
@@ -82,23 +66,4 @@ export function renditionFrame(
     w: (w / regionW) * region.w,
     h: (h / regionH) * region.h,
   };
-}
-
-/**
- * The largest crop with the given aspect ratio (width / height in
- * pixels), centred on the focus point (or the image centre). Without
- * an aspect the whole image.
- */
-export function cropForAspect(aspect: number | null, imageWidth: number, imageHeight: number, focus: { x: number; y: number }): Rect {
-  if (!aspect || imageWidth < 1 || imageHeight < 1) return fullRect;
-  const percentAspect = (aspect * imageHeight) / imageWidth; // w% / h%
-  let w = 100;
-  let h = w / percentAspect;
-  if (h > 100) {
-    h = 100;
-    w = h * percentAspect;
-  }
-  const centerX = focus.x === 0 && focus.y === 0 ? 50 : focus.x;
-  const centerY = focus.x === 0 && focus.y === 0 ? 50 : focus.y;
-  return clampRect({ x: centerX - w / 2, y: centerY - h / 2, w, h });
 }
