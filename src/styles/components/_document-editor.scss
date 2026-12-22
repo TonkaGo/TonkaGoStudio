@@ -1127,6 +1127,46 @@ body.is-resizing-sidebar {
   }
 }
 
+// Crop dialog for uploads (ui/ImageCropDialog).
+.image-crop {
+  display: grid;
+  gap: var(--tonkago-space-3);
+
+  .image-feature-stage > canvas {
+    display: block;
+    max-width: 100%;
+    max-height: min(50vh, 28rem);
+  }
+
+  .hint {
+    margin: 0;
+  }
+}
+
+.image-crop-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-3);
+
+  label {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+  }
+
+  input {
+    flex: 1;
+    accent-color: var(--tonkago-color-primary);
+  }
+}
+
+.image-crop-error {
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+}
+
 // Crop rectangle or visible rendition frame: everything outside dims.
 .image-feature-window {
   position: absolute;
@@ -1142,6 +1182,11 @@ body.is-resizing-sidebar {
     background-position: 33.333% 0, 0 33.333%;
     background-size: 33.333% 100%, 100% 33.333%;
     cursor: move;
+  }
+
+  &.is-round {
+    border-radius: 50%;
+    background-image: none;
   }
 
   &.is-frame {

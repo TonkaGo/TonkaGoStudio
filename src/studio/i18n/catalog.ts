@@ -2105,4 +2105,13 @@ export const EN_FALLBACK: Record<string, string> = {
 	"errorlog.search": "Search message, source or details",
 	"errorlog.no_results": "No matching entries",
 	"errorlog.none_yet": "No errors recorded.",
+	"imagecrop.hint": "Drag the frame to move it and its corners to resize it. The arrow keys move it too.",
+	"imagecrop.size": "Crop size",
+	"imagecrop.unreadable": "This file cannot be read as an image. Use JPEG, PNG, GIF or WebP.",
+	"profile.picture": "Profile picture",
+	"profile.picture_choose": "Choose a profile picture",
+	"profile.picture_remove": "Remove profile picture",
+	"profile.picture_remove_confirm": "Really remove your profile picture?",
+	"profile.picture_removed": "Profile picture removed.",
+	"profile.picture_saved": "Profile picture saved.",
 };

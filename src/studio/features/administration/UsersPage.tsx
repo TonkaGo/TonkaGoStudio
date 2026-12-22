@@ -10,11 +10,13 @@ import { apiJson } from "../../../api/client";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast } from "../../ui/toastStore";
 import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/SettingsWorkspace";
+import { UserAvatar } from "../../ui/UserAvatar";
 import { UsersTab, type UserActions } from "./UsersTab";
 
 interface UserSummary {
   id: number;
   username: string;
+  avatar?: string;
   display_name: string;
 }
 
@@ -43,7 +45,7 @@ export function UsersPage() {
       items={users.map((row) => ({
         id: row.id,
         label: row.display_name ? `${row.display_name} (${row.username})` : row.username,
-        icon: <span className="settings-avatar" aria-hidden="true">{(row.display_name || row.username).slice(0, 1).toUpperCase()}</span>,
+        icon: <UserAvatar user={row} className="settings-avatar" />,
       }))}
       activeId={activeId}
       openIds={openIds}

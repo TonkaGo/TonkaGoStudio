@@ -2102,3 +2102,12 @@ studio;errorlog.source;Source code
 studio;errorlog.search;Search message, source or details
 studio;errorlog.no_results;No matching entries
 studio;errorlog.none_yet;No errors recorded.
+studio;imagecrop.hint;Drag the frame to move it and its corners to resize it. The arrow keys move it too.
+studio;imagecrop.size;Crop size
+studio;imagecrop.unreadable;This file cannot be read as an image. Use JPEG, PNG, GIF or WebP.
+studio;profile.picture;Profile picture
+studio;profile.picture_choose;Choose a profile picture
+studio;profile.picture_remove;Remove profile picture
+studio;profile.picture_remove_confirm;Really remove your profile picture?
+studio;profile.picture_removed;Profile picture removed.
+studio;profile.picture_saved;Profile picture saved.

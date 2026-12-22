@@ -17,6 +17,7 @@ import { Icon } from "../../ui/Icon";
 import { AssetTypePlaceholder } from "../../ui/AssetThumb";
 import { AssetErrorPlaceholder } from "../../ui/AssetErrorPlaceholder";
 import { clampRect, type Rect } from "../documents/imageEditableGeometry";
+import { resizeRect } from "../../ui/cropGeometry";
 import { useSdkStore, type ModuleImageToolPreset } from "../../sdk/sdkStore";
 import { useAuthStore } from "../../auth/authStore";
 import { ImageAiBar } from "./ImageAiBar";
@@ -380,20 +381,7 @@ export function ImageEditor({ assetId, label, version = "", busy, onChange, onSa
     if (!rect || !rect.width || !rect.height) return { x: 0, y: 0 };
     return { x: clamp(((event.clientX - rect.left) / rect.width) * 100), y: clamp(((event.clientY - rect.top) / rect.height) * 100) };
   };
-  const resized = (origin: Rect, handle: Handle, point: Point): Rect => {
-    const anchorX = handle.includes("w") ? origin.x + origin.w : origin.x;
-    const anchorY = handle.includes("n") ? origin.y + origin.h : origin.y;
-    let w = Math.max(0.5, Math.abs(point.x - anchorX));
-    let h = Math.max(0.5, Math.abs(point.y - anchorY));
-    if (percentAspect) {
-      h = w / percentAspect;
-      const maxH = handle.includes("n") ? anchorY : 100 - anchorY;
-      if (h > maxH) { h = maxH; w = h * percentAspect; }
-      const maxW = handle.includes("w") ? anchorX : 100 - anchorX;
-      if (w > maxW) { w = maxW; h = w / percentAspect; }
-    }
-    return { x: handle.includes("w") ? anchorX - w : anchorX, y: handle.includes("n") ? anchorY - h : anchorY, w, h };
-  };
+  const resized = (origin: Rect, handle: Handle, point: Point) => resizeRect(origin, handle, point, percentAspect);
   const drawn = (start: Point, current: Point): Rect => {
     const handle = `${current.y < start.y ? "n" : "s"}${current.x < start.x ? "w" : "e"}` as Handle;
     return resized({ x: start.x, y: start.y, w: 0, h: 0 }, handle, current);

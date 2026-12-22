@@ -2102,3 +2102,12 @@ studio;errorlog.source;Codestelle
 studio;errorlog.search;Meldung, Codestelle oder Details suchen
 studio;errorlog.no_results;Keine passenden Einträge
 studio;errorlog.none_yet;Keine Fehler aufgezeichnet.
+studio;imagecrop.hint;Ziehe den Rahmen zum Verschieben und die Ecken zum Vergrößern oder Verkleinern. Die Pfeiltasten verschieben ihn ebenfalls.
+studio;imagecrop.size;Ausschnitt
+studio;imagecrop.unreadable;Diese Datei lässt sich nicht als Bild lesen. Verwende JPEG, PNG, GIF oder WebP.
+studio;profile.picture;Profilbild
+studio;profile.picture_choose;Profilbild auswählen
+studio;profile.picture_remove;Profilbild entfernen
+studio;profile.picture_remove_confirm;Dein Profilbild wirklich entfernen?
+studio;profile.picture_removed;Profilbild entfernt.
+studio;profile.picture_saved;Profilbild gespeichert.

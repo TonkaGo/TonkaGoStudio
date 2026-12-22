@@ -24,7 +24,7 @@ import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useStudioTheme } from "../../ui/useStudioTheme";
 import { useTabsStore } from "../../workspace/tabsStore";
-import { profileInitial } from "./profileInitial";
+import { ProfilePicture } from "./ProfilePicture";
 import { StylePicker } from "./StylePicker";
 
 const TAB_KEY = "profile:0";
@@ -235,7 +235,7 @@ export function ProfilePage() {
     >
       <div className="studio-page">
         <section className="profile-identity">
-          <span className="profile-avatar profile-avatar-lg" aria-hidden="true">{profileInitial(user)}</span>
+          <ProfilePicture user={user} />
           <div className="profile-identity-text">
             <h3>{user.display_name || user.username}</h3>
             <p>

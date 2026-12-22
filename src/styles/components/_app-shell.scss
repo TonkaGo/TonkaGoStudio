@@ -65,7 +65,16 @@
   }
 }
 
-// Avatar circle (initial) shared by the rail menu and the profile page.
+// The picture fills the circle around it.
+.user-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+// Avatar circle (picture or initial) shared by the rail menu and the profile page.
 .profile-avatar {
   display: grid;
   flex: none;
