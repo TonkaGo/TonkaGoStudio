@@ -64,3 +64,22 @@ test("the table escapes content and marks changes", () => {
   expect(html).toContain("&lt;script");
   expect(html).not.toContain("same</");
 });
+
+test("changed link and image targets stay visible", () => {
+  const link = (href: string) => `<p>Read <a class="x" href="${href}">more</a> now</p>`;
+  expect(plainText(link("https://a.example"))).toBe("Read more (https://a.example) now");
+  expect(plainText("<a href='/x' data-ref=\"document:4\">x")).toBe("x (/x, document:4)");
+  expect(plainText('<img alt="Lake" src="/a.jpg">')).toBe("(/a.jpg)");
+  expect(plainText('<a href="https://a.example/?>x">more</a>')).toContain("https://a.example/?");
+  const row = (raw: string) => [{ key: "text", label: "Text", raw, text: plainText(raw) }];
+  const [changed] = compareValues(row(link("https://a.example")), row(link("https://evil.example")));
+  expect(changed.hiddenChange).toBe(false);
+  expect(changed.parts.filter((part) => part.kind === "added").map((part) => part.text).join("")).toContain("evil.example");
+});
+
+test("hostile text is read in linear time", () => {
+  const started = performance.now();
+  for (const text of ["<a".repeat(1_000_000), "<".repeat(1_000_000) + ">", "&#".repeat(1_000_000), "<a href=" + " ".repeat(1_000_000) + ">"]) plainText(text);
+  expect(performance.now() - started).toBeLessThan(1500);
+  expect(plainText("1 < 2 and 3 > 2")).toBe("1 < 2 and 3 > 2");
+});

@@ -30,19 +30,59 @@ const MAX_CELLS = 1_000_000;
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
-/** plainText removes markup. The result is only ever rendered as text. */
+const BLOCK_END = /^(?:br|\/(?:p|div|li|h[1-6]|tr|blockquote))$/;
+const TARGET = /\s(?:href|src|data-ref)\s*=\s*(?:"([^"]*)(?:"|$)|'([^']*)(?:'|$)|([^\s"'>]+))/gi;
+
+function decodeEntities(value: string): string {
+  return value.replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]{1,8}));/gi, (match, decimal, hex, name) => {
+    if (name) return ENTITIES[String(name).toLowerCase()] ?? match;
+    const code = parseInt(decimal ?? hex, decimal ? 10 : 16);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+  });
+}
+
+/**
+ * plainText removes markup but names the targets of links and media, so a
+ * changed address stays visible. It reads the text once from start to end:
+ * stored text can be long and hostile. The result is only rendered as text.
+ */
 export function plainText(value: string): string {
-  if (!/<\/?[a-z][^>]*>/i.test(value)) return value;
-  return value
-    .replace(/<br\s*\/?>|<\/(?:p|div|li|h[1-6]|tr|blockquote)>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (match, decimal, hex, name) => {
-      if (name) return ENTITIES[String(name).toLowerCase()] ?? match;
-      const code = parseInt(decimal ?? hex, decimal ? 10 : 16);
-      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
-    })
-    .replace(/\n{2,}/g, "\n")
-    .trim();
+  let result = "";
+  let position = 0;
+  let end = -1;
+  let link = "";
+  let found = false;
+  const endLink = () => {
+    if (link) result += ` (${link})`;
+    link = "";
+  };
+  // A ">" inside an attribute ends the tag early; the rest then shows as text.
+  while (position < value.length) {
+    const start = value.indexOf("<", position);
+    if (start < 0) break;
+    // The next ">" serves every "<" before it.
+    if (end < start) end = value.indexOf(">", start);
+    if (end < 0) break;
+    const name = /^\/?[a-z][a-z0-9]*|^!/i.exec(value.slice(start + 1, start + 20))?.[0].toLowerCase();
+    if (!name) {
+      result += value.slice(position, start + 1);
+      position = start + 1;
+      continue;
+    }
+    found = true;
+    result += value.slice(position, start);
+    position = end + 1;
+    if (name === "a" || name === "/a") endLink();
+    if (BLOCK_END.test(name)) result += "\n";
+    if (name.startsWith("/")) continue;
+    const targets = [...value.slice(start, end).matchAll(TARGET)].map((match) => match[1] ?? match[2] ?? match[3]).filter(Boolean).join(", ");
+    if (name === "a") link = targets;
+    else if (targets) result += ` (${targets}) `;
+  }
+  if (!found) return value;
+  result += value.slice(position);
+  endLink();
+  return decodeEntities(result).replace(/\n{2,}/g, "\n").trim();
 }
 
 /** diffWords marks the words that were removed and added. */
