@@ -1,3 +1,4 @@
+import { bindStripWheel } from "../ui/stripWheel";
 import { useT } from "../i18n";
 import { revealSection } from "../ui/revealSection";
 
@@ -27,7 +28,10 @@ export function PluginTab({ route }: { route: string }) {
       src={route}
       onLoad={({ currentTarget }) => {
         const doc = currentTarget.contentDocument;
-        if (doc) revealSection(doc.querySelector<HTMLElement>(".page-head .document-subnav > .document-subnav-item-active"));
+        const strip = doc?.querySelector<HTMLElement>(".page-head .document-subnav");
+        if (!strip) return;
+        bindStripWheel(strip);
+        revealSection(strip.querySelector<HTMLElement>(".document-subnav-item-active"));
       }}
       sandbox="allow-same-origin allow-scripts allow-forms allow-downloads"
     />

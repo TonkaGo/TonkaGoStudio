@@ -522,4 +522,4 @@ In Maintenance → Redirects, use the pencil beside a destination to edit it on 
 
 The sign-in form supports browser and password-manager autofill, including entries filled before language resources finish loading.
 
-Bundle section links use the shared, horizontally scrollable Studio navigation. See [navigation styles](docs/styles.md#bundle-section-navigation).
+Bundle section links use the shared, horizontally scrollable Studio navigation with touch and wheel support. See [navigation styles](docs/styles.md#bundle-section-navigation).

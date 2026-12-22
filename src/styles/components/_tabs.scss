@@ -12,14 +12,7 @@
   gap: 2px;
   border-bottom: 1px solid var(--tonkago-color-border);
   overflow-x: auto;
-  // editor-style: no visible scrollbar; the wheel handler in
-  // TabStrip scrolls the strip sideways instead.
-  scrollbar-width: none; // Firefox
-  -ms-overflow-style: none; // legacy Edge/IE
-
-  &::-webkit-scrollbar {
-    display: none; // Chrome/Safari
-  }
+  @include hide-scrollbar;
 }
 
 .tab {

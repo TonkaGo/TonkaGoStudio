@@ -1,3 +1,4 @@
+import { bindStripWheel } from "./stripWheel";
 // TabStrip: the shared tab bar of the studio — used for the
 // main workspace tabs and for the sub-tabs inside settings
 // pages (SettingsWorkspace), so both behave identically:
@@ -43,23 +44,7 @@ export function TabStrip({
   const [dropTarget, setDropTarget] = useState<{ key: string; after: boolean } | null>(null);
   const activeKey = tabs.find((tab) => tab.active)?.key;
 
- // editor-style strip scrolling: the scrollbar is hidden; the
-  // vertical mouse wheel scrolls the strip sideways when it
-  // overflows. A native non-passive listener is required — React's
-  // delegated wheel handler is passive in Chrome, where
-  // preventDefault would silently no-op and the page scrolls instead.
-  useEffect(() => {
-    const el = stripRef.current;
-    if (!el) return;
-    const onWheel = (event: globalThis.WheelEvent) => {
-      if (el.scrollWidth <= el.clientWidth) return;
-      event.preventDefault();
-      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-      el.scrollLeft += delta;
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+  useEffect(() => bindStripWheel(stripRef.current), []);
 
   useEffect(() => {
     if (!activeKey) return;
