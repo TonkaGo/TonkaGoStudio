@@ -2087,3 +2087,19 @@ studio;website.saved;Ajuste guardado.
 studio;website.deleted;Ajuste eliminado.
 studio;website.confirm_delete;"¿Eliminar el ajuste ""{name}""?"
 studio;documents.template_none;Sin plantilla (vista del controlador / predeterminada)
+studio;layout.group_logs;Registros
+studio;errorlog.title;Registro de errores
+studio;errorlog.last_seen;Última aparición
+studio;errorlog.first_seen;Primera aparición
+studio;errorlog.level;Nivel
+studio;errorlog.all_levels;Todos los niveles
+studio;errorlog.error;Error
+studio;errorlog.warning;Advertencia
+studio;errorlog.message;Mensaje
+studio;errorlog.count;Cantidad
+studio;errorlog.cause;Causa
+studio;errorlog.area;Área
+studio;errorlog.source;Código fuente
+studio;errorlog.search;Buscar mensaje, código o detalles
+studio;errorlog.no_results;Ninguna entrada coincide
+studio;errorlog.none_yet;No hay errores registrados.

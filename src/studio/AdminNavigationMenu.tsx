@@ -99,7 +99,6 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
       title: t("layout.group_communication"),
       icon: "mail",
       links: [
-        { label: t("emaillog.title"), title: t("emaillog.title"), kind: "emails", ref: 0 },
         { label: t("notes.overview_title"), title: t("notes.overview_title"), kind: "notes", ref: 0 },
       ],
     },
@@ -120,7 +119,16 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
         { label: t("redirects.title"), title: t("redirects.title"), kind: "redirects", ref: 0 },
         { label: t("routes.title"), title: t("routes.title"), kind: "routes", ref: 0 },
         { label: t("settings.section_cronjobs"), title: t("settings.section_cronjobs"), kind: "cronjobs", ref: 0 },
+      ],
+    },
+    {
+      key: "logs",
+      title: t("layout.group_logs"),
+      icon: "receipt_long",
+      links: [
         { label: t("eventlog.title"), title: t("eventlog.title"), kind: "eventlog", ref: 0 },
+        { label: t("errorlog.title"), title: t("errorlog.title"), kind: "errorlog", ref: 0 },
+        { label: t("emaillog.title"), title: t("emaillog.title"), kind: "emails", ref: 0 },
       ],
     },
   ];

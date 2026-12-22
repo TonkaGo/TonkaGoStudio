@@ -367,12 +367,16 @@ them after moving or renaming an item or folder.
 
 ## Event log
 
-Open **Administration → Maintenance → Event Log**. Enter an event name such
+Open **Administration → Logs → Event Log**. Enter an event name such
 as `document.*`, a username or ID, a bundle key, a site key or a date range.
 Apply the filters together or reset them to see all permitted events.
 Dates include the final day in your browser time zone. Older events may lack
 site or bundle keys. Expand details for the raw record. Green indicates a known
 success and red indicates a failure or denial. Other events are informational.
+
+Administrators also find **Administration → Logs → Error Log**. It lists
+warnings and errors of the server; equal messages of a day share one row with a
+counter.
 
 Administrators can review successful and failed restores and permanent deletions in the event log. Filter by `security.recycle_*` and expand a row for its recycle bin ID.
 

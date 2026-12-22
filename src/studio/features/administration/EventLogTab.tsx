@@ -11,6 +11,7 @@ import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { DateTimePicker } from "../../ui/DateTimePicker";
+import { LogDetails } from "./LogDetails";
 import { emptyFilters, eventTone, logQuery } from "./eventLog";
 import { StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
@@ -45,18 +46,6 @@ interface SubscriberRow {
 }
 
 const PAGE = 200;
-
-function EventDetails({ row }: { row: EventRow }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  return (
-    <details className="event-log-details" onToggle={event => setOpen(event.currentTarget.open)}
-      onKeyDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
-      <summary>{t("eventlog.details")}</summary>
-      {open && <pre>{JSON.stringify(row, null, 2)}</pre>}
-    </details>
-  );
-}
 
 export function EventLogTab() {
   const t = useT();
@@ -142,7 +131,7 @@ export function EventLogTab() {
       key: "data",
       header: t("eventlog.data"),
       width: 220,
-      render: row => <EventDetails row={row} />,
+      render: row => <LogDetails value={row} />,
     },
     { key: "path", header: t("eventlog.element"), width: 260, value: (row) => row.path || (row.element_id ? `#${row.element_id}` : "") },
     { key: "bundle", header: t("eventlog.bundle"), width: 120, value: row => String(row.data?.bundle ?? "") },

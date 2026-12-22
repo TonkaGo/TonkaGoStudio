@@ -2087,3 +2087,19 @@ studio;eventlog.message.security.twofa_email;Anmeldung mit E-Mail-Code umgestell
 studio;eventlog.message.security.passkey_add;Passkey hinzugefügt
 studio;eventlog.message.security.passkey_delete;Passkey gelöscht
 studio;roles.global_rights_hint;Klassen und Sprachen gelten für die ganze Installation. Eine Website-Auswahl begrenzt das Verwalten von Klassen und Sprachen nicht.
+studio;layout.group_logs;Protokolle
+studio;errorlog.title;Fehlerprotokoll
+studio;errorlog.last_seen;Zuletzt
+studio;errorlog.first_seen;Zuerst
+studio;errorlog.level;Stufe
+studio;errorlog.all_levels;Alle Stufen
+studio;errorlog.error;Fehler
+studio;errorlog.warning;Warnung
+studio;errorlog.message;Meldung
+studio;errorlog.count;Anzahl
+studio;errorlog.cause;Ursache
+studio;errorlog.area;Bereich
+studio;errorlog.source;Codestelle
+studio;errorlog.search;Meldung, Codestelle oder Details suchen
+studio;errorlog.no_results;Keine passenden Einträge
+studio;errorlog.none_yet;Keine Fehler aufgezeichnet.
