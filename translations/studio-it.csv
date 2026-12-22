@@ -2202,8 +2202,8 @@ studio;share.hint_document;Chi ha il link vede la bozza salvata di questa pagina
 studio;share.hint_asset;Chi ha il link apre questo file senza account, fino alla scadenza del link.
 studio;share.label;Etichetta
 studio;share.label_placeholder;Per esempio il destinatario
-studio;share.valid;Valido fino al
-studio;share.date_range;Scelga un giorno a partire da oggi, al massimo {count} giorni in anticipo.
+studio;share.valid_until;Valido fino al
+studio;share.time_range;Scelga un momento a partire da adesso, al massimo {count} giorni in anticipo.
 studio;share.password;Password
 studio;share.password_optional;Facoltativa
 studio;share.password_short;La password deve avere almeno 8 caratteri.
@@ -2218,3 +2218,28 @@ studio;share.details;Fino al {date} · {user} · aperto {count}×
 studio;share.no_password;Senza password
 studio;share.delete;Disattiva link
 studio;share.delete_confirm;Il link smetterà subito di funzionare.
+studio;versions.compare_with;Confronta con
+studio;versions.no_comparison;Nessun confronto
+studio;versions.only_changes;Solo modifiche
+studio;versions.no_changes;Nessuna differenza
+studio;versions.changes_count;Modifiche: {count}
+studio;versions.formatting_only;È cambiata solo la formattazione
+studio;translation_status.title;Stato delle traduzioni
+studio;translation_status.missing;Mancante
+studio;translation_status.unchecked;Non verificata
+studio;translation_status.outdated;Obsoleta
+studio;translation_status.current;Aggiornata
+studio;translation_status.open;Tutte aperte
+studio;translation_status.all_languages;Tutte le lingue
+studio;translation_status.source;Pagina di origine
+studio;translation_status.source_language;Lingua di origine
+studio;translation_status.language;Lingua
+studio;translation_status.translation;Traduzione
+studio;translation_status.source_changed;Origine modificata
+studio;translation_status.checked;Verificata
+studio;translation_status.checked_by;Verificata da
+studio;translation_status.confirm;Segna come aggiornata
+studio;translation_status.confirmed;{path} è segnata come aggiornata.
+studio;translation_status.this_page;Questa pagina
+studio;translation_status.truncated;Sono mostrate solo le prime {count} voci.
+studio;translation_status.none;Nessuna traduzione aperta

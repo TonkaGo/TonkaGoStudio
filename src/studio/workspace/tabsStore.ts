@@ -28,6 +28,7 @@ export type TabKind =
   | "settings"
   | "cronjobs"
   | "translations"
+  | "translation-status"
   | "asset"
   | "document"
   | "asset-grid"
@@ -64,7 +65,7 @@ const VALID_TAB_KINDS = new Set<string>([
   "dashboard", "class-list", "class", "language-list", "object", "language",
   "users", "roles", "tags", "predefined-properties", "fieldcollections",
   "selectoptions", "quantityvalues", "emails", "eventlog", "errorlog", "notes", "seo-robots", "settings", "cronjobs",
-  "translations", "asset", "document", "asset-grid", "object-grid",
+  "translations", "translation-status", "asset", "document", "asset-grid", "object-grid",
   "thumbnails", "video-thumbnails", "recyclebin", "redirects", "routes", "website-settings",
   "profile", "plugin", "module",
 ]);

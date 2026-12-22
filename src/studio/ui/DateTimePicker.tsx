@@ -77,17 +77,20 @@ export function DateTimePicker({
     const day = formatValue(date, "date");
     return (min !== undefined && day < min) || (max !== undefined && day > max);
   };
+  // The cursor is the shown month, picked the chosen day until OK.
   const [cursor, setCursor] = useState<Date>(selected ?? today);
+  const [picked, setPicked] = useState<Date>(selected ?? today);
   const [hour, setHour] = useState(selected?.getHours() ?? 0);
   const [minute, setMinute] = useState(selected?.getMinutes() ?? 0);
 
   useEffect(() => {
     if (selected) {
       setCursor(selected);
+      setPicked(selected);
       setHour(selected.getHours());
       setMinute(selected.getMinutes());
     }
-  }, [value, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [value, mode, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The popover lives in a portal on <body> (fixed positioning):
   // no ancestor overflow-hidden/auto container (tables, panels,
@@ -162,6 +165,7 @@ export function DateTimePicker({
   const pickDay = (date: Date) => {
     const next = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, minute);
     setCursor(next);
+    setPicked(next);
     if (mode === "date") {
       onChange(formatValue(next, mode));
       setOpen(false);
@@ -169,7 +173,7 @@ export function DateTimePicker({
   };
 
   const confirm = () => {
-    const next = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), hour, minute);
+    const next = new Date(picked.getFullYear(), picked.getMonth(), picked.getDate(), hour, minute);
     onChange(formatValue(next, mode));
     setOpen(false);
   };
@@ -177,6 +181,7 @@ export function DateTimePicker({
   const now = () => {
     const current = new Date();
     setCursor(current);
+    setPicked(current);
     setHour(current.getHours());
     setMinute(current.getMinutes());
     if (mode === "date") {
@@ -185,11 +190,17 @@ export function DateTimePicker({
     }
   };
 
-  const isSelectedDay = (date: Date) =>
-    selected !== null &&
-    date.getFullYear() === selected.getFullYear() &&
-    date.getMonth() === selected.getMonth() &&
-    date.getDate() === selected.getDate();
+  const marked = mode === "datetime" ? picked : selected;
+  const isSelectedDay = (date: Date) => marked !== null && formatValue(date, "date") === formatValue(marked, "date");
+
+  // Bring the chosen hour and minute into view.
+  useEffect(() => {
+    if (!open) return;
+    popoverRef.current?.querySelectorAll<HTMLElement>(".datetime-picker-times").forEach((list) => {
+      const item = list.querySelector<HTMLElement>(".is-selected");
+      if (item) list.scrollTop += item.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
+    });
+  }, [open]);
 
   return (
     <span className={`datetime-picker${open ? " is-open" : ""}`} ref={rootRef}>
@@ -292,7 +303,7 @@ export function DateTimePicker({
               {t("datetime.now")}
             </button>
             {mode === "datetime" && (
-              <button type="button" className="primary" onClick={confirm}>
+              <button type="button" className="primary" disabled={outside(picked)} onClick={confirm}>
                 {t("common.ok")}
               </button>
             )}

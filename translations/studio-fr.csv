@@ -2202,8 +2202,8 @@ studio;share.hint_document;Toute personne disposant du lien voit le brouillon en
 studio;share.hint_asset;Toute personne disposant du lien ouvre ce fichier sans compte, jusqu'à la fin du lien.
 studio;share.label;Libellé
 studio;share.label_placeholder;Par exemple le destinataire
-studio;share.valid;Valable jusqu'au
-studio;share.date_range;Choisissez un jour à partir d'aujourd'hui, au plus {count} jours à l'avance.
+studio;share.valid_until;Valable jusqu'au
+studio;share.time_range;Choisissez un moment à partir de maintenant, au plus {count} jours à l'avance.
 studio;share.password;Mot de passe
 studio;share.password_optional;Facultatif
 studio;share.password_short;Le mot de passe doit comporter au moins 8 caractères.
@@ -2218,3 +2218,28 @@ studio;share.details;Jusqu'au {date} · {user} · ouvert {count}×
 studio;share.no_password;Sans mot de passe
 studio;share.delete;Désactiver le lien
 studio;share.delete_confirm;Le lien cessera immédiatement de fonctionner.
+studio;versions.compare_with;Comparer avec
+studio;versions.no_comparison;Aucune comparaison
+studio;versions.only_changes;Seulement les modifications
+studio;versions.no_changes;Aucune différence
+studio;versions.changes_count;Modifications : {count}
+studio;versions.formatting_only;Seule la mise en forme a changé
+studio;translation_status.title;État des traductions
+studio;translation_status.missing;Manquante
+studio;translation_status.unchecked;Non vérifiée
+studio;translation_status.outdated;Obsolète
+studio;translation_status.current;À jour
+studio;translation_status.open;Toutes les ouvertes
+studio;translation_status.all_languages;Toutes les langues
+studio;translation_status.source;Page source
+studio;translation_status.source_language;Langue source
+studio;translation_status.language;Langue
+studio;translation_status.translation;Traduction
+studio;translation_status.source_changed;Source modifiée
+studio;translation_status.checked;Vérifiée
+studio;translation_status.checked_by;Vérifiée par
+studio;translation_status.confirm;Marquer comme à jour
+studio;translation_status.confirmed;{path} est marquée comme à jour.
+studio;translation_status.this_page;Cette page
+studio;translation_status.truncated;Seules les {count} premières entrées sont affichées.
+studio;translation_status.none;Aucune traduction ouverte

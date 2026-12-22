@@ -2202,8 +2202,8 @@ studio;share.hint_document;Anyone with the link sees the saved draft of this pag
 studio;share.hint_asset;Anyone with the link opens this file without an account, until the link ends.
 studio;share.label;Label
 studio;share.label_placeholder;For example the recipient
-studio;share.valid;Valid until
-studio;share.date_range;Choose a day from today, at most {count} days ahead.
+studio;share.valid_until;Valid until
+studio;share.time_range;Choose a time from now, at most {count} days ahead.
 studio;share.password;Password
 studio;share.password_optional;Optional
 studio;share.password_short;The password needs at least 8 characters.
@@ -2218,3 +2218,28 @@ studio;share.details;Until {date} · {user} · opened {count}×
 studio;share.no_password;Without password
 studio;share.delete;End link
 studio;share.delete_confirm;The link stops working at once.
+studio;versions.compare_with;Compare with
+studio;versions.no_comparison;No comparison
+studio;versions.only_changes;Only changes
+studio;versions.no_changes;No differences
+studio;versions.changes_count;Changes: {count}
+studio;versions.formatting_only;Only formatting changed
+studio;translation_status.title;Translation status
+studio;translation_status.missing;Missing
+studio;translation_status.unchecked;Not checked
+studio;translation_status.outdated;Outdated
+studio;translation_status.current;Up to date
+studio;translation_status.open;All open
+studio;translation_status.all_languages;All languages
+studio;translation_status.source;Source page
+studio;translation_status.source_language;Source language
+studio;translation_status.language;Language
+studio;translation_status.translation;Translation
+studio;translation_status.source_changed;Source changed
+studio;translation_status.checked;Checked
+studio;translation_status.checked_by;Checked by
+studio;translation_status.confirm;Mark as up to date
+studio;translation_status.confirmed;{path} is marked as up to date.
+studio;translation_status.this_page;This page
+studio;translation_status.truncated;Only the first {count} entries are shown.
+studio;translation_status.none;No open translations

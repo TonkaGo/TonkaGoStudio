@@ -1,4 +1,5 @@
 import { StudioButton } from "../../ui/StudioButton";
+import { workingData } from "./objectWorkingData";
 import { StudioCheckbox, StudioField, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 // Object tab of the TonkaGo-Studio: create (ref 0) or edit an object with
@@ -214,7 +215,7 @@ export function ObjectTab({ objectId }: Props) {
         const latest = loaded.versions[0];
         setBaseVersion(latest ? latest.number : 0);
         setPublished(object.published);
-        const values = loaded.inheritance?.effective_data ?? object.data;
+        const values = workingData(loaded);
         setOwnOverrides(loaded.inheritance?.overrides ?? {});
         setChangedOverrides({});
         setState({
@@ -261,6 +262,12 @@ export function ObjectTab({ objectId }: Props) {
   };
 
   const buildData = (): Record<string, unknown> => buildObjectData(definition, state.data, localizedData);
+
+  // The state of the editor for the comparison, with all languages. The
+  // versions of an inheriting object hold only its own values.
+  const versionData = useMemo(() => activePanel !== "versionen" ? {}
+    : detail?.inheritance ? ownOverrides
+    : buildObjectData(definition, state.data, localizedData), [activePanel, detail, ownOverrides, definition, state.data, localizedData]);
 
   // setLocalizedField updates one language of one localized field.
   const setLocalizedField = (field: ClassField, language: string, value: string) => {
@@ -359,9 +366,9 @@ export function ObjectTab({ objectId }: Props) {
       setPublished(refreshed.object.published);
       setState((current) => ({
         ...current,
-        data: flattenData(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data),
+        data: flattenData(refreshed.class_definition, workingData(refreshed)),
       }));
-      setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data));
+      setLocalizedData(flattenLocalized(refreshed.class_definition, workingData(refreshed)));
       setDirty(activeKey, false);
       return refreshed.versions[0]?.number ?? 0;
     } catch (err) {
@@ -429,9 +436,9 @@ export function ObjectTab({ objectId }: Props) {
       setPublished(refreshed.object.published);
       setState((current) => ({
         ...current,
-        data: flattenData(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data),
+        data: flattenData(refreshed.class_definition, workingData(refreshed)),
       }));
-      setLocalizedData(flattenLocalized(refreshed.class_definition, refreshed.inheritance?.effective_data ?? refreshed.object.data));
+      setLocalizedData(flattenLocalized(refreshed.class_definition, workingData(refreshed)));
     } catch (err) {
       pushErrorToast(messageOf(err));;
     } finally {
@@ -717,7 +724,7 @@ export function ObjectTab({ objectId }: Props) {
             objectId={objectId}
             versions={versions}
             fields={detail?.class_definition?.fields ?? []}
-            currentData={state.data}
+            currentData={versionData}
             onRestore={(version) => void restore(version)}
             onDeleted={(number) => setDetail((current) => current && { ...current, versions: current.versions.filter((version) => version.number !== number) })}
             busy={busy}

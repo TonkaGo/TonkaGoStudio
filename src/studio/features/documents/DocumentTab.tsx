@@ -1,6 +1,7 @@
 import { showLinkDrop } from "../../ui/dragDrop";
 // Document tab of the TonkaGo-Studio with section navigation, inline
 // preview, editable layout, and collapsible document settings.
+import { confirmTranslation, listTranslationStatus, translationPill, type TranslationStatusRow } from "../translations/translationStatus";
 import { ShareLinksDialog } from "../../ui/ShareLinksDialog";
 import { StudioButton } from "../../ui/StudioButton";
 import { registerDiscard } from "../../workspace/discardTabChanges";
@@ -1621,7 +1622,7 @@ function DocumentSettingsSidebar({
           </StudioField>
         </SidebarGroup>
         {(document.type === "document" || document.type === "snippet") && (
-          <DocumentTranslationsPanel documentId={document.id} />
+          <DocumentTranslationsPanel documentId={document.id} revision={document} />
         )}
       </>
     );
@@ -1818,22 +1819,26 @@ function LinkEditor({ document, settings, onPatch, onSaved }: {
 // DocumentTranslationsPanel manages the language linking (editor-style
 // translations): group members per language, link via the element
 // selector, unlink per member.
-function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
+function DocumentTranslationsPanel({ documentId, revision }: { documentId: number; revision: unknown }) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [members, setMembers] = useState<Document[] | null>(null);
+  const [states, setStates] = useState<TranslationStatusRow[]>([]);
   const [selectorOpen, setSelectorOpen] = useState(false);
 
   const load = () => {
     void listDocumentTranslations(documentId)
       .then(setMembers)
       .catch((err) => pushErrorToast(messageOf(err)));
+    void listTranslationStatus({ documentId })
+      .then((list) => setStates(list.rows))
+      .catch((err) => pushErrorToast(messageOf(err)));
   };
 
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentId]);
+  }, [documentId, revision]);
 
   const link = async (targetId: number) => {
     try {
@@ -1855,6 +1860,30 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
   };
 
   const others = (members ?? []).filter((member) => member.id !== documentId);
+  // Of a source all languages, of a translation only its own state.
+  const own = states.find((row) => row.document_id === documentId);
+  const missing = states.filter((row) => row.source_id === documentId && row.status === "missing");
+  const confirm = async (row: TranslationStatusRow) => {
+    try {
+      await confirmTranslation(csrfToken ?? "", row);
+      useToastStore.getState().push(t("translation_status.confirmed", { path: row.path }), "success");
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    }
+    load();
+  };
+  const stateOf = (row: TranslationStatusRow | undefined) => row && (
+    <>
+      <span className={`studio-pill ${translationPill[row.status]}`}>{t("translation_status." + row.status)}</span>
+      {row.document_id !== 0 && row.status !== "current" && (
+        <StudioButton icon="check"
+          variant="icon-button"
+          aria-label={t("translation_status.confirm")}
+          title={t("translation_status.confirm")}
+          onClick={() => void confirm(row)} />
+      )}
+    </>
+  );
   return (
     <SidebarGroup
       title={t("documents.translations_section")}
@@ -1875,11 +1904,30 @@ function DocumentTranslationsPanel({ documentId }: { documentId: number }) {
             <li key={member.id}>
               <span className="sidebar-list-badge">{member.language || "—"}</span>
               <span className="sidebar-list-text" title={member.path}>{member.path}</span>
+              {stateOf(states.find((row) => row.document_id === member.id && row.source_id === documentId))}
               <StudioButton icon="link_off"
                 variant="icon-button"
                 aria-label={t("documents.unlink")}
                 title={t("documents.unlink")}
                 onClick={() => void unlink(member.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {(own || missing.length > 0) && (
+        <ul className="sidebar-list">
+          {own && (
+            <li>
+              <span className="sidebar-list-badge">{own.language}</span>
+              <span className="sidebar-list-text">{t("translation_status.this_page")}</span>
+              {stateOf(own)}
+            </li>
+          )}
+          {missing.map((row) => (
+            <li key={row.language}>
+              <span className="sidebar-list-badge">{row.language}</span>
+              <span className="sidebar-list-text" />
+              {stateOf(row)}
             </li>
           ))}
         </ul>

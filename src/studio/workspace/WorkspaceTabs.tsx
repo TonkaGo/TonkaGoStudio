@@ -44,6 +44,7 @@ const SelectOptionsPage = lazy(() => import("../features/schema/SelectOptionsPag
 const QuantityValuesPage = lazy(() => import("../features/schema/QuantityValuesPage").then(m => ({ default: m.QuantityValuesPage })));
 const EmailLogTab = lazy(() => import("../features/administration/EmailLogTab").then(m => ({ default: m.EmailLogTab })));
 const ErrorLogTab = lazy(() => import("../features/administration/ErrorLogTab").then(m => ({ default: m.ErrorLogTab })));
+const TranslationStatusTab = lazy(() => import("../features/translations/TranslationStatusTab").then(m => ({ default: m.TranslationStatusTab })));
 const EventLogTab = lazy(() => import("../features/administration/EventLogTab").then(m => ({ default: m.EventLogTab })));
 const NotesOverviewTab = lazy(() => import("../features/administration/NotesOverviewTab").then(m => ({ default: m.NotesOverviewTab })));
 const TranslationsTab = lazy(() => import("../features/translations/TranslationsTab").then(m => ({ default: m.TranslationsTab })));
@@ -233,6 +234,7 @@ export function WorkspaceTabs() {
             {active?.kind === "emails" && <EmailLogTab />}
             {active?.kind === "eventlog" && <EventLogTab />}
             {active?.kind === "errorlog" && <ErrorLogTab />}
+            {active?.kind === "translation-status" && <TranslationStatusTab />}
             {active?.kind === "notes" && <NotesOverviewTab />}
             {active?.kind === "seo-robots" && <RobotsPage />}
             {active?.kind === "settings" && <SettingsTab />}
