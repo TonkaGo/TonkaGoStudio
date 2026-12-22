@@ -275,3 +275,5 @@ Studio unwraps `options.publicKey` for registration and sign-in. It decodes the 
 Password login can return HTTP 200 with `two_factor_required`. Studio waits for a verified second factor before opening the workspace. Registration passes a user-defined name to Core. Studio suggests a numbered name, adds a suffix for duplicates and shows the stored label before removal. Existing credentials keep their original names.
 
 Redirect targets keep the link and edit action separate. The pencil sends a DataGrid focus request with the row ID and target column. The same inline editor handles keyboard and touch input. Press Enter or leave the field to save.
+
+Sign-in reads username and password through FormData on submit. Keep these fields uncontrolled so asynchronous options and translations preserve autofill even without input events. Other password editors still use controlled values.
