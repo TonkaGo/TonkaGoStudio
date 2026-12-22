@@ -58,6 +58,12 @@ export function loadStudioStyles(): Promise<void> {
   return loading;
 }
 
+/** Applies a changed default of the installation. */
+export function reloadStudioStyles(): Promise<void> {
+  loading = null;
+  return loadStudioStyles();
+}
+
 /** The choice of a user with its setters. */
 export function useStudioTheme(userId: number): {
   dark: boolean;

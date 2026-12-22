@@ -922,6 +922,11 @@ studio;settings.save_website;Save website
 studio;settings.saved;Settings saved.
 studio;settings.section_localization;Localization & internationalization
 studio;settings.section_versions;Versions
+studio;settings.section_appearance;Appearance
+studio;settings.default_style;Default colour style
+studio;settings.default_style_config;From the configuration file
+studio;settings.default_style_hint;Applies to the login page and to everyone who has not chosen a style in the profile.
+studio;settings.default_style_env;The environment variable TONKAGO_STUDIO_STYLE sets this style.
 studio;settings.section_website;Website — default site
 studio;settings.sites_hint;The remaining sites keep their own domains and error pages. The error page can also be set via document selection in the page tree.
 studio;settings.source_env;Environment (ENV)

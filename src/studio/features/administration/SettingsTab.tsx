@@ -22,6 +22,9 @@ import { Icon } from "../../ui/Icon";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { MailProfileSelect } from "../../ui/MailProfileSelect";
 import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
+import { availableStyles } from "../../ui/studioStyles";
+import { reloadStudioStyles, useStudioThemeStore } from "../../ui/useStudioTheme";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { LANGUAGE_PRESETS, LanguagePicker, languageFlagCode } from "../../ui/LanguagePicker";
 import { FlagIcon } from "../../ui/FlagIcon";
@@ -141,6 +144,7 @@ export function SettingsTab() {
         if (entry.key === "documents.autosave_enabled") {
           window.dispatchEvent(new Event("tonkago:settings-changed"));
         }
+        if (entry.key === "studio.style") void reloadStudioStyles();
       }
       setSavedEntries(entries);
       if (siteDirty && site && siteDraft) {
@@ -210,6 +214,8 @@ export function SettingsTab() {
         onChange={(event) => patch(key, numberOrNull(event.target.value))} />
     </label>
   );
+  const styles = useStudioThemeStore((state) => state.config);
+  const styleFixed = entry("studio.style")?.effective_source === "env";
   const mailSource = entry("mail.debug_to")?.effective_source;
 
   return (
@@ -276,6 +282,22 @@ export function SettingsTab() {
               <p className="hint">{t("settings.no_default_site")}</p>
             )}
           </section>
+
+          {entry("studio.style") && (
+            <section className="studio-card">
+              <header><Icon name="palette" aria-hidden /><h4>{t("settings.section_appearance")}</h4></header>
+              <label className="studio-field">
+                <span className="studio-field-label">{t("settings.default_style")}</span>
+                <StudioSelect value={styleFixed ? styles?.default ?? "" : valueOf("studio.style")} disabled={styleFixed}
+                  ariaLabel={t("settings.default_style")} onChange={(value) => patch("studio.style", value)}
+                  options={[
+                    { value: "", label: t("settings.default_style_config") },
+                    ...availableStyles(styles).map((style) => ({ value: style.key, label: style.name })),
+                  ]} />
+              </label>
+              <p className="hint">{styleFixed ? t("settings.default_style_env") : t("settings.default_style_hint")}</p>
+            </section>
+          )}
 
           <section className="studio-card">
             <header><Icon name="history" aria-hidden /><h4>{t("settings.section_versions")}</h4></header>

@@ -908,6 +908,11 @@ studio;settings.save_website;Salva sito web
 studio;settings.saved;Impostazioni salvate.
 studio;settings.section_localization;Localizzazione & internazionalizzazione
 studio;settings.section_versions;Versioni
+studio;settings.section_appearance;Aspetto
+studio;settings.default_style;Stile di colori predefinito
+studio;settings.default_style_config;Dal file di configurazione
+studio;settings.default_style_hint;Vale per la pagina di accesso e per chi non ha scelto uno stile nel profilo.
+studio;settings.default_style_env;La variabile d’ambiente TONKAGO_STUDIO_STYLE imposta questo stile.
 studio;settings.section_website;Sito web — sito predefinito
 studio;settings.sites_hint;Gli altri siti conservano i propri domini e le proprie documenti di errore. La documento di errore si può impostare anche tramite la selezione del documento nella struttura dei documenti.
 studio;settings.source_env;Ambiente (ENV)
