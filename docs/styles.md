@@ -72,7 +72,8 @@ Controls use the locally bundled material symbol font, in React about `Icon`, in
 Use the shared `--tonkago-color-*` variables for foregrounds, backgrounds,
 borders and states. Pair `primary` with `text-inverse` on solid buttons.
 The `dark-theme` mixin in `_variables.scss` supplies the dark palette to
-both build entries. Studio applies it at the document root while the user
+both build entries. `useStudioTheme` reads and changes the choice; the
+avatar menu applies it through `useApplyStudioTheme`. Studio applies it at the document root while the user
 is signed in. This also covers dialogs rendered outside the workspace.
 
 Studio applies `data-studio-dark` to same-origin pages under `/admin/plugins/`

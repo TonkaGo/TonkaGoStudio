@@ -22,6 +22,7 @@ import { LanguagePicker } from "../../ui/LanguagePicker";
 import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 import { uiConfirm } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { useStudioTheme } from "../../ui/useStudioTheme";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { profileInitial } from "./profileInitial";
 
@@ -41,6 +42,7 @@ export function ProfilePage() {
   const [passkeys, setPasskeys] = useState<PasskeyInfo[] | null>(null);
   const [twofaEmail, setTwofaEmail] = useState(user?.twofa_email_enabled ?? false);
   const [persistTabs, setPersistTabs] = useState(user?.persist_tabs ?? true);
+  const { dark, setDark } = useStudioTheme(user?.id ?? 0);
   const [passwordPolicy, setPasswordPolicy] = useState<LoginOptions["password_policy"] | null>(null);
 
   const dirty = !!user && (email !== user.email || name !== user.display_name || language !== user.language);
@@ -357,6 +359,13 @@ export function ProfilePage() {
 
           <section className="studio-card">
             <header><Icon name="tab" aria-hidden /><h4>{t("profile.section_workspace")}</h4><span className="studio-card-note">{t("profile.applies_immediately")}</span></header>
+            <div className="studio-setting">
+              <div>
+                <strong>{t("profile.dark_mode")}</strong>
+                <p className="hint">{t("profile.dark_mode_hint")}</p>
+              </div>
+              <StudioSwitch checked={dark} ariaLabel={t("profile.dark_mode")} onChange={setDark} />
+            </div>
             <div className="studio-setting">
               <div>
                 <strong>{t("profile.persist_tabs")}</strong>

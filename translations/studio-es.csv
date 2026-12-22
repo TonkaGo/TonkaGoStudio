@@ -622,6 +622,7 @@ studio;profile.email;Correo
 studio;profile.language;Idioma
 studio;profile.logout;Cerrar sesión
 studio;profile.dark_mode;Modo oscuro
+studio;profile.dark_mode_hint;Se aplica a tu cuenta en este navegador
 studio;profile.light_mode;Modo claro
 studio;profile.modal_title;Mi perfil
 studio;profile.new_password;Nueva contraseña
