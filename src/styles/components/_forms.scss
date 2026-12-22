@@ -555,13 +555,13 @@
   }
 }
 
-// Select option list editor: full-width card grid (general, source,
+// Select option list editor: full-width cards (general, source,
 // entries with inline inputs, usages).
 .select-options-tab {
   padding: var(--tonkago-space-4);
 
   .select-options-cards {
-    grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
+    columns: 24rem;
   }
 }
 

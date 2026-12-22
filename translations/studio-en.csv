@@ -11,13 +11,13 @@ studio;assets.actions;Asset actions
 studio;assets.alt_text_de;Alt text (de)
 studio;assets.batch_delete_confirm;Delete {count} asset(s)? Locked elements or elements with dependencies are rejected.
 studio;assets.batch_deleted;{count} asset(s) deleted.
-studio;assets.crop_hint;“Without crop settings, the image is cropped around the focus point to the target size. The edit can be cut and pasted between areas.”
+studio;assets.crop_hint;Without crop settings, the image is cropped around the focus point to the target size. The edit can be cut and pasted between areas.
 studio;assets.edit_image;Edit image
 studio;assets.edit_saved_version;Edit saved as a new version.
 studio;assets.empty_folder_hint;This folder is empty. Upload files via the tree or drag them here.
-studio;assets.focus_hint;“Focus point: a click sets the point around which thumbnails (mode ‘focus’) are cropped centrally.”
+studio;assets.focus_hint;Focus point: a click sets the point around which thumbnails (mode ‘focus’) are cropped centrally.
 studio;assets.folder_unresolved;The asset folder could not be determined.
-studio;assets.invalid_folder_path;“The asset folder path is invalid.”
+studio;assets.invalid_folder_path;The asset folder path is invalid.
 studio;assets.linked_objects;Objects
 studio;assets.meta_saved;Metadata saved.
 studio;assets.metadata_tab;Metadata
@@ -188,7 +188,7 @@ studio;documents.asset_folder_link_denied;Asset folders cannot be linked.
 studio;documents.autosave_draft_offer;This document has an automatically saved draft from {date}. It is shown in the editor. Discarding deletes it and loads the last saved state.
 studio;documents.autosave_draft_title;Automatically saved draft
 studio;documents.autosave_failed;Autosave failed: {error}
-studio;documents.autosave_setting_invalid;“The AutoSave setting is invalid or not available.”
+studio;documents.autosave_setting_invalid;The AutoSave setting is invalid or not available.
 studio;documents.body_publish_hint;"“The body is applied on publish; e-mail documents are not public.”"
 studio;documents.confirm_row_col_delete;Really delete the row or column and its contents?
 studio;documents.content_settings;Content settings
@@ -486,7 +486,7 @@ studio;languages.tab_title;Language {second}
 studio;languages.title;Languages
 studio;layout.admin_extensions;Administration and extensions
 studio;layout.administration;Administration
-studio;layout.areas_hint;“The areas are predefined in the template. Bricks can be sorted by drag & drop and cut and pasted between areas.”
+studio;layout.areas_hint;The areas are predefined in the template. Bricks can be sorted by drag & drop and cut and pasted between areas.
 studio;layout.cache_cleared;Cache cleared.
 studio;layout.clear_cache;Clear cache
 studio;layout.close_nav;Close navigation
@@ -1005,16 +1005,16 @@ studio;thumbnails.variant_transforms_title;Variant transformations
 studio;thumbnails.variant_up;Move variant up
 studio;thumbnails.width;Width
 studio;translations.add_button;New
-studio;translations.catalog_backup;“Delivered catalog text (restored by Update catalogs)”
-studio;translations.catalog_badge;“Catalog”
-studio;translations.catalogs_overwrite_confirm;“Overwrite delivered catalog texts? Existing changes to catalog keys will be lost.”
-studio;translations.catalogs_reinstalled;“Catalogs reinstalled: {count} entries.”
-studio;translations.catalogs_update;“Update catalogs”
+studio;translations.catalog_backup;Delivered catalog text (restored by Update catalogs)
+studio;translations.catalog_badge;Catalog
+studio;translations.catalogs_overwrite_confirm;Overwrite delivered catalog texts? Existing changes to catalog keys will be lost.
+studio;translations.catalogs_reinstalled;Catalogs reinstalled: {count} entries.
+studio;translations.catalogs_update;Update catalogs
 studio;translations.choose_domain;Choose scope
 studio;translations.cleanup;Cleanup
 studio;translations.cleanup_hint;Use the delete icon on a row to remove its translations.
 studio;translations.delete_all_confirm;Delete “{key}” and all its language versions?
-studio;translations.delete_blocked;“Catalog keys cannot be deleted.”
+studio;translations.delete_blocked;Catalog keys cannot be deleted.
 studio;translations.delete_cell;Delete {key}
 studio;translations.delete_title;Delete translation
 studio;translations.deleted;Translation “{key}” deleted.

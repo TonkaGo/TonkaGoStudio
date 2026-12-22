@@ -11,13 +11,13 @@ studio;assets.actions;Acciones de asset
 studio;assets.alt_text_de;Texto alt (de)
 studio;assets.batch_delete_confirm;¿Eliminar {count} asset(s)? Los elementos bloqueados o con dependencias se rechazan.
 studio;assets.batch_deleted;{count} asset(s) eliminados.
-studio;assets.crop_hint;«Sin ajustes de recorte, la imagen se recorta alrededor del punto focal al tamaño de destino. El recorte se puede cortar y pegar entre áreas.»
+studio;assets.crop_hint;Sin ajustes de recorte, la imagen se recorta alrededor del punto focal al tamaño de destino. El recorte se puede cortar y pegar entre áreas.
 studio;assets.edit_image;Editar imagen
 studio;assets.edit_saved_version;Edición guardada como nueva versión.
 studio;assets.empty_folder_hint;Esta carpeta está vacía. Sube archivos desde el árbol o arrástralos aquí.
-studio;assets.focus_hint;«Punto focal: un clic define el punto hacia el que las miniaturas (modo “focus”) se recortan de forma centrada.»
+studio;assets.focus_hint;Punto focal: un clic define el punto hacia el que las miniaturas (modo “focus”) se recortan de forma centrada.
 studio;assets.folder_unresolved;No se pudo determinar la carpeta de assets.
-studio;assets.invalid_folder_path;«La ruta de la carpeta de asset no es válida.»
+studio;assets.invalid_folder_path;La ruta de la carpeta de asset no es válida.
 studio;assets.linked_objects;Objetos
 studio;assets.meta_saved;Metadatos guardados.
 studio;assets.metadata_tab;Metadatos
@@ -188,7 +188,7 @@ studio;documents.asset_folder_link_denied;Las carpetas de asset no se pueden vin
 studio;documents.autosave_draft_offer;Existe un borrador guardado automáticamente del {date} para este documento. Se muestra en el editor. Descartarlo lo elimina y carga el último estado guardado.
 studio;documents.autosave_draft_title;Borrador guardado automáticamente
 studio;documents.autosave_failed;Error en el guardado automático: {error}
-studio;documents.autosave_setting_invalid;«El ajuste de AutoSave no es válido o no está disponible.»
+studio;documents.autosave_setting_invalid;El ajuste de AutoSave no es válido o no está disponible.
 studio;documents.body_publish_hint;"«El cuerpo se aplica al publicar; los documentos de correo no son públicos.»"
 studio;documents.confirm_row_col_delete;¿Eliminar de verdad la fila o la columna y su contenido?
 studio;documents.content_settings;Ajustes de contenido
@@ -486,7 +486,7 @@ studio;languages.tab_title;Idioma {second}
 studio;languages.title;Idiomas
 studio;layout.admin_extensions;Administración y extensiones
 studio;layout.administration;Administración
-studio;layout.areas_hint;«Las áreas están predefinidas en la plantilla. Los bricks se pueden ordenar con arrastrar y soltar y cortar y pegar entre áreas.»
+studio;layout.areas_hint;Las áreas están predefinidas en la plantilla. Los bricks se pueden ordenar con arrastrar y soltar y cortar y pegar entre áreas.
 studio;layout.cache_cleared;Caché vaciada.
 studio;layout.clear_cache;Vaciar caché
 studio;layout.close_nav;Cerrar navegación
@@ -1005,16 +1005,16 @@ studio;thumbnails.variant_transforms_title;Transformaciones de la variante
 studio;thumbnails.variant_up;Mover variante hacia arriba
 studio;thumbnails.width;Ancho
 studio;translations.add_button;Nuevo
-studio;translations.catalog_backup;«Texto de catálogo incluido (se restaura con Actualizar catálogos)»
-studio;translations.catalog_badge;«Catálogo»
-studio;translations.catalogs_overwrite_confirm;«¿Sobrescribir los textos de catálogo incluidos? Los cambios existentes en las claves de catálogo se perderán.»
-studio;translations.catalogs_reinstalled;«Catálogos reinstalados: {count} entradas.»
-studio;translations.catalogs_update;«Actualizar catálogos»
+studio;translations.catalog_backup;Texto de catálogo incluido (se restaura con Actualizar catálogos)
+studio;translations.catalog_badge;Catálogo
+studio;translations.catalogs_overwrite_confirm;¿Sobrescribir los textos de catálogo incluidos? Los cambios existentes en las claves de catálogo se perderán.
+studio;translations.catalogs_reinstalled;Catálogos reinstalados: {count} entradas.
+studio;translations.catalogs_update;Actualizar catálogos
 studio;translations.choose_domain;Elegir el ámbito
 studio;translations.cleanup;Limpiar
 studio;translations.cleanup_hint;Usa el icono de papelera de una fila para eliminar sus traducciones.
 studio;translations.delete_all_confirm;¿Eliminar «{key}» y todas sus versiones de idioma?
-studio;translations.delete_blocked;«Las claves de catálogo no se pueden eliminar.»
+studio;translations.delete_blocked;Las claves de catálogo no se pueden eliminar.
 studio;translations.delete_cell;Eliminar {key}
 studio;translations.delete_title;Eliminar traducción
 studio;translations.deleted;Traducción «{key}» eliminada.
