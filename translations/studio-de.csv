@@ -2243,3 +2243,9 @@ studio;translation_status.confirmed;{path} ist als aktuell markiert.
 studio;translation_status.this_page;Diese Seite
 studio;translation_status.truncated;Nur die ersten {count} Einträge werden angezeigt.
 studio;translation_status.none;Keine offenen Übersetzungen
+studio;assets.suggest_loading;Das Bild wird beschrieben …
+studio;assets.suggest_none;Keine neuen Vorschläge für dieses Bild.
+studio;assets.suggest_replaces;Ersetzt: {text}
+studio;assets.suggest_applied;Vorschläge übernommen. Speichern Sie, um die Texte zu behalten.
+studio;assets.suggest_tags_applied;Tags zugewiesen.
+studio;assets.suggest_tags_hint;Ausgewählte Tags werden sofort zugewiesen.

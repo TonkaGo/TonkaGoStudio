@@ -264,3 +264,50 @@
     cursor: pointer;
   }
 }
+
+// Suggested texts and tags of an image.
+.asset-suggest {
+  display: grid;
+  gap: var(--tonkago-space-3);
+
+  fieldset {
+    display: grid;
+    gap: var(--tonkago-space-2);
+    min-width: 0;
+    margin: 0;
+    padding: var(--tonkago-space-3);
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
+  }
+
+  legend {
+    padding: 0 var(--tonkago-space-1);
+    font-weight: 600;
+  }
+
+  .hint {
+    margin: 0;
+  }
+
+  .asset-suggest-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--tonkago-space-2);
+
+    > input[type='checkbox'] {
+      flex: none;
+      margin: 0.35rem 0 0;
+    }
+
+    > span {
+      display: grid;
+      gap: 0.15rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    small {
+      color: var(--tonkago-color-text-muted);
+    }
+  }
+}
