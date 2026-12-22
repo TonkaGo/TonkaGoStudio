@@ -223,7 +223,10 @@ function installEditorStyles(doc: Document): void {
       outline-offset: 2px;
     }
     .tonkago-wysiwyg-inline-editor:focus { outline: 2px solid #4a7c8f; }
-    .tonkago-wysiwyg-inline-editor:empty { min-height: 1em; }
+    .tonkago-wysiwyg-inline-editor[data-empty] {
+      display: block;
+      min-height: var(--tonkago-empty-height, 64px);
+    }
     .tonkago-wysiwyg-inline-editor[data-placeholder]:empty::before {
       color: #8a969d;
       content: attr(data-placeholder);
@@ -312,7 +315,15 @@ export function buildWysiwygEditor(
   editor.setAttribute("aria-multiline", "true");
   editor.setAttribute("data-placeholder", placeholder);
   editor.setAttribute("spellcheck", "true");
-  if (!inline) {
+  const updateEmptyState = () => {
+    if (inline) editor.toggleAttribute("data-empty", !editor.textContent?.trim() && !editor.querySelector("img,video,table,hr"));
+  };
+  if (inline) {
+    // Hybrid email rows use zero-size type to remove gaps between columns.
+    if (doc.defaultView?.getComputedStyle(editor).fontSize === "0px") editor.style.fontSize = "16px";
+    editor.style.setProperty("--tonkago-empty-height", minHeight);
+    updateEmptyState();
+  } else {
     editor.style.minHeight = minHeight;
     editor.innerHTML = sanitizeRichText(value);
   }
@@ -341,6 +352,7 @@ export function buildWysiwygEditor(
   };
   const emitChange = () => {
     saveSelection();
+    updateEmptyState();
     const html = editor.innerHTML;
     if (html !== emittedHTML) {
       emittedHTML = html;
@@ -1005,6 +1017,7 @@ export function buildWysiwygEditor(
     editor,
     setHTML: (html: string) => {
       editor.innerHTML = sanitizeRichText(html);
+      updateEmptyState();
       emittedHTML = editor.innerHTML;
       savedRange = null;
     },
