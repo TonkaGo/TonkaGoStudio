@@ -9,6 +9,7 @@ import { useState } from "react";
 import { assetContentURL, type Asset } from "../../../api/assets";
 import { useAuthStore } from "../../auth/authStore";
 import { FooterMoreMenu, type FooterMoreMenuItem } from "../../ui/FooterMoreMenu";
+import { ShareLinksDialog } from "../../ui/ShareLinksDialog";
 import {
   pickAndReplaceAsset,
   clearAssetThumbnailsWithFeedback,
@@ -26,6 +27,7 @@ export function AssetMoreMenu({ asset, onRename, onDelete, onChanged }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [shareOpen, setShareOpen] = useState(false);
+  const [linksOpen, setLinksOpen] = useState(false);
 
   const items: FooterMoreMenuItem[] = [
     { label: t("common.rename"), icon: "edit", onClick: onRename },
@@ -65,12 +67,14 @@ export function AssetMoreMenu({ asset, onRename, onDelete, onChanged }: Props) {
           },
         ]
       : []),
+    ...(asset.type !== "folder" ? [{ label: t("share.menu"), icon: "link", onClick: () => setLinksOpen(true) }] : []),
     { label: t("assets.share_via_notification"), icon: "send", onClick: () => setShareOpen(true) },
   ];
 
   return (
     <>
       <FooterMoreMenu label={t("documents.more")} items={items} />
+      {linksOpen && <ShareLinksDialog kind="asset" id={asset.id} path={asset.path} onClose={() => setLinksOpen(false)} />}
       {shareOpen && <ShareAssetDialog asset={asset} onClose={() => setShareOpen(false)} />}
     </>
   );

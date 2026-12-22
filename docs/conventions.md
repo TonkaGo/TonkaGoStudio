@@ -103,6 +103,12 @@ and operators there mirror `internal/service/grid_conditions.go` in Core.
 `BulkEditDialog` sends one change in small requests to `/objects/bulk` or
 `/assets/bulk` and lists failed elements. Do not loop over single saves.
 
+## Time-limited links
+
+`ShareLinksDialog` handles the links of one page or file. The answer to creating
+a link is the only one with the address. Keep it in the state of the dialog and
+never store or log it. Core decides about rights, duration and passwords.
+
 ## Dialogs and menus
 
 Use `uiAlert`, `uiPrompt` and `uiConfirm` from `ui/dialogs` for queued dialogs. For deletion, call `await uiConfirmDelete(message, optionalTitle)` and return early on cancellation. Keep the localized, element-specific warning, permissions and mutation in the caller. The shared host provides a translated action, warning icon, destructive button and initial focus on Cancel. Custom dialogs use `Modal` and can mark the preferred focus target with `data-modal-autofocus`.

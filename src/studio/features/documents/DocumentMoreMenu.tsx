@@ -16,6 +16,7 @@ interface Props {
   onCreateTranslation: (language: string, inherit: boolean) => void;
   onOpenLivePage: () => void;
   onOpenPreviewWindow: () => void;
+  onShareLinks: () => void;
   // E-mail documents: test send to one address.
   onSendTest?: () => void;
   // Current document for bundle editor actions (SDK registry).
@@ -50,6 +51,9 @@ export function DocumentMoreMenu(props: Props) {
     { label: t("documents.open_new_window"), icon: "open_in_new", onClick: props.onOpenLivePage },
     { label: t("documents.preview_new_window"), icon: "visibility", onClick: props.onOpenPreviewWindow },
   ];
+  if (doc.type === "document" || doc.type === "email") {
+    items.push({ label: t("share.menu"), icon: "link", onClick: props.onShareLinks });
+  }
   if (props.onSendTest) {
     items.push({ label: t("documents.send_test"), title: t("documents.send_test_hint"), icon: "outgoing_mail", onClick: props.onSendTest });
   }

@@ -1,6 +1,7 @@
 import { showLinkDrop } from "../../ui/dragDrop";
 // Document tab of the TonkaGo-Studio with section navigation, inline
 // preview, editable layout, and collapsible document settings.
+import { ShareLinksDialog } from "../../ui/ShareLinksDialog";
 import { StudioButton } from "../../ui/StudioButton";
 import { registerDiscard } from "../../workspace/discardTabChanges";
 import { useT } from "../../i18n";
@@ -330,6 +331,7 @@ export function DocumentTab({ documentId }: Props) {
     return () => { cancelled = true; };
   }, []);
   const linkedMembers = translationMembers.filter((member) => member.id !== documentId);
+  const [shareLinksOpen, setShareLinksOpen] = useState(false);
   const openLivePage = () => {
     openDocumentPage(document?.path || "/");
   };
@@ -1072,6 +1074,7 @@ export function DocumentTab({ documentId }: Props) {
             onCreateTranslation={(language, inherit) => void createTranslation(language, inherit)}
             onOpenLivePage={openLivePage}
             onOpenPreviewWindow={openPreviewWindow}
+            onShareLinks={() => setShareLinksOpen(true)}
             onSendTest={document.type === "email" && !busy ? () => void sendTest() : undefined}
           />
           <strong title={document.path}>{document.path}</strong>
@@ -1097,6 +1100,7 @@ export function DocumentTab({ documentId }: Props) {
           </StudioButton>
       </ActionFooter>
     </>}>
+      {shareLinksOpen && <ShareLinksDialog kind="document" id={documentId} path={document.path} onClose={() => setShareLinksOpen(false)} />}
       <div id="document-panel-content" className="document-panel-content" role="tabpanel">
           <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`} style={activePanel === "edit" ? undefined : { display: "none" }}>
             <div className="document-edit-main">
