@@ -166,3 +166,7 @@ a document-subnav inside page-head, use document-subnav-item links and mark
 the active link with document-subnav-item-active and aria-current="page".
 Keep the shared single row and horizontal scrolling. Studio reveals the active
 section when a plugin loads. These links have no close action. The strip hides its scrollbar and supports swipes, trackpads and vertical mouse wheels.
+
+## Object language selector
+
+The compact language picker sits on the action row beside the object path. Only the multi-select popover footer adds space above its Done button.
