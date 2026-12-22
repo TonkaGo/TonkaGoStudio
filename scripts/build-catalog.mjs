@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-const root = process.env.TONKAGO_CORE_DIR || new URL("../..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const root = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const catalogPath = join(root, "translations", "studio-en.csv");
 const target = new URL("../src/studio/i18n/catalog.ts", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 

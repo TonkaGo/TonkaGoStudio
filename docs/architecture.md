@@ -248,3 +248,11 @@ with `bun install --frozen-lockfile && bun run build`. To refresh generated
 types and labels, export `TONKAGO_CORE_DIR` pointing to a matching Core
 checkout before `bun run codegen && bun run build`. Review generated diffs
 before release. The checked-in schema and catalog support standalone builds.
+
+## Studio language catalogs
+
+Edit `translations/studio-*.csv` here and run `bun scripts/build-catalog.mjs`.
+Commit the generated English fallback alongside the CSV files. Tag the
+`translations` Go module with a `translations/vX.Y.Z` tag and update the
+Core dependency for the server installer. Run `tonkago translations install`
+after deploying to preserve local overrides. Bundles ship their own catalogs.
