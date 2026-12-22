@@ -521,3 +521,5 @@ Name each new passkey in your profile. When a password login asks for a second f
 In Maintenance → Redirects, use the pencil beside a destination to edit it on touchscreens. Tap the URL to open it.
 
 The sign-in form supports browser and password-manager autofill, including entries filled before language resources finish loading.
+
+Bundle section links use the shared, horizontally scrollable Studio navigation. See [navigation styles](docs/styles.md#bundle-section-navigation).

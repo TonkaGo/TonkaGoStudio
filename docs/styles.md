@@ -158,3 +158,11 @@ Open `tests/buttons-pager-browser.html` through Vite for the form, busy state an
 ## Editable field labels
 
 Studio resets the label inside the preview iframe so heading tracking, text transforms and shadows do not cascade into field names. Style the content in your theme and leave the editor labels to Studio.
+
+## Bundle section navigation
+
+Use SectionSubnav for React sections. For server-rendered plugin pages place
+a document-subnav inside page-head, use document-subnav-item links and mark
+the active link with document-subnav-item-active and aria-current="page".
+Keep the shared single row and horizontal scrolling. Studio reveals the active
+section when a plugin loads. These links have no close action.

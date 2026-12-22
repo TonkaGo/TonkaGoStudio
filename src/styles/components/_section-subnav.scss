@@ -6,6 +6,8 @@
 // (plugin-ui.css).
 
 .document-subnav {
+  min-width: 0;
+  overscroll-behavior-x: contain;
   display: flex;
   flex: 0 0 auto;
   gap: var(--tonkago-space-1);
