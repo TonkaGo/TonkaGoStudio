@@ -10,8 +10,8 @@ import { Icon } from "../ui/Icon";
 const AUTO_HIDE_MS = 10_000;
 
 interface PasswordInputProps {
-  value: string;
-  onChange: (value: string) => void;
+  value?: string;
+  onChange?: (value: string) => void;
   name?: string;
   autoComplete?: string;
   required?: boolean;
@@ -67,7 +67,7 @@ export function PasswordInput({ value, onChange, name, autoComplete, required, d
         autoComplete={autoComplete}
         required={required}
         disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => onChange?.(event.target.value)}
       />
       <button
         type="button"

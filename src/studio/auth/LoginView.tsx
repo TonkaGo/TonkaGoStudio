@@ -10,7 +10,7 @@ import {
   storeLoginLanguage,
   useT,
 } from "../i18n";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import * as api from "../../api/endpoints";
@@ -40,7 +40,7 @@ export function LoginView() {
     ? requested
     : "/";
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const usernameField = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,12 +86,16 @@ export function LoginView() {
     setError(err instanceof ApiError ? err.message : t("login.failed"));
   };
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const result = await login(username, password);
+      // Password managers can populate the DOM without React change events.
+      const fields = new FormData(event.currentTarget);
+      const account = String(fields.get("username") ?? "");
+      setUsername(account);
+      const result = await login(account, String(fields.get("password") ?? ""));
       if (result === "ok") navigate(target, { replace: true });
     } catch (err) {
       fail(err);
@@ -118,7 +122,7 @@ export function LoginView() {
     setBusy(true);
     setError(null);
     try {
-      await loginWithPasskey(username);
+      await loginWithPasskey(usernameField.current?.value ?? username);
       navigate(target, { replace: true });
     } catch (err) {
       fail(err);
@@ -207,13 +211,17 @@ export function LoginView() {
           </div>
         ) : (
           <>
-            <form onSubmit={(event) => void submit(event)}>
+            <form method="post" autoComplete="on" onSubmit={(event) => void submit(event)}>
               <label>
                 {t("login.username")}
                 <input
                   name="username"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
+                  id="username"
+                  type="text"
+                  ref={usernameField}
+                  defaultValue={username}
+                  autoCapitalize="none"
+                  spellCheck={false}
                   autoComplete="username"
                   required
                 />
@@ -223,8 +231,6 @@ export function LoginView() {
                   {t("login.password")}
                   <PasswordInput
                     name="password"
-                    value={password}
-                    onChange={setPassword}
                     autoComplete="current-password"
                     required
                   />

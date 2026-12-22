@@ -506,3 +506,5 @@ Editable field names use isolated Studio typography inside the preview. See [Sty
 Name each new passkey in your profile. When a password login asks for a second factor, complete it with the registered passkey or an available email code.
 
 In Maintenance → Redirects, use the pencil beside a destination to edit it on touchscreens. Tap the URL to open it.
+
+The sign-in form supports browser and password-manager autofill, including entries filled before language resources finish loading.
