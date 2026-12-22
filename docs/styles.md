@@ -165,4 +165,4 @@ Use SectionSubnav for React sections. For server-rendered plugin pages place
 a document-subnav inside page-head, use document-subnav-item links and mark
 the active link with document-subnav-item-active and aria-current="page".
 Keep the shared single row and horizontal scrolling. Studio reveals the active
-section when a plugin loads. These links have no close action.
+section when a plugin loads. These links have no close action. The strip hides its scrollbar and supports swipes, trackpads and vertical mouse wheels.

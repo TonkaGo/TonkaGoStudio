@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 
 import { Icon } from "./Icon";
+import { bindStripWheel } from "./stripWheel";
 import { revealSection } from "./revealSection";
 
 export interface SectionNavItem<Key extends string = string> {
@@ -26,6 +27,8 @@ export function SectionSubnav<Key extends string>({
   controlsId,
   showLabels = "active",
 }: SectionSubnavProps<Key>) {
+  const stripRef = useRef<HTMLElement>(null);
+  useEffect(() => bindStripWheel(stripRef.current), []);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useLayoutEffect(() => {
@@ -47,6 +50,7 @@ export function SectionSubnav<Key extends string>({
 
   return (
     <nav
+      ref={stripRef}
       className={`document-subnav${showLabels === "all" ? " document-subnav-labels-all" : ""}`}
       role="tablist"
       aria-label={ariaLabel}
