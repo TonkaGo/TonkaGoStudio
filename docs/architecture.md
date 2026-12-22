@@ -178,7 +178,7 @@ request. The publish preference belongs to the tab, outside document
 settings and autosave. Only a successful interactive publish starts the
 optional warm request. It has its own error handling so a warm failure
 does not retry publication. Translation keys use `documents.cache_*` in
-the five Core catalogs. See the [editor guide](../README.md#managing-cached-pages).
+the five Studio catalogs. See the [editor guide](../README.md#managing-cached-pages).
 
 ## Folder grids and document editing
 

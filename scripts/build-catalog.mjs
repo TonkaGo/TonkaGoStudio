@@ -1,4 +1,4 @@
-// Generates src/studio/i18n/catalog.ts from the embedded core catalog
+// Generates src/studio/i18n/catalog.ts from the Studio catalog
 // translations/studio-en.csv so t() has an English fallback without an
 // API round-trip. Run with bun scripts/build-catalog.mjs (part of build).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -56,7 +56,7 @@ const parseCatalog = (file) => {
     .map((cells) => [cells[1], cells[2]]);
 };
 if (!existsSync(catalogPath)) {
-  // A build without the core catalogs (e.g. a Dockerfile that copies only
+  // A build without the Studio catalogs (e.g. a Dockerfile that copies only
   // studio/) keeps the committed file instead of writing an empty one.
   console.warn(`catalog: ${catalogPath} not found, keeping the committed catalog.ts`);
   process.exit(0);
