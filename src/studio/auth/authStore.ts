@@ -47,6 +47,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (username, password) => {
     try {
       const session = await api.login(username, password);
+      // The first factor succeeds with HTTP 200 before a session exists.
+      if ("status" in session && session.status === "two_factor_required") {
+        set({ user: null, csrfToken: null, pendingTwoFactor: { methods: session.methods, emailHint: session.email_hint ?? "" }, ready: true });
+        return "two_factor";
+      }
+      if (!("user" in session) || !session.user || !session.csrf_token) throw new Error("Invalid login response");
       set({ user: session.user, csrfToken: session.csrf_token, permissions: session.permissions ?? [], openTabs: (session.user.open_tabs ?? []) as PersistedTab[], activeTab: session.user.active_tab ?? null, persistTabs: session.user.persist_tabs ?? true, ready: true, pendingTwoFactor: null });
       return "ok";
     } catch (err) {

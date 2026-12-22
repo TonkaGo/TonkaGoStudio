@@ -20,7 +20,7 @@ import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { Icon } from "../../ui/Icon";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
-import { uiConfirm } from "../../ui/dialogs";
+import { uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useStudioTheme } from "../../ui/useStudioTheme";
 import { useTabsStore } from "../../workspace/tabsStore";
@@ -182,9 +182,19 @@ export function ProfilePage() {
   };
 
   const addPasskey = async () => {
+    const base = t("profile.passkey_default_name");
+    const used = new Set(passkeys?.map(key => (key.name || base).trim().toLowerCase()));
+    let index = 1;
+    while (used.has((base + " " + index).toLowerCase())) index++;
+    const suggested = base + " " + index;
+    const input = await uiPrompt(t("common.name"), suggested, { title: t("profile.add_passkey") });
+    if (input === null) return;
+    const label = input.trim() || suggested;
+    let name = label;
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = label + " " + n;
     setBusy(true);
     try {
-      await withReauth(() => registerPasskey(useAuthStore.getState().csrfToken ?? "", t("profile.passkey_default_name")));
+      await withReauth(() => registerPasskey(useAuthStore.getState().csrfToken ?? "", name));
       const result = await endpoints.listPasskeys();
       setPasskeys(result.passkeys);
       success(t("profile.passkey_added"));
@@ -330,7 +340,7 @@ export function ProfilePage() {
               <div className="profile-passkeys">
                 <div className="profile-passkeys-head">
                   <strong>{t("profile.passkeys_title")}</strong>
-                  <StudioButton icon="add" disabled={busy} onClick={() => void addPasskey()}>
+                  <StudioButton icon="add" disabled={busy || passkeys === null} onClick={() => void addPasskey()}>
                     {t("profile.add_passkey")}
                   </StudioButton>
                 </div>
