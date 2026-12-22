@@ -169,7 +169,6 @@ studio;countries.title_multi;Select countries
 studio;countries.title_single;Select country
 studio;dashboard.classes_count;Classes defined
 studio;dashboard.classes_title;Classes
-studio;dashboard.create_class;Create class
 studio;dashboard.hint;"“Select classes and objects in the tree on the left; changes are versioned and can be restored at any time.”"
 studio;dashboard.object_tree;Object tree
 studio;dashboard.root_nodes;Root nodes

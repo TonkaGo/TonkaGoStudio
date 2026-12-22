@@ -169,7 +169,6 @@ studio;countries.title_multi;Seleccionar países
 studio;countries.title_single;Seleccionar país
 studio;dashboard.classes_count;Clases definidas
 studio;dashboard.classes_title;Clases
-studio;dashboard.create_class;Crear clase
 studio;dashboard.hint;"«Selecciona clases y objetos en el árbol de la izquierda; los cambios se versionan y se pueden restaurar en cualquier momento.»"
 studio;dashboard.object_tree;Árbol de objetos
 studio;dashboard.root_nodes;Nodos raíz

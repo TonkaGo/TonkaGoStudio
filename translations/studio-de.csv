@@ -169,7 +169,6 @@ studio;countries.title_multi;Länder auswählen
 studio;countries.title_single;Land auswählen
 studio;dashboard.classes_count;Klassen definiert
 studio;dashboard.classes_title;Klassen
-studio;dashboard.create_class;Klasse anlegen
 studio;dashboard.hint;"Links im Baum Klassen und Objekte wählen; Änderungen werden versioniert und können jederzeit wiederhergestellt werden."
 studio;dashboard.object_tree;Objektbaum
 studio;dashboard.root_nodes;Wurzelknoten

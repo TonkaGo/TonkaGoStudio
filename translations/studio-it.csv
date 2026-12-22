@@ -169,7 +169,6 @@ studio;countries.title_multi;Seleziona paesi
 studio;countries.title_single;Seleziona un paese
 studio;dashboard.classes_count;Classi definite
 studio;dashboard.classes_title;Classi
-studio;dashboard.create_class;Crea classe
 studio;dashboard.hint;"“Seleziona classi e oggetti nella struttura a sinistra; le modifiche vengono versionate e possono essere ripristinate in qualsiasi momento.”"
 studio;dashboard.object_tree;Struttura oggetti
 studio;dashboard.root_nodes;Nodi radice
