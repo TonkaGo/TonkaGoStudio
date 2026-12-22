@@ -53,15 +53,21 @@ function credentialToJSON(credential: PublicKeyCredential): CredentialJSON {
   return payload;
 }
 
-function decodeCreationOptions(options: Record<string, unknown>): PublicKeyCredentialCreationOptions {
-  const decoded = { ...options } as Record<string, unknown>;
+// Core sends the WebAuthn envelope under options.publicKey.
+// Keep support for the unwrapped form returned by earlier integrations.
+function decodeChallenge(options: Record<string, unknown>): Record<string, unknown> {
+  const source = (options.publicKey ?? options) as Record<string, unknown>;
+  if (typeof source.challenge !== "string" || !source.challenge) {
+    throw new TypeError("Missing WebAuthn challenge");
+  }
+  return { ...source, challenge: b64urlToBuffer(source.challenge) };
+}
+
+export function decodeCreationOptions(options: Record<string, unknown>): PublicKeyCredentialCreationOptions {
+  const decoded = decodeChallenge(options);
   const user = decoded.user as Record<string, unknown> | undefined;
   if (user && typeof user.id === "string") {
     decoded.user = { ...user, id: b64urlToBuffer(user.id) };
-  }
-  const rp = decoded.rp as Record<string, unknown> | undefined;
-  if (rp && typeof rp.id === "string") {
-    // rp.id stays a string in PublicKeyCredentialCreationOptions.
   }
   const exclude = decoded.excludeCredentials as Array<Record<string, unknown>> | undefined;
   if (Array.isArray(exclude)) {
@@ -73,8 +79,8 @@ function decodeCreationOptions(options: Record<string, unknown>): PublicKeyCrede
   return decoded as unknown as PublicKeyCredentialCreationOptions;
 }
 
-function decodeRequestOptions(options: Record<string, unknown>): PublicKeyCredentialRequestOptions {
-  const decoded = { ...options } as Record<string, unknown>;
+export function decodeRequestOptions(options: Record<string, unknown>): PublicKeyCredentialRequestOptions {
+  const decoded = decodeChallenge(options);
   const allow = decoded.allowCredentials as Array<Record<string, unknown>> | undefined;
   if (Array.isArray(allow)) {
     decoded.allowCredentials = allow.map((entry) => ({
