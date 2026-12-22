@@ -44,6 +44,7 @@ import { beginTreeDrag, endTreeDrag, treeDrop } from "./treeDrop";
 import { Icon } from "../ui/Icon";
 import { ElementSelector } from "../ui/ElementSelector";
 import { Modal } from "../ui/Modal";
+import { MailProfileSelect } from "../ui/MailProfileSelect";
 import { StudioSelect } from "../ui/StudioSelect";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
@@ -597,6 +598,7 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
   const [languages, setLanguages] = useState<{ code: string; name: string }[]>([]);
   const [errorDocumentID, setErrorDocumentID] = useState<number | null>(null);
   const [errorDocuments, setErrorDocuments] = useState<Record<string, number>>({});
+  const [mailProfile, setMailProfile] = useState("");
   const [mailFrom, setMailFrom] = useState("");
   const [redirectToMainDomain, setRedirectToMainDomain] = useState(false);
   const [isDefault, setIsDefault] = useState(false);
@@ -623,6 +625,7 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
           setAdditionalDomains(existing.domains.slice(1).join("\n"));
           setErrorDocumentID(existing.error_document_id);
           setErrorDocuments(existing.error_documents ?? {});
+          setMailProfile(existing.mail_profile ?? "");
           setMailFrom(existing.mail_from ?? "");
           setRedirectToMainDomain(existing.redirect_to_main_domain);
           setIsDefault(existing.is_default);
@@ -648,6 +651,7 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
         redirect_to_main_domain: redirectToMainDomain,
         is_default: isDefault,
         mail_from: mailFrom.trim(),
+        mail_profile: site && mailProfile !== (site.mail_profile ?? "") ? mailProfile : undefined,
       });
       notifyTreeChanged();
       onClose();
@@ -703,6 +707,7 @@ function SiteRootModal({ document, onClose }: { document: Document; onClose: () 
           <input value={mailFrom} placeholder={site?.effective_mail_from || "info@example.test"} onChange={(event) => setMailFrom(event.target.value)} />
         </label>
         <p>{t("settings.mail_from_hint")}</p>
+        <MailProfileSelect names={site?.mail_profiles} value={mailProfile} onChange={setMailProfile} label={t("settings.smtp_profile")} inherit={t("settings.smtp_inherit")} />
         <fieldset className="field">
           <legend>{t("tree.errordocuments")}</legend>
           <ErrorDocumentInput label={t("tree.default_errordoc")} value={errorDocumentID} onChange={setErrorDocumentID}

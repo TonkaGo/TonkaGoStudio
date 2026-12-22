@@ -61,6 +61,8 @@ export interface DocumentSite {
   is_effective_default: boolean;
   /** Sender of the site's mails ("" = SMTP default). */
   mail_from?: string;
+  mail_profile?: string;
+  mail_profiles?: string[];
   /** Sender that applies: the site's own or the SMTP default. */
   effective_mail_from?: string;
 }
@@ -313,6 +315,8 @@ export interface DocumentSiteInput {
   redirect_to_main_domain?: boolean;
   is_default?: boolean;
   mail_from?: string;
+  mail_profile?: string;
+  mail_profiles?: string[];
 }
 
 // removeDocumentHome turns a home page back into a normal page: it

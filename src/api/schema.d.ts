@@ -835,6 +835,8 @@ export interface components {
             };
             redirect_to_main_domain?: boolean;
             is_default?: boolean;
+            mail_profile?: string;
+            mail_profiles?: string[];
             /** @description Sender of the site's mails; empty = SMTP default */
             mail_from?: string;
         };
@@ -856,6 +858,7 @@ export interface components {
             is_default: boolean;
             is_effective_default?: boolean;
             mail_from?: string;
+            mail_profile?: string;
             /** @description Sender that applies */
             effective_mail_from?: string;
         };

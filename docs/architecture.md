@@ -256,3 +256,11 @@ Commit the generated English fallback alongside the CSV files. Tag the
 `translations` Go module with a `translations/vX.Y.Z` tag and update the
 Core dependency for the server installer. Run `tonkago translations install`
 after deploying to preserve local overrides. Bundles ship their own catalogs.
+
+## Mail permissions
+
+Roles list configured profiles under SMTP. Grant only the profiles an
+editor may use, together with the appropriate website and content rights.
+The website dialog and default website settings share a selector when
+multiple allowed profiles exist. Empty means inherit. Studio never needs
+the SMTP credentials. A hidden selector does not grant permission to send.
