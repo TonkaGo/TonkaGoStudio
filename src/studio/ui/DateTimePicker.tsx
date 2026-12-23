@@ -55,6 +55,22 @@ function displayValue(value: string, mode: "date" | "datetime"): string {
   return mode === "datetime" ? `${base} ${pad(date.getHours())}:${pad(date.getMinutes())}` : base;
 }
 
+// parseTyped reads what an editor types: the shown format (day first) or
+// an ISO date. Date.parse would read 06.12.2027 as 12 June. Without a time
+// it keeps the given one. Incomplete and impossible dates return null.
+export function parseTyped(text: string, hour = 0, minute = 0): Date | null {
+  const local = /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ T,]+(\d{1,2}):(\d{2}))?$/.exec(text.trim());
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?$/.exec(text.trim());
+  const match = local ?? iso;
+  if (!match) return null;
+  const [day, month, year] = (local ? [match[1], match[2], match[3]] : [match[3], match[2], match[1]]).map(Number);
+  const hours = match[4] === undefined ? hour : Number(match[4]);
+  const minutes = match[5] === undefined ? minute : Number(match[5]);
+  if (year < 1000 || hours > 23 || minutes > 59) return null;
+  const date = new Date(year, month - 1, day, hours, minutes);
+  return date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+}
+
 export function DateTimePicker({
   value,
   onChange,
@@ -68,6 +84,8 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  // The text while typing; the last valid date shows again on leaving.
+  const [draft, setDraft] = useState<string | null>(null);
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const selected = parseValue(value, mode);
   const today = new Date();
@@ -164,6 +182,7 @@ export function DateTimePicker({
 
   const pickDay = (date: Date) => {
     const next = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, minute);
+    setDraft(null);
     setCursor(next);
     setPicked(next);
     if (mode === "date") {
@@ -174,11 +193,13 @@ export function DateTimePicker({
 
   const confirm = () => {
     const next = new Date(picked.getFullYear(), picked.getMonth(), picked.getDate(), hour, minute);
+    setDraft(null);
     onChange(formatValue(next, mode));
     setOpen(false);
   };
 
   const now = () => {
+    setDraft(null);
     const current = new Date();
     setCursor(current);
     setPicked(current);
@@ -209,7 +230,7 @@ export function DateTimePicker({
           id={id}
           type="text"
           inputMode="numeric"
-          value={displayValue(value, mode)}
+          value={draft ?? displayValue(value, mode)}
           placeholder={placeholder ?? (mode === "datetime" ? t("datetime.placeholder_datetime") : t("datetime.placeholder_date"))}
           disabled={disabled}
           aria-label={ariaLabel}
@@ -218,13 +239,21 @@ export function DateTimePicker({
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           onChange={(event) => {
-            const text = event.target.value.trim();
-            if (!text) {
+            const text = event.target.value;
+            setDraft(text);
+            if (!text.trim()) {
               onChange("");
               return;
             }
-            const parsed = parseValue(text, mode) ?? parseValue(text.replace(/\./g, "-"), mode);
+            const parsed = parseTyped(text, hour, minute);
             if (parsed) onChange(formatValue(parsed, mode));
+          }}
+          onBlur={() => setDraft(null)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            setDraft(null);
+            setOpen(false);
           }}
         />
         <span className="datetime-picker-icon" aria-hidden>
