@@ -56,6 +56,7 @@ import { pushErrorToast } from "../../ui/toastStore";
 
 
 import { buildWysiwygEditor, parseWysiwygToolbar } from "../../wysiwyg";
+import { editorScrollbarCSS, followStudioScrollbar } from "./editorScrollbar";
 import { resolveDroppedLink } from "./linkDrop";
 import { refValue } from "../../linkRefs";
 import { assetAltText, assetTitleText, isBuiltInEditableKind, isImageDrag, parseInternalTarget } from "./iframeEditableHelpers";
@@ -1737,6 +1738,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     marker.parentNode?.insertBefore(widget, marker.nextSibling);
   };
 
+  const stopScrollbarRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopScrollbarRef.current?.(), []);
+
   // inject decorates the rendered areas: one "+" toolbar with a brick
   // popup menu per area, controls on every brick element, and inputs
   // on every template placed editable marker. Safe to call repeatedly.
@@ -1749,7 +1753,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     if (!doc.getElementById("tonkago-brick-editor-style")) {
       const style = doc.createElement("style");
       style.id = "tonkago-brick-editor-style";
-      style.textContent = `
+      stopScrollbarRef.current?.();
+      stopScrollbarRef.current = followStudioScrollbar(() => frameRef.current?.contentDocument);
+      style.textContent = `${editorScrollbarCSS}
         @font-face {
           font-family: "TonkaGo Link Icons";
           font-style: normal;
