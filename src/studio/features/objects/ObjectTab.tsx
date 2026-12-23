@@ -580,6 +580,15 @@ export function ObjectTab({ objectId }: Props) {
         info={<>
           {!isCreate && <ReloadButton disabled={busy} dirty={isDirty} onReload={reload} />}
           {moreItems.length > 0 && <FooterMoreMenu label={t("documents.more")} disabled={busy} items={moreItems} />}
+          {!isCreate && (
+            <ObjectCompleteness
+              entries={detail?.completeness ?? []}
+              labelOf={(name) => {
+                const field = definition?.fields.find((candidate) => candidate.name === name);
+                return field ? translateLayoutText(field.title_key, field.title || field.name, translations) : name;
+              }}
+            />
+          )}
           <strong title={detail?.object.path ?? state.key}>
             {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
           </strong>
@@ -601,15 +610,6 @@ export function ObjectTab({ objectId }: Props) {
                 ariaLabel={t("objects.language_selector")}
               />
             </span>
-          )}
-          {!isCreate && (
-            <ObjectCompleteness
-              entries={detail?.completeness ?? []}
-              labelOf={(name) => {
-                const field = definition?.fields.find((candidate) => candidate.name === name);
-                return field ? translateLayoutText(field.title_key, field.title || field.name, translations) : name;
-              }}
-            />
           )}
           {published && <span className="document-published">{t("objects.published_suffix")}</span>}
           {isDirty && <span>{t("objects.unsaved_suffix")}</span>}
