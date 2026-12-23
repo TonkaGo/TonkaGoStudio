@@ -534,4 +534,6 @@ Bundle section links use the shared, horizontally scrollable Studio navigation w
 
 The object editor aligns its language selector with the object path. See [picker styling](docs/styles.md#object-language-selector).
 
-Open the status icon beside the object language picker to check saved completeness by language. A warning marks missing or invalid fields. Press Escape or click outside to close the panel.
+Open the status icon between **More** and the object path to check saved completeness by language. A warning marks missing or invalid fields. Press Escape or click outside to close the panel.
+
+![Saved completeness by language in the footer of a team object](docs/images/object-completeness.png)

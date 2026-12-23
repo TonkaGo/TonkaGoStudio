@@ -177,4 +177,4 @@ section when a plugin loads. These links have no close action. The strip hides i
 
 The compact language picker sits on the action row beside the object path. Only the multi-select popover footer adds space above its Done button.
 
-The completeness button follows the picker, or the object path when there are no localized fields. Its panel opens above the button in the browser top layer. It shows the saved field counts and progress for each language. Objects without a score omit the button.
+The completeness button sits just before the object path, after More when present. Page quality uses the same position in the document editor. Its panel opens above the button in the browser top layer. It shows the saved field counts and progress for each language. Objects without a score omit the button.
