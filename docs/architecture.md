@@ -61,6 +61,8 @@ first tab and verify that its editing state survives. Deploy the complete
 
 ## 2. Routing and URL synchronization
 
+Studio uses React Router 7 in browser mode under `/admin`. When updating the router, verify that opening a protected tab while signed out returns to the requested URL after login. Check reload and browser history on narrow and wide screens.
+
 - Each tab has its own URL (`workspace/tabRoutes.ts`): `/admin/documents/17`, `/admin/objects-grid`, `/admin/roles` ... `tabFromPath()` parsed the URL back to a tab destination, a reload restores the open tabs.
 - **`tabsStore`** (`workspace/tabsStore.ts`): Tabs are keyed `${kind}:${ref}`; `dirty` flag blocks closing (close guard in `WorkspaceTabs`), `forceClose` for explicit discard, right-click menu for bulk close.
 
