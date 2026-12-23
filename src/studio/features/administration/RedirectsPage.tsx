@@ -328,7 +328,6 @@ export function RedirectsPage() {
             {t("redirects.new_simple")}
           </StudioButton>
           <ReloadButton onReload={load} />
-          <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </>
       }
       footerActions={

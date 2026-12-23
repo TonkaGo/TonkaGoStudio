@@ -224,7 +224,6 @@ export function QuantityValuesPage() {
             {t("common.new")}
           </StudioButton>
           <ReloadButton onReload={load} />
-          <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </>
       }
       footerActions={

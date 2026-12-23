@@ -44,7 +44,8 @@
         const panel = document.querySelector(".object-panel-content").getBoundingClientRect();
         const filters = document.querySelector(".page-toolbar").getBoundingClientRect();
         const grid = document.querySelector(".data-grid-wrap").getBoundingClientRect();
-        check(panel.top === filters.top && filters.bottom === grid.top, "toolbar gap");
+        const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
+        check(panel.top === filters.top && grid.top - filters.bottom === gap, "embedded toolbar gap");
         render(7);
         // Tiles and list share header, toolbar and pager; only the list
         // offers columns.
@@ -57,11 +58,16 @@
         }).join();
         check(document.querySelectorAll("#root .folder-tiles .folder-tile").length === 1, "tiles");
         check(viewButton() && !columnButton(), "tiles without columns");
+        // Wait for the icon font before comparing the two toolbar layouts.
+        await document.fonts.ready;
         const tilesFrame = frame();
         flushSync(() => viewButton().click());
         await new Promise((resolve) => setTimeout(resolve, 100));
         check(document.querySelector("#root .data-grid") && !document.querySelector("#root .folder-tiles"), "list");
         check(columnButton(), "list with columns");
+        const toolbar = document.querySelector("#root .page-toolbar").getBoundingClientRect();
+        const table = document.querySelector("#root .data-grid-wrap").getBoundingClientRect();
+        check(table.top - toolbar.bottom === gap, "document toolbar gap");
         check(frame() === tilesFrame, "header and toolbar keep their place");
         const cells = () => document.querySelectorAll("#root [role=gridcell]");
         check(cells().length === 2 && cells()[1].textContent === "2", "saved ID column");

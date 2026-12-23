@@ -458,6 +458,8 @@ folders also support class-specific layouts. See [grid conventions](docs/convent
 
 ## Folder grids and document editing
 
+Double-click an editable cell or press Enter to edit it. Confirming a change saves it immediately.
+
 Document folders open in list view by default. Choose **Tiles** to switch views. Studio remembers your choice per folder and profile. Use the type filter and search together to narrow the list. Each page shows up to 25 entries.
 
 Use **Overview** in a document folder to return from Properties or Notes to the saved list or tiles. **Locate in tree** clears the sidebar search and opens the page containing the selected item.

@@ -1519,7 +1519,6 @@ studio;common.select_row;Seleccionar fila
 studio;common.kind_document;Página
 studio;common.kind_asset;Recurso
 studio;common.kind_object;Objeto
-studio;grid.edit_hint;Doble clic o Intro para editar · los cambios se guardan al instante
 studio;layout.admin_search;Buscar en administración
 studio;layout.nav_assets;Recursos
 studio;quantityvalues.duplicate_id;El ID «{id}» ya existe.

@@ -587,7 +587,6 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           )}
         </p>
       )}
-      editHint
       toolbar={(
         <>
           <StudioSelect

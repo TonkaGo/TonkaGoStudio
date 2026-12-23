@@ -351,7 +351,6 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
           />
       )}
       pagination={<StudioPager variant="grid" page={page} pages={pages} onPage={setPage} />}
-      editHint={view === "list"}
       toolbar={(
         <>
           <StudioSelect

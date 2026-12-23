@@ -138,8 +138,9 @@ after changing spacing rules.
 ## Embedded grids
 
 The object panel removes its top padding when it hosts an embedded object
-grid. The filter toolbar supplies its own padding. Keep the grid flush with
-the toolbar. Normal form tabs keep their panel padding.
+grid. The filter toolbar supplies its own padding. Leave one `--tonkago-space-2`
+between the toolbar and the table. Embedded asset and document grids
+already get this spacing from the flex gap. Normal form tabs keep their panel padding.
 
 ## Shared form controls
 
@@ -186,3 +187,11 @@ after the production build. The test uses the local demo on port 8081, English
 contact document 9 and team object 2. Supply TONKAGO_USER and TONKAGO_PASSWORD
 through the environment. Omit `--dist` to test the running demo directly.
 The test checks status placement and panel bounds at desktop, tablet and phone widths.
+
+## Scrollbars
+
+Studio and bundle pages using `plugin-ui.css` share native scrollbars.
+The thumb follows the muted text color in light and dark themes. Fine
+pointers get thin bars. Touch devices keep the platform's target size
+and native swiping in both directions. Forced colors use system defaults.
+The tab strip and section navigation keep their hidden scrollbars.

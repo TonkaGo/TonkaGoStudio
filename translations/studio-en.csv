@@ -1568,7 +1568,6 @@ studio;common.select_row;Select row
 studio;common.kind_document;Page
 studio;common.kind_asset;Asset
 studio;common.kind_object;Object
-studio;grid.edit_hint;Double-click or Enter to edit · changes save instantly
 studio;layout.admin_search;Search administration
 studio;layout.nav_assets;Assets
 studio;quantityvalues.duplicate_id;"The ID ""{id}"" already exists."
