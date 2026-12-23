@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { fixedOrigin } from "./fixedOrigin";
 import { Icon } from "./Icon";
 
 // StudioSelect: the one global select of the studio (editor-style
@@ -58,11 +59,15 @@ export function StudioSelect({
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
       const popHeight = popoverRef.current?.offsetHeight ?? 280;
+      const width = Math.max(rect.width, 180);
+      // Dialogs and other filtered parents are the origin of fixed positions,
+      // not the window.
+      const origin = fixedOrigin(popoverRef.current);
       const up = window.innerHeight - rect.bottom < Math.min(popHeight + 8, 320);
       setAnchor({
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - 360)),
-        top: up ? Math.max(8, rect.top - 4 - popHeight) : rect.bottom + 4,
-        width: rect.width,
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(360, width + 8))) - origin.left,
+        top: (up ? Math.max(8, rect.top - 4 - popHeight) : rect.bottom + 4) - origin.top,
+        width,
       });
     };
     place();
@@ -243,7 +248,7 @@ export function StudioSelect({
         <span
           ref={popoverRef}
           className="studio-select-popover"
-          style={anchor ? { left: anchor.left, top: anchor.top, minWidth: Math.max(anchor.width, 180) } : { visibility: "hidden" }}
+          style={anchor ? { left: anchor.left, top: anchor.top, minWidth: anchor.width } : { left: 0, top: 0, visibility: "hidden" }}
         >
           {searchable && (
             <input
