@@ -783,7 +783,7 @@ studio;schema.hint_key;Hint translation key
 studio;schema.hint_key_short;Hint key
 studio;schema.identity_grouping_hint;Identity and grouping of the {kindLabel}
 studio;schema.identity_hint;Identity of the {kindLabel}
-studio;schema.inheritance_preview_hint;Preparation: inheriting objects cannot be created or edited yet. Switching off is locked for now.
+studio;schema.inheritance_preview_hint;An object created below an object of the same class inherits its values, for example a product variant. You cannot switch this off later.
 studio;schema.insert_layout;Insert into layout
 studio;schema.key_label;{kindLabel} key
 studio;schema.kind_class;Class

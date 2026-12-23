@@ -783,7 +783,7 @@ studio;schema.hint_key;Hinweis-Übersetzungsschlüssel
 studio;schema.hint_key_short;Hinweis-Schlüssel
 studio;schema.identity_grouping_hint;Identität und Gruppierung der {kindLabel}
 studio;schema.identity_hint;Identität der {kindLabel}
-studio;schema.inheritance_preview_hint;Vorbereitung: Vererbende Objekte können noch nicht angelegt oder bearbeitet werden. Das Abschalten ist vorerst gesperrt.
+studio;schema.inheritance_preview_hint;Ein Objekt unter einem Objekt derselben Klasse erbt dessen Werte, zum Beispiel eine Produktvariante. Das lässt sich später nicht mehr abschalten.
 studio;schema.insert_layout;Ins Layout einfügen
 studio;schema.key_label;{kindLabel}-Key
 studio;schema.kind_class;Klasse

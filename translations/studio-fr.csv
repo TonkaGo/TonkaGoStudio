@@ -783,7 +783,7 @@ studio;schema.hint_key;Clé de traduction de la note
 studio;schema.hint_key_short;Clé de note
 studio;schema.identity_grouping_hint;Identité et groupement des {kindLabel}
 studio;schema.identity_hint;Identité des {kindLabel}
-studio;schema.inheritance_preview_hint;Préparation : les objets héritants ne peuvent pas encore être créés ni modifiés. La désactivation est verrouillée pour l'instant.
+studio;schema.inheritance_preview_hint;Un objet créé sous un objet de la même classe hérite de ses valeurs, par exemple une variante de produit. Vous ne pourrez plus désactiver cette option.
 studio;schema.insert_layout;Insérer dans la mise en page
 studio;schema.key_label;Clé {kindLabel}
 studio;schema.kind_class;Classe

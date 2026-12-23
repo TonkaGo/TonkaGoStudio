@@ -769,7 +769,7 @@ studio;schema.hint_key;Chiave di traduzione della nota
 studio;schema.hint_key_short;Chiave nota
 studio;schema.identity_grouping_hint;Identità e raggruppamento delle {kindLabel}
 studio;schema.identity_hint;Identità delle {kindLabel}
-studio;schema.inheritance_preview_hint;Preparazione: gli oggetti ereditanti non si possono ancora creare o modificare. La disattivazione è bloccata per ora.
+studio;schema.inheritance_preview_hint;Un oggetto creato sotto un oggetto della stessa classe ne eredita i valori, per esempio una variante di prodotto. In seguito non è possibile disattivare questa opzione.
 studio;schema.insert_layout;Inserisci nel layout
 studio;schema.key_label;Chiave {kindLabel}
 studio;schema.kind_class;Classe
