@@ -1,4 +1,6 @@
 import { SystemHealth } from "./SystemHealth";
+import { MaintenanceCard } from "./MaintenanceCard";
+import { changedRows, saveMaintenance, useMaintenanceStore, type MaintenanceRow } from "./maintenanceStore";
 // System settings tab of the Verwaltungsbereich (editor-style
 // System Settings): collapsible sections for localization, debug,
 // website (default site), document versions and navigation. Existing
@@ -96,9 +98,19 @@ export function SettingsTab() {
   const [languages, setLanguages] = useState<Language[]>([]);
   const [site, setSite] = useState<SiteRow | null>(null);
   const [siteDraft, setSiteDraft] = useState<SiteDraft | null>(null);
+  const [locks, setLocks] = useState<MaintenanceRow[]>([]);
+  const [savedLocks, setSavedLocks] = useState<MaintenanceRow[]>([]);
   const [busy, setBusy] = useState(false);
 
+  const loadLocks = async () => {
+    await useMaintenanceStore.getState().load();
+    const { rows } = useMaintenanceStore.getState();
+    setLocks(rows);
+    setSavedLocks(rows);
+  };
+
   const load = () => {
+    void loadLocks().catch((err) => pushErrorToast(messageOf(err)));
     void apiJson<SettingEntry[]>("/settings")
       .then((rows) => { setEntries(rows); setSavedEntries(rows); })
       .catch((err) => pushErrorToast(messageOf(err)));
@@ -123,7 +135,8 @@ export function SettingsTab() {
     return JSON.stringify(saved?.value) !== JSON.stringify(entry.value);
   });
   const siteDirty = !!site && !!siteDraft && JSON.stringify(siteDraftOf(site)) !== JSON.stringify(siteDraft);
-  const dirty = changedEntries.length > 0 || siteDirty;
+  const changedLocks = changedRows(savedLocks, locks);
+  const dirty = changedEntries.length > 0 || siteDirty || changedLocks.length > 0;
 
   useEffect(() => {
     if (tabKey) useTabsStore.getState().setDirty(tabKey, dirty);
@@ -167,6 +180,10 @@ export function SettingsTab() {
         setSite(next);
         setSiteDraft(siteDraftOf(next));
       }
+      if (changedLocks.length) {
+        for (const row of changedLocks) await saveMaintenance(row, csrfToken ?? "");
+        await loadLocks();
+      }
       useToastStore.getState().push(t("settings.saved"), "success");
     } catch (err) {
       pushErrorToast(messageOf(err));
@@ -177,6 +194,7 @@ export function SettingsTab() {
 
   const discard = () => {
     setEntries(savedEntries);
+    setLocks(savedLocks);
     if (site) setSiteDraft(siteDraftOf(site));
   };
 
@@ -284,6 +302,11 @@ export function SettingsTab() {
               <p className="hint">{t("settings.no_default_site")}</p>
             )}
           </section>
+
+          {locks.length > 0 && (
+            <MaintenanceCard rows={locks} languages={languages}
+              onChange={(row) => setLocks((current) => current.map((entry) => (entry.site_id === row.site_id ? row : entry)))} />
+          )}
 
           {entry("studio.style") && (
             <section className="studio-card">

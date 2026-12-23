@@ -2387,3 +2387,18 @@ studio;schedule.batch;Pianifica pubblicazione
 studio;schedule.batch_warning;Ogni pagina viene programmata separatamente. Verifica selezione e ora.
 studio;recyclebin.restore_many;Ripristinare la selezione nei percorsi originali?
 studio;quality.metadata;Metadati
+studio;maintenance.title;Modalità manutenzione
+studio;maintenance.site;Sito web
+studio;maintenance.all_sites;Tutti i siti web
+studio;maintenance.locked;bloccato
+studio;maintenance.lock;Blocca il sito per i visitatori
+studio;maintenance.lock_hint;I visitatori vedono una pagina di manutenzione. Moduli e ordini sono bloccati. Chi ha effettuato l’accesso allo Studio e può vedere le pagine continua a vedere il sito.
+studio;maintenance.until;Fine prevista (facoltativa)
+studio;maintenance.until_hint;Solo un’indicazione per i visitatori. Il sito resta bloccato finché non lo riapri.
+studio;maintenance.language;Lingua dei testi
+studio;maintenance.page_title;Titolo della pagina di manutenzione
+studio;maintenance.page_text;Testo della pagina di manutenzione
+studio;maintenance.text_hint;I campi vuoti mostrano un testo standard.
+studio;maintenance.banner_all;Tutti i siti web sono bloccati per i visitatori.
+studio;maintenance.banner_sites;Bloccato per i visitatori: {names}
+studio;maintenance.open_settings;Apri impostazioni

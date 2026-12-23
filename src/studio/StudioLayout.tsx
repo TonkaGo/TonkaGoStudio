@@ -28,6 +28,7 @@ import { ToastStack } from "./ui/ToastStack";
 import { SchemaBulkModals } from "./features/schema/SchemaBulkModals";
 import { ErrorLogPanel } from "./ui/ErrorLogPanel";
 import { useErrorLogStore } from "./ui/errorLogStore";
+import { MaintenanceBanner } from "./features/administration/MaintenanceBanner";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
 import { tabFromPath, useOpenTab, useTabLocation } from "./workspace/tabRoutes";
 import { type TabKind, useTabsStore } from "./workspace/tabsStore";
@@ -338,6 +339,7 @@ export function StudioLayout() {
           onNavigate={(kind) => setArea(kind === "plugin" || kind === "module" ? "plugins" : "admin")}
         />
         <section className="studio-workspace">
+          <MaintenanceBanner />
           <WorkspaceTabs />
         </section>
       </div>

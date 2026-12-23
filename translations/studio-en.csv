@@ -2387,3 +2387,18 @@ studio;schedule.batch;Schedule publication
 studio;schedule.batch_warning;Each selected page is scheduled separately. Check the selection and time.
 studio;recyclebin.restore_many;Restore selected entries to their original paths?
 studio;quality.metadata;Metadata
+studio;maintenance.title;Maintenance mode
+studio;maintenance.site;Website
+studio;maintenance.all_sites;All websites
+studio;maintenance.locked;locked
+studio;maintenance.lock;Lock the website for visitors
+studio;maintenance.lock_hint;Visitors see a maintenance page. Forms and orders are locked. Users who are signed in to the Studio and may view the pages still see the website.
+studio;maintenance.until;Expected end (optional)
+studio;maintenance.until_hint;For visitors only. The website stays locked until you open it again.
+studio;maintenance.language;Language of the texts
+studio;maintenance.page_title;Title of the maintenance page
+studio;maintenance.page_text;Text of the maintenance page
+studio;maintenance.text_hint;Empty fields show a standard text.
+studio;maintenance.banner_all;All websites are locked for visitors.
+studio;maintenance.banner_sites;Locked for visitors: {names}
+studio;maintenance.open_settings;Open settings
