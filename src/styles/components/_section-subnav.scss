@@ -58,10 +58,11 @@
   max-width: calc(100vw - 8px);
   padding: 0.3rem 0.55rem;
   overflow: hidden;
+  border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-sm);
-  background: var(--tonkago-color-text);
+  background: var(--tonkago-color-surface);
   box-shadow: var(--tonkago-shadow-lg);
-  color: var(--tonkago-color-surface);
+  color: var(--tonkago-color-text);
   font-size: var(--tonkago-font-size-sm);
   line-height: 1.3;
   pointer-events: none;

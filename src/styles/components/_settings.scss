@@ -177,35 +177,37 @@
   text-align: center;
 }
 
-// Log console: calm terminal surface inside the card.
+// Log console inside the card. It uses the normal surface and text colors, so
+// it follows light and dark mode and the color style of the user.
 .cron-log-console {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-content: start;
+  gap: 2px var(--tonkago-space-3);
   max-height: 20rem;
   overflow-y: auto;
   padding: var(--tonkago-space-3);
-  background: color-mix(in srgb, var(--tonkago-color-surface-inverse) 92%, transparent);
-  color: var(--tonkago-color-text-inverse);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  background: var(--tonkago-color-surface-alt);
+  color: var(--tonkago-color-text);
+  font-family: var(--tonkago-font-mono);
   font-size: 0.76rem;
   line-height: 1.5;
 }
 
 .cron-log-row {
   display: grid;
-  grid-template-columns: auto minmax(7rem, auto) minmax(0, 1fr);
-  gap: var(--tonkago-space-3);
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   padding: 1px 0;
 }
 
 .cron-log-time {
-  opacity: 0.55;
+  color: var(--tonkago-color-text-muted);
   white-space: nowrap;
 }
 
 .cron-log-job {
-  color: #8fb4ff;
+  color: var(--tonkago-color-primary);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -215,11 +217,11 @@
 }
 
 .cron-log-error .cron-log-message {
-  color: #ff9d94;
+  color: var(--tonkago-color-danger);
 }
 
 .cron-log-warn .cron-log-message {
-  color: #ffd28a;
+  color: var(--tonkago-color-warning);
 }
 
 // Shared token list (assetlist brick setting, multi relations).
