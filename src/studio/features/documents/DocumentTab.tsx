@@ -1,3 +1,5 @@
+import { StageChildren } from "./StagePages";
+import { ContentChecks } from "./ContentChecks";
 import { PageQuality, seoLimits } from "./PageQuality";
 import { showLinkDrop } from "../../ui/dragDrop";
 // Document tab of the TonkaGo-Studio with section navigation, inline
@@ -8,7 +10,7 @@ import { StudioButton } from "../../ui/StudioButton";
 import { registerDiscard } from "../../workspace/discardTabChanges";
 import { useT } from "../../i18n";
 import { openDocumentPage } from "../../documentPath";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { apiFetch, apiJson } from "../../../api/client";
 import { getAsset, type Asset } from "../../../api/assets";
@@ -510,6 +512,7 @@ export function DocumentTab({ documentId }: Props) {
   const loadedForRef = useRef<number>(0);
   // The newest editor content for callbacks that outlive a render (an AI
   // request takes a while).
+  const qualityRevision = useMemo(() => ({ areaData, flatEditables, reloadKey }), [areaData, flatEditables, reloadKey]);
   const areaDataRef = useRef<AreaData>(areaData);
   areaDataRef.current = areaData;
   const flatEditablesRef = useRef<FlatEditables>(flatEditables);
@@ -1079,7 +1082,12 @@ export function DocumentTab({ documentId }: Props) {
             onShareLinks={() => setShareLinksOpen(true)}
             onSendTest={document.type === "email" && !busy ? () => void sendTest() : undefined}
           />
-          {document.type === "document" && <PageQuality settings={settings} />}
+          {document.type === "document" && (
+            <PageQuality settings={settings}>
+              {onIssues => <ContentChecks onIssues={onIssues} read={() => editorRef.current?.qualityDocument() ?? null}
+                site={document.site_id} path={document.path} revision={qualityRevision} />}
+            </PageQuality>
+          )}
           <strong title={document.path}>{document.path}</strong>
           <span>{document.type}</span>
           {document.published && <span className="document-published">{t("documents.published_badge")}</span>}
@@ -1282,7 +1290,8 @@ export function DocumentTab({ documentId }: Props) {
           />
         )}
         {activePanel === "zeitplan" && (
-          <ElementExtras kind="document" id={documentId} section="zeitplan" />
+          <ElementExtras kind="document" id={documentId} section="zeitplan"
+            scheduleActions={document.type === "document" && <StageChildren key={documentId} parent={document} />} />
         )}
         {activePanel === "abhaengigkeiten" && (
           <ElementExtras kind="document" id={documentId} section="abhaengigkeiten" />

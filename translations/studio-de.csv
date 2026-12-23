@@ -2370,3 +2370,21 @@ studio;editor.thumbnails_failed;Thumbnail-Konfigurationen konnten nicht geladen 
 studio;editor.styles_failed;Formatvorlagen konnten nicht geladen werden.
 studio;documents.autosave_setting_failed;AutoSave-Einstellung konnte nicht geladen werden: {error}
 studio;common.quoted;„{text}“
+studio;health.title;Systemzustand
+studio;health.database;Datenbank
+studio;health.ready;Bereit
+studio;health.bundles;Registrierte Bundles
+studio;quality.inspect;Links und Inhalte prüfen
+studio;quality.checked;Bestätigte Links
+studio;quality.invalid;Linkziele prüfen
+studio;quality.unknown;Ungeprüfte Links
+studio;quality.empty;Leere Felder (auch optionale)
+studio;quality.bricks;Bricks mit ausschliesslich leeren Feldern
+studio;quality.alt;Fehlendes Alt-Attribut
+studio;notes.type_task;Aufgabe
+studio;notes.type_review;Freigabeanfrage
+studio;notes.mine;Meine Erwähnungen
+studio;schedule.batch;Veröffentlichung planen
+studio;schedule.batch_warning;Jede ausgewählte Seite wird einzeln geplant. Auswahl und Zeitpunkt prüfen.
+studio;recyclebin.restore_many;Auswahl an den ursprünglichen Pfaden wiederherstellen?
+studio;quality.metadata;Metadaten

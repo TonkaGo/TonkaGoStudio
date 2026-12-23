@@ -693,3 +693,37 @@
     margin: 0;
   }
 }
+
+.studio-card.system-health {
+  p { margin: 0; }
+  summary { cursor: pointer; }
+  details[open] summary { margin-bottom: var(--tonkago-space-2); }
+  details p {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tonkago-space-2);
+    padding-block: var(--tonkago-space-1);
+    border-top: 1px solid var(--tonkago-color-border);
+  }
+}
+
+.schedule-page-list {
+  width: 100%;
+  margin-top: var(--tonkago-space-3);
+  max-height: 42vh;
+  overflow-y: auto;
+  label.settings-check {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    padding: var(--tonkago-space-2);
+    border-top: 1px solid var(--tonkago-color-border);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    &:hover { background: var(--tonkago-color-surface-muted); }
+  }
+  .studio-pill { margin-left: auto; }
+}

@@ -6,8 +6,10 @@ import { useT } from "../i18n";
 import { StudioSearchInput } from "./StudioFormElements";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 
+import { getDashboard } from "../../api/dashboard";
 import { quickSearch, type QuickSearchHit } from "../../api/search";
 import { useAuthStore } from "../auth/authStore";
+import { useRailPins } from "../railPins";
 import { ADMIN_RAIL_SPECS } from "../PluginRail";
 import { useOpenTab } from "../workspace/tabRoutes";
 import type { TabKind } from "../workspace/tabsStore";
@@ -33,7 +35,10 @@ type Entry =
 export function SearchModal({ open, onClose }: Props) {
   const t = useT();
   const hasPermission = useAuthStore((state) => state.hasPermission);
+  const pinned = useRailPins(state => state.pinned);
   const [term, setTerm] = useState("");
+  const [recent, setRecent] = useState<QuickSearchHit[]>([]);
+  const userID = useAuthStore(state => state.user?.id);
   const [hits, setHits] = useState<QuickSearchHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,37 +54,56 @@ export function SearchModal({ open, onClose }: Props) {
     }
   }, [open]);
 
+  useEffect(() => {
+    setRecent([]);
+    if (term.trim()) return;
+    if (!open || !userID) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void getDashboard().then(({ recent }) => {
+        if (active) setRecent((recent ?? []).slice(0, 5).map(({ kind, id, path, published }) => ({ kind, id, path, published })));
+      }).catch(() => undefined);
+    }, 200);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [open, userID, term]);
+
   // Debounced search (editor uses ~500 ms in the All-tab).
   useEffect(() => {
     if (!open || term.trim().length < 2) {
+      setError(null);
       setHits([]);
       setLoading(false);
       return;
     }
+    let active = true;
+    setHits([]);
+    setError(null);
     setLoading(true);
     const timer = window.setTimeout(() => {
       void quickSearch(term.trim())
         .then((results) => {
+          if (!active) return;
           setHits(results);
           setError(null);
         })
-        .catch((err) => setError(messageOf(err)))
-        .finally(() => setLoading(false));
+        .catch(err => { if (active) setError(messageOf(err)); })
+        .finally(() => { if (active) setLoading(false); });
     }, 300);
-    return () => window.clearTimeout(timer);
-  }, [term, open]);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [term, open, userID]);
 
   const adminMatches = useMemo(() => {
     const needle = term.trim().toLowerCase();
-    if (!needle) return [];
+    const priority = (kind: string) => pinned.indexOf("admin:" + kind);
     return ADMIN_RAIL_SPECS
       .filter((spec) => spec.permission === "" || hasPermission(spec.permission))
       .map((spec) => ({ type: "admin" as const, kind: spec.kind, label: t(spec.labelKey), icon: spec.icon }))
-      .filter((entry) => entry.label.toLowerCase().includes(needle))
+      .filter(entry => needle ? entry.label.toLowerCase().includes(needle) : priority(entry.kind) >= 0)
+      .sort((a, b) => needle ? 0 : priority(a.kind) - priority(b.kind))
       .slice(0, 6);
-  }, [term, t, hasPermission]);
+  }, [term, t, hasPermission, pinned]);
 
-  const entries: Entry[] = [...adminMatches, ...hits.map((hit) => ({ type: "hit" as const, hit }))];
+  const entries: Entry[] = [...adminMatches, ...(term.trim() ? hits : recent).map((hit) => ({ type: "hit" as const, hit }))];
 
   useEffect(() => {
     setHighlight(0);
@@ -135,7 +159,7 @@ export function SearchModal({ open, onClose }: Props) {
             const firstHit = entry.type === "hit" && index === adminMatches.length;
             return (
               <li key={entry.type === "admin" ? `admin:${entry.kind}` : `${entry.hit.kind}:${entry.hit.id}`} role="option" aria-selected={isHighlighted}>
-                {firstHit && adminMatches.length > 0 && <p className="search-modal-section">{t("search.content")}</p>}
+                {firstHit && (adminMatches.length > 0 || !term.trim()) && <p className="search-modal-section">{t(term.trim() ? "search.content" : "dashboard.recent")}</p>}
                 <button
                   type="button"
                   className={`search-hit${isHighlighted ? " is-highlighted" : ""}`}

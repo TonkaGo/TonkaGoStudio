@@ -2370,3 +2370,21 @@ studio;editor.thumbnails_failed;Impossibile caricare le configurazioni delle min
 studio;editor.styles_failed;Impossibile caricare gli stili.
 studio;documents.autosave_setting_failed;Impossibile caricare l’impostazione di salvataggio automatico: {error}
 studio;common.quoted;“{text}”
+studio;health.title;Stato del sistema
+studio;health.database;Database
+studio;health.ready;Pronto
+studio;health.bundles;Bundle registrati
+studio;quality.inspect;Verifica link e contenuti
+studio;quality.checked;Link verificati
+studio;quality.invalid;Destinazioni da verificare
+studio;quality.unknown;Link non verificati
+studio;quality.empty;Campi vuoti (anche facoltativi)
+studio;quality.bricks;Brick con soli campi vuoti
+studio;quality.alt;Attributo alt mancante
+studio;notes.type_task;Attività
+studio;notes.type_review;Richiesta di approvazione
+studio;notes.mine;Le mie menzioni
+studio;schedule.batch;Pianifica pubblicazione
+studio;schedule.batch_warning;Ogni pagina viene programmata separatamente. Verifica selezione e ora.
+studio;recyclebin.restore_many;Ripristinare la selezione nei percorsi originali?
+studio;quality.metadata;Metadati

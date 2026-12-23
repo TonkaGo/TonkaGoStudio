@@ -68,7 +68,7 @@ export function FooterStatus({ label, status, complete, children, preview = fals
         onClick={() => setMode(mode === "pinned" ? "closed" : "pinned")}>
         <Icon name={complete ? "check_circle" : "error"} aria-hidden />
       </button>
-      <div hidden={!open} id={id} ref={panel} className="document-more-popover" role="region" aria-label={label} tabIndex={0}>
+      <div hidden={!open} id={id} ref={panel} onPointerDown={() => setMode("pinned")} className="document-more-popover" role="region" aria-label={label} tabIndex={0}>
         <strong>{label}</strong>
         {children}
       </div>

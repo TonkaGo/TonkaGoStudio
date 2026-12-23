@@ -2370,3 +2370,21 @@ studio;editor.thumbnails_failed;No se pudieron cargar las configuraciones de min
 studio;editor.styles_failed;No se pudieron cargar los estilos.
 studio;documents.autosave_setting_failed;No se pudo cargar el ajuste de guardado automático: {error}
 studio;common.quoted;«{text}»
+studio;health.title;Estado del sistema
+studio;health.database;Base de datos
+studio;health.ready;Lista
+studio;health.bundles;Bundles registrados
+studio;quality.inspect;Comprobar enlaces y contenido
+studio;quality.checked;Enlaces verificados
+studio;quality.invalid;Revisar destinos
+studio;quality.unknown;Enlaces sin verificar
+studio;quality.empty;Campos vacíos (incluidos opcionales)
+studio;quality.bricks;Bricks con todos los campos vacíos
+studio;quality.alt;Falta el atributo alt
+studio;notes.type_task;Tarea
+studio;notes.type_review;Solicitud de aprobación
+studio;notes.mine;Mis menciones
+studio;schedule.batch;Programar publicación
+studio;schedule.batch_warning;Cada página se programa por separado. Comprueba la selección y la hora.
+studio;recyclebin.restore_many;¿Restaurar la selección en sus rutas originales?
+studio;quality.metadata;Metadatos

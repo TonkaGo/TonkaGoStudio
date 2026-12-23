@@ -2370,3 +2370,21 @@ studio;editor.thumbnails_failed;The thumbnail configurations could not be loaded
 studio;editor.styles_failed;The styles could not be loaded.
 studio;documents.autosave_setting_failed;The autosave setting could not be loaded: {error}
 studio;common.quoted;“{text}”
+studio;health.title;System health
+studio;health.database;Database
+studio;health.ready;Ready
+studio;health.bundles;Registered bundles
+studio;quality.inspect;Check links and content
+studio;quality.checked;Verified links
+studio;quality.invalid;Review link targets
+studio;quality.unknown;Unverified links
+studio;quality.empty;Empty fields (including optional)
+studio;quality.bricks;Bricks with empty fields only
+studio;quality.alt;Missing alt attribute
+studio;notes.type_task;Task
+studio;notes.type_review;Review request
+studio;notes.mine;Mentions of me
+studio;schedule.batch;Schedule publication
+studio;schedule.batch_warning;Each selected page is scheduled separately. Check the selection and time.
+studio;recyclebin.restore_many;Restore selected entries to their original paths?
+studio;quality.metadata;Metadata

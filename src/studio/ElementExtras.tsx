@@ -1,3 +1,4 @@
+import { PageSizeSelect } from "./ui/PageSizeSelect";
 // ElementExtras: the shared properties/tags/notes panel of the three
 // element tabs (documents, assets, objects) — one component, no
 // duplicated feature code (editor-style element side panel).
@@ -51,6 +52,7 @@ interface Props {
   kind: ElementKind;
   id: number;
   section: ExtrasSection;
+  scheduleActions?: React.ReactNode;
   /** Reports staged (unsaved) property changes to the owning tab so
    *  the page dirty flag (`*`, close warning) covers properties
    *  exactly like editables — no separate save button. */
@@ -60,7 +62,7 @@ interface Props {
   propertiesSaveRef?: React.MutableRefObject<(() => Promise<void>) | null>;
 }
 
-export function ElementExtras({ kind, id, section, onPropertiesDirtyChange, propertiesSaveRef }: Props) {
+export function ElementExtras({ kind, id, section, scheduleActions, onPropertiesDirtyChange, propertiesSaveRef }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
@@ -222,6 +224,7 @@ export function ElementExtras({ kind, id, section, onPropertiesDirtyChange, prop
       )}
       {section === "notizen" && <NoteList notes={notes} busy={busy} onAdd={addNote} onRemove={removeNote} />}
       {section === "abhaengigkeiten" && <DependencyView dependencies={dependencies} onOpen={openDependency} />}
+      {section === "zeitplan" && scheduleActions}
       {section === "zeitplan" && (
         <ScheduleView
           kind={kind}
@@ -735,17 +738,12 @@ function DependencyView({
         <div className="dependencies-total">
           <span>{t("dependencies.total_entries", { count: total })}</span>
           <div className="dependencies-per-page">
-            <StudioSelect
-              value={String(pageSize)}
-              ariaLabel={t("dependencies.per_page")}
-              options={[
-                { value: "10", label: "10" },
-                { value: "20", label: "20" },
-                { value: "50", label: "50" },
-                { value: "100", label: "100" },
-              ]}
-              onChange={(next) => {
-                setPageSize(Number(next));
+            <PageSizeSelect
+              value={pageSize}
+              sizes={[10, 20, 50, 100]}
+              label={t("dependencies.per_page")}
+              onChange={size => {
+                setPageSize(size);
                 setRequiresPage(1);
                 setRequiredByPage(1);
               }}
@@ -1108,13 +1106,15 @@ function TagList({
 // NoteList ("Notizen & Ereignisse"): a timeline of note cards with a
 // coloured type icon, author and relative date; type filter chips and
 // an inline composer instead of a modal.
-const NOTE_TYPES = ["content", "seo", "warning", "notice", "event"] as const;
+const NOTE_TYPES = ["content", "seo", "warning", "notice", "event", "task", "review"] as const;
 const NOTE_TYPE_ICONS: Record<string, string> = {
   content: "article",
   seo: "travel_explore",
   warning: "warning",
   notice: "info",
   event: "event",
+  task: "task_alt",
+  review: "fact_check",
 };
 
 function noteTypeLabel(t: ReturnType<typeof useT>, type: string): string {

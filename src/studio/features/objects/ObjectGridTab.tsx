@@ -1,3 +1,4 @@
+import { PageSizeSelect } from "../../ui/PageSizeSelect";
 // Object grid tab: one DataGrid over all objects (or one folder's
 // subtree) with class filter, search, server-side sorting and paging.
 // Simple class fields (text, number, checkbox, select, date) are edited
@@ -557,13 +558,12 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
   const pagination = (
     <>
       <StudioPager variant="grid" page={page} pages={pages} onPage={setPage} />
-      <StudioSelect
-        value={String(perPage)}
-        options={PER_PAGE_OPTIONS.map((size) => ({ value: String(size), label: `${size} / ${t("common.page")}` }))}
-        onChange={(value) => {
-          setPage(1);
-          setPerPage(Number(value));
-        }}
+      <PageSizeSelect
+        value={perPage}
+        sizes={PER_PAGE_OPTIONS}
+        label={t("dependencies.per_page")}
+        suffix={"/ " + t("common.page")}
+        onChange={size => { setPage(1); setPerPage(size); }}
       />
     </>
   );

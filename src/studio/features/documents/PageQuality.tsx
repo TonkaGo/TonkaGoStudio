@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useT } from "../../i18n";
 import { FooterStatus } from "../../shared/FooterStatus";
 import { Icon } from "../../ui/Icon";
@@ -25,13 +26,14 @@ export function pageQuality(settings: QualitySettings) {
   return { checks, passed, percent: Math.round(100 * passed / checks.length) };
 }
 
-export function PageQuality({ settings }: { settings: QualitySettings }) {
+export function PageQuality({ settings, children }: { settings: QualitySettings; children?: (onIssues: (count: number) => void) => React.ReactNode }) {
   const t = useT();
+  const [issues, setIssues] = useState(0);
   const { checks, percent, passed } = pageQuality(settings);
   const label = t("documents.page_quality");
   return (
-    <FooterStatus label={label} status={percent + "%"} complete={percent === 100} preview>
-      <header><b>{passed}/{checks.length}</b><span className="studio-pill">{percent} %</span></header>
+    <FooterStatus label={label} status={percent + "%" + (issues ? " · " + t("quality.invalid") + " " + issues : "")} complete={percent === 100 && !issues} preview>
+      <header><b>{t("quality.metadata")} · {passed}/{checks.length}</b><span className="studio-pill">{percent} %</span></header>
       <progress aria-label={label} max={100} value={percent} />
       {checks.map(check => (
         <p key={check.field} className="quality-check">
@@ -42,6 +44,7 @@ export function PageQuality({ settings }: { settings: QualitySettings }) {
           </span>
         </p>
       ))}
+      {children?.(setIssues)}
     </FooterStatus>
   );
 }
