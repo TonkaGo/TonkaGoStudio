@@ -734,7 +734,7 @@ function DependencyView({
       {total > 0 && (
         <div className="dependencies-total">
           <span>{t("dependencies.total_entries", { count: total })}</span>
-          <label className="dependencies-per-page">
+          <div className="dependencies-per-page">
             <StudioSelect
               value={String(pageSize)}
               ariaLabel={t("dependencies.per_page")}
@@ -751,7 +751,7 @@ function DependencyView({
               }}
             />
             <span>{t("dependencies.per_page")}</span>
-          </label>
+          </div>
         </div>
       )}
     </div>

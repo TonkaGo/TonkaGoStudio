@@ -611,6 +611,7 @@
 
 .dependencies-total {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--tonkago-space-3);
   margin-top: var(--tonkago-space-3);
@@ -619,6 +620,7 @@
 
   .dependencies-per-page {
     display: inline-flex;
+    white-space: nowrap;
     align-items: center;
     gap: var(--tonkago-space-2);
   }
