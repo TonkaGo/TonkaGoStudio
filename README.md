@@ -8,6 +8,12 @@ In the Dependencies tab, use the selector beside the total to change how many en
 
 ![Page in the document editor: page tree on the left, the page in the middle, settings on the right](docs/images/dokument-editor.png)
 
+Hover over the page quality icon in the footer or select it to keep the checks open.
+The score updates as you edit the SEO title, description and visible navigation name.
+These checks are advisory and never block publishing.
+
+![Page quality in the footer of the English contact page with all three checks passed](docs/images/page-quality.png)
+
 **Contents:** [Getting started](#getting-started) · [Guide](#guide) ·
 [Keyboard shortcuts](#keyboard-shortcuts) · [Common questions](#common-questions) ·
 [Development](#development) · [Extending with bundles](#extending-with-bundles) ·
