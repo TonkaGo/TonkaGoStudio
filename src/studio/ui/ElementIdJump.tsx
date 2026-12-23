@@ -11,6 +11,7 @@ import { useT } from "../i18n";
 import { Icon } from "./Icon";
 import { useToastStore } from "./toastStore";
 import { pathForTab } from "../workspace/tabRoutes";
+import { useTabsStore } from "../workspace/tabsStore";
 
 export interface ElementIdJumpProps {
   /** Element kind: builds the deeplink (/admin/documents/11 …). */
@@ -70,7 +71,9 @@ export function ElementIdJump({ kind, elementId, path, onJump, onLocate }: Eleme
   // Built lazily: the widget may render in non-browser contexts
   // (tests) where window is unavailable.
   const deeplink = () => {
-    const tabPath = pathForTab({ kind, ref: elementId });
+    // The link opens the section that is visible now.
+    const panel = useTabsStore.getState().tabs.find((tab) => tab.key === `${kind}:${elementId}`)?.panel;
+    const tabPath = pathForTab({ kind, ref: elementId, panel });
     return typeof window !== "undefined" ? `${window.location.origin}${tabPath}` : tabPath;
   };
 

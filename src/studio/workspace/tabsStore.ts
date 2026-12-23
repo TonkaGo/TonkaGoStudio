@@ -49,8 +49,8 @@ export interface StudioTab {
   title: string;
   ref: number | string; // object or class id; 0 for dashboard; language code
   dirty: boolean;
-  // Optional panel the tab should show (e.g. a document tab opening
-  // directly on its dependencies) — consumed on mount, then cleared.
+  // Open section of a document, object or asset; unset or empty shows
+  // the first one. It is part of the URL (panelRoutes.ts).
   panel?: string;
 }
 
@@ -88,6 +88,9 @@ interface TabsState {
   activeKey: string | null;
   openTab: (tab: Omit<StudioTab, "dirty" | "key">) => void;
   setPanel: (key: string, panel: string | undefined) => void;
+  // A bundle page moved to another of its routes: the tab follows. If that
+  // route is open already, the two tabs become one.
+  moveTo: (key: string, ref: string, title: string) => void;
   setActive: (key: string) => void;
   setDirty: (key: string, dirty: boolean) => void;
   closeTab: (key: string) => boolean; // false when blocked by unsaved changes
@@ -128,6 +131,20 @@ export const useTabsStore = create<TabsState>((set, get) => ({
   },
 
   setActive: (key) => set({ activeKey: key }),
+
+  moveTo: (key, ref, title) =>
+    set((state) => {
+      const tab = state.tabs.find((candidate) => candidate.key === key);
+      if (!tab) return state;
+      const next = `${tab.kind}:${ref}`;
+      if (next === key && tab.title === title) return state;
+      return {
+        tabs: state.tabs
+          .filter((candidate) => candidate.key === key || candidate.key !== next)
+          .map((candidate) => (candidate.key === key ? { ...candidate, key: next, ref, title } : candidate)),
+        activeKey: state.activeKey === key ? next : state.activeKey,
+      };
+    }),
 
   setPanel: (key, panel) =>
     set((state) => ({

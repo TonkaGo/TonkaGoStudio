@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 
 import { Icon } from "./Icon";
+import { bindStripTooltip } from "./stripTooltip";
 import { bindStripWheel } from "./stripWheel";
 import { revealSection } from "./revealSection";
 
@@ -29,6 +30,7 @@ export function SectionSubnav<Key extends string>({
 }: SectionSubnavProps<Key>) {
   const stripRef = useRef<HTMLElement>(null);
   useEffect(() => bindStripWheel(stripRef.current), []);
+  useEffect(() => bindStripTooltip(stripRef.current), []);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useLayoutEffect(() => {
@@ -64,7 +66,6 @@ export function SectionSubnav<Key extends string>({
           aria-selected={activeKey === item.key}
           aria-controls={controlsId}
           aria-label={item.label}
-          title={item.label}
           tabIndex={activeKey === item.key ? 0 : -1}
           className={`document-subnav-item${activeKey === item.key ? " document-subnav-item-active" : ""}`}
           onClick={() => onSelect(item.key)}

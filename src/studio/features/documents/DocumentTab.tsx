@@ -43,6 +43,7 @@ import { DocumentMoreMenu } from "./DocumentMoreMenu";
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
+import { useTabPanel } from "../../workspace/useTabPanel";
 import { messageOf } from "../../shared/messages";
 import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
 import { ElementSelector } from "../../ui/ElementSelector";
@@ -265,7 +266,7 @@ export function DocumentTab({ documentId }: Props) {
   const notifySuccess = useCallback((message: string) => pushToast(message, "success"), [pushToast]);
 
   const [document, setDocument] = useState<Document | null>(null);
-  const [activePanel, setActivePanel] = useState<DocumentPanel>("edit");
+  const [activePanel, setActivePanel] = useTabPanel<DocumentPanel>("document", documentId, "edit");
   // Toast anchor: while this document editor is visible, the global
   // ToastStack portals into the edit area (lower corner above the
   // footer, beside the collapsible settings sidebar) instead of
@@ -281,16 +282,13 @@ export function DocumentTab({ documentId }: Props) {
       delete host.dataset.studioToastActive;
     };
   }, [activePanel, document]);
-  // Deep-link from the tree ("Verknüpfungen anzeigen"): open the tab
-  // directly on the requested panel, then clear it so a later manual
-  // switch does not fight the stored value.
-  const requestedPanel = useTabsStore((state) => state.tabs.find((tab) => tab.key === tabKey)?.panel);
-  const setPanel = useTabsStore((state) => state.setPanel);
+  // Folders, links and e-mails have fewer sections than a page.
   useEffect(() => {
-    if (!requestedPanel) return;
-    setActivePanel(requestedPanel as DocumentPanel);
-    setPanel(tabKey, undefined);
-  }, [requestedPanel, setPanel, tabKey]);
+    if (!document) return;
+    const isPage = document.type === "document" || document.type === "snippet";
+    const missing = isPage ? [] : ["preview", "versionen", ...(document.type === "folder" ? ["zeitplan"] : [])];
+    if (missing.includes(activePanel)) setActivePanel("edit", { replace: true });
+  }, [activePanel, document, setActivePanel]);
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [warmOnPublish, setWarmOnPublish] = useState(false);
   const [settingsSection, setSettingsSection] = useState("content");

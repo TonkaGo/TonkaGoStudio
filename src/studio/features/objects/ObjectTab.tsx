@@ -19,6 +19,7 @@ import { listTranslations } from "../../../api/translations";
 import type { Class, ClassField, ClassLayoutNode, ObjectDetail, ObjectNode, Version } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
+import { useTabPanel } from "../../workspace/useTabPanel";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
@@ -127,12 +128,8 @@ export function ObjectTab({ objectId }: Props) {
   const [published, setPublished] = useState(false);
 
   const [busy, setBusy] = useState(false);
-  const [activePanel, setActivePanel] = useState<ObjectPanel>("edit");
+  const [activePanel, setActivePanel] = useTabPanel<ObjectPanel>("object", objectId, "edit");
   const [propertiesNonce, setPropertiesNonce] = useState(0);
-
-  useEffect(() => {
-    setActivePanel("edit");
-  }, [objectId]);
 
   useEffect(() => {
     void api

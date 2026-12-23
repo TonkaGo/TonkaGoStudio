@@ -49,3 +49,31 @@
 .document-subnav-labels-all .document-subnav-item:not(.document-subnav-item-active) .document-subnav-label {
   display: inline;
 }
+
+// Name of an icon tab while the pointer or the focus is on it
+// (ui/stripTooltip.ts), placed with fixed window coordinates.
+.document-subnav-tip {
+  position: fixed;
+  z-index: 80;
+  max-width: calc(100vw - 8px);
+  padding: 0.3rem 0.55rem;
+  overflow: hidden;
+  border-radius: var(--tonkago-radius-sm);
+  background: var(--tonkago-color-text);
+  box-shadow: var(--tonkago-shadow-lg);
+  color: var(--tonkago-color-surface);
+  font-size: var(--tonkago-font-size-sm);
+  line-height: 1.3;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: subnav-tip-in 90ms ease-out;
+}
+
+@keyframes subnav-tip-in {
+  from { opacity: 0; transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .document-subnav-tip { animation: none; }
+}
