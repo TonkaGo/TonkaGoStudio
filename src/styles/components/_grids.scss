@@ -437,12 +437,8 @@
     top: 3.5rem;
   }
 
-  > :not(.page-head):not(.page-toolbar) {
+  > :not(.page-head):not(.page-toolbar):not(.data-grid-wrap) {
     margin-inline: var(--tonkago-space-4);
-  }
-
-  > .page-toolbar + .data-grid-wrap {
-    margin-top: var(--tonkago-space-2);
   }
 
   > .page-toolbar + :not(.data-grid-wrap) {
@@ -458,16 +454,24 @@
   }
 }
 
+// Align table edges with the toolbar without changing tile or pager insets.
+.grid-tab > .data-grid-wrap {
+  border-radius: 0;
+  border-inline: 0;
+  border-top: 0;
+  box-shadow: none;
+}
+
 // The embedded grid toolbar provides its own top padding.
 .object-panel-content:has(> [role="tabpanel"] > .object-grid.is-embedded) {
   padding-top: 0;
 }
 
-.object-grid.is-embedded {
+.grid-tab.is-embedded {
   gap: 0;
 
-  > .page-toolbar + .data-grid-wrap,
-  > :not(.page-toolbar) + * {
+  > :not(.page-toolbar) + *,
+  > .page-toolbar + :not(.data-grid-wrap) {
     margin-top: var(--tonkago-space-2);
   }
 }

@@ -1,6 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Asset folder grid</title>
+<link rel="stylesheet" href="../src/styles/main.scss">
 <div id="root"></div>
 <output id="result">pending</output>
 <script type="module">
@@ -29,6 +30,13 @@
     }
     return Response.json([]);
   };
+  function checkTableEdges() {
+    const toolbar = document.querySelector(".page-toolbar").getBoundingClientRect();
+    const wrap = document.querySelector(".asset-grid > .data-grid-wrap");
+    const table = wrap.getBoundingClientRect();
+    if (table.top !== toolbar.bottom || table.left !== toolbar.left || table.right !== toolbar.right ||
+        getComputedStyle(wrap).borderRadius !== "0px") throw Error("table does not align with toolbar");
+  }
   const wait = () => new Promise((resolve) => setTimeout(resolve, 200));
   try {
     const root = createRoot(document.querySelector("#root"));
@@ -37,6 +45,7 @@
     })));
     await wait();
     if (!document.querySelector(".asset-grid .data-grid") || !document.body.innerText.includes("example1.pdf")) throw Error("no rows");
+    checkTableEdges();
     if (/csv/i.test(document.querySelector(".page-toolbar").textContent)) throw Error("unexpected CSV action");
     document.querySelector(".grid-pagination button:last-of-type").click();
     await wait();
@@ -55,6 +64,7 @@
     root.render(createElement(MemoryRouter, {}, createElement(AssetGridTab, { key: "all" })));
     await wait();
     if (!document.querySelector(".data-grid")) throw Error("folder view leaked into the global grid");
+    checkTableEdges();
     await tiles("assets.view", 1);
     document.querySelector(".grid-pagination button:last-of-type").click();
     await wait();
