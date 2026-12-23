@@ -331,6 +331,7 @@ only available through the core, not through the dev server.
 
 | Command | Purpose |
 |---|---|
+| `bun audit` | check the locked dependency versions against published advisories, also run by CI |
 | `bun run dev` | dev server with hot reload |
 | `bun run typecheck` | check types |
 | `bun run test` | run the unit tests |

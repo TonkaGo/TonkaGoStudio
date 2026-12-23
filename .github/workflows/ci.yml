@@ -29,6 +29,8 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      - name: Check dependency advisories
+        run: bun audit
       - name: Generated API types are up to date
         env:
           TONKAGO_CORE_DIR: .core
