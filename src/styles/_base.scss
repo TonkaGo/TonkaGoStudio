@@ -104,3 +104,34 @@ button {
     cursor: not-allowed;
   }
 }
+
+// Shared by Studio and plugin-ui. Leave touch targets and forced colors
+// to the platform. Tabs and section navigation keep their own opt-out.
+@media (forced-colors: none) {
+  :root {
+    --tonkago-scroll-thumb: var(--tonkago-color-text-muted);
+    scrollbar-color: var(--tonkago-scroll-thumb) transparent;
+  }
+
+  @media (pointer: fine) {
+    * {
+      scrollbar-width: thin;
+    }
+
+    @supports not (scrollbar-width: thin) {
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: var(--tonkago-scroll-thumb);
+        border-radius: 999px;
+      }
+
+      ::-webkit-scrollbar-corner {
+        background: transparent;
+      }
+    }
+  }
+}

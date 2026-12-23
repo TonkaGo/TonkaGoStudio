@@ -1571,7 +1571,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"common.kind_document": "Page",
 	"common.kind_asset": "Asset",
 	"common.kind_object": "Object",
-	"grid.edit_hint": "Double-click or Enter to edit · changes save instantly",
 	"layout.admin_search": "Search administration",
 	"layout.nav_assets": "Assets",
 	"quantityvalues.duplicate_id": "The ID \"{id}\" already exists.",

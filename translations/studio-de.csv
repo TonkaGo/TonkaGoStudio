@@ -1568,7 +1568,6 @@ studio;common.select_row;Zeile auswählen
 studio;common.kind_document;Seite
 studio;common.kind_asset;Asset
 studio;common.kind_object;Objekt
-studio;grid.edit_hint;Doppelklick oder Enter zum Bearbeiten · Änderungen werden sofort gespeichert
 studio;layout.admin_search;Verwaltung durchsuchen
 studio;layout.nav_assets;Assets
 studio;quantityvalues.duplicate_id;Die ID „{id}“ existiert bereits.

@@ -108,13 +108,6 @@
   .studio-select {
     width: auto;
   }
-
-  .hint {
-    flex-basis: 100%;
-    margin: 0;
-    text-align: center;
-    font-size: var(--tonkago-font-size-xs);
-  }
 }
 
 // Element grids (objects / assets) as a full workspace page.
@@ -448,6 +441,10 @@
     margin-inline: var(--tonkago-space-4);
   }
 
+  > .page-toolbar + .data-grid-wrap {
+    margin-top: var(--tonkago-space-2);
+  }
+
   > .page-toolbar + :not(.data-grid-wrap) {
     margin-top: var(--tonkago-space-3);
   }
@@ -469,6 +466,7 @@
 .object-grid.is-embedded {
   gap: 0;
 
+  > .page-toolbar + .data-grid-wrap,
   > :not(.page-toolbar) + * {
     margin-top: var(--tonkago-space-2);
   }

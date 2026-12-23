@@ -519,7 +519,6 @@ export function TranslationsTab() {
             filterable={false}
             placeholder={t("translations.pick_language")}
           />
-          <span className="data-grid-status">{t("grid.edit_hint")}</span>
         </div>
       }
       footerActions={

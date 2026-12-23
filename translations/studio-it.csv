@@ -1505,7 +1505,6 @@ studio;common.select_row;Seleziona riga
 studio;common.kind_document;Pagina
 studio;common.kind_asset;Risorsa
 studio;common.kind_object;Oggetto
-studio;grid.edit_hint;Doppio clic o Invio per modificare · le modifiche si salvano subito
 studio;layout.admin_search;Cerca nell'amministrazione
 studio;layout.nav_assets;Risorse
 studio;quantityvalues.duplicate_id;L'ID «{id}» esiste già.

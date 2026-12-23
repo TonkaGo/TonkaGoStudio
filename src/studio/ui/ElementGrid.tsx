@@ -14,11 +14,10 @@ interface ElementGridProps {
   embedded?: boolean;
   children: ReactNode;
   pagination?: ReactNode;
-  editHint?: boolean;
 }
 
 export function ElementGrid({
-  kind, title, icon, total, search, scope, toolbar, embedded, children, pagination, editHint,
+  kind, title, icon, total, search, scope, toolbar, embedded, children, pagination,
 }: ElementGridProps) {
   const t = useT();
   return (
@@ -32,7 +31,6 @@ export function ElementGrid({
       {pagination && (
         <div className="grid-pagination">
           {pagination}
-          {editHint && <span className="hint">{t("grid.edit_hint")}</span>}
         </div>
       )}
     </div>
