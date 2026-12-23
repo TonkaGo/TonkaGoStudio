@@ -270,6 +270,7 @@ studio;documents.send_test;Envoyer un test
 studio;documents.send_test_hint;Envoie à une adresse de test plutôt qu'aux destinataires
 studio;documents.seo;SEO
 studio;documents.seo_description;Description SEO
+studio;documents.page_quality;Qualité de la page
 studio;documents.seo_title;Titre SEO
 studio;documents.settings_aria;Paramètres du document
 studio;documents.settings_collapse;Replier les paramètres du document
