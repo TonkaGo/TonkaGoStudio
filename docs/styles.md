@@ -195,3 +195,6 @@ The thumb follows the muted text color in light and dark themes. Fine
 pointers get thin bars. Touch devices keep the platform's target size
 and native swiping in both directions. Forced colors use system defaults.
 The tab strip and section navigation keep their hidden scrollbars.
+The page in the document editor uses the same scrollbar with the Studio colors
+(`editorScrollbar.ts`). Scroll areas inside the page, the preview and the public
+website keep the design of the website.
