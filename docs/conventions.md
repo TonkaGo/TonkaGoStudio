@@ -93,11 +93,18 @@ Run `tests/folder-grid-browser.html` via the Studio Vite server under
 `/admin/tests/` to check single-click navigation, folder switching and
 toolbar alignment with a simulated profile API.
 
+## Live lists
+
+Every list of elements calls `useGridRefresh(reload, paused)`. It reloads
+after a change in this tab, another tab or by another user, waits while a
+cell is edited, and waits while `paused` is set (rows are selected).
+An embedded object list fills its panel; all other panels keep their padding.
+
 ## Grid filters and bulk edits
 
 `GridFilterControl` provides the filter button, the dialog and the saved
 filters. The grid passes its criteria as `value` and renders the fields.
-Read saved filters only through `parseObjectFilter` or `parseAssetFilter`
+Read saved filters only through `parseObjectFilter`, `parseAssetFilter` or `parseDocumentFilter`
 in `shared/gridFilters.ts`, since stored content can be outdated. The kinds
 and operators there mirror `internal/service/grid_conditions.go` in Core.
 `BulkEditDialog` sends one change in small requests to `/objects/bulk` or

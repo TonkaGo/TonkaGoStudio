@@ -1,14 +1,20 @@
 import { StagePages } from "./StagePages";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { listDocumentChildren, type Document } from "../../../api/documents";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { useOpenTab } from "../../workspace/tabRoutes";
+import { EMPTY_DOCUMENT_FILTER, matchesDocument, parseDocumentFilter, type DocumentGridFilterState } from "../../shared/gridFilters";
+import { DateTimePicker } from "../../ui/DateTimePicker";
 import { FolderOverview } from "../../ui/FolderOverview";
 import type { FolderOverviewItem } from "../../ui/FolderTiles";
+import { GridFilterControl } from "../../ui/GridFilterControl";
 import { Icon } from "../../ui/Icon";
+import { StudioSelect } from "../../ui/StudioSelect";
+import { TagSelect } from "../../ui/TagSelect";
 import { pushErrorToast } from "../../ui/toastStore";
+import { useGridRefresh } from "../../ui/useGridRefresh";
 import { useDocumentMenu } from "./useDocumentMenu";
 
 const DOCUMENT_ICONS: Record<string, string> = {
@@ -28,34 +34,53 @@ export function DocumentFolderView({ folderId, folderPath }: { folderId: number;
   const openTab = useOpenTab();
   const [children, setChildren] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
-  const [reloadTick, setReloadTick] = useState(0);
-  const menu = useDocumentMenu(() => setReloadTick((tick) => tick + 1));
+  const [filter, setFilter] = useState(EMPTY_DOCUMENT_FILTER);
+  const [page, setPage] = useState(1);
+  const latest = useRef(0);
+  const { tag } = filter;
+
+  const load = useCallback(async () => {
+    const request = ++latest.current;
+    setLoading(true);
+    try {
+      const rows = await listDocumentChildren(folderId, tag);
+      if (latest.current === request) setChildren(rows);
+    } catch (err) {
+      if (latest.current === request) pushErrorToast(messageOf(err));
+    } finally {
+      if (latest.current === request) setLoading(false);
+    }
+  }, [folderId, tag]);
+  const menu = useDocumentMenu(() => void load());
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    void listDocumentChildren(folderId)
-      .then((rows) => {
-        if (!cancelled) setChildren(rows);
-      })
-      .catch((err) => {
-        if (!cancelled) pushErrorToast(messageOf(err));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [folderId, reloadTick]);
+    void load();
+    return () => { latest.current++; };
+  }, [load]);
+  useGridRefresh(() => void load());
 
+  const applyFilter = (next: DocumentGridFilterState) => {
+    setPage(1);
+    setFilter(next);
+  };
   const typeLabel = (type: string) => {
     const key = `folder.document_type_${type}`;
     const label = t(key);
     return label === key ? type : label;
   };
 
-  const items: FolderOverviewItem[] = children.map((child) => ({
+  const typeOptions = [
+    { value: "", label: t("common.all") },
+    ...Object.keys(DOCUMENT_ICONS).map((type) => {
+      const count = children.filter((child) => child.type === type).length;
+      return { value: type, label: count ? `${typeLabel(type)} · ${count}` : typeLabel(type) };
+    }),
+  ];
+  const { q, type, ...extra } = filter;
+  const activeExtras = Object.values(extra).filter(Boolean).length;
+  const filtered = !!q.trim() || !!type || activeExtras > 0;
+
+  const items: FolderOverviewItem[] = children.filter((child) => matchesDocument(child, filter, typeLabel(child.type))).map((child) => ({
     id: child.id,
     name: child.key || child.path,
     sub: child.path,
@@ -85,9 +110,56 @@ export function DocumentFolderView({ folderId, folderPath }: { folderId: number;
       name={name}
       path={folderPath}
       items={items}
+      query={q}
+      onQuery={(next) => applyFilter({ ...filter, q: next })}
+      page={page}
+      onPage={setPage}
+      filters={(
+        <>
+          <StudioSelect value={type} ariaLabel={t("common.type")} options={typeOptions} onChange={(next) => applyFilter({ ...filter, type: next })} />
+          <GridFilterControl<DocumentGridFilterState>
+            grid="document"
+            value={{ ...filter, q: q.trim() }}
+            empty={EMPTY_DOCUMENT_FILTER}
+            active={activeExtras}
+            parse={parseDocumentFilter}
+            onApply={applyFilter}
+          >
+            {(draft, change) => (
+              <>
+                <div className="field">
+                  <span>{t("common.type")}</span>
+                  <StudioSelect value={draft.type} ariaLabel={t("common.type")} options={typeOptions} onChange={(next) => change({ type: next })} />
+                </div>
+                <div className="field">
+                  <span>{t("objects.published_column")}</span>
+                  <StudioSelect
+                    value={draft.published}
+                    ariaLabel={t("objects.published_column")}
+                    options={[{ value: "", label: t("common.all") }, { value: "true", label: t("common.published") }, { value: "false", label: t("common.unpublished") }]}
+                    onChange={(next) => change({ published: next as DocumentGridFilterState["published"] })}
+                  />
+                </div>
+                <div className="field">
+                  <span>{t("grid.tag")}</span>
+                  <TagSelect value={draft.tag} emptyLabel={t("common.all")} ariaLabel={t("grid.tag")} onChange={(next) => change({ tag: next })} />
+                </div>
+                <div className="field">
+                  <span>{t("grid.updated_from")}</span>
+                  <DateTimePicker value={draft.updated_from} ariaLabel={t("grid.updated_from")} onChange={(date) => change({ updated_from: date ?? "" })} />
+                </div>
+                <div className="field">
+                  <span>{t("grid.updated_to")}</span>
+                  <DateTimePicker value={draft.updated_to} ariaLabel={t("grid.updated_to")} onChange={(date) => change({ updated_to: date ?? "" })} />
+                </div>
+              </>
+            )}
+          </GridFilterControl>
+        </>
+      )}
       actions={<StagePages pages={children} />}
       loading={loading}
-      emptyText={t("documents.folder_empty")}
+      emptyText={t(filtered ? "folder.no_match" : "documents.folder_empty")}
       onOpen={(item) => openTab({ kind: "document", title: item.sub ?? item.name, ref: item.id })}
       onItemContextMenu={(item, event) => {
         const child = children.find((candidate) => candidate.id === item.id);

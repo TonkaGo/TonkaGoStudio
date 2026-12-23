@@ -1,7 +1,7 @@
 // Saved grid filters of the signed-in user and bulk edits of the grids.
 import { apiFetch, apiJson } from "./client";
 
-export type FilterGrid = "object" | "asset";
+export type FilterGrid = "object" | "asset" | "document";
 
 export interface SavedGridFilter {
   id: number;

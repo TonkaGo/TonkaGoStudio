@@ -462,9 +462,15 @@
   box-shadow: none;
 }
 
-// The embedded grid toolbar provides its own top padding.
+// The embedded grid fills its panel; its toolbar has its own padding.
 .object-panel-content:has(> [role="tabpanel"] > .object-grid.is-embedded) {
   padding-top: 0;
+  padding-inline: 0;
+
+  > .editlock-banner,
+  > [role="tabpanel"] > .object-admin-mode {
+    margin: var(--tonkago-space-3);
+  }
 }
 
 .grid-tab.is-embedded {

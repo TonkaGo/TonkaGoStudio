@@ -1,14 +1,13 @@
 // FolderOverview: a folder page over rows that are already loaded
 // (documents). Both views use the ElementGrid frame of all lists (path,
 // search, filter, paging); only the content is a table or preview tiles.
-// Hosts map their rows to FolderOverviewItem; opening a child stays with
-// the host. Assets page on the server, see AssetGridTab.
-import { useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
+// Hosts filter their rows, map them to FolderOverviewItem and open them.
+// Assets page on the server, see AssetGridTab.
+import { useMemo, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
 import { useT } from "../i18n";
 import { StudioPager } from "./StudioPager";
 import { ElementGrid } from "./ElementGrid";
-import { StudioSelect } from "./StudioSelect";
 import { DataGrid } from "./DataGrid";
 import { FolderTiles, type FolderOverviewItem } from "./FolderTiles";
 import { folderGridKey } from "./gridProfile";
@@ -26,9 +25,14 @@ export function FolderOverview({
   emptyText,
   onOpen,
   onItemContextMenu,
+  query,
+  onQuery,
+  page,
+  onPage,
+  filters,
   actions,
 }: {
-  kind: "document" | "asset";
+  kind: "document";
   folderId: number;
   name: string;
   path: string;
@@ -36,8 +40,15 @@ export function FolderOverview({
   loading: boolean;
   emptyText: string;
   onOpen: (item: FolderOverviewItem) => void;
+  query: string;
+  onQuery: (query: string) => void;
+  page: number;
+  onPage: (page: number) => void;
+  /** Filter controls at the start of the toolbar. */
+  filters?: ReactNode;
+  /** Actions at the end of the toolbar. */
+  actions?: ReactNode;
   /** Right click on a tile or list row. */
-  actions?: React.ReactNode;
   onItemContextMenu?: (item: FolderOverviewItem, event: ReactMouseEvent) => void;
 }) {
   const t = useT();
@@ -57,29 +68,14 @@ export function FolderOverview({
     { key: "id", header: "ID", width: 85, hidden: true, mono: true },
   ]);
   const { view, viewButton } = useGridView(profileKey, profile.busy);
-  const [page, setPage] = useState(1);
-  const [type, setType] = useState("");
-  const [query, setQuery] = useState("");
-  const sorted = useMemo(
+  const rows = useMemo(
     () => [...items].sort((a, b) => (a.isFolder !== b.isFolder ? (a.isFolder ? -1 : 1) : a.name.localeCompare(b.name))),
     [items],
   );
-  const needle = query.trim().toLowerCase();
-  const visible = needle
-    ? sorted.filter((item) => `${item.name} ${item.sub ?? ""} ${item.typeLabel}`.toLowerCase().includes(needle))
-    : sorted;
-  const stats = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of items) counts.set(item.typeLabel, (counts.get(item.typeLabel) ?? 0) + 1);
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, [items]);
-
-  const rows = type ? visible.filter((item) => item.typeLabel === type) : visible;
   const size = 25;
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const current = Math.min(page, pages);
   const title = path || name || "/";
-  const noRows = items.length ? t("folder.no_match") : emptyText;
   return (
     <ElementGrid
       kind={kind}
@@ -92,32 +88,25 @@ export function FolderOverview({
           placeholder={t("folder.filter_placeholder")}
           aria-label={t("folder.filter_placeholder")}
           clearLabel={t("common.search")}
-          onChange={(event) => { setPage(1); setQuery(event.target.value); }}
+          onChange={(event) => onQuery(event.target.value)}
         />
       )}
       toolbar={(
         <>
-          <StudioSelect
-            value={type}
-            options={[
-              { value: "", label: t("common.all") },
-              ...stats.map(([value, count]) => ({ value, label: `${value} · ${count}` })),
-            ]}
-            onChange={(value) => { setType(value); setPage(1); }}
-          />
+          {filters}
           <span className="grid-spacer" />
           {actions}
           {viewButton}
           {view === "list" && profile.control}
         </>
       )}
-      pagination={<StudioPager variant="grid" page={current} pages={pages} onPage={setPage} />}
+      pagination={<StudioPager variant="grid" page={current} pages={pages} onPage={onPage} />}
     >
       {view === "tiles" ? (
         <FolderTiles
           items={rows.slice((current - 1) * size, current * size)}
-          loading={loading}
-          empty={noRows}
+          loading={loading && items.length === 0}
+          empty={emptyText}
           onOpen={onOpen}
           onItemContextMenu={onItemContextMenu}
         />
@@ -130,7 +119,7 @@ export function FolderOverview({
           clientPage={{ page: current, size }}
           columns={profile.columns}
           loading={loading}
-          empty={noRows}
+          empty={emptyText}
           rowKey={(item) => String(item.id)}
           onRowOpen={onOpen}
           openOnClick
