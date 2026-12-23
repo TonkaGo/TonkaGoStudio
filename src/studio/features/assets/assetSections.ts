@@ -14,7 +14,7 @@ export function assetSections(isImage: boolean, t: (key: string) => string): Sec
     { key: "vorschau", label: t("common.preview"), icon: "visibility" },
     { key: "metadaten", label: t("assets.metadata_tab"), icon: "tune" },
     ...(isImage ? [{ key: "bearbeiten" as const, label: t("assets.edit_image"), icon: "image" }] : []),
-    { key: "versionen", label: "Versionen", icon: "history" },
+    { key: "versionen", label: t("assets.versions"), icon: "history" },
     { key: "eigenschaften", label: t("extras.properties"), icon: "tune" },
     { key: "abhaengigkeiten", label: t("extras.dependencies"), icon: "account_tree" },
     { key: "notizen", label: t("extras.notes"), icon: "notes" },

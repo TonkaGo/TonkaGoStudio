@@ -50,20 +50,20 @@ export function attachVideoEditable(
   menuGlyph.setAttribute("aria-hidden", "true");
   menuGlyph.textContent = "more_vert";
   menuBtn.append(menuGlyph);
-  menuBtn.title = "Videooptionen";
-  menuBtn.setAttribute("aria-label", "Videooptionen");
+  menuBtn.title = t("editor.video_options");
+  menuBtn.setAttribute("aria-label", t("editor.video_options"));
 
   const menu = doc.createElement("div");
   menu.className = "tonkago-media-menu";
   const selectButton = doc.createElement("button");
   selectButton.type = "button";
-  selectButton.textContent = "Suche";
-  selectButton.setAttribute("aria-label", "Video auswählen");
+  selectButton.textContent = t("redirects.search_placeholder");
+  selectButton.setAttribute("aria-label", t("selector.pick_video"));
 
   const clearButton = doc.createElement("button");
   clearButton.type = "button";
-  clearButton.textContent = "Leeren";
-  clearButton.setAttribute("aria-label", "Video entfernen");
+  clearButton.textContent = t("editor.clear");
+  clearButton.setAttribute("aria-label", t("editor.video_remove"));
   menu.append(selectButton, clearButton);
 
   const currentID = (): string => {

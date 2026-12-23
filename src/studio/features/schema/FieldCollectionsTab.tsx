@@ -310,7 +310,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
           classKey={key}
           groupName={group}
           icon={icon}
-          kindLabel="Feldsammlung"
+          kind="collection"
           keyEditable={isNew}
           allowLocalized={false}
           fields={fields}

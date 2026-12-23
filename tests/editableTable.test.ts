@@ -101,7 +101,7 @@ test("editing, row and column reordering and confirmed removal preserve matrix",
   f.find("Spalte 1 löschen").fire("click");
   await Promise.resolve();
   expect(f.changes.at(-1)).toEqual({ data: [] });
-  f.find("Zeile hinzufügen").fire("click");
+  f.find("Add row").fire("click");
   expect(f.changes.at(-1)).toEqual({ data: [[""]] });
 });
 

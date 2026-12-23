@@ -2249,3 +2249,123 @@ studio;assets.suggest_replaces;Ersetzt: {text}
 studio;assets.suggest_applied;Vorschläge übernommen. Speichern Sie, um die Texte zu behalten.
 studio;assets.suggest_tags_applied;Tags zugewiesen.
 studio;assets.suggest_tags_hint;Ausgewählte Tags werden sofort zugewiesen.
+studio;bricks.loading_preview;Brick-Vorschau wird geladen …
+studio;bricks.controls_label;Brick {type}
+studio;bricks.add_after;Brick danach hinzufügen
+studio;bricks.add;Brick hinzufügen
+studio;bricks.schedule_edit;Brick-Zeitplan bearbeiten
+studio;bricks.schedule;Brick-Zeitplan
+studio;bricks.visible_from;Sichtbar ab
+studio;bricks.visible_until;Sichtbar bis
+studio;bricks.settings;Brick-Einstellungen
+studio;bricks.move_brick_up;Brick nach oben
+studio;bricks.move_brick_down;Brick nach unten
+studio;bricks.cut;Brick ausschneiden
+studio;bricks.copy;Brick kopieren
+studio;bricks.remove;Brick entfernen
+studio;editor.wait_loaded;Bitte warten, bis der Dokumenteditor geladen ist.
+studio;editor.object_label;Objekt {path}
+studio;editor.block_add;Block hinzufügen
+studio;editor.block;Block
+studio;editor.image_upload_failed;Bild konnte nicht hochgeladen werden.
+studio;editor.alt_placeholder;Alternativtext eingeben
+studio;editor.clear;Leeren
+studio;editor.pdf_options;PDF-Optionen
+studio;editor.pdf_remove;PDF entfernen
+studio;editor.pdf_none;Kein PDF ausgewählt
+studio;editor.snippet_options;Snippet-Optionen
+studio;editor.snippet_remove;Snippet entfernen
+studio;editor.snippet_none;Kein Snippet ausgewählt
+studio;editor.video_options;Videooptionen
+studio;editor.video_remove;Video entfernen
+studio;editor.embed_options;Embed-Optionen
+studio;editor.embed_edit;URL bearbeiten
+studio;editor.embed_unsupported;URL wird nicht unterstützt (YouTube, Vimeo, Dailymotion)
+studio;editor.embed_prompt;YouTube-, Vimeo- oder Dailymotion-URL
+studio;editor.embed_prompt_title;Video-URL
+studio;editor.open_internal_target;Internes Ziel öffnen
+studio;editor.wysiwyg_error;WYSIWYG „{name}“: {error}
+studio;documents.table_invalid;Tabelle enthält ungültige Daten und kann nicht bearbeitet werden.
+studio;documents.table_limit;Tabellengrenze überschritten oder ungültiger Text.
+studio;documents.table_row_add;Zeile hinzufügen
+studio;documents.table_col_add;Spalte hinzufügen
+studio;documents.table_changed;Die Tabelle wurde geändert. Bitte erneut löschen.
+studio;wysiwyg.format_text;Text formatieren
+studio;wysiwyg.target_blank;Neuer Tab (_blank)
+studio;wysiwyg.target_self;Gleicher Tab (_self)
+studio;wysiwyg.link_remove;Link entfernen
+studio;wysiwyg.link_insert;Einfügen
+studio;wysiwyg.link_invalid_hint;Ungültige Ziel-URL (erlaubt: https://…, /pfad, #anker, mailto:, tel:…).
+studio;wysiwyg.undo;Rückgängig
+studio;wysiwyg.redo;Wiederholen
+studio;wysiwyg.style;Formatvorlage
+studio;wysiwyg.paragraph;Absatz
+studio;wysiwyg.quote;Zitat
+studio;wysiwyg.bold;Fett
+studio;wysiwyg.italic;Kursiv
+studio;wysiwyg.underline;Unterstrichen
+studio;wysiwyg.strike;Durchgestrichen
+studio;wysiwyg.align_left;Linksbündig
+studio;wysiwyg.align_center;Zentriert
+studio;wysiwyg.align_right;Rechtsbündig
+studio;wysiwyg.align_justify;Blocksatz
+studio;wysiwyg.ordered_list;Nummerierte Liste
+studio;wysiwyg.bullet_list;Aufzählung
+studio;wysiwyg.outdent;Einzug verkleinern
+studio;wysiwyg.indent;Einzug vergrößern
+studio;wysiwyg.link_edit;Link einfügen oder bearbeiten
+studio;wysiwyg.link_internal;Internen Link auswählen
+studio;wysiwyg.select_text_first;Bitte zuerst Text markieren.
+studio;wysiwyg.link_invalid;Ungültige Ziel-URL.
+studio;wysiwyg.copy_selection;Markierung kopieren
+studio;wysiwyg.content_copied;Inhalt kopiert.
+studio;wysiwyg.clipboard_unavailable;Zwischenablage nicht verfügbar.
+studio;wysiwyg.text_copied;Text kopiert.
+studio;wysiwyg.copy_impossible;Kopieren nicht möglich.
+studio;wysiwyg.cut_selection;Markierung ausschneiden
+studio;wysiwyg.paste_text;Als Text einfügen
+studio;wysiwyg.clipboard_unavailable_hint;Zwischenablage nicht verfügbar — alternativ Strg+V verwenden.
+studio;wysiwyg.clear_format;Formatierung entfernen
+studio;wysiwyg.paste_empty;Es konnte kein Text aus der Zwischenablage eingefügt werden.
+studio;wysiwyg.paste_failed;Text konnte nicht eingefügt werden.
+studio;wysiwyg.drop_hint;Bitte Text über die Zwischenablage einfügen.
+studio;assets.upload_failed_network;Upload fehlgeschlagen (Netzwerkfehler?)
+studio;assets.upload_failed_plain;Upload fehlgeschlagen
+studio;assets.upload_resume;Verbindung verloren – der Upload kann beim erneuten Start fortgesetzt werden
+studio;errors.invalid_response;Ungültige Antwort vom Server.
+studio;image.crop_x;Zuschnitt X
+studio;image.crop_y;Zuschnitt Y
+studio;image.crop_width;Zuschnitt-Breite
+studio;image.crop_height;Zuschnitt-Höhe
+studio;image.out_of_range;{label} muss zwischen 0 und 100 liegen.
+studio;languages.code_name_required;Code und Name erforderlich.
+studio;roles.right_list;Auflisten
+studio;roles.right_view;Ansehen
+studio;roles.right_create;Erstellen
+studio;roles.right_save;Speichern
+studio;roles.right_publish;Veröffentlichen
+studio;roles.right_rename;Umbenennen
+studio;roles.right_delete;Löschen
+studio;schema.convert_type;Typ umwandeln
+studio;schema.kind_pages;Seiten und Dokumente
+studio;thumbnails.transform_cover;Cover (Fokuspunkt)
+studio;thumbnails.transform_resize;Grösse ändern
+studio;thumbnails.transform_scale_width;Auf Breite skalieren
+studio;thumbnails.transform_scale_height;Auf Höhe skalieren
+studio;thumbnails.transform_trim;Rand entfernen
+studio;thumbnails.transform_sepia;Sepia
+studio;thumbnails.transform_grayscale;Graustufen
+studio;thumbnails.transform_sharpen;Schärfen
+studio;thumbnails.transform_contain;Einpassen
+studio;thumbnails.transform_crop;Zuschneiden
+studio;thumbnails.transformations;Transformationen
+studio;video_thumbnails.renditions_label;Video-Auflösungen
+studio;tree.folder_create_failed;Ordner „{name}“ konnte nicht angelegt werden.
+studio;objects.no_group;Ohne Gruppe
+studio;address.postal_box_line;Postfach {number}
+studio;lock.other_user;ein anderer Benutzer
+studio;common.key;Schlüssel
+studio;editor.thumbnails_failed;Thumbnail-Konfigurationen konnten nicht geladen werden.
+studio;editor.styles_failed;Formatvorlagen konnten nicht geladen werden.
+studio;documents.autosave_setting_failed;AutoSave-Einstellung konnte nicht geladen werden: {error}
+studio;common.quoted;„{text}“

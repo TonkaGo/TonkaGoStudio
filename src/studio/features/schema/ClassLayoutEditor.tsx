@@ -51,7 +51,7 @@ interface Props {
   optionLists?: { key: string; title: string }[];
   layout: ClassLayoutNode[];
   onClassChange: (patch: { name?: string; groupName?: string; icon?: string; key?: string }) => void;
-  kindLabel?: string; // "Klasse" (default) or "Feldsammlung"
+  kind?: "class" | "collection";
   keyEditable?: boolean;
   hideGroup?: boolean;
   allowLocalized?: boolean;
@@ -99,7 +99,7 @@ export function ClassLayoutEditor({
   optionLists = [],
   layout,
   onClassChange,
-  kindLabel = "Klasse",
+  kind = "class",
   keyEditable = false,
   hideGroup = false,
   allowLocalized = true,
@@ -112,7 +112,7 @@ export function ClassLayoutEditor({
   onRemoveField,
 }: Props) {
   const t = useT();
-  const translatedKindLabel = kindLabel === "Klasse" ? t("schema.kind_class") : t("schema.kind_collection");
+  const translatedKindLabel = kind === "class" ? t("schema.kind_class") : t("schema.kind_collection");
   const [selected, setSelected] = useState<Selection>({ kind: "class" });
   const [menu, setMenu] = useState<{ x: number; y: number; target: TreeTarget } | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
@@ -270,7 +270,7 @@ export function ClassLayoutEditor({
     const convertField = fields.find((field) => field.name === convertName);
     if (convertField) {
       items.push({
-        label: "Typ umwandeln",
+        label: t("schema.convert_type"),
         children: groupFieldTypes(fieldTypes).map((group) => ({
           label: group.label,
           children: group.types
@@ -483,7 +483,7 @@ export function ClassLayoutEditor({
                 </div>
               </header>
               <label>
-                {kindLabel === "Klasse" ? t("schema.class_name") : t("schema.title_label")}
+                {kind === "class" ? t("schema.class_name") : t("schema.title_label")}
                 <StudioInput value={className} onChange={(event) => onClassChange({ name: event.target.value })} />
               </label>
               {!hideGroup && (
@@ -650,7 +650,7 @@ export function FieldInspector({
       {isAsset && (
         <RestrictionSelector
           title={t("schema.allowed_asset_types")}
-          options={[["image", "Bilder"], ["document", t("schema.subtype_documents")], ["video", "Videos"], ["audio", "Audio"], ["other", t("schema.subtype_other_files")]]}
+          options={[["image", t("assets.type_images")], ["document", t("schema.subtype_documents")], ["video", t("assets.type_videos")], ["audio", t("assets.type_audio")], ["other", t("schema.subtype_other_files")]]}
           value={field.allowed}
           onChange={(allowed) => onPatch({ allowed })}
         />
@@ -750,9 +750,9 @@ export function FieldInspector({
 }
 
 const relationKinds = [
-  ["object", "Objekte"],
-  ["asset", "Assets"],
-  ["document", "Seiten und Dokumente"],
+  ["object", "properties.for_objects"],
+  ["asset", "properties.for_assets"],
+  ["document", "schema.kind_pages"],
 ] as const;
 type RelationKind = typeof relationKinds[number][0];
 
@@ -780,7 +780,8 @@ function RelationRestrictions({ field, classes, onPatch }: {
       <legend>{t("schema.allowed_kinds")}</legend>
       <p className="hint">{t("schema.kinds_hint")}</p>
       <p className="hint">{t("schema.existing_refs_hint")}</p>
-      {relationKinds.map(([kind, label]) => {
+      {relationKinds.map(([kind, labelKey]) => {
+        const label = t(labelKey);
         const allowed = selected.length === 0 || selected.includes(kind);
         const open = expanded === kind;
         return (
@@ -812,7 +813,7 @@ function RelationRestrictions({ field, classes, onPatch }: {
                 {kind === "asset" && (
                   <RestrictionSelector
                     title={t("schema.allowed_asset_types")}
-                    options={[["image", "Bilder"], ["document", t("schema.subtype_documents")], ["video", "Videos"], ["audio", "Audio"], ["other", t("schema.subtype_other_files")]]}
+                    options={[["image", t("assets.type_images")], ["document", t("schema.subtype_documents")], ["video", t("assets.type_videos")], ["audio", t("assets.type_audio")], ["other", t("schema.subtype_other_files")]]}
                     value={field.allowed_asset_types}
                     onChange={(allowed_asset_types) => onPatch({ allowed_asset_types })}
                   />
@@ -820,7 +821,7 @@ function RelationRestrictions({ field, classes, onPatch }: {
                 {kind === "document" && (
                   <RestrictionSelector
                     title={t("schema.allowed_page_types")}
-                    options={[["document", t("schema.subtype_pages")], ["snippet", "Snippets"], ["link", "Links"], ["email", t("schema.subtype_emails")]]}
+                    options={[["document", t("schema.subtype_pages")], ["snippet", t("selector.type_snippet")], ["link", t("selector.type_link")], ["email", t("schema.subtype_emails")]]}
                     value={field.allowed_document_types}
                     onChange={(allowed_document_types) => onPatch({ allowed_document_types })}
                   />
@@ -997,7 +998,7 @@ function layoutTitle(type: ClassLayoutNode["type"]): string {
     case "tab":
       return t("schema.tab");
     case "panel":
-      return "Panel";
+      return t("schema.panel");
     case "group":
       return t("schema.group");
     case "localizedfields":

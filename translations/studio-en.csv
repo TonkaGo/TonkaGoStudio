@@ -2249,3 +2249,123 @@ studio;assets.suggest_replaces;Replaces: {text}
 studio;assets.suggest_applied;Suggestions taken over. Save to keep the texts.
 studio;assets.suggest_tags_applied;Tags assigned.
 studio;assets.suggest_tags_hint;Selected tags are assigned at once.
+studio;bricks.loading_preview;Loading brick preview …
+studio;bricks.controls_label;Brick {type}
+studio;bricks.add_after;Add brick after this one
+studio;bricks.add;Add brick
+studio;bricks.schedule_edit;Edit brick schedule
+studio;bricks.schedule;Brick schedule
+studio;bricks.visible_from;Visible from
+studio;bricks.visible_until;Visible until
+studio;bricks.settings;Brick settings
+studio;bricks.move_brick_up;Move brick up
+studio;bricks.move_brick_down;Move brick down
+studio;bricks.cut;Cut brick
+studio;bricks.copy;Copy brick
+studio;bricks.remove;Remove brick
+studio;editor.wait_loaded;Please wait until the document editor has loaded.
+studio;editor.object_label;Object {path}
+studio;editor.block_add;Add block
+studio;editor.block;Block
+studio;editor.image_upload_failed;The image could not be uploaded.
+studio;editor.alt_placeholder;Enter alternative text
+studio;editor.clear;Clear
+studio;editor.pdf_options;PDF options
+studio;editor.pdf_remove;Remove PDF
+studio;editor.pdf_none;No PDF selected
+studio;editor.snippet_options;Snippet options
+studio;editor.snippet_remove;Remove snippet
+studio;editor.snippet_none;No snippet selected
+studio;editor.video_options;Video options
+studio;editor.video_remove;Remove video
+studio;editor.embed_options;Embed options
+studio;editor.embed_edit;Edit URL
+studio;editor.embed_unsupported;This URL is not supported (YouTube, Vimeo, Dailymotion)
+studio;editor.embed_prompt;YouTube, Vimeo or Dailymotion URL
+studio;editor.embed_prompt_title;Video URL
+studio;editor.open_internal_target;Open internal target
+studio;editor.wysiwyg_error;WYSIWYG “{name}”: {error}
+studio;documents.table_invalid;The table contains invalid data and cannot be edited.
+studio;documents.table_limit;Table limit exceeded or invalid text.
+studio;documents.table_row_add;Add row
+studio;documents.table_col_add;Add column
+studio;documents.table_changed;The table has changed. Please delete again.
+studio;wysiwyg.format_text;Format text
+studio;wysiwyg.target_blank;New tab (_blank)
+studio;wysiwyg.target_self;Same tab (_self)
+studio;wysiwyg.link_remove;Remove link
+studio;wysiwyg.link_insert;Insert
+studio;wysiwyg.link_invalid_hint;Invalid target URL (allowed: https://…, /path, #anchor, mailto:, tel:…).
+studio;wysiwyg.undo;Undo
+studio;wysiwyg.redo;Redo
+studio;wysiwyg.style;Style
+studio;wysiwyg.paragraph;Paragraph
+studio;wysiwyg.quote;Quote
+studio;wysiwyg.bold;Bold
+studio;wysiwyg.italic;Italic
+studio;wysiwyg.underline;Underline
+studio;wysiwyg.strike;Strikethrough
+studio;wysiwyg.align_left;Align left
+studio;wysiwyg.align_center;Center
+studio;wysiwyg.align_right;Align right
+studio;wysiwyg.align_justify;Justify
+studio;wysiwyg.ordered_list;Numbered list
+studio;wysiwyg.bullet_list;Bulleted list
+studio;wysiwyg.outdent;Decrease indent
+studio;wysiwyg.indent;Increase indent
+studio;wysiwyg.link_edit;Insert or edit link
+studio;wysiwyg.link_internal;Select internal link
+studio;wysiwyg.select_text_first;Please select text first.
+studio;wysiwyg.link_invalid;Invalid target URL.
+studio;wysiwyg.copy_selection;Copy selection
+studio;wysiwyg.content_copied;Content copied.
+studio;wysiwyg.clipboard_unavailable;Clipboard not available.
+studio;wysiwyg.text_copied;Text copied.
+studio;wysiwyg.copy_impossible;Copying is not possible.
+studio;wysiwyg.cut_selection;Cut selection
+studio;wysiwyg.paste_text;Paste as text
+studio;wysiwyg.clipboard_unavailable_hint;Clipboard not available — use Ctrl+V instead.
+studio;wysiwyg.clear_format;Clear formatting
+studio;wysiwyg.paste_empty;No text could be pasted from the clipboard.
+studio;wysiwyg.paste_failed;The text could not be inserted.
+studio;wysiwyg.drop_hint;Please insert text using the clipboard.
+studio;assets.upload_failed_network;Upload failed (network error?)
+studio;assets.upload_failed_plain;Upload failed
+studio;assets.upload_resume;Connection lost – the upload can continue when you start it again
+studio;errors.invalid_response;Invalid response from the server.
+studio;image.crop_x;Crop X
+studio;image.crop_y;Crop Y
+studio;image.crop_width;Crop width
+studio;image.crop_height;Crop height
+studio;image.out_of_range;{label} must be between 0 and 100.
+studio;languages.code_name_required;Code and name are required.
+studio;roles.right_list;List
+studio;roles.right_view;View
+studio;roles.right_create;Create
+studio;roles.right_save;Save
+studio;roles.right_publish;Publish
+studio;roles.right_rename;Rename
+studio;roles.right_delete;Delete
+studio;schema.convert_type;Convert type
+studio;schema.kind_pages;Pages and documents
+studio;thumbnails.transform_cover;Cover (focus point)
+studio;thumbnails.transform_resize;Resize
+studio;thumbnails.transform_scale_width;Scale by width
+studio;thumbnails.transform_scale_height;Scale by height
+studio;thumbnails.transform_trim;Trim
+studio;thumbnails.transform_sepia;Sepia
+studio;thumbnails.transform_grayscale;Grayscale
+studio;thumbnails.transform_sharpen;Sharpen
+studio;thumbnails.transform_contain;Contain
+studio;thumbnails.transform_crop;Crop
+studio;thumbnails.transformations;Transformations
+studio;video_thumbnails.renditions_label;Video resolutions
+studio;tree.folder_create_failed;The folder “{name}” could not be created.
+studio;objects.no_group;No group
+studio;address.postal_box_line;PO box {number}
+studio;lock.other_user;another user
+studio;common.key;Key
+studio;editor.thumbnails_failed;The thumbnail configurations could not be loaded.
+studio;editor.styles_failed;The styles could not be loaded.
+studio;documents.autosave_setting_failed;The autosave setting could not be loaded: {error}
+studio;common.quoted;“{text}”

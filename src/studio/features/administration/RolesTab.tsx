@@ -28,13 +28,13 @@ import { Icon } from "../../ui/Icon";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 
 const RIGHTS: { key: keyof Omit<WorkspaceGrant, "element_type" | "path_prefix">; label: string }[] = [
-  { key: "can_list", label: "List" },
-  { key: "can_view", label: "View" },
-  { key: "can_create", label: "Create" },
-  { key: "can_save", label: "Save" },
-  { key: "can_publish", label: "Publish" },
-  { key: "can_rename", label: "Rename" },
-  { key: "can_delete", label: "Delete" },
+  { key: "can_list", label: "roles.right_list" },
+  { key: "can_view", label: "roles.right_view" },
+  { key: "can_create", label: "roles.right_create" },
+  { key: "can_save", label: "roles.right_save" },
+  { key: "can_publish", label: "roles.right_publish" },
+  { key: "can_rename", label: "roles.right_rename" },
+  { key: "can_delete", label: "roles.right_delete" },
 ];
 
 // emptyDraft is the create form state.
@@ -387,7 +387,7 @@ export function RolesTab({
                           <tr>
                             <th>{t("common.path")}</th>
                             {RIGHTS.map((right) => (
-                              <th key={right.key}>{right.label}</th>
+                              <th key={right.key}>{t(right.label)}</th>
                             ))}
                             <th></th>
                           </tr>

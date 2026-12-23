@@ -473,7 +473,7 @@ export function DocumentTab({ documentId }: Props) {
       if (request === autoSaveSettingsRequestRef.current) {
         autoSaveEnabledRef.current = null;
         setAutoSaveEnabled(null);
-        pushErrorToast(translateRef.current("AutoSave-Einstellung konnte nicht geladen werden: {error}", { error: messageOf(err) }));
+        pushErrorToast(translateRef.current("documents.autosave_setting_failed", { error: messageOf(err) }));
       }
       return false;
     }

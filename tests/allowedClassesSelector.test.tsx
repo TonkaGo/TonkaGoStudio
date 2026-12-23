@@ -30,6 +30,7 @@ useI18nStore.setState((state) => ({
     "properties.for_assets": "Assets",
     "properties.for_documents": "Dokumente",
     "properties.for_objects": "Objekte",
+    "schema.kind_pages": "Seiten und Dokumente",
     "properties.type_select": "Auswahl",
     "recyclebin.element": "Element",
     "roles.for_assets": "Assets",

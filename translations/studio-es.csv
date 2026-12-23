@@ -2249,3 +2249,123 @@ studio;assets.suggest_replaces;Reemplaza: {text}
 studio;assets.suggest_applied;Sugerencias aplicadas. Guarde para conservar los textos.
 studio;assets.suggest_tags_applied;Etiquetas asignadas.
 studio;assets.suggest_tags_hint;Las etiquetas seleccionadas se asignan de inmediato.
+studio;bricks.loading_preview;Cargando la vista previa del brick…
+studio;bricks.controls_label;Brick {type}
+studio;bricks.add_after;Añadir un brick después de este
+studio;bricks.add;Añadir brick
+studio;bricks.schedule_edit;Editar la programación del brick
+studio;bricks.schedule;Programación del brick
+studio;bricks.visible_from;Visible desde
+studio;bricks.visible_until;Visible hasta
+studio;bricks.settings;Ajustes del brick
+studio;bricks.move_brick_up;Mover el brick hacia arriba
+studio;bricks.move_brick_down;Mover el brick hacia abajo
+studio;bricks.cut;Cortar el brick
+studio;bricks.copy;Copiar el brick
+studio;bricks.remove;Quitar el brick
+studio;editor.wait_loaded;Espera a que se cargue el editor de documentos.
+studio;editor.object_label;Objeto {path}
+studio;editor.block_add;Añadir bloque
+studio;editor.block;Bloque
+studio;editor.image_upload_failed;No se pudo subir la imagen.
+studio;editor.alt_placeholder;Introduce el texto alternativo
+studio;editor.clear;Vaciar
+studio;editor.pdf_options;Opciones del PDF
+studio;editor.pdf_remove;Quitar PDF
+studio;editor.pdf_none;Ningún PDF seleccionado
+studio;editor.snippet_options;Opciones del fragmento
+studio;editor.snippet_remove;Quitar fragmento
+studio;editor.snippet_none;Ningún fragmento seleccionado
+studio;editor.video_options;Opciones de vídeo
+studio;editor.video_remove;Quitar vídeo
+studio;editor.embed_options;Opciones de inserción
+studio;editor.embed_edit;Editar URL
+studio;editor.embed_unsupported;URL no compatible (YouTube, Vimeo, Dailymotion)
+studio;editor.embed_prompt;URL de YouTube, Vimeo o Dailymotion
+studio;editor.embed_prompt_title;URL del vídeo
+studio;editor.open_internal_target;Abrir el destino interno
+studio;editor.wysiwyg_error;WYSIWYG «{name}»: {error}
+studio;documents.table_invalid;La tabla contiene datos no válidos y no se puede editar.
+studio;documents.table_limit;Límite de la tabla superado o texto no válido.
+studio;documents.table_row_add;Añadir fila
+studio;documents.table_col_add;Añadir columna
+studio;documents.table_changed;La tabla ha cambiado. Repite la eliminación.
+studio;wysiwyg.format_text;Dar formato al texto
+studio;wysiwyg.target_blank;Pestaña nueva (_blank)
+studio;wysiwyg.target_self;Misma pestaña (_self)
+studio;wysiwyg.link_remove;Quitar enlace
+studio;wysiwyg.link_insert;Insertar
+studio;wysiwyg.link_invalid_hint;URL de destino no válida (permitido: https://…, /ruta, #ancla, mailto:, tel:…).
+studio;wysiwyg.undo;Deshacer
+studio;wysiwyg.redo;Rehacer
+studio;wysiwyg.style;Estilo
+studio;wysiwyg.paragraph;Párrafo
+studio;wysiwyg.quote;Cita
+studio;wysiwyg.bold;Negrita
+studio;wysiwyg.italic;Cursiva
+studio;wysiwyg.underline;Subrayado
+studio;wysiwyg.strike;Tachado
+studio;wysiwyg.align_left;Alinear a la izquierda
+studio;wysiwyg.align_center;Centrar
+studio;wysiwyg.align_right;Alinear a la derecha
+studio;wysiwyg.align_justify;Justificar
+studio;wysiwyg.ordered_list;Lista numerada
+studio;wysiwyg.bullet_list;Lista con viñetas
+studio;wysiwyg.outdent;Reducir sangría
+studio;wysiwyg.indent;Aumentar sangría
+studio;wysiwyg.link_edit;Insertar o editar enlace
+studio;wysiwyg.link_internal;Seleccionar enlace interno
+studio;wysiwyg.select_text_first;Selecciona primero un texto.
+studio;wysiwyg.link_invalid;URL de destino no válida.
+studio;wysiwyg.copy_selection;Copiar selección
+studio;wysiwyg.content_copied;Contenido copiado.
+studio;wysiwyg.clipboard_unavailable;Portapapeles no disponible.
+studio;wysiwyg.text_copied;Texto copiado.
+studio;wysiwyg.copy_impossible;No se puede copiar.
+studio;wysiwyg.cut_selection;Cortar selección
+studio;wysiwyg.paste_text;Pegar como texto
+studio;wysiwyg.clipboard_unavailable_hint;Portapapeles no disponible — usa Ctrl+V como alternativa.
+studio;wysiwyg.clear_format;Borrar formato
+studio;wysiwyg.paste_empty;No se pudo pegar texto del portapapeles.
+studio;wysiwyg.paste_failed;No se pudo insertar el texto.
+studio;wysiwyg.drop_hint;Inserta el texto mediante el portapapeles.
+studio;assets.upload_failed_network;Error al subir (¿error de red?)
+studio;assets.upload_failed_plain;Error al subir
+studio;assets.upload_resume;Conexión perdida: la subida puede continuar al iniciarla de nuevo
+studio;errors.invalid_response;Respuesta no válida del servidor.
+studio;image.crop_x;Recorte X
+studio;image.crop_y;Recorte Y
+studio;image.crop_width;Ancho del recorte
+studio;image.crop_height;Alto del recorte
+studio;image.out_of_range;{label} debe estar entre 0 y 100.
+studio;languages.code_name_required;El código y el nombre son obligatorios.
+studio;roles.right_list;Listar
+studio;roles.right_view;Ver
+studio;roles.right_create;Crear
+studio;roles.right_save;Guardar
+studio;roles.right_publish;Publicar
+studio;roles.right_rename;Renombrar
+studio;roles.right_delete;Eliminar
+studio;schema.convert_type;Convertir tipo
+studio;schema.kind_pages;Páginas y documentos
+studio;thumbnails.transform_cover;Cubrir (punto focal)
+studio;thumbnails.transform_resize;Redimensionar
+studio;thumbnails.transform_scale_width;Escalar por ancho
+studio;thumbnails.transform_scale_height;Escalar por alto
+studio;thumbnails.transform_trim;Recortar bordes
+studio;thumbnails.transform_sepia;Sepia
+studio;thumbnails.transform_grayscale;Escala de grises
+studio;thumbnails.transform_sharpen;Enfocar
+studio;thumbnails.transform_contain;Contener
+studio;thumbnails.transform_crop;Recortar
+studio;thumbnails.transformations;Transformaciones
+studio;video_thumbnails.renditions_label;Resoluciones de vídeo
+studio;tree.folder_create_failed;No se pudo crear la carpeta «{name}».
+studio;objects.no_group;Sin grupo
+studio;address.postal_box_line;Apartado {number}
+studio;lock.other_user;otro usuario
+studio;common.key;Clave
+studio;editor.thumbnails_failed;No se pudieron cargar las configuraciones de miniaturas.
+studio;editor.styles_failed;No se pudieron cargar los estilos.
+studio;documents.autosave_setting_failed;No se pudo cargar el ajuste de guardado automático: {error}
+studio;common.quoted;«{text}»

@@ -163,7 +163,7 @@ export function PropertiesTable({
             {isDefinitionMode ? (
               <>
                 <th>{t("common.name")}</th>
-                <th>{"Key"}</th>
+                <th>{t("common.key")}</th>
                 <th>{t("common.type")}</th>
                 <th>{t("properties.value")}</th>
                 <th>{t("properties.inheritable")}</th>
