@@ -30,6 +30,15 @@
   table-layout: fixed;
   font-size: var(--tonkago-font-size-sm);
 
+  // Columns the user resized keep their width; see DataGrid.tsx.
+  &.is-sized {
+    min-width: 0;
+  }
+
+  .data-grid-filler {
+    padding: 0;
+  }
+
   th,
   td {
     height: 2.4rem;
@@ -93,6 +102,7 @@
     bottom: 0;
     width: 7px;
     cursor: col-resize;
+    touch-action: none;
 
     &::after {
       content: "";

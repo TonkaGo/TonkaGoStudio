@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
+  type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 
@@ -139,6 +139,9 @@ function displayOf<R>(column: GridColumn<R>, row: R, value: unknown): ReactNode 
       return String(value);
   }
 }
+
+const MIN_COLUMN_WIDTH = 48;
+const SELECT_WIDTH = 40;
 
 function loadWidths(storageKey?: string): Record<string, number> {
   if (!storageKey) return {};
@@ -277,6 +280,7 @@ export function DataGrid<R>({
   const [pending, setPending] = useState<Map<string, Pending>>(new Map());
   const [widths, setWidths] = useState<Record<string, number>>(() => loadWidths(storageKey));
   useEffect(() => setWidths(loadWidths(storageKey)), [storageKey]);
+  const drag = useRef<{ key: string; x: number; from: number; widths: Record<string, number> } | null>(null);
 
   const orderedRows = useMemo(() => {
     if (!sort || serverSorted) return rows;
@@ -439,26 +443,44 @@ export function DataGrid<R>({
     else setLocalSort(next);
   };
 
-  const startResize = (event: ReactMouseEvent, column: GridColumn<R>) => {
+  const widthOf = (column: GridColumn<R>) => widths[column.key] ?? column.width;
+  // Untouched grids stretch their columns over the full width. After a
+  // resize every column keeps exactly its width and an empty last column
+  // takes the spare room; otherwise the browser would spread it over all
+  // columns again with each step of the drag.
+  const sized = columns.some((column) => widths[column.key] !== undefined) && columns.every((column) => widthOf(column) !== undefined);
+
+  const startResize = (event: ReactPointerEvent<HTMLSpanElement>, column: GridColumn<R>) => {
+    if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
-    const th = (event.currentTarget as HTMLElement).parentElement;
-    const startX = event.clientX;
-    const startWidth = th?.getBoundingClientRect().width ?? column.width ?? 120;
-    const onMove = (moveEvent: MouseEvent) => {
-      const width = Math.max(48, Math.round(startWidth + moveEvent.clientX - startX));
-      setWidths((current) => ({ ...current, [column.key]: width }));
-    };
-    const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      setWidths((current) => {
-        if (storageKey) localStorage.setItem(`tonkago.grid.${storageKey}`, JSON.stringify(current));
-        return current;
-      });
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    // Start from the widths on screen, so nothing moves at the first step.
+    const next = { ...widths };
+    const headers = [...(tableRef.current?.querySelectorAll<HTMLElement>("th[data-column]") ?? [])];
+    for (const header of headers) next[header.dataset.column!] = header.getBoundingClientRect().width;
+    // A stretched checkbox column returns to its own width; the first
+    // column takes the difference.
+    const select = selection && tableRef.current?.querySelector("th.data-grid-select");
+    if (select && columns[0]) next[columns[0].key] += select.getBoundingClientRect().width - SELECT_WIDTH;
+    setWidths(next);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { key: column.key, x: event.clientX, from: next[column.key], widths: next };
+  };
+  // Only the column element follows the pointer; the rows render once at the end.
+  const moveResize = (event: ReactPointerEvent<HTMLSpanElement>) => {
+    const current = drag.current;
+    if (!current) return;
+    const width = Math.max(MIN_COLUMN_WIDTH, current.from + event.clientX - current.x);
+    current.widths = { ...current.widths, [current.key]: width };
+    const col = tableRef.current?.querySelector<HTMLElement>(`col[data-column="${CSS.escape(current.key)}"]`);
+    if (col) col.style.width = `${width}px`;
+  };
+  const endResize = () => {
+    const current = drag.current;
+    if (!current) return;
+    drag.current = null;
+    setWidths(current.widths);
+    if (storageKey) localStorage.setItem(`tonkago.grid.${storageKey}`, JSON.stringify({ ...loadWidths(storageKey), ...current.widths }));
   };
 
   const selectedKeys = selection?.selected;
@@ -474,16 +496,15 @@ export function DataGrid<R>({
     selection.onChange(next);
   };
 
-  const widthOf = (column: GridColumn<R>) => widths[column.key] ?? column.width;
-
   return (
     <div className="data-grid-wrap">
-      <table ref={tableRef} className="data-grid" role="grid" aria-label={ariaLabel} aria-rowcount={sortedRows.length}>
+      <table ref={tableRef} className={`data-grid${sized ? " is-sized" : ""}`} role="grid" aria-label={ariaLabel} aria-rowcount={sortedRows.length}>
         <colgroup>
-          {selection && <col style={{ width: 40 }} />}
+          {selection && <col style={{ width: SELECT_WIDTH }} />}
           {columns.map((column) => (
-            <col key={column.key} style={widthOf(column) ? { width: widthOf(column) } : undefined} />
+            <col key={column.key} data-column={column.key} style={widthOf(column) ? { width: widthOf(column) } : undefined} />
           ))}
+          {sized && <col />}
           {rowActions && <col style={{ width: 96 }} />}
         </colgroup>
         <thead>
@@ -499,16 +520,18 @@ export function DataGrid<R>({
                 <th
                   key={column.key}
                   scope="col"
+                  data-column={column.key}
                   className={`data-grid-th${column.align ? ` align-${column.align}` : ""}${column.sortable === false ? "" : " is-sortable"}`}
                   aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
                   onClick={() => toggleSort(column)}
                 >
                   <span className="data-grid-th-label">{column.header}</span>
                   {sorted && <Icon name={sorted === "asc" ? "arrow_upward" : "arrow_downward"} className="data-grid-sort" aria-hidden />}
-                  <span className="data-grid-resizer" aria-hidden="true" onMouseDown={(event) => startResize(event, column)} onClick={(event) => event.stopPropagation()} />
+                  <span className="data-grid-resizer" aria-hidden="true" onPointerDown={(event) => startResize(event, column)} onPointerMove={moveResize} onPointerUp={endResize} onPointerCancel={endResize} onClick={(event) => event.stopPropagation()} />
                 </th>
               );
             })}
+            {sized && <th className="data-grid-filler" aria-hidden="true" />}
             {rowActions && <th className="data-grid-actions-th" aria-label={t("common.actions")} />}
           </tr>
         </thead>
@@ -520,12 +543,13 @@ export function DataGrid<R>({
                 {columns.map((column) => (
                   <td key={column.key}><span className="studio-skeleton" /></td>
                 ))}
+                {sized && <td className="data-grid-filler" aria-hidden="true" />}
                 {rowActions && <td />}
               </tr>
             ))}
           {!loading && sortedRows.length === 0 && (
             <tr>
-              <td className="data-grid-empty" colSpan={columns.length + (selection ? 1 : 0) + (rowActions ? 1 : 0)}>
+              <td className="data-grid-empty" colSpan={columns.length + (selection ? 1 : 0) + (sized ? 1 : 0) + (rowActions ? 1 : 0)}>
                 {empty ?? (
                   <div className="studio-empty">
                     <Icon name="table_rows" aria-hidden />
@@ -637,6 +661,7 @@ export function DataGrid<R>({
                     </td>
                   );
                 })}
+                {sized && <td className="data-grid-filler" aria-hidden="true" />}
                 {rowActions && <td className="data-grid-actions">{rowActions(row)}</td>}
               </tr>
             );

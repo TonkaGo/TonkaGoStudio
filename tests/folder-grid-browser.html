@@ -78,6 +78,13 @@
         check(cells().length === 3 && cells()[0].textContent === "Image", "folder isolation");
         render(7);
         check(cells().length === 2, "return to folder");
+        // A resized grid keeps the exact widths instead of stretching all columns.
+        localStorage.setItem("tonkago.grid.5.folder.document.9", JSON.stringify({ name: 200 }));
+        render(9);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const widthOf = (key) => document.querySelector(`#root th[data-column="${key}"]`).getBoundingClientRect().width;
+        localStorage.removeItem("tonkago.grid.5.folder.document.9");
+        check(widthOf("name") === 200 && widthOf("typeLabel") === 150, "exact column widths");
         render(9);
         check(document.querySelectorAll("#root tbody tr").length === 25, "first page");
         flushSync(() => document.querySelector("#root .grid-pagination button:last-of-type").click());
