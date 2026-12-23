@@ -12,3 +12,24 @@
   border: 1px solid var(--tonkago-color-warning-border);
   border-radius: var(--tonkago-radius-md);
 }
+
+// --- Maintenance reminder above the tabs ---
+.maintenance-banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  padding: var(--tonkago-space-1) var(--tonkago-space-3);
+  background: var(--tonkago-color-warning-surface);
+  border-bottom: 1px solid var(--tonkago-color-warning-border);
+
+  > button {
+    margin-left: auto;
+    padding: var(--tonkago-space-1) var(--tonkago-space-2);
+  }
+}
+
+// The text is prose, not code.
+.maintenance-card textarea {
+  font-family: inherit;
+}

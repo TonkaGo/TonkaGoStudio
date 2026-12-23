@@ -2387,3 +2387,18 @@ studio;schedule.batch;Planifier la publication
 studio;schedule.batch_warning;Chaque page sera planifiée séparément. Vérifiez la sélection et la date.
 studio;recyclebin.restore_many;Restaurer les éléments sélectionnés ?
 studio;quality.metadata;Métadonnées
+studio;maintenance.title;Mode maintenance
+studio;maintenance.site;Site web
+studio;maintenance.all_sites;Tous les sites web
+studio;maintenance.locked;verrouillé
+studio;maintenance.lock;Verrouiller le site pour les visiteurs
+studio;maintenance.lock_hint;Les visiteurs voient une page de maintenance. Les formulaires et les commandes sont bloqués. Les personnes connectées au Studio et autorisées à voir les pages voient toujours le site.
+studio;maintenance.until;Fin prévue (facultatif)
+studio;maintenance.until_hint;À titre indicatif pour les visiteurs. Le site reste verrouillé jusqu’à ce que vous le rouvriez.
+studio;maintenance.language;Langue des textes
+studio;maintenance.page_title;Titre de la page de maintenance
+studio;maintenance.page_text;Texte de la page de maintenance
+studio;maintenance.text_hint;Les champs vides affichent un texte standard.
+studio;maintenance.banner_all;Tous les sites web sont verrouillés pour les visiteurs.
+studio;maintenance.banner_sites;Verrouillé pour les visiteurs : {names}
+studio;maintenance.open_settings;Ouvrir les paramètres

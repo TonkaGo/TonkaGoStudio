@@ -53,10 +53,10 @@ Errors identify the path. Failed items remain selected for review.
 
 ## Inspect the installation
 
-Administrators can open Settings and expand **Registered bundles**.
+Administrators find **System health** at the top of the system settings.
 The database indicator checks the readiness endpoint. Job counts and names
 of failed last runs come from the scheduler. The bundle list shows the
-versions reported by this installation. Use Refresh to repeat the checks.
-The following isolated test installation shows two failed jobs.
+versions reported by this installation. The number of cron jobs links to
+their list. Use Refresh to repeat the checks.
 
-![An example of system health with a working database and two failed jobs](images/system-health.png)
+![System health with the database, the cron jobs and the versions of all bundles](images/system-health.png)

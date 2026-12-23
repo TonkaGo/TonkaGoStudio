@@ -2387,3 +2387,18 @@ studio;schedule.batch;Veröffentlichung planen
 studio;schedule.batch_warning;Jede ausgewählte Seite wird einzeln geplant. Auswahl und Zeitpunkt prüfen.
 studio;recyclebin.restore_many;Auswahl an den ursprünglichen Pfaden wiederherstellen?
 studio;quality.metadata;Metadaten
+studio;maintenance.title;Wartungsmodus
+studio;maintenance.site;Website
+studio;maintenance.all_sites;Alle Websites
+studio;maintenance.locked;gesperrt
+studio;maintenance.lock;Website für Besucher sperren
+studio;maintenance.lock_hint;Besucher sehen eine Wartungsseite. Formulare und Bestellungen sind gesperrt. Wer im Studio angemeldet ist und die Seiten ansehen darf, sieht die Website weiterhin.
+studio;maintenance.until;Voraussichtliches Ende (optional)
+studio;maintenance.until_hint;Nur eine Angabe für Besucher. Die Website bleibt gesperrt, bis du sie wieder öffnest.
+studio;maintenance.language;Sprache der Texte
+studio;maintenance.page_title;Titel der Wartungsseite
+studio;maintenance.page_text;Text der Wartungsseite
+studio;maintenance.text_hint;Leere Felder zeigen einen Standardtext.
+studio;maintenance.banner_all;Alle Websites sind für Besucher gesperrt.
+studio;maintenance.banner_sites;Für Besucher gesperrt: {names}
+studio;maintenance.open_settings;Einstellungen öffnen
