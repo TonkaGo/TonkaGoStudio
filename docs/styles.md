@@ -4,6 +4,10 @@ SCSS structure of the TonkaGoEach component has its own partial — new componen
 
 The Dependencies footer keeps the page size selector and its caption on one line. The pair can wrap below the total on narrow screens. StudioSelect gets its accessible name from ariaLabel.
 
+Use the shared FooterStatus component for editor status details. Page quality
+supports mouse hover, click, keyboard activation and touch. Escape dismisses
+the panel. Object completeness uses explicit activation and saved values.
+
 ## Table of contents
 
 1. [Structure](#1-structure)
