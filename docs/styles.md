@@ -137,10 +137,10 @@ after changing spacing rules.
 
 ## Embedded grids
 
-The object panel removes its top padding when it hosts an embedded object
-grid. The filter toolbar supplies its own padding. Leave one `--tonkago-space-2`
-between the toolbar and the table. Embedded asset and document grids
-already get this spacing from the flex gap. Normal form tabs keep their panel padding.
+Element tables use the full toolbar width with square corners and no
+gap above the first row. Keep spacing on tiles and pagination separate.
+The embedded object toolbar supplies its own top padding. Normal form
+tabs keep their panel padding.
 
 ## Shared form controls
 
