@@ -242,7 +242,7 @@
   display: contents;
 }
 
-.studio-action-footer .object-completeness {
+.studio-action-footer .footer-status {
   > button {
     display: grid;
     place-items: center;
@@ -279,6 +279,12 @@
   small { color: var(--tonkago-color-text-muted); }
   .studio-pill { margin-left: auto; }
   .studio-pill.is-success { color: var(--tonkago-color-success); }
+  .quality-check {
+    display: flex;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    .material-symbol { font-size: 1rem; }
+  }
   progress {
     display: block;
     width: 100%;

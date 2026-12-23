@@ -270,6 +270,7 @@ studio;documents.send_test;Invia test
 studio;documents.send_test_hint;Invia a un indirizzo di test invece che ai destinatari
 studio;documents.seo;SEO
 studio;documents.seo_description;Descrizione SEO
+studio;documents.page_quality;Qualità della pagina
 studio;documents.seo_title;Titolo SEO
 studio;documents.settings_aria;Impostazioni documento
 studio;documents.settings_collapse;Comprimi impostazioni documento

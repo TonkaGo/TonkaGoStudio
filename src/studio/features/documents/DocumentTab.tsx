@@ -1,3 +1,4 @@
+import { PageQuality, seoLimits } from "./PageQuality";
 import { showLinkDrop } from "../../ui/dragDrop";
 // Document tab of the TonkaGo-Studio with section navigation, inline
 // preview, editable layout, and collapsible document settings.
@@ -1078,6 +1079,7 @@ export function DocumentTab({ documentId }: Props) {
             onShareLinks={() => setShareLinksOpen(true)}
             onSendTest={document.type === "email" && !busy ? () => void sendTest() : undefined}
           />
+          {document.type === "document" && <PageQuality settings={settings} />}
           <strong title={document.path}>{document.path}</strong>
           <span>{document.type}</span>
           {document.published && <span className="document-published">{t("documents.published_badge")}</span>}
@@ -1630,10 +1632,10 @@ function DocumentSettingsSidebar({
   if (section === "seo") {
     return (
       <SidebarGroup>
-        <StudioField label={t("documents.seo_title")} hint={<LengthHint value={settings.seo_title} max={60} />}>
+        <StudioField label={t("documents.seo_title")} hint={<LengthHint value={settings.seo_title} max={seoLimits.seo_title} />}>
           <StudioInput value={settings.seo_title} onChange={(event) => onPatch({ seo_title: event.target.value })} />
         </StudioField>
-        <StudioField label={t("documents.seo_description")} hint={<LengthHint value={settings.seo_description} max={160} />}>
+        <StudioField label={t("documents.seo_description")} hint={<LengthHint value={settings.seo_description} max={seoLimits.seo_description} />}>
           <StudioTextarea value={settings.seo_description} onChange={(event) => onPatch({ seo_description: event.target.value })} rows={4} />
         </StudioField>
         <StudioField label="Canonical">

@@ -273,6 +273,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"documents.send_test_hint": "Sends to a test address instead of the recipients",
 	"documents.seo": "SEO",
 	"documents.seo_description": "SEO description",
+	"documents.page_quality": "Page quality",
 	"documents.seo_title": "SEO title",
 	"documents.settings_aria": "Document settings",
 	"documents.settings_collapse": "Collapse document settings",

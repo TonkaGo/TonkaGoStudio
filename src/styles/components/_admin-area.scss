@@ -14,8 +14,8 @@
   }
 }
 
-// Keep object actions reachable when the available footer width is narrow.
-.studio-action-footer:has(.object-completeness) {
+// Keep editor actions reachable when the available footer width is narrow.
+.studio-action-footer:has(.footer-status) {
   flex-wrap: wrap;
 
   .studio-action-info {
