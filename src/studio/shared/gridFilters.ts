@@ -1,6 +1,7 @@
-// Filter state of the object and asset grids: what a saved filter holds
+// Filter state of the object, asset and document grids: what a saved filter holds
 // and how its conditions compare. The server checks everything again.
 import type { GridCondition } from "../../api/gridFilters";
+import type { Document } from "../../api/documents";
 import type { ClassField } from "../../api/types";
 
 export type ConditionKind = "text" | "number" | "date" | "bool" | "list" | "other";
@@ -78,6 +79,16 @@ export interface AssetGridFilterState {
   license: "" | "expired" | "soon";
 }
 
+export interface DocumentGridFilterState {
+  q: string;
+  type: string;
+  published: "" | "true" | "false";
+  tag: number;
+  updated_from: string;
+  updated_to: string;
+}
+
+export const EMPTY_DOCUMENT_FILTER: DocumentGridFilterState = { q: "", type: "", published: "", tag: 0, updated_from: "", updated_to: "" };
 export const EMPTY_OBJECT_FILTER: ObjectGridFilterState = { class: "", q: "", published: "", tag: 0, conditions: [], order: "" };
 export const EMPTY_ASSET_FILTER: AssetGridFilterState = { q: "", type: "", tag: 0, missing: "", updated_from: "", updated_to: "", duplicates: false, license: "" };
 
@@ -123,4 +134,35 @@ export function parseAssetFilter(value: unknown): AssetGridFilterState {
     duplicates: source.duplicates === true,
     license: oneOf(source.license, ["expired", "soon"] as const),
   };
+}
+
+export function parseDocumentFilter(value: unknown): DocumentGridFilterState {
+  const source = record(value);
+  return {
+    q: text(source.q),
+    type: text(source.type),
+    published: oneOf(source.published, ["true", "false"] as const),
+    tag: id(source.tag),
+    updated_from: text(source.updated_from),
+    updated_to: text(source.updated_to),
+  };
+}
+
+/** The local calendar day of a timestamp as YYYY-MM-DD. */
+function dayOf(timestamp: string): string {
+  const date = new Date(timestamp);
+  const part = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${part(date.getMonth() + 1)}-${part(date.getDate())}`;
+}
+
+/** Whether a loaded document passes the filter. The server applies the
+    tag; folders have no publication state, so a state leaves them out. */
+export function matchesDocument(document: Document, filter: DocumentGridFilterState, typeLabel: string): boolean {
+  const needle = filter.q.trim().toLowerCase();
+  if (filter.type && document.type !== filter.type) return false;
+  if (filter.published && (document.type === "folder" || String(document.published) !== filter.published)) return false;
+  const day = dayOf(document.updated_at);
+  if (filter.updated_from && day < filter.updated_from) return false;
+  if (filter.updated_to && day > filter.updated_to) return false;
+  return !needle || `${document.key} ${document.path} ${typeLabel}`.toLowerCase().includes(needle);
 }

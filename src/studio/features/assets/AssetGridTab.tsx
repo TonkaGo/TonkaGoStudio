@@ -38,6 +38,7 @@ import { StudioSelect } from "../../ui/StudioSelect";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { FolderTiles, type FolderOverviewItem } from "../../ui/FolderTiles";
 import { folderGridKey } from "../../ui/gridProfile";
+import { useGridRefresh } from "../../ui/useGridRefresh";
 import { useGridView } from "../../ui/useGridView";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { useAssetMenu } from "./useAssetMenu";
@@ -142,6 +143,7 @@ export function AssetGridTab({ folder, poster }: { folder?: Asset; poster?: stri
   useEffect(() => {
     void load();
   }, [load]);
+  useGridRefresh(() => void load(), selected.size > 0 || batchBusy);
 
   const [exporting, setExporting] = useState(false);
   const csvRow = (asset: Asset) => [

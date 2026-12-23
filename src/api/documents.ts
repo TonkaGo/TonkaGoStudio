@@ -105,8 +105,8 @@ export function listWysiwygStyles(): Promise<WysiwygStyle[]> {
   return apiJson<WysiwygStyle[]>("/wysiwyg/styles");
 }
 
-export function listDocumentChildren(parentId: number): Promise<Document[]> {
-  return apiJson<Document[]>(`/documents?parent_id=${parentId}`);
+export function listDocumentChildren(parentId: number, tag = 0): Promise<Document[]> {
+  return apiJson<Document[]>(`/documents?parent_id=${parentId}${tag ? `&tag=${tag}` : ""}`);
 }
 
 export function listSites(): Promise<DocumentSite[]> {

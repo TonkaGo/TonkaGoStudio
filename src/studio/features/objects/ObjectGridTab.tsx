@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { ReloadButton } from "../../ui/ReloadButton";
+import { useGridRefresh } from "../../ui/useGridRefresh";
 
 import {
   deleteObject,
@@ -250,7 +251,9 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
     setSort(column ? { key: isField ? `${FIELD_PREFIX}${column}` : column, dir: direction === "desc" ? "desc" : "asc" } : null);
   };
 
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latest.current;
     setLoading(true);
     try {
       const result = await objectGrid({
@@ -264,6 +267,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
         tag: tag || undefined,
         conditions: activeConditions,
       });
+      if (latest.current !== request) return;
       setRows(result.items);
       setTotal(result.total);
       setPages(Math.max(result.pages, 1));
@@ -272,13 +276,14 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
     } catch (err) {
       pushErrorToast(messageOf(err));
     } finally {
-      setLoading(false);
+      if (latest.current === request) setLoading(false);
     }
   }, [classKey, query, order, page, perPage, folderId, published, tag, activeConditions]);
 
   useEffect(() => {
     void load();
   }, [load]);
+  useGridRefresh(() => void load(), selected.size > 0);
 
 
   // commitField saves one cell: reload the object for its latest

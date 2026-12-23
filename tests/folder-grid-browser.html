@@ -32,8 +32,9 @@
     function check(condition, message) {
       if (!condition) throw new Error(message);
     }
-    function render(folderId) {
+    function render(folderId, page = 1) {
       flushSync(() => root.render(createElement(FolderOverview, {
+        query: "", onQuery: () => undefined, page, onPage: (next) => render(folderId, next),
         kind: "document", folderId, name: "Demo", path: "/demo", loading: false,
         items: folderId === 9 ? Array.from({ length: 26 }, (_, i) => ({ id: i + 1, name: `Doc ${String(i).padStart(2, "0")}`, typeLabel: "Page", isFolder: false })) : [{ id: 2, name: "Test", typeLabel: "Image", preview: "image", isFolder: false }],
         onOpen: () => opened++,
@@ -45,6 +46,7 @@
         const filters = document.querySelector(".page-toolbar").getBoundingClientRect();
         const grid = document.querySelector(".data-grid-wrap").getBoundingClientRect();
         check(panel.top === filters.top && grid.top === filters.bottom, "embedded toolbar gap");
+        check(panel.left === grid.left && panel.right === grid.right, "embedded grid fills the panel");
         render(7);
         // Tiles and list share header, toolbar and pager; only the list
         // offers columns.
