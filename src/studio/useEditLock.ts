@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiFetch, apiUrl } from "../api/client";
 import type { ElementKind } from "../api/elements";
 import { useAuthStore } from "./auth/authStore";
+import { t } from "./i18n";
 import { useTabsStore } from "./workspace/tabsStore";
 
 interface EditLockState {
@@ -48,7 +49,7 @@ export function useEditLock(kind: ElementKind, id: number) {
         holdingRef.current = false;
         setHoldingLock(false);
       }
-      setForeignHolder(state.locked && !state.mine ? state.username || "ein anderer Benutzer" : null);
+      setForeignHolder(state.locked && !state.mine ? state.username || t("lock.other_user") : null);
     } catch {
       // Preserve the last known owner during transient network errors.
     }

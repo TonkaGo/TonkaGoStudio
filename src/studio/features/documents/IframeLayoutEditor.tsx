@@ -152,7 +152,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
       })
       .catch((error: unknown) => {
-        if (active) setThumbnailError(error instanceof Error ? error.message : "Thumbnail-Konfigurationen konnten nicht geladen werden.");
+        if (active) setThumbnailError(error instanceof Error ? error.message : t("editor.thumbnails_failed"));
       });
     return () => { active = false; };
   }, [brickTypes]);
@@ -303,7 +303,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       })
       .catch((error: unknown) => {
         if (active) {
-          setWysiwygStylesError(error instanceof Error ? error.message : "Formatvorlagen konnten nicht geladen werden.");
+          setWysiwygStylesError(error instanceof Error ? error.message : t("editor.styles_failed"));
           setWysiwygStylesLoaded(true);
         }
       });
@@ -442,7 +442,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     brickEl.setAttribute("data-brick-id", instance.id);
     const placeholder = areaEl.ownerDocument.createElement("p");
     placeholder.className = "tonkago-brick-loading";
-    placeholder.textContent = "Blockvorschau wird geladen …";
+    placeholder.textContent = t("bricks.loading_preview");
     brickEl.appendChild(placeholder);
     const after = afterID ? brickElOf(area, afterID) : null;
     if (afterID === null) areaEl.insertBefore(brickEl, areaEl.querySelector(":scope > .tonkago-brick"));
@@ -481,7 +481,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       // (e.g. right after a crop apply bumps the preview key), or
       // the write is lost until the next edit. Empty numeric field
       // registry during reload reads as valid; publish re-checks.
-      if (publish && (!frameLoadedRef.current || !wysiwygStylesLoaded)) return "Bitte warten, bis der Dokumenteditor geladen ist.";
+      if (publish && (!frameLoadedRef.current || !wysiwygStylesLoaded)) return t("editor.wait_loaded");
       for (const [name, field] of numericFieldsRef.current) {
         const state = field.read();
         if (!state.valid) return t("documents.invalid_value", { name: name });
@@ -703,7 +703,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     const controls = doc.createElement("div");
     controls.className = "tonkago-brick-controls";
     controls.setAttribute("role", "toolbar");
-    controls.setAttribute("aria-label", `Block ${brick.type}`);
+    controls.setAttribute("aria-label", t("bricks.controls_label", { type: brick.type }));
     const handle = doc.createElement("span");
     handle.className = "tonkago-brick-name";
     handle.append(editorIcon(doc, "drag"), doc.createTextNode(brickTypesRef.current.find((type) => type.key === brick.type)?.label || brick.type));
@@ -717,9 +717,9 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       element.addEventListener("click", () => handler(element));
       controls.appendChild(element);
     };
-    button("add", "Block danach hinzufügen", (element) => showBrickMenu(areaEl, element, brick.id));
+    button("add", t("bricks.add_after"), (element) => showBrickMenu(areaEl, element, brick.id));
     if (areaEl.dataset.tonkagoScheduledBlock === "true") {
-      button("◷", "Block-Zeitplan bearbeiten", () => {
+      button("◷", t("bricks.schedule_edit"), () => {
         const existing = brickEl.querySelector(".tonkago-brick-schedule");
         if (existing) {
           existing.remove();
@@ -728,20 +728,20 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const panel = doc.createElement("div");
         panel.className = "tonkago-brick-schedule";
         panel.setAttribute("role", "group");
-        panel.setAttribute("aria-label", "Block-Zeitplan");
+        panel.setAttribute("aria-label", t("bricks.schedule"));
         const from = doc.createElement("input");
         from.type = "datetime-local";
         from.value = localDateTimeValue(brick.visible_from);
-        from.setAttribute("aria-label", "Sichtbar ab");
+        from.setAttribute("aria-label", t("bricks.visible_from"));
         const until = doc.createElement("input");
         until.type = "datetime-local";
         until.value = localDateTimeValue(brick.visible_until);
-        until.setAttribute("aria-label", "Sichtbar bis");
+        until.setAttribute("aria-label", t("bricks.visible_until"));
         const error = doc.createElement("small");
         error.setAttribute("role", "alert");
         const apply = doc.createElement("button");
         apply.type = "button";
-        apply.textContent = "Übernehmen";
+        apply.textContent = t("common.apply");
         apply.addEventListener("click", () => {
           const result = scheduledBlockInterval(from.value, until.value);
           if ("error" in result) {
@@ -758,13 +758,13 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       });
     }
     if (brickTypesRef.current.find((type) => type.key === brick.type)?.settings?.length) {
-      button("settings", "Block-Einstellungen", () => setBrickSettings({ area, brickID: brick.id }));
+      button("settings", t("bricks.settings"), () => setBrickSettings({ area, brickID: brick.id }));
     }
-    button("move-up", "Block nach oben", () => moveBrick(area, brick.id, -1));
-    button("move-down", "Block nach unten", () => moveBrick(area, brick.id, 1));
-    button("cut", "Block ausschneiden", () => cutBrick(area, brick.id));
-    button("copy", "Block kopieren", () => copyBrick(area, brick.id));
-    button("close", "Block entfernen", () => removeBrick(area, brick.id));
+    button("move-up", t("bricks.move_brick_up"), () => moveBrick(area, brick.id, -1));
+    button("move-down", t("bricks.move_brick_down"), () => moveBrick(area, brick.id, 1));
+    button("cut", t("bricks.cut"), () => cutBrick(area, brick.id));
+    button("copy", t("bricks.copy"), () => copyBrick(area, brick.id));
+    button("close", t("bricks.remove"), () => removeBrick(area, brick.id));
     brickEl.insertBefore(controls, brickEl.firstChild);
   };
 
@@ -909,7 +909,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
             } else {
               const detail = await getObject(id);
               if (detail.object.type === "folder") throw new Error(t("bricks.pick_not_folder"));
-              showRenderlet(String(detail.object.id), `Objekt ${detail.object.path}`);
+              showRenderlet(String(detail.object.id), t("editor.object_label", { path: detail.object.path }));
               patchEditable(marker, name, kind, { object_id: String(detail.object.id) });
             }
           } catch (error) {
@@ -926,7 +926,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       try {
         ids = parseBlockItemIDs(marker.getAttribute("data-tonkago-data") ?? '{"items":[]}');
       } catch {
-        marker.title = "Ungültige Block-Einträge";
+        marker.title = t("documents.invalid_blocks");
         marker.dataset.tonkagoInvalid = "true";
         return;
       }
@@ -939,7 +939,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       controls.style.cssText = "display:inline-flex;gap:4px;align-items:center;margin:4px;padding:4px;border:1px dashed #888;";
       const add = doc.createElement("button");
       add.type = "button";
-      add.textContent = "Block hinzufügen";
+      add.textContent = t("editor.block_add");
       add.disabled = ids.length >= 50;
       add.addEventListener("click", (event) => {
         event.preventDefault();
@@ -959,7 +959,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const itemControls = doc.createElement("span");
         itemControls.style.cssText = "display:inline-flex;gap:3px;align-items:center;margin:3px;padding:3px;background:#fff;border:1px solid #888;";
         const label = doc.createElement("span");
-        label.textContent = "Block";
+        label.textContent = t("editor.block");
         itemControls.appendChild(label);
         const makeItemButton = (text: string, action: () => void) => {
           const button = doc.createElement("button");
@@ -974,7 +974,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         };
         makeItemButton("↑", () => update(moveBlockItem(ids, id, -1)));
         makeItemButton("↓", () => update(moveBlockItem(ids, id, 1)));
-        makeItemButton("Entfernen", () => {
+        makeItemButton(t("common.remove"), () => {
           update(ids.filter((itemID) => itemID !== id));
           add.disabled = ids.length >= 50;
         });
@@ -1146,7 +1146,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
               detail: { file: file.name, index: 0, total: 1, status: "done" },
             }));
           } catch (error) {
-            const message = error instanceof Error ? error.message : "Bild konnte nicht hochgeladen werden.";
+            const message = error instanceof Error ? error.message : t("editor.image_upload_failed");
             window.dispatchEvent(new CustomEvent("tonkago:upload-progress", {
               detail: { file: file.name, index: 0, total: 1, status: "error", message },
             }));
@@ -1223,7 +1223,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const altInput = doc.createElement("input");
       altInput.type = "text";
       altInput.value = typeof imageData.alt === "string" ? imageData.alt : "";
-      altInput.placeholder = "Alternativtext eingeben";
+      altInput.placeholder = t("editor.alt_placeholder");
       altInput.className = "tonkago-media-alt";
       altInput.addEventListener("input", () => {
         imageData = { ...imageData, alt: altInput.value };
@@ -1273,17 +1273,17 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const zone = createMediaZone(doc, "upload_file", t("editor.drop_document_asset"));
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
-      const menuBtn = editorMenuButton(doc, { title: "PDF-Optionen", icon: "more_vert" });
+      const menuBtn = editorMenuButton(doc, { title: t("editor.pdf_options"), icon: "more_vert" });
       const menu = doc.createElement("div");
       menu.className = "tonkago-media-menu";
       const choose = doc.createElement("button");
       choose.type = "button";
-      choose.append(editorIcon(doc, "search"), doc.createTextNode("Suche"));
-      choose.setAttribute("aria-label", "PDF auswählen");
+      choose.append(editorIcon(doc, "search"), doc.createTextNode(t("redirects.search_placeholder")));
+      choose.setAttribute("aria-label", t("selector.pick_pdf"));
       const clear = doc.createElement("button");
       clear.type = "button";
-      clear.append(editorIcon(doc, "delete"), doc.createTextNode("Leeren"));
-      clear.setAttribute("aria-label", "PDF entfernen");
+      clear.append(editorIcon(doc, "delete"), doc.createTextNode(t("editor.clear")));
+      clear.setAttribute("aria-label", t("editor.pdf_remove"));
       menu.append(choose, clear);
       const preview = doc.createElement("object");
       preview.type = "application/pdf";
@@ -1294,7 +1294,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const empty = !assetID;
         zone.hidden = !empty;
         status.hidden = empty;
-        status.textContent = assetID ? `PDF #${assetID}` : "Kein PDF ausgewählt";
+        status.textContent = assetID ? `PDF #${assetID}` : t("editor.pdf_none");
         clear.disabled = empty;
         preview.hidden = empty;
         if (assetID) preview.data = `/admin/api/v1/assets/${encodeURIComponent(assetID)}/content`;
@@ -1358,7 +1358,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
 
     if (kind === "core/embed") {
       attachEmbedEditable(marker, (current, onOk) => {
-        void uiPrompt("YouTube-, Vimeo- oder Dailymotion-URL", current, { title: "Video-URL" }).then((url) => {
+        void uiPrompt(t("editor.embed_prompt"), current, { title: t("editor.embed_prompt_title") }).then((url) => {
           if (url !== null) onOk(url);
         });
       }, (data) => patchEditable(marker, name, kind, { url: data.url }));
@@ -1381,18 +1381,18 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const zone = createMediaZone(doc, "widgets", t("editor.drop_snippet"));
       const status = doc.createElement("span");
       status.style.cssText = "display:block;margin-top:6px;font-size:12px;color:#6b7280;";
-      const menuBtn = editorMenuButton(doc, { title: "Snippet-Optionen", icon: "more_vert" });
-      menuBtn.setAttribute("aria-label", "Snippet-Optionen");
+      const menuBtn = editorMenuButton(doc, { title: t("editor.snippet_options"), icon: "more_vert" });
+      menuBtn.setAttribute("aria-label", t("editor.snippet_options"));
       const menu = doc.createElement("div");
       menu.className = "tonkago-media-menu";
       const choose = doc.createElement("button");
       choose.type = "button";
-      choose.append(editorIcon(doc, "search"), doc.createTextNode("Suche"));
-      choose.setAttribute("aria-label", "Snippet auswählen");
+      choose.append(editorIcon(doc, "search"), doc.createTextNode(t("redirects.search_placeholder")));
+      choose.setAttribute("aria-label", t("selector.pick_snippet"));
       const clear = doc.createElement("button");
       clear.type = "button";
-      clear.append(editorIcon(doc, "delete"), doc.createTextNode("Leeren"));
-      clear.setAttribute("aria-label", "Snippet entfernen");
+      clear.append(editorIcon(doc, "delete"), doc.createTextNode(t("editor.clear")));
+      clear.setAttribute("aria-label", t("editor.snippet_remove"));
       menu.append(choose, clear);
       let documentID = value;
       const show = (id: string) => {
@@ -1401,7 +1401,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const empty = !id;
         zone.hidden = !empty;
         status.hidden = empty;
-        status.textContent = id ? `Snippet #${id}` : "Kein Snippet ausgewählt";
+        status.textContent = id ? `Snippet #${id}` : t("editor.snippet_none");
         clear.disabled = empty;
       };
       show(documentID);
@@ -1546,12 +1546,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         controls.appendChild(button);
         return button;
       };
-      const openTarget = iconButton("Internes Ziel öffnen",
+      const openTarget = iconButton(t("editor.open_internal_target"),
         "folder-open", () => {
           const internal = parseInternalTarget(marker.getAttribute("data-tonkago-target") ?? "");
           if (internal) void openInternalTarget(internal.kind, internal.id);
         });
-      iconButton("Link bearbeiten", "pencil", () => {
+      iconButton(t("link.edit_title"), "pencil", () => {
         let current: unknown = null;
         try {
           current = JSON.parse(marker.getAttribute("data-tonkago-data") ?? "null");
@@ -1694,7 +1694,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       } catch (error) {
         const message = doc.createElement("div");
         message.setAttribute("role", "alert");
-        message.textContent = `WYSIWYG „${name}“: ${error instanceof Error ? error.message : "Ungültige Toolbar-Konfiguration."}`;
+        message.textContent = t("editor.wysiwyg_error", { name, error: error instanceof Error ? error.message : t("wysiwyg.toolbar_invalid") });
         marker.insertAdjacentElement("afterend", message);
         return;
       }
@@ -1971,14 +1971,14 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         const toolbar = doc.createElement("div");
         toolbar.className = "tonkago-toolbar";
         const plus = doc.createElement("button");
-        plus.append(editorIcon(doc, "add"), doc.createTextNode(" Block"));
+        plus.append(editorIcon(doc, "add"), doc.createTextNode(" Brick"));
         plus.type = "button";
-        plus.setAttribute("aria-label", "Block hinzufügen");
+        plus.setAttribute("aria-label", t("bricks.add"));
         plus.addEventListener("click", () => showBrickMenu(areaEl, plus));
         toolbar.appendChild(plus);
         const paste = doc.createElement("button");
         paste.type = "button";
-        paste.textContent = "Einfügen";
+        paste.textContent = t("common.paste");
         paste.dataset.tonkagoPaste = "1";
         paste.disabled = !clipboardRef.current;
         paste.addEventListener("click", () => pasteBrick(area));

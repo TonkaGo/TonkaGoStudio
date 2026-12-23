@@ -48,7 +48,7 @@ export function attachEditableTable(
     parsed = null;
   }
   if (!validData(parsed)) {
-    marker.textContent = "Tabelle enthält ungültige Daten und kann nicht bearbeitet werden.";
+    marker.textContent = t("documents.table_invalid");
     marker.setAttribute("role", "alert");
     return;
   }
@@ -60,7 +60,7 @@ export function attachEditableTable(
   const commit = (next: string[][]): boolean => {
     const data = { data: next };
     if (!validData(data)) {
-      notice.textContent = "Tabellengrenze überschritten oder ungültiger Text.";
+      notice.textContent = t("documents.table_limit");
       return false;
     }
     rows = next;
@@ -80,12 +80,12 @@ export function attachEditableTable(
   const redraw = () => {
     const toolbar = doc.createElement("div");
     toolbar.append(
-      button("Zeile hinzufügen", () => {
+      button(t("documents.table_row_add"), () => {
         const next = copy();
         next.push(Array(next[0]?.length ?? 1).fill(""));
         if (commit(next)) redraw();
       }, rows.length >= 100),
-      button("Spalte hinzufügen", () => {
+      button(t("documents.table_col_add"), () => {
         const next = copy();
         if (next.length === 0) next.push([""]);
         else next.forEach((row) => row.push(""));
@@ -115,7 +115,7 @@ export function attachEditableTable(
             void confirmDelete().then((confirmed) => {
               if (!confirmed) return;
               if (JSON.stringify(rows) !== before) {
-                notice.textContent = "Die Tabelle wurde geändert. Bitte erneut löschen.";
+                notice.textContent = t("documents.table_changed");
                 return;
               }
               const next = copy();
@@ -147,7 +147,7 @@ export function attachEditableTable(
           void confirmDelete().then((confirmed) => {
             if (!confirmed) return;
             if (JSON.stringify(rows) !== before) {
-              notice.textContent = "Die Tabelle wurde geändert. Bitte erneut löschen.";
+              notice.textContent = t("documents.table_changed");
               return;
             }
             const next = copy();

@@ -159,7 +159,7 @@ export const MAX_CHUNK_UPLOAD_BYTES = 10 * 1024 * 1024 * 1024;
 const CHUNK_SIZE = 8 * 1024 * 1024;
 
 function uploadAbortError(): Error {
-  const error = new Error("Upload abgebrochen");
+  const error = new Error(t("assets.upload_cancelled"));
   error.name = "AbortError";
   return error;
 }
@@ -205,7 +205,7 @@ function xhrUpload(
       if (xhr.status === 401) {
         window.dispatchEvent(new CustomEvent("tonkago:unauthorized"));
       }
-      let message = xhr.statusText || "Upload fehlgeschlagen";
+      let message = xhr.statusText || t("assets.upload_failed_plain");
       try {
         const envelope = JSON.parse(xhr.responseText) as { error?: { message?: string } };
         if (envelope.error?.message) message = envelope.error.message;
@@ -218,7 +218,7 @@ function xhrUpload(
     };
     xhr.onerror = () => {
       cleanup();
-      const error = new Error("Upload fehlgeschlagen (Netzwerkfehler?)") as Error & { status?: number };
+      const error = new Error(t("assets.upload_failed_network")) as Error & { status?: number };
       error.status = 0;
       reject(error);
     };
@@ -409,7 +409,7 @@ async function uploadChunkedAsset(
     if (isRetryableUploadError(err)) {
       // Keep the session (and its localStorage pointer): the next
       // upload attempt of this file resumes from the server state.
-      const resumeError = new Error("Verbindung verloren – der Upload kann beim erneuten Start fortgesetzt werden");
+      const resumeError = new Error(t("assets.upload_resume"));
       resumeError.name = "UploadResumeError";
       throw resumeError;
     }
@@ -435,7 +435,7 @@ export async function uploadAsset(
 ): Promise<Asset> {
   if (file.size > MAX_CHUNK_UPLOAD_BYTES) {
     throw new Error(
-      `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_CHUNK_UPLOAD_BYTES / (1024 * 1024)} MB)`,
+      t("assets.file_too_large", { size: (file.size / (1024 * 1024)).toFixed(1), max: MAX_CHUNK_UPLOAD_BYTES / (1024 * 1024) }),
     );
   }
   if (file.size > MAX_UPLOAD_BYTES) {
@@ -458,7 +458,7 @@ export async function uploadAsset(
   try {
     return JSON.parse(text) as Asset;
   } catch {
-    throw new Error("Ungültige Antwort vom Server.");
+    throw new Error(t("errors.invalid_response"));
   }
 }
 
@@ -560,7 +560,7 @@ export async function replaceAsset(
 ): Promise<Asset> {
   if (file.size > MAX_CHUNK_UPLOAD_BYTES) {
     throw new Error(
-      `Datei zu groß (${(file.size / (1024 * 1024)).toFixed(1)} MB, max. ${MAX_CHUNK_UPLOAD_BYTES / (1024 * 1024)} MB)`,
+      t("assets.file_too_large", { size: (file.size / (1024 * 1024)).toFixed(1), max: MAX_CHUNK_UPLOAD_BYTES / (1024 * 1024) }),
     );
   }
   if (file.size > MAX_UPLOAD_BYTES) {
@@ -572,7 +572,7 @@ export async function replaceAsset(
   try {
     return JSON.parse(text) as Asset;
   } catch {
-    throw new Error("Ungültige Antwort vom Server.");
+    throw new Error(t("errors.invalid_response"));
   }
 }
 

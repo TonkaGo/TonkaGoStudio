@@ -140,7 +140,7 @@ export function tabFromPath(pathname: string): TabTarget | null {
       if (second) return { kind: "document", ref: Number(second), title: t("documents.tab_title", { second: second }) };
       return { kind: "document", ref: 0, title: t("documents.new") };
     case "assets":
-      if (second === "grid") return { kind: "asset-grid", ref: 0, title: "Assets" };
+      if (second === "grid") return { kind: "asset-grid", ref: 0, title: t("layout.nav_assets") };
       if (second) return { kind: "asset", ref: Number(second), title: `Asset ${second}` };
       return null;
     case "assets-grid":
@@ -172,9 +172,9 @@ export function tabFromPath(pathname: string): TabTarget | null {
     case "roles":
       return { kind: "roles", ref: 0, title: t("roles.title") };
     case "tags":
-      return { kind: "tags", ref: 0, title: "Tags" };
+      return { kind: "tags", ref: 0, title: t("tags.title") };
     case "predefined-properties":
-      return { kind: "predefined-properties", ref: 0, title: "Vordefinierte Properties" };
+      return { kind: "predefined-properties", ref: 0, title: t("properties.nav") };
     case "fieldcollections":
       if (second === "new") return { kind: "fieldcollections", ref: "new", title: t("collections.new") };
       if (second) return { kind: "fieldcollections", ref: decodeURIComponent(second), title: t("collections.tab_title", { second: decodeURIComponent(second) }) };
@@ -186,7 +186,7 @@ export function tabFromPath(pathname: string): TabTarget | null {
     case "quantity-values":
       return { kind: "quantityvalues", ref: 0, title: t("quantityvalues.title") };
     case "settings":
-      return { kind: "settings", ref: 0, title: "Systemeinstellungen" };
+      return { kind: "settings", ref: 0, title: t("settings.title") };
     case "cronjobs":
       return { kind: "cronjobs", ref: 0, title: t("settings.section_cronjobs") };
     case "translations":
@@ -200,7 +200,7 @@ export function tabFromPath(pathname: string): TabTarget | null {
       if (second) return { kind: "video-thumbnails", ref: Number(second), title: `Video-Thumbnail ${second}` };
       return { kind: "video-thumbnails", ref: 0, title: t("video_thumbnails.title") };
     case "recyclebin":
-      return { kind: "recyclebin", ref: 0, title: "Papierkorb" };
+      return { kind: "recyclebin", ref: 0, title: t("recyclebin.title") };
     case "redirects":
       return { kind: "redirects", ref: 0, title: t("redirects.title") };
     case "routes":

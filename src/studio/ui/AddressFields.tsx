@@ -6,7 +6,7 @@
 // customer dialog and any future form — never build a second
 // address form. The serialized storage is one text field per part
 // (see shop classes shop_customer/shop_order: <prefix>_street etc.).
-import { useT } from "../i18n";
+import { t, useT } from "../i18n";
 import { CountryPicker } from "./CountryPicker";
 
 export interface AddressParts {
@@ -31,7 +31,7 @@ export const EMPTY_ADDRESS: AddressParts = {
 export function formatAddress(parts: AddressParts): string {
   const lines: string[] = [];
   if (parts.postalBox) {
-    lines.push(`Postfach ${parts.postalBox}`);
+    lines.push(t("address.postal_box_line", { number: parts.postalBox }));
   } else if (parts.street) {
     lines.push(parts.houseNumber ? `${parts.street} ${parts.houseNumber}` : parts.street);
   }

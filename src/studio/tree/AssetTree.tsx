@@ -188,7 +188,7 @@ export async function uploadFilesTo(
           // created the folder first: look it up instead of failing
           // the whole queue with a duplicate-key error.
           match = await findExisting();
-          if (!match) throw new Error(`Ordner „${segment}“ konnte nicht angelegt werden.`);
+          if (!match) throw new Error(translateText("tree.folder_create_failed", { name: segment }));
           current = match.id;
         }
       } else {

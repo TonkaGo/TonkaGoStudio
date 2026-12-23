@@ -107,17 +107,17 @@ export function attachEmbedEditable(
   menuGlyph.setAttribute("aria-hidden", "true");
   menuGlyph.textContent = "more_vert";
   menuBtn.append(menuGlyph);
-  menuBtn.title = "Embed-Optionen";
-  menuBtn.setAttribute("aria-label", "Embed-Optionen");
+  menuBtn.title = t("editor.embed_options");
+  menuBtn.setAttribute("aria-label", t("editor.embed_options"));
 
   const menu = doc.createElement("div");
   menu.className = "tonkago-media-menu";
   const editButton = doc.createElement("button");
   editButton.type = "button";
-  editButton.append(doc.createTextNode("URL bearbeiten"));
+  editButton.append(doc.createTextNode(t("editor.embed_edit")));
   const clearButton = doc.createElement("button");
   clearButton.type = "button";
-  clearButton.append(doc.createTextNode("Leeren"));
+  clearButton.append(doc.createTextNode(t("editor.clear")));
   menu.append(editButton, clearButton);
 
   const sync = () => {
@@ -126,7 +126,7 @@ export function attachEmbedEditable(
     preview.hidden = !src;
     if (src) preview.src = src;
     status.hidden = !(current.url && !src);
-    status.textContent = current.url && !src ? "URL wird nicht unterstützt (YouTube, Vimeo, Dailymotion)" : "";
+    status.textContent = current.url && !src ? t("editor.embed_unsupported") : "";
     clearButton.disabled = !current.url;
     menuBtn.hidden = false;
   };

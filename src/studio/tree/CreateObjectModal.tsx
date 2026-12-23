@@ -70,7 +70,7 @@ export function CreateObjectModal({ parentID, parentPath, initialClassId, parent
   // Grouped view: group titles above their classes.
   const groups = new Map<string, Class[]>();
   for (const classRow of classes) {
-    const group = classRow.group_name || "Ohne Gruppe";
+    const group = classRow.group_name || t("objects.no_group");
     if (!groups.has(group)) {
       groups.set(group, []);
     }

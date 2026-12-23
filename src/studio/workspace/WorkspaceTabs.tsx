@@ -99,7 +99,7 @@ async function closeGuard(title: string, dirty: boolean, key: string): Promise<v
 async function closeBulk(titles: Map<string, string>, keys: string[]): Promise<void> {
   const remaining = useTabsStore.getState().closeTabs(keys);
   if (remaining.length > 0) {
-    const names = remaining.map((key) => `„${titles.get(key) ?? key}“`).join(", ");
+    const names = remaining.map((key) => t("common.quoted", { text: titles.get(key) ?? key })).join(", ");
     await uiAlert(t("tabs.close_bulk_alert", { names: names }), {
       title: t("tabs.close_bulk_title"),
     });

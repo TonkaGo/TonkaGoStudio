@@ -305,7 +305,7 @@ export function buildWysiwygEditor(
   const toolbar = doc.createElement("div");
   toolbar.className = "tonkago-wysiwyg-toolbar";
   toolbar.setAttribute("role", "toolbar");
-  toolbar.setAttribute("aria-label", "Text formatieren");
+  toolbar.setAttribute("aria-label", t("wysiwyg.format_text"));
 
   const editor = inline ? container : doc.createElement("div");
   editor.classList.add(inline ? "tonkago-wysiwyg-inline-editor" : "tonkago-wysiwyg-editor");
@@ -479,13 +479,13 @@ export function buildWysiwygEditor(
     return input;
   };
   const linkUrlInput = linkField("URL");
-  const linkTextInput = linkField("Text");
-  const linkTitleInput = linkField("Titel");
+  const linkTextInput = linkField(t("link.text"));
+  const linkTitleInput = linkField(t("link.title"));
   const targetRow = doc.createElement("label");
   const targetCaption = doc.createElement("span");
-  targetCaption.textContent = "Ziel";
+  targetCaption.textContent = t("link.target");
   const targetSelect = doc.createElement("select");
-  for (const [value, label] of [["", "—"], ["_blank", "Neuer Tab (_blank)"], ["_self", "Gleicher Tab (_self)"]] as const) {
+  for (const [value, label] of [["", "—"], ["_blank", t("wysiwyg.target_blank")], ["_self", t("wysiwyg.target_self")]] as const) {
     const option = doc.createElement("option");
     option.value = value;
     option.textContent = label;
@@ -502,16 +502,16 @@ export function buildWysiwygEditor(
   linkActions.className = "tonkago-wysiwyg-link-actions";
   const linkCancel = doc.createElement("button");
   linkCancel.type = "button";
-  linkCancel.textContent = "Abbrechen";
+  linkCancel.textContent = t("common.cancel");
   const linkRemove = doc.createElement("button");
   linkRemove.type = "button";
-  linkRemove.textContent = "Link entfernen";
+  linkRemove.textContent = t("wysiwyg.link_remove");
   const linkSpacer = doc.createElement("span");
   linkSpacer.className = "tonkago-wysiwyg-link-spacer";
   const linkApply = doc.createElement("button");
   linkApply.type = "button";
   linkApply.className = "tonkago-wysiwyg-command-primary";
-  linkApply.textContent = "Einfügen";
+  linkApply.textContent = t("wysiwyg.link_insert");
   linkActions.append(linkCancel, linkRemove, linkSpacer, linkApply);
   linkDialog.appendChild(linkActions);
   wrapper.appendChild(linkDialog);
@@ -528,7 +528,7 @@ export function buildWysiwygEditor(
     linkTitleInput.value = editingAnchor?.getAttribute("title") ?? "";
     targetSelect.value = editingAnchor?.getAttribute("target") ?? "";
     linkRemove.hidden = editingAnchor === null;
-    linkApply.textContent = editingAnchor ? "Übernehmen" : "Einfügen";
+    linkApply.textContent = editingAnchor ? t("common.apply") : t("wysiwyg.link_insert");
     linkError.hidden = true;
     linkDialog.hidden = false;
     linkUrlInput.focus();
@@ -554,7 +554,7 @@ export function buildWysiwygEditor(
     const url = linkUrlInput.value.trim();
     if (!isValidLinkTarget(url)) {
       linkError.hidden = false;
-      linkError.textContent = "Ungültige Ziel-URL (erlaubt: https://…, /pfad, #anker, mailto:, tel:…).";
+      linkError.textContent = t("wysiwyg.link_invalid_hint");
       linkUrlInput.focus();
       return;
     }
@@ -684,26 +684,26 @@ export function buildWysiwygEditor(
   };
 
   const historyGroup = createGroup();
-  addButton(historyGroup, "undo", "Rückgängig", () => run("undo"));
-  addButton(historyGroup, "redo", "Wiederholen", () => run("redo"));
+  addButton(historyGroup, "undo", t("wysiwyg.undo"), () => run("undo"));
+  addButton(historyGroup, "redo", t("wysiwyg.redo"), () => run("redo"));
   separator();
 
   const styleGroup = createGroup();
   const styleSelect = doc.createElement("select");
   styleSelect.dataset.wysiwygAction = "format";
-  styleSelect.setAttribute("aria-label", "Formatvorlage");
-  styleSelect.title = "Formatvorlage";
+  styleSelect.setAttribute("aria-label", t("wysiwyg.style"));
+  styleSelect.title = t("wysiwyg.style");
   const options = [
-    { value: "builtin:p", label: "Absatz", tag: "p", className: "" },
+    { value: "builtin:p", label: t("wysiwyg.paragraph"), tag: "p", className: "" },
     { value: "builtin:h2", label: t("wysiwyg.heading2"), tag: "h2", className: "" },
     { value: "builtin:h3", label: t("wysiwyg.heading3"), tag: "h3", className: "" },
     { value: "builtin:h4", label: t("wysiwyg.heading4"), tag: "h4", className: "" },
-    { value: "builtin:blockquote", label: "Zitat", tag: "blockquote", className: "" },
+    { value: "builtin:blockquote", label: t("wysiwyg.quote"), tag: "blockquote", className: "" },
     { value: "builtin:pre", label: "Code", tag: "pre", className: "" },
   ];
   const placeholderOption = doc.createElement("option");
   placeholderOption.value = "";
-  placeholderOption.textContent = "Formatvorlage";
+  placeholderOption.textContent = t("wysiwyg.style");
   styleSelect.appendChild(placeholderOption);
   for (const option of options) {
     const element = doc.createElement("option");
@@ -733,39 +733,39 @@ export function buildWysiwygEditor(
   separator();
 
   const textGroup = createGroup();
-  addButton(textGroup, "format_bold", "Fett", () => run("bold"), "bold");
-  addButton(textGroup, "format_italic", "Kursiv", () => run("italic"), "italic");
-  addButton(textGroup, "format_underlined", "Unterstrichen", () => run("underline"), "underline");
-  addButton(textGroup, "strikethrough_s", "Durchgestrichen", () => run("strikeThrough"), "strike");
+  addButton(textGroup, "format_bold", t("wysiwyg.bold"), () => run("bold"), "bold");
+  addButton(textGroup, "format_italic", t("wysiwyg.italic"), () => run("italic"), "italic");
+  addButton(textGroup, "format_underlined", t("wysiwyg.underline"), () => run("underline"), "underline");
+  addButton(textGroup, "strikethrough_s", t("wysiwyg.strike"), () => run("strikeThrough"), "strike");
   separator();
 
   const alignmentGroup = createGroup();
-  addButton(alignmentGroup, "format_align_left", "Linksbündig", () => run("justifyLeft"), "alignLeft");
-  addButton(alignmentGroup, "format_align_center", "Zentriert", () => run("justifyCenter"), "alignCenter");
-  addButton(alignmentGroup, "format_align_right", "Rechtsbündig", () => run("justifyRight"), "alignRight");
-  addButton(alignmentGroup, "format_align_justify", "Blocksatz", () => run("justifyFull"), "alignJustify");
+  addButton(alignmentGroup, "format_align_left", t("wysiwyg.align_left"), () => run("justifyLeft"), "alignLeft");
+  addButton(alignmentGroup, "format_align_center", t("wysiwyg.align_center"), () => run("justifyCenter"), "alignCenter");
+  addButton(alignmentGroup, "format_align_right", t("wysiwyg.align_right"), () => run("justifyRight"), "alignRight");
+  addButton(alignmentGroup, "format_align_justify", t("wysiwyg.align_justify"), () => run("justifyFull"), "alignJustify");
   separator();
 
   const listGroup = createGroup();
-  addButton(listGroup, "format_list_numbered", "Nummerierte Liste", () => run("insertOrderedList"), "orderedList");
-  addButton(listGroup, "format_list_bulleted", "Aufzählung", () => run("insertUnorderedList"), "bulletList");
-  addButton(listGroup, "format_indent_decrease", "Einzug verkleinern", () => run("outdent"), "outdent");
-  addButton(listGroup, "format_indent_increase", "Einzug vergrößern", () => run("indent"), "indent");
+  addButton(listGroup, "format_list_numbered", t("wysiwyg.ordered_list"), () => run("insertOrderedList"), "orderedList");
+  addButton(listGroup, "format_list_bulleted", t("wysiwyg.bullet_list"), () => run("insertUnorderedList"), "bulletList");
+  addButton(listGroup, "format_indent_decrease", t("wysiwyg.outdent"), () => run("outdent"), "outdent");
+  addButton(listGroup, "format_indent_increase", t("wysiwyg.indent"), () => run("indent"), "indent");
   separator();
 
   const linkGroup = createGroup();
-  addButton(linkGroup, "link", "Link einfügen oder bearbeiten", () => openLinkDialog(), "link");
+  addButton(linkGroup, "link", t("wysiwyg.link_edit"), () => openLinkDialog(), "link");
   if (selectInternalLink) {
-    addButton(linkGroup, "link", "Internen Link auswählen", () => {
+    addButton(linkGroup, "link", t("wysiwyg.link_internal"), () => {
       saveSelection();
       if (!savedRange || savedRange.collapsed) {
-        status.textContent = "Bitte zuerst Text markieren.";
+        status.textContent = t("wysiwyg.select_text_first");
         return;
       }
       status.textContent = "";
       selectInternalLink((url) => {
         if (!isValidLinkTarget(url)) {
-          status.textContent = "Ungültige Ziel-URL.";
+          status.textContent = t("wysiwyg.link_invalid");
           return;
         }
         run("createLink", url);
@@ -773,39 +773,39 @@ export function buildWysiwygEditor(
       });
     }, "internalLink");
   }
-  addButton(linkGroup, "link_off", "Link entfernen", () => run("unlink"), "unlink");
+  addButton(linkGroup, "link_off", t("wysiwyg.link_remove"), () => run("unlink"), "unlink");
   separator();
 
   const clipboardGroup = createGroup();
-  addButton(clipboardGroup, "content_copy", "Markierung kopieren", async () => {
+  addButton(clipboardGroup, "content_copy", t("wysiwyg.copy_selection"), async () => {
     const copied = doc.execCommand("copy");
     if (copied) {
-      status.textContent = "Inhalt kopiert.";
+      status.textContent = t("wysiwyg.content_copied");
       return;
     }
     const text = doc.getSelection()?.toString() ?? "";
     if (!text) {
-      status.textContent = "Bitte zuerst Text markieren.";
+      status.textContent = t("wysiwyg.select_text_first");
       return;
     }
     try {
       const clipboard = doc.defaultView?.navigator.clipboard;
       if (!clipboard) {
-        status.textContent = "Zwischenablage nicht verfügbar.";
+        status.textContent = t("wysiwyg.clipboard_unavailable");
         return;
       }
       await clipboard.writeText(text);
-      status.textContent = "Text kopiert.";
+      status.textContent = t("wysiwyg.text_copied");
     } catch (error) {
-      status.textContent = error instanceof Error ? t("wysiwyg.copy_failed", { error: error.message }) : "Kopieren nicht möglich.";
+      status.textContent = error instanceof Error ? t("wysiwyg.copy_failed", { error: error.message }) : t("wysiwyg.copy_impossible");
     }
   }, "copy");
-  addButton(clipboardGroup, "cut", "Markierung ausschneiden", () => run("cut"));
-  addButton(clipboardGroup, "content_paste", "Als Text einfügen", async () => {
+  addButton(clipboardGroup, "cut", t("wysiwyg.cut_selection"), () => run("cut"));
+  addButton(clipboardGroup, "content_paste", t("wysiwyg.paste_text"), async () => {
     try {
       const clipboard = doc.defaultView?.navigator.clipboard;
       if (!clipboard) {
-        status.textContent = "Zwischenablage nicht verfügbar — alternativ Strg+V verwenden.";
+        status.textContent = t("wysiwyg.clipboard_unavailable_hint");
         return;
       }
       const text = await clipboard.readText();
@@ -882,7 +882,7 @@ export function buildWysiwygEditor(
     }, "placeholder");
   }
 
-  addButton(clipboardGroup, "format_clear", "Formatierung entfernen", () => {
+  addButton(clipboardGroup, "format_clear", t("wysiwyg.clear_format"), () => {
     restoreSelection();
     doc.execCommand("removeFormat");
     const block = selectedBlock();
@@ -991,11 +991,11 @@ export function buildWysiwygEditor(
       event.preventDefault();
       const text = event.clipboardData?.getData("text/plain");
       if (!text) {
-        status.textContent = "Es konnte kein Text aus der Zwischenablage eingefügt werden.";
+        status.textContent = t("wysiwyg.paste_empty");
         return;
       }
       if (!doc.execCommand("insertText", false, text)) {
-        status.textContent = "Text konnte nicht eingefügt werden.";
+        status.textContent = t("wysiwyg.paste_failed");
         return;
       }
       status.textContent = "";
@@ -1005,7 +1005,7 @@ export function buildWysiwygEditor(
       event.preventDefault();
       wrapper.hidden = false;
       positionToolbar();
-      status.textContent = "Bitte Text über die Zwischenablage einfügen.";
+      status.textContent = t("wysiwyg.drop_hint");
     });
     doc.body.appendChild(wrapper);
   } else {

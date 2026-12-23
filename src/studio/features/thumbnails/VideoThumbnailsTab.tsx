@@ -285,7 +285,7 @@ function VideoConfigForm({
         <legend>{t("video_thumbnails.renditions")}</legend>
         <p className="hint">{t("video_thumbnails.hint")}</p>
         <div className="thumbnail-media-tabbar">
-          <SectionSubnav items={mediaTabs} activeKey={activeTab} onSelect={setActiveTab} ariaLabel="Video-Auflösungen" />
+          <SectionSubnav items={mediaTabs} activeKey={activeTab} onSelect={setActiveTab} ariaLabel={t("video_thumbnails.renditions_label")} />
           <div className="thumbnail-responsive-add">
             <select
               aria-label={t("thumbnails.add_variant")}

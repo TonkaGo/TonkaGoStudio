@@ -28,7 +28,7 @@ function record(value: unknown, label: string): Record<string, unknown> {
 function percentage(value: unknown, label: string): number {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
-    throw new Error(`${label} muss zwischen 0 und 100 liegen.`);
+    throw new Error(t("image.out_of_range", { label }));
   }
   return parsed;
 }
@@ -59,11 +59,11 @@ function validateOverlayURL(value: string, label: string): string {
 
 export function readImageCrop(value: unknown): ImageCrop | null {
   if (value === undefined || value === null || value === "") return null;
-  const source = record(value, "Zuschnitt");
-  const cropLeft = percentage(source.cropLeft, "Zuschnitt X");
-  const cropTop = percentage(source.cropTop, "Zuschnitt Y");
-  const cropWidth = percentage(source.cropWidth, "Zuschnitt-Breite");
-  const cropHeight = percentage(source.cropHeight, "Zuschnitt-Höhe");
+  const source = record(value, t("image.mode_crop"));
+  const cropLeft = percentage(source.cropLeft, t("image.crop_x"));
+  const cropTop = percentage(source.cropTop, t("image.crop_y"));
+  const cropWidth = percentage(source.cropWidth, t("image.crop_width"));
+  const cropHeight = percentage(source.cropHeight, t("image.crop_height"));
   if (cropWidth <= 0 || cropHeight <= 0 || cropLeft + cropWidth > 100 || cropTop + cropHeight > 100) {
     throw new Error(t("image.crop_outside"));
   }

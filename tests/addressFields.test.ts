@@ -15,7 +15,7 @@ describe("formatAddress", () => {
     expect(formatAddress({
       street: "Hauptstrasse", houseNumber: "3", postalBox: "1234",
       zip: "3000", city: "Bern", country: "CH",
-    })).toBe("Postfach 1234, 3000 Bern, CH");
+    })).toBe("PO box 1234, 3000 Bern, CH");
   });
 
   it("returns empty for an empty address", () => {

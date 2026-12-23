@@ -2249,3 +2249,123 @@ studio;assets.suggest_replaces;Sostituisce: {text}
 studio;assets.suggest_applied;Suggerimenti applicati. Salvi per conservare i testi.
 studio;assets.suggest_tags_applied;Tag assegnati.
 studio;assets.suggest_tags_hint;I tag selezionati vengono assegnati subito.
+studio;bricks.loading_preview;Caricamento anteprima del brick…
+studio;bricks.controls_label;Brick {type}
+studio;bricks.add_after;Aggiungi un brick dopo questo
+studio;bricks.add;Aggiungi brick
+studio;bricks.schedule_edit;Modifica pianificazione del brick
+studio;bricks.schedule;Pianificazione del brick
+studio;bricks.visible_from;Visibile dal
+studio;bricks.visible_until;Visibile fino al
+studio;bricks.settings;Impostazioni del brick
+studio;bricks.move_brick_up;Sposta il brick in alto
+studio;bricks.move_brick_down;Sposta il brick in basso
+studio;bricks.cut;Taglia il brick
+studio;bricks.copy;Copia il brick
+studio;bricks.remove;Rimuovi il brick
+studio;editor.wait_loaded;Attendi il caricamento dell’editor del documento.
+studio;editor.object_label;Oggetto {path}
+studio;editor.block_add;Aggiungi blocco
+studio;editor.block;Blocco
+studio;editor.image_upload_failed;Impossibile caricare l’immagine.
+studio;editor.alt_placeholder;Inserisci il testo alternativo
+studio;editor.clear;Svuota
+studio;editor.pdf_options;Opzioni PDF
+studio;editor.pdf_remove;Rimuovi PDF
+studio;editor.pdf_none;Nessun PDF selezionato
+studio;editor.snippet_options;Opzioni dello snippet
+studio;editor.snippet_remove;Rimuovi snippet
+studio;editor.snippet_none;Nessuno snippet selezionato
+studio;editor.video_options;Opzioni video
+studio;editor.video_remove;Rimuovi video
+studio;editor.embed_options;Opzioni di incorporamento
+studio;editor.embed_edit;Modifica URL
+studio;editor.embed_unsupported;URL non supportato (YouTube, Vimeo, Dailymotion)
+studio;editor.embed_prompt;URL di YouTube, Vimeo o Dailymotion
+studio;editor.embed_prompt_title;URL del video
+studio;editor.open_internal_target;Apri la destinazione interna
+studio;editor.wysiwyg_error;WYSIWYG “{name}”: {error}
+studio;documents.table_invalid;La tabella contiene dati non validi e non può essere modificata.
+studio;documents.table_limit;Limite della tabella superato o testo non valido.
+studio;documents.table_row_add;Aggiungi riga
+studio;documents.table_col_add;Aggiungi colonna
+studio;documents.table_changed;La tabella è cambiata. Ripeti l’eliminazione.
+studio;wysiwyg.format_text;Formatta testo
+studio;wysiwyg.target_blank;Nuova scheda (_blank)
+studio;wysiwyg.target_self;Stessa scheda (_self)
+studio;wysiwyg.link_remove;Rimuovi link
+studio;wysiwyg.link_insert;Inserisci
+studio;wysiwyg.link_invalid_hint;URL di destinazione non valido (consentiti: https://…, /percorso, #ancora, mailto:, tel:…).
+studio;wysiwyg.undo;Annulla
+studio;wysiwyg.redo;Ripeti
+studio;wysiwyg.style;Stile
+studio;wysiwyg.paragraph;Paragrafo
+studio;wysiwyg.quote;Citazione
+studio;wysiwyg.bold;Grassetto
+studio;wysiwyg.italic;Corsivo
+studio;wysiwyg.underline;Sottolineato
+studio;wysiwyg.strike;Barrato
+studio;wysiwyg.align_left;Allinea a sinistra
+studio;wysiwyg.align_center;Centra
+studio;wysiwyg.align_right;Allinea a destra
+studio;wysiwyg.align_justify;Giustifica
+studio;wysiwyg.ordered_list;Elenco numerato
+studio;wysiwyg.bullet_list;Elenco puntato
+studio;wysiwyg.outdent;Riduci rientro
+studio;wysiwyg.indent;Aumenta rientro
+studio;wysiwyg.link_edit;Inserisci o modifica link
+studio;wysiwyg.link_internal;Seleziona link interno
+studio;wysiwyg.select_text_first;Seleziona prima del testo.
+studio;wysiwyg.link_invalid;URL di destinazione non valido.
+studio;wysiwyg.copy_selection;Copia selezione
+studio;wysiwyg.content_copied;Contenuto copiato.
+studio;wysiwyg.clipboard_unavailable;Appunti non disponibili.
+studio;wysiwyg.text_copied;Testo copiato.
+studio;wysiwyg.copy_impossible;Copia non possibile.
+studio;wysiwyg.cut_selection;Taglia selezione
+studio;wysiwyg.paste_text;Incolla come testo
+studio;wysiwyg.clipboard_unavailable_hint;Appunti non disponibili — in alternativa usa Ctrl+V.
+studio;wysiwyg.clear_format;Rimuovi formattazione
+studio;wysiwyg.paste_empty;Nessun testo incollato dagli appunti.
+studio;wysiwyg.paste_failed;Impossibile inserire il testo.
+studio;wysiwyg.drop_hint;Inserisci il testo tramite gli appunti.
+studio;assets.upload_failed_network;Caricamento non riuscito (errore di rete?)
+studio;assets.upload_failed_plain;Caricamento non riuscito
+studio;assets.upload_resume;Connessione persa – il caricamento può riprendere al prossimo avvio
+studio;errors.invalid_response;Risposta non valida dal server.
+studio;image.crop_x;Ritaglio X
+studio;image.crop_y;Ritaglio Y
+studio;image.crop_width;Larghezza del ritaglio
+studio;image.crop_height;Altezza del ritaglio
+studio;image.out_of_range;{label} deve essere compreso tra 0 e 100.
+studio;languages.code_name_required;Codice e nome sono obbligatori.
+studio;roles.right_list;Elencare
+studio;roles.right_view;Visualizzare
+studio;roles.right_create;Creare
+studio;roles.right_save;Salvare
+studio;roles.right_publish;Pubblicare
+studio;roles.right_rename;Rinominare
+studio;roles.right_delete;Eliminare
+studio;schema.convert_type;Converti tipo
+studio;schema.kind_pages;Pagine e documenti
+studio;thumbnails.transform_cover;Copri (punto focale)
+studio;thumbnails.transform_resize;Ridimensiona
+studio;thumbnails.transform_scale_width;Scala in larghezza
+studio;thumbnails.transform_scale_height;Scala in altezza
+studio;thumbnails.transform_trim;Rifila
+studio;thumbnails.transform_sepia;Seppia
+studio;thumbnails.transform_grayscale;Scala di grigi
+studio;thumbnails.transform_sharpen;Nitidezza
+studio;thumbnails.transform_contain;Adatta
+studio;thumbnails.transform_crop;Ritaglia
+studio;thumbnails.transformations;Trasformazioni
+studio;video_thumbnails.renditions_label;Risoluzioni video
+studio;tree.folder_create_failed;Impossibile creare la cartella “{name}”.
+studio;objects.no_group;Senza gruppo
+studio;address.postal_box_line;Casella postale {number}
+studio;lock.other_user;un altro utente
+studio;common.key;Chiave
+studio;editor.thumbnails_failed;Impossibile caricare le configurazioni delle miniature.
+studio;editor.styles_failed;Impossibile caricare gli stili.
+studio;documents.autosave_setting_failed;Impossibile caricare l’impostazione di salvataggio automatico: {error}
+studio;common.quoted;“{text}”

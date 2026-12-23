@@ -602,7 +602,7 @@ function LanguageManager({
   const create = async () => {
     onError("");
     if (!newCode.trim() || !newName.trim()) {
-      onError("Code und Name erforderlich.");
+      onError(t("languages.code_name_required"));
       return;
     }
     try {

@@ -2249,3 +2249,123 @@ studio;assets.suggest_replaces;Remplace : {text}
 studio;assets.suggest_applied;Propositions reprises. Enregistrez pour conserver les textes.
 studio;assets.suggest_tags_applied;Tags attribués.
 studio;assets.suggest_tags_hint;Les tags sélectionnés sont attribués immédiatement.
+studio;bricks.loading_preview;Chargement de l’aperçu du brick…
+studio;bricks.controls_label;Brick {type}
+studio;bricks.add_after;Ajouter un brick après celui-ci
+studio;bricks.add;Ajouter un brick
+studio;bricks.schedule_edit;Modifier la planification du brick
+studio;bricks.schedule;Planification du brick
+studio;bricks.visible_from;Visible à partir du
+studio;bricks.visible_until;Visible jusqu’au
+studio;bricks.settings;Réglages du brick
+studio;bricks.move_brick_up;Déplacer le brick vers le haut
+studio;bricks.move_brick_down;Déplacer le brick vers le bas
+studio;bricks.cut;Couper le brick
+studio;bricks.copy;Copier le brick
+studio;bricks.remove;Supprimer le brick
+studio;editor.wait_loaded;Veuillez attendre le chargement de l’éditeur de document.
+studio;editor.object_label;Objet {path}
+studio;editor.block_add;Ajouter un bloc
+studio;editor.block;Bloc
+studio;editor.image_upload_failed;L’image n’a pas pu être importée.
+studio;editor.alt_placeholder;Saisir le texte alternatif
+studio;editor.clear;Vider
+studio;editor.pdf_options;Options du PDF
+studio;editor.pdf_remove;Supprimer le PDF
+studio;editor.pdf_none;Aucun PDF sélectionné
+studio;editor.snippet_options;Options du snippet
+studio;editor.snippet_remove;Supprimer le snippet
+studio;editor.snippet_none;Aucun snippet sélectionné
+studio;editor.video_options;Options de la vidéo
+studio;editor.video_remove;Supprimer la vidéo
+studio;editor.embed_options;Options d’intégration
+studio;editor.embed_edit;Modifier l’URL
+studio;editor.embed_unsupported;Cette URL n’est pas prise en charge (YouTube, Vimeo, Dailymotion)
+studio;editor.embed_prompt;URL YouTube, Vimeo ou Dailymotion
+studio;editor.embed_prompt_title;URL de la vidéo
+studio;editor.open_internal_target;Ouvrir la cible interne
+studio;editor.wysiwyg_error;WYSIWYG « {name} » : {error}
+studio;documents.table_invalid;Le tableau contient des données non valides et ne peut pas être modifié.
+studio;documents.table_limit;Limite du tableau dépassée ou texte non valide.
+studio;documents.table_row_add;Ajouter une ligne
+studio;documents.table_col_add;Ajouter une colonne
+studio;documents.table_changed;Le tableau a changé. Veuillez relancer la suppression.
+studio;wysiwyg.format_text;Mettre le texte en forme
+studio;wysiwyg.target_blank;Nouvel onglet (_blank)
+studio;wysiwyg.target_self;Même onglet (_self)
+studio;wysiwyg.link_remove;Supprimer le lien
+studio;wysiwyg.link_insert;Insérer
+studio;wysiwyg.link_invalid_hint;URL cible non valide (autorisé : https://…, /chemin, #ancre, mailto:, tel:…).
+studio;wysiwyg.undo;Annuler
+studio;wysiwyg.redo;Rétablir
+studio;wysiwyg.style;Style
+studio;wysiwyg.paragraph;Paragraphe
+studio;wysiwyg.quote;Citation
+studio;wysiwyg.bold;Gras
+studio;wysiwyg.italic;Italique
+studio;wysiwyg.underline;Souligné
+studio;wysiwyg.strike;Barré
+studio;wysiwyg.align_left;Aligner à gauche
+studio;wysiwyg.align_center;Centrer
+studio;wysiwyg.align_right;Aligner à droite
+studio;wysiwyg.align_justify;Justifier
+studio;wysiwyg.ordered_list;Liste numérotée
+studio;wysiwyg.bullet_list;Liste à puces
+studio;wysiwyg.outdent;Diminuer le retrait
+studio;wysiwyg.indent;Augmenter le retrait
+studio;wysiwyg.link_edit;Insérer ou modifier un lien
+studio;wysiwyg.link_internal;Sélectionner un lien interne
+studio;wysiwyg.select_text_first;Veuillez d’abord sélectionner du texte.
+studio;wysiwyg.link_invalid;URL cible non valide.
+studio;wysiwyg.copy_selection;Copier la sélection
+studio;wysiwyg.content_copied;Contenu copié.
+studio;wysiwyg.clipboard_unavailable;Presse-papiers indisponible.
+studio;wysiwyg.text_copied;Texte copié.
+studio;wysiwyg.copy_impossible;Copie impossible.
+studio;wysiwyg.cut_selection;Couper la sélection
+studio;wysiwyg.paste_text;Coller en texte brut
+studio;wysiwyg.clipboard_unavailable_hint;Presse-papiers indisponible — utilisez plutôt Ctrl+V.
+studio;wysiwyg.clear_format;Effacer la mise en forme
+studio;wysiwyg.paste_empty;Aucun texte n’a pu être collé depuis le presse-papiers.
+studio;wysiwyg.paste_failed;Le texte n’a pas pu être inséré.
+studio;wysiwyg.drop_hint;Veuillez insérer le texte via le presse-papiers.
+studio;assets.upload_failed_network;Échec de l’importation (erreur réseau ?)
+studio;assets.upload_failed_plain;Échec de l’importation
+studio;assets.upload_resume;Connexion perdue – l’importation reprendra au prochain lancement
+studio;errors.invalid_response;Réponse non valide du serveur.
+studio;image.crop_x;Recadrage X
+studio;image.crop_y;Recadrage Y
+studio;image.crop_width;Largeur du recadrage
+studio;image.crop_height;Hauteur du recadrage
+studio;image.out_of_range;{label} doit être compris entre 0 et 100.
+studio;languages.code_name_required;Le code et le nom sont obligatoires.
+studio;roles.right_list;Lister
+studio;roles.right_view;Voir
+studio;roles.right_create;Créer
+studio;roles.right_save;Enregistrer
+studio;roles.right_publish;Publier
+studio;roles.right_rename;Renommer
+studio;roles.right_delete;Supprimer
+studio;schema.convert_type;Convertir le type
+studio;schema.kind_pages;Pages et documents
+studio;thumbnails.transform_cover;Couvrir (point focal)
+studio;thumbnails.transform_resize;Redimensionner
+studio;thumbnails.transform_scale_width;Mettre à l’échelle en largeur
+studio;thumbnails.transform_scale_height;Mettre à l’échelle en hauteur
+studio;thumbnails.transform_trim;Rogner les bords
+studio;thumbnails.transform_sepia;Sépia
+studio;thumbnails.transform_grayscale;Niveaux de gris
+studio;thumbnails.transform_sharpen;Accentuer
+studio;thumbnails.transform_contain;Contenir
+studio;thumbnails.transform_crop;Recadrer
+studio;thumbnails.transformations;Transformations
+studio;video_thumbnails.renditions_label;Résolutions vidéo
+studio;tree.folder_create_failed;Le dossier « {name} » n’a pas pu être créé.
+studio;objects.no_group;Sans groupe
+studio;address.postal_box_line;Case postale {number}
+studio;lock.other_user;un autre utilisateur
+studio;common.key;Clé
+studio;editor.thumbnails_failed;Les configurations de miniatures n’ont pas pu être chargées.
+studio;editor.styles_failed;Les styles n’ont pas pu être chargés.
+studio;documents.autosave_setting_failed;Le réglage d’enregistrement automatique n’a pas pu être chargé : {error}
+studio;common.quoted;« {text} »

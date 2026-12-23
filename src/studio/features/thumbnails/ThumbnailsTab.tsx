@@ -86,16 +86,16 @@ interface ThumbnailTransform {
 }
 
 const transformLabels: Record<string, string> = {
-  cover: "Cover (Fokuspunkt)",
-  resize: "Resize",
-  scale_width: "Scale by Width",
-  scale_height: "Scale by Height",
-  trim: "Trim",
-  sepia: "Sepia",
-  grayscale: "Grayscale",
-  sharpen: "Sharpen",
-  contain: "Contain",
-  crop: "Crop",
+  cover: "thumbnails.transform_cover",
+  resize: "thumbnails.transform_resize",
+  scale_width: "thumbnails.transform_scale_width",
+  scale_height: "thumbnails.transform_scale_height",
+  trim: "thumbnails.transform_trim",
+  sepia: "thumbnails.transform_sepia",
+  grayscale: "thumbnails.transform_grayscale",
+  sharpen: "thumbnails.transform_sharpen",
+  contain: "thumbnails.transform_contain",
+  crop: "thumbnails.transform_crop",
 };
 
 type ThumbnailAdvancedOptions = Pick<
@@ -396,7 +396,7 @@ function ThumbnailConfigForm({
             items={mediaTabs}
             activeKey={activeMediaTab}
             onSelect={setActiveMediaTab}
-            ariaLabel="Media Queries"
+            ariaLabel={t("video_thumbnails.media")}
             controlsId={panelId}
             showLabels="all"
           />
@@ -585,7 +585,7 @@ function ResponsiveVariantPanel({
   return (
     <div className="thumbnail-variant-panel">
       <div className="thumbnail-config-grid thumbnail-breakpoint-grid">
-        <label className="thumbnail-media-query">Media Query
+        <label className="thumbnail-media-query">{t("video_thumbnails.media")}
           <StudioInput
             value={variant.media}
             placeholder="(max-width: 600px)"
@@ -691,7 +691,7 @@ function TransformationsEditor({
   width,
   height,
   onChange,
-  title = "Transformationen",
+  title,
 }: {
   transformations: ThumbnailTransform[];
   width: number;
@@ -713,12 +713,12 @@ function TransformationsEditor({
 
   return (
     <fieldset className="thumbnail-transformations">
-      <legend>{title}</legend>
+      <legend>{title ?? t("thumbnails.transformations")}</legend>
       <p className="hint">{t("thumbnails.steps_hint")}</p>
       {transformations.map((step, index) => (
         <div className="thumbnail-transform" key={index}>
           <div className="thumbnail-transform-header">
-            <strong>{transformLabels[step.type] ?? step.type}</strong>
+            <strong>{transformLabels[step.type] ? t(transformLabels[step.type]) : step.type}</strong>
             <StudioButton icon="arrow_upward" disabled={index === 0} onClick={() => moveStep(index, -1)} aria-label={t("thumbnails.step_up")} />
             <StudioButton icon="arrow_downward" disabled={index === transformations.length - 1} onClick={() => moveStep(index, 1)} aria-label={t("thumbnails.step_down")} />
             <StudioButton icon="close" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label={t("thumbnails.step_remove")} />
@@ -746,7 +746,7 @@ function TransformationsEditor({
         }}
           options={[
             { value: "", label: t("thumbnails.pick_transform") },
-            ...Object.entries(transformLabels).map(([type, label]) => ({ value: type, label: label })),
+            ...Object.entries(transformLabels).map(([type, label]) => ({ value: type, label: t(label) })),
           ]}
         />
       </label>
