@@ -109,6 +109,12 @@ and operators there mirror `internal/service/grid_conditions.go` in Core.
 a link is the only one with the address. Keep it in the state of the dialog and
 never store or log it. Core decides about rights, duration and passwords.
 
+## Choosing an object of a class
+
+`ui/ObjectSelect` lists all objects of some classes with title and path. It shows
+the given fallback, usually the element picker, when the list fails to load or has
+more than 500 entries. Brick settings use it with `"display": "select"`.
+
 ## Dialogs and menus
 
 Use `uiAlert`, `uiPrompt` and `uiConfirm` from `ui/dialogs` for queued dialogs. For deletion, call `await uiConfirmDelete(message, optionalTitle)` and return early on cancellation. Keep the localized, element-specific warning, permissions and mutation in the caller. The shared host provides a translated action, warning icon, destructive button and initial focus on Cancel. Custom dialogs use `Modal` and can mark the preferred focus target with `data-modal-autofocus`.

@@ -10,6 +10,7 @@ import { TokenListField } from "../../ui/TokenListField";
 import { moveToken } from "../../ui/tokenList";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast } from "../../ui/toastStore";
+import { ObjectSelect } from "../../ui/ObjectSelect";
 import { StudioSelect } from "../../ui/StudioSelect";
 import type { BrickField } from "./IframeLayoutEditor";
 
@@ -76,6 +77,19 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assetLists]);
   const [paths, setPaths] = useState<Record<string, string>>({});
+
+  // An element chosen in an earlier session shows its path as well.
+  useEffect(() => {
+    for (const [name, value] of Object.entries(elements)) {
+      if (!value || paths[name]) continue;
+      const path = value.type === "asset" ? getAsset(value.id).then((asset) => asset.path)
+        : value.type === "document" ? getDocument(value.id).then((document) => document.path)
+        : getObject(value.id).then((detail) => detail.object.path);
+      void path.then((found) => setPaths((current) => (current[name] ? current : { ...current, [name]: found }))).catch(() => undefined);
+    }
+    // Runs for the saved values only, choosing an element sets its path.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [invalidFields, setInvalidFields] = useState<string[]>(() =>
     settings.filter((field) => data[field.name] != null &&
       (field.type === "element" ? !isElementValue(data[field.name])
@@ -190,7 +204,44 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
       {child}
     </div>
   );
-  const hasDropFields = settings.some((field) => field.type === "element" || field.type === "assetlist" || field.type === "asset_folder");
+  const elementField = (field: BrickField) => {
+    const picker = dropZone(field, (
+      <TokenListField
+        disabled={checking}
+        maxItems={1}
+        items={elements[field.name] ? [{
+          key: `${elements[field.name]!.type}:${elements[field.name]!.id}`,
+          label: paths[field.name] || `${elements[field.name]!.type} #${elements[field.name]!.id}`,
+          icon: elements[field.name]!.type === "document" ? "description" : elements[field.name]!.type === "asset" ? "image" : "category",
+        }] : []}
+        onRemove={() => {
+          setElements((current) => ({ ...current, [field.name]: null }));
+          setInvalidFields((current) => current.filter((name) => name !== field.name));
+        }}
+        onReorder={() => undefined}
+        onAdd={() => setSelecting(field.name)}
+        addLabel={t("selector.pick_element")}
+      />
+    ));
+    if (field.display !== "select" || !field.allowed_classes?.length) return picker;
+    return (
+      <ObjectSelect
+        ariaLabel={field.label || field.name}
+        classes={field.allowed_classes}
+        disabled={checking}
+        value={elements[field.name]?.id ?? null}
+        fallback={picker}
+        onChange={(id) => {
+          if (id) void chooseElement(field, "object", id, "");
+          else {
+            setElements((current) => ({ ...current, [field.name]: null }));
+            setInvalidFields((current) => current.filter((name) => name !== field.name));
+          }
+        }}
+      />
+    );
+  };
+  const hasDropFields = settings.some((field) => (field.type === "element" && field.display !== "select") || field.type === "assetlist" || field.type === "asset_folder");
 
   const selectingField = settings.find((field) => field.name === selecting);
   const invalidSelect = settings.some((field) =>
@@ -240,24 +291,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
                   ]}
                   onChange={(value) => setValue(field.name, value)}
                 />
-              ) : field.type === "element" ? dropZone(field, (
-                <TokenListField
-                  disabled={checking}
-                  maxItems={1}
-                  items={elements[field.name] ? [{
-                    key: `${elements[field.name]!.type}:${elements[field.name]!.id}`,
-                    label: paths[field.name] || `${elements[field.name]!.type} #${elements[field.name]!.id}`,
-                    icon: elements[field.name]!.type === "document" ? "description" : elements[field.name]!.type === "asset" ? "image" : "category",
-                  }] : []}
-                  onRemove={() => {
-                    setElements((current) => ({ ...current, [field.name]: null }));
-                    setInvalidFields((current) => current.filter((name) => name !== field.name));
-                  }}
-                  onReorder={() => undefined}
-                  onAdd={() => setSelecting(field.name)}
-                  addLabel={t("selector.pick_element")}
-                />
-              )) : field.type === "asset_folder" ? dropZone(field, (
+              ) : field.type === "element" ? elementField(field) : field.type === "asset_folder" ? dropZone(field, (
                 <TokenListField
                   disabled={checking}
                   maxItems={1}
