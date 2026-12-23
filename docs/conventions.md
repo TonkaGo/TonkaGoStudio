@@ -93,6 +93,13 @@ Run `tests/folder-grid-browser.html` via the Studio Vite server under
 `/admin/tests/` to check single-click navigation, folder switching and
 toolbar alignment with a simulated profile API.
 
+## Column widths
+
+`DataGrid` stretches untouched columns over the full width. After the first
+resize every column keeps its exact width (`is-sized`) and an empty last
+column takes the spare room. A drag changes only the `col` element; the rows
+render once at the end.
+
 ## Live lists
 
 Every list of elements calls `useGridRefresh(reload, paused)`. It reloads
