@@ -226,7 +226,7 @@ password, and ends them. The address is shown once.
 Recurring content such as products, people or events is stored as objects. A
 class defines their fields.
 
-![Class "Produkt" (product) with fields for name, price and description](docs/images/klassen-editor.png)
+![The class WalkingRoute with its fields and basic settings](docs/images/klassen-editor.png)
 
 1. **Administration → Structure → Classes**: create a class, add fields with a
    right-click and arrange them by dragging.
