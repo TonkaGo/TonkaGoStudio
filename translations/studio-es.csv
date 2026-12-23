@@ -783,7 +783,7 @@ studio;schema.hint_key;Clave de traducción de la nota
 studio;schema.hint_key_short;Clave de nota
 studio;schema.identity_grouping_hint;Identidad y agrupación de las {kindLabel}
 studio;schema.identity_hint;Identidad de las {kindLabel}
-studio;schema.inheritance_preview_hint;Preparación: los objetos herederos todavía no se pueden crear ni editar. La desactivación está bloqueada por ahora.
+studio;schema.inheritance_preview_hint;Un objeto creado debajo de un objeto de la misma clase hereda sus valores, por ejemplo una variante de producto. Después no se puede desactivar esta opción.
 studio;schema.insert_layout;Insertar en el diseño
 studio;schema.key_label;Clave de {kindLabel}
 studio;schema.kind_class;Clase

@@ -786,7 +786,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"schema.hint_key_short": "Hint key",
 	"schema.identity_grouping_hint": "Identity and grouping of the {kindLabel}",
 	"schema.identity_hint": "Identity of the {kindLabel}",
-	"schema.inheritance_preview_hint": "Preparation: inheriting objects cannot be created or edited yet. Switching off is locked for now.",
+	"schema.inheritance_preview_hint": "An object created below an object of the same class inherits its values, for example a product variant. You cannot switch this off later.",
 	"schema.insert_layout": "Insert into layout",
 	"schema.key_label": "{kindLabel} key",
 	"schema.kind_class": "Class",
