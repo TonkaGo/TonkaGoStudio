@@ -178,3 +178,11 @@ section when a plugin loads. These links have no close action. The strip hides i
 The compact language picker sits on the action row beside the object path. Only the multi-select popover footer adds space above its Done button.
 
 The completeness button sits just before the object path, after More when present. Page quality uses the same position in the document editor. Its panel opens above the button in the browser top layer. It shows the saved field counts and progress for each language. Objects without a score omit the button.
+
+### Check editor footers
+
+With Playwright Core and Chromium available, run `node scripts/check-editor-footers.mjs --dist`
+after the production build. The test uses the local demo on port 8081, English
+contact document 9 and team object 2. Supply TONKAGO_USER and TONKAGO_PASSWORD
+through the environment. Omit `--dist` to test the running demo directly.
+The test checks status placement and panel bounds at desktop, tablet and phone widths.
