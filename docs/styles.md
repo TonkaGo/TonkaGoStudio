@@ -2,6 +2,8 @@
 
 SCSS structure of the TonkaGoEach component has its own partial — new components get a new file, not attachments to existing ones.
 
+The Dependencies footer keeps the page size selector and its caption on one line. The pair can wrap below the total on narrow screens. StudioSelect gets its accessible name from ariaLabel.
+
 ## Table of contents
 
 1. [Structure](#1-structure)

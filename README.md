@@ -4,6 +4,8 @@ The editing interface of the CMS [TonkaGo](https://github.com/TonkaGo/TonkaGoCor
 edit pages directly in the preview, manage media, maintain structured data. Empty inline rich text fields keep a clickable editing area, including in email layouts. Long input measurements stay outside the preview scroll area.
 Everything in one window with tabs.
 
+In the Dependencies tab, use the selector beside the total to change how many entries appear per page.
+
 ![Page in the document editor: page tree on the left, the page in the middle, settings on the right](docs/images/dokument-editor.png)
 
 **Contents:** [Getting started](#getting-started) · [Guide](#guide) ·
