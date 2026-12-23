@@ -168,11 +168,26 @@ Studio resets the label inside the preview iframe so heading tracking, text tran
 
 ## Bundle section navigation
 
-Use SectionSubnav for React sections. For server-rendered plugin pages place
-a document-subnav inside page-head, use document-subnav-item links and mark
-the active link with document-subnav-item-active and aria-current="page".
-Keep the shared single row and horizontal scrolling. Studio reveals the active
-section when a plugin loads. These links have no close action. The strip hides its scrollbar and supports swipes, trackpads and vertical mouse wheels.
+Use SectionSubnav for React sections. Server-rendered bundle pages use the same
+strip in a slim `page-bar`: a `sr-only` h1 with the name of the bundle, then the
+`document-subnav` with `document-subnav-item` links. Mark the active link with
+`document-subnav-item-active` and `aria-current="page"`. Actions go into
+`page-bar-actions` on the right. The bar has no icon badge, title or version;
+System settings lists the bundle versions under System health.
+
+Only the open section shows its name. The others show it below the icon while the
+pointer or the keyboard focus is on them (`ui/stripTooltip.ts`), so give every
+link an `aria-label` and no `title`. The strip keeps a single row, hides its
+scrollbar and supports swipes, trackpads and vertical mouse wheels.
+
+### Section links
+
+Every section has its own URL, for example `/admin/documents/3/versions` or
+`/admin/plugin-view/shop/orders`. The first section has no segment.
+`workspace/panelRoutes.ts` holds the segments of the editors and `useTabPanel`
+connects a section with the tab and the URL. Bundle pages only need normal links:
+Studio takes the route and the tab name (h1 and active link) from the page and
+keeps all sections of a bundle in one tab.
 
 ## Object language selector
 

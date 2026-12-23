@@ -4,6 +4,8 @@ import { t } from "../i18n";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { panelFromSlug, panelSuffix } from "./panelRoutes";
+import { bundleOf } from "./pluginPage";
 import { useTabsStore, type TabKind } from "./tabsStore";
 import { useSdkStore } from "../sdk/sdkStore";
 
@@ -11,10 +13,21 @@ interface TabTarget {
   kind: TabKind;
   ref: number | string;
   title: string;
+  /** Open section of an editor; empty for the first one. */
+  panel?: string;
 }
 
 // pathForTab maps a tab to its admin URL.
-export function pathForTab(tab: { kind: TabKind; ref: number | string }): string {
+export function pathForTab(tab: { kind: TabKind; ref: number | string; panel?: string }): string {
+  return basePathForTab(tab) + (Number(tab.ref) > 0 ? panelSuffix(tab.kind, tab.panel) : "");
+}
+
+// studioPath is the same address for the router, which adds /admin itself.
+export function studioPath(tab: { kind: TabKind; ref: number | string; panel?: string }): string {
+  return pathForTab(tab).replace(/^\/admin(?=\/|$)/, "") || "/";
+}
+
+function basePathForTab(tab: { kind: TabKind; ref: number | string }): string {
   switch (tab.kind) {
     case "class-list":
       return "/admin/classes";
@@ -126,22 +139,22 @@ export function tabFromPath(pathname: string): TabTarget | null {
   if (rest.length === 0) {
     return { kind: "dashboard", ref: 0, title: "Dashboard" };
   }
-  const [head, second] = rest;
+  const [head, second, third] = rest;
   switch (head) {
     case "objects":
       if (second === "new") return { kind: "object", ref: 0, title: t("objects.new") };
-      if (second) return { kind: "object", ref: Number(second), title: t("objects.tab_title", { second: second }) };
+      if (second) return { kind: "object", ref: Number(second), title: t("objects.tab_title", { second: second }), panel: panelFromSlug(third) };
       return { kind: "dashboard", ref: 0, title: "Dashboard" };
     case "classes":
       if (second === "new") return { kind: "class", ref: 0, title: t("classes.new") };
       if (second) return { kind: "class", ref: Number(second), title: t("classes.tab_title", { second: second }) };
       return { kind: "class-list", ref: 0, title: t("classes.list_title") };
     case "documents":
-      if (second) return { kind: "document", ref: Number(second), title: t("documents.tab_title", { second: second }) };
+      if (second) return { kind: "document", ref: Number(second), title: t("documents.tab_title", { second: second }), panel: panelFromSlug(third) };
       return { kind: "document", ref: 0, title: t("documents.new") };
     case "assets":
       if (second === "grid") return { kind: "asset-grid", ref: 0, title: t("layout.nav_assets") };
-      if (second) return { kind: "asset", ref: Number(second), title: `Asset ${second}` };
+      if (second) return { kind: "asset", ref: Number(second), title: `Asset ${second}`, panel: panelFromSlug(third) };
       return null;
     case "assets-grid":
       // The URL pathForTab gives the asset grid; without this case a reload or
@@ -255,7 +268,19 @@ export function useTabLocation() {
   useEffect(() => {
     const target = tabFromPath(location.pathname);
     if (target) {
-      useTabsStore.getState().openTab(target);
+      const store = useTabsStore.getState();
+      if (target.kind === "plugin") {
+        // Bundle pages name their tab themselves, the URL has only the route.
+        const open = store.tabs.find((tab) => tab.key === `plugin:${target.ref}`);
+        const active = store.tabs.find((tab) => tab.key === store.activeKey);
+        if (!open && active?.kind === "plugin" && bundleOf(active.ref) === bundleOf(target.ref)) {
+          // Back and forward between the sections of a bundle stay in its tab.
+          store.moveTo(active.key, String(target.ref), active.title);
+          return;
+        }
+        target.title = open?.title ?? target.title;
+      }
+      store.openTab(target);
     }
   }, [location.pathname]);
 
@@ -267,6 +292,7 @@ export function useOpenTab() {
   const navigate = useNavigate();
   return (tab: { kind: TabKind; ref: number | string; title: string; panel?: string }) => {
     useTabsStore.getState().openTab(tab);
-    navigate(pathForTab(tab).replace(/^\/admin(?=\/|$)/, "") || "/");
+    // An open tab keeps its section unless the caller asks for one.
+    navigate(studioPath(useTabsStore.getState().tabs.find((open) => open.key === `${tab.kind}:${tab.ref}`) ?? tab));
   };
 }

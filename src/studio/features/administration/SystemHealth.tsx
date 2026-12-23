@@ -4,6 +4,7 @@ import { apiJson } from "../../../api/client";
 import { useT } from "../../i18n";
 import { Icon } from "../../ui/Icon";
 import { ReloadButton } from "../../ui/ReloadButton";
+import { useOpenTab } from "../../workspace/tabRoutes";
 
 interface Job { name: string; last?: { error?: string } }
 interface Report {
@@ -30,6 +31,7 @@ async function readHealth(): Promise<Report> {
 
 export function SystemHealth() {
   const t = useT();
+  const openTab = useOpenTab();
   const [revision, refresh] = useState(0);
   const [report, setReport] = useState<Report>();
   useEffect(() => {
@@ -39,7 +41,7 @@ export function SystemHealth() {
   }, [revision]);
   const failed = report?.jobs?.filter(job => job.last?.error);
   return (
-    <section className="studio-card system-health">
+    <section className="studio-card is-wide system-health">
       <header>
         <Icon name="monitor_heart" aria-hidden />
         <h4>{t("health.title")}</h4>
@@ -47,15 +49,40 @@ export function SystemHealth() {
         <ReloadButton label={t("common.refresh")} disabled={!report} onReload={() => { setReport(undefined); refresh(r => r + 1); }} />
       </header>
       {!report ? <p role="status">{t("common.loading")}</p> : <>
-        <p>{t("health.database")} <span className={"studio-pill " + (report.ready ? "is-success" : "is-danger")}>
-          {report.ready ? t("health.ready") : t("common.error")}
-        </span></p>
-        <p>{t("settings.section_cronjobs")} · {report.jobs?.length ?? t("common.error")}</p>
-        {failed && failed.length > 0 && <p><span className="studio-pill is-danger">{t("common.error")} · {failed.map(job => job.name).join(", ")}</span></p>}
-        <details>
-          <summary>{t("health.bundles")} · {report.plugins?.length ?? t("common.error")}</summary>
-          {report.plugins?.map(plugin => <p key={plugin.key}>{plugin.name || plugin.key} <span className="studio-pill">{plugin.version || "—"}</span></p>)}
-        </details>
+        <dl className="system-health-facts">
+          <div>
+            <dt>{t("health.database")}</dt>
+            <dd><span className={"studio-pill " + (report.ready ? "is-success" : "is-danger")}>
+              {report.ready ? t("health.ready") : t("common.error")}
+            </span></dd>
+          </div>
+          <div>
+            <dt>
+              <a
+                href="/admin/cronjobs"
+                onClick={(event) => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                  event.preventDefault();
+                  openTab({ kind: "cronjobs", ref: 0, title: t("settings.section_cronjobs") });
+                }}
+              >
+                {t("settings.section_cronjobs")} · {report.jobs?.length ?? t("common.error")}
+              </a>
+            </dt>
+            {failed && failed.length > 0 && (
+              <dd><span className="studio-pill is-danger">{t("common.error")} · {failed.map(job => job.name).join(", ")}</span></dd>
+            )}
+          </div>
+        </dl>
+        <h5>{t("health.bundles")} · {report.plugins?.length ?? t("common.error")}</h5>
+        <ul className="system-health-bundles">
+          {report.plugins?.map(plugin => (
+            <li key={plugin.key}>
+              <span>{plugin.name || plugin.key}</span>
+              <span className="studio-pill">{plugin.version || "—"}</span>
+            </li>
+          ))}
+        </ul>
       </>}
     </section>
   );

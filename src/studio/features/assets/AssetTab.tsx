@@ -21,6 +21,7 @@ import {
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
+import { useTabPanel } from "../../workspace/useTabPanel";
 import { messageOf } from "../../shared/messages";
 import { deleteAssetWithForcePrompt } from "../../shared/deleteWithForce";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
@@ -81,7 +82,10 @@ export function AssetTab({ assetId }: Props) {
 
   const [asset, setAsset] = useState<Asset | null>(null);
   const [versions, setVersions] = useState<AssetVersionRow[]>([]);
-  const [section, setSection] = useState<Section>("vorschau");
+  const [section, setSection] = useTabPanel<Section>("asset", assetId, "vorschau");
+  useEffect(() => {
+    if (asset && asset.type !== "image" && section === "bearbeiten") setSection("vorschau", { replace: true });
+  }, [asset, section, setSection]);
   // Download sidebar: controlled like the document settings
   // sidebar so collapsing hands its width to the content.
   const [downloadOpen, setDownloadOpen] = useState(true);

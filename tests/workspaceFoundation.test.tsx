@@ -2,9 +2,11 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ActionFooter } from "../src/studio/ui/ActionFooter";
+import { MemoryRouter } from "react-router-dom";
 import { pathForTab, tabFromPath } from "../src/studio/workspace/tabRoutes";
 import { PluginTab } from "../src/studio/workspace/PluginTab";
-import { useI18nStore } from "../src/studio/i18n";
+import { useI18nStore } from "../src/studio/i18n";
+
 
 // German source texts for the converted studio keys (exact original wording).
 useI18nStore.setState((state) => ({
@@ -51,7 +53,7 @@ test("plugin routes reopen in their own workspace with the original iframe route
   scope.window = { location: { origin: "http://localhost:8080" } };
   let html = "";
   try {
-    html = renderToStaticMarkup(<PluginTab route={route} />);
+    html = renderToStaticMarkup(<MemoryRouter><PluginTab route={route} /></MemoryRouter>);
   } finally {
     if (original) Object.defineProperty(globalThis, "window", original);
     else delete scope.window;

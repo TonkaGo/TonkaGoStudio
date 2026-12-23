@@ -23,6 +23,33 @@
     row-gap: 0;
   }
 
+  // Slim bar of a bundle page: section tabs like in the editors, actions on
+  // the right. The heading is for screen readers and names the Studio tab.
+  .page-bar {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+    border-bottom: 1px solid var(--tonkago-color-border);
+    background: var(--tonkago-color-surface);
+
+    > .document-subnav {
+      flex: 1 1 auto;
+      margin: 0 0 -1px;
+      border-bottom: 0;
+    }
+
+    > .page-bar-actions {
+      display: flex;
+      flex: none;
+      gap: var(--tonkago-space-2);
+      padding-right: var(--tonkago-space-2);
+    }
+  }
+
   // Actions on the right edge, also when the section tabs follow.
   > .page-head > .page-head-actions {
     margin-left: auto;

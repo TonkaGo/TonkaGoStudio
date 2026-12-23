@@ -696,15 +696,49 @@
 
 .studio-card.system-health {
   p { margin: 0; }
-  summary { cursor: pointer; }
-  details[open] summary { margin-bottom: var(--tonkago-space-2); }
-  details p {
+
+  h5 {
+    margin: 0;
+    color: var(--tonkago-color-text-muted);
+    font-size: var(--tonkago-font-size-sm);
+    font-weight: 600;
+  }
+}
+
+.system-health-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tonkago-space-2) var(--tonkago-space-5);
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tonkago-space-2);
+  }
+
+  dt { font-weight: 600; }
+  dd { margin: 0; }
+}
+
+.system-health-bundles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--tonkago-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--tonkago-space-2);
-    padding-block: var(--tonkago-space-1);
-    border-top: 1px solid var(--tonkago-color-border);
+    min-width: 0;
+    padding: var(--tonkago-space-2) var(--tonkago-space-3);
+    border: 1px solid var(--tonkago-color-border);
+    border-radius: var(--tonkago-radius-md);
   }
 }
 
