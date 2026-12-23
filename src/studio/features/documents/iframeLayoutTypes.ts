@@ -23,6 +23,8 @@ export interface BrickField {
   allowed_document_types?: string[];
   allowed_object_types?: string[];
   allowed_classes?: string[];
+  /** "select": a list with all objects of allowed_classes. */
+  display?: string;
   max_items?: number;
 }
 
