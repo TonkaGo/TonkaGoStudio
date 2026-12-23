@@ -26,6 +26,7 @@ export function FolderOverview({
   emptyText,
   onOpen,
   onItemContextMenu,
+  actions,
 }: {
   kind: "document" | "asset";
   folderId: number;
@@ -36,6 +37,7 @@ export function FolderOverview({
   emptyText: string;
   onOpen: (item: FolderOverviewItem) => void;
   /** Right click on a tile or list row. */
+  actions?: React.ReactNode;
   onItemContextMenu?: (item: FolderOverviewItem, event: ReactMouseEvent) => void;
 }) {
   const t = useT();
@@ -104,6 +106,7 @@ export function FolderOverview({
             onChange={(value) => { setType(value); setPage(1); }}
           />
           <span className="grid-spacer" />
+          {actions}
           {viewButton}
           {view === "list" && profile.control}
         </>

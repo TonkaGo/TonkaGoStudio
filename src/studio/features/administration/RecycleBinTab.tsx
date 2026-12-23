@@ -56,18 +56,28 @@ export function RecycleBinTab() {
   const kindLabel = (kind: string) => t(`common.kind_${kind}`);
 
   const restore = async (rows: RecycleBinRow[]) => {
+    if (rows.length > 1 && !await uiConfirm(t("recyclebin.restore_many") + "\n" + rows.map(row => row.path).join("\n"), {
+      title: t("common.restore"), confirmLabel: t("common.restore"),
+    })) return;
+    const failed = new Set<string>();
     setBusy(true);
     try {
-      for (const row of rows) {
-        const restored = await apiJson<RecycleBinRow>(`/recyclebin/${row.id}/restore`, { method: "POST" }, csrfToken ?? "");
-        useToastStore.getState().push(t("recyclebin.restored", { path: restored.path }), "success");
+      const ordered = [...rows].sort((a, b) => a.path.split("/").length - b.path.split("/").length);
+      for (const row of ordered) {
+        try {
+          const restored = await apiJson<RecycleBinRow>(`/recyclebin/${row.id}/restore`, { method: "POST" }, csrfToken ?? "");
+          useToastStore.getState().push(t("recyclebin.restored", { path: restored.path }), "success");
+        } catch (err) {
+          failed.add(String(row.id));
+          pushErrorToast(row.path + " · " + messageOf(err));
+        }
       }
       window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
     } catch (err) {
       pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
-      setSelected(new Set());
+      setSelected(failed);
       load();
     }
   };

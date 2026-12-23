@@ -9,7 +9,9 @@ In the Dependencies tab, use the selector beside the total to change how many en
 ![Page in the document editor: page tree on the left, the page in the middle, settings on the right](docs/images/dokument-editor.png)
 
 Hover over the page quality icon in the footer or select it to keep the checks open.
-The score updates as you edit the SEO title, description and visible navigation name.
+The metadata score updates as you edit the SEO title, description and visible navigation name.
+Choose **Check links and content** to review links and empty fields.
+See [editor checks, scheduled releases and system health](docs/editor-checks.md).
 These checks are advisory and never block publishing.
 
 ![Page quality in the footer of the English contact page with all three checks passed](docs/images/page-quality.png)

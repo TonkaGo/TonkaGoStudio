@@ -475,6 +475,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       addBrick(area, type);
       return true;
     },
+    qualityDocument: () => frameLoadedRef.current ? frameRef.current?.contentDocument ?? null : null,
     validateEditables: (publish) => {
       // The not-loaded gate only protects publishing: draft autosave
       // must never be silently dropped while the preview reloads

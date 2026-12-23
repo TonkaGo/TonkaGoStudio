@@ -1,3 +1,4 @@
+import { SystemHealth } from "./SystemHealth";
 // System settings tab of the Verwaltungsbereich (editor-style
 // System Settings): collapsible sections for localization, debug,
 // website (default site), document versions and navigation. Existing
@@ -233,6 +234,7 @@ export function SettingsTab() {
     >
       <div className="studio-page">
         <div className="studio-cards">
+          {isAdmin && <SystemHealth />}
           <section className="studio-card is-wide">
             <header>
               <Icon name="translate" aria-hidden />

@@ -50,6 +50,7 @@ export interface AreaRule {
 }
 
 export interface IframeLayoutEditorHandle {
+  qualityDocument: () => Document | null;
   addBrick: (area: string, type: string) => boolean;
   validateEditables: (publish: boolean) => string | null;
   numericDefaults: () => { name: string; type: NumericDateKind; data: { value: number | string | null } }[];

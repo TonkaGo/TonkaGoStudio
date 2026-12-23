@@ -2370,3 +2370,21 @@ studio;editor.thumbnails_failed;Les configurations de miniatures n’ont pas pu 
 studio;editor.styles_failed;Les styles n’ont pas pu être chargés.
 studio;documents.autosave_setting_failed;Le réglage d’enregistrement automatique n’a pas pu être chargé : {error}
 studio;common.quoted;« {text} »
+studio;health.title;État du système
+studio;health.database;Base de données
+studio;health.ready;Prête
+studio;health.bundles;Bundles enregistrés
+studio;quality.inspect;Vérifier les liens et le contenu
+studio;quality.checked;Liens vérifiés
+studio;quality.invalid;Cibles à vérifier
+studio;quality.unknown;Liens non vérifiés
+studio;quality.empty;Champs vides (facultatifs inclus)
+studio;quality.bricks;Bricks sans champ rempli
+studio;quality.alt;Attribut alt manquant
+studio;notes.type_task;Tâche
+studio;notes.type_review;Demande de validation
+studio;notes.mine;Mes mentions
+studio;schedule.batch;Planifier la publication
+studio;schedule.batch_warning;Chaque page sera planifiée séparément. Vérifiez la sélection et la date.
+studio;recyclebin.restore_many;Restaurer les éléments sélectionnés ?
+studio;quality.metadata;Métadonnées

@@ -1,3 +1,4 @@
+import { StagePages } from "./StagePages";
 import { useEffect, useState } from "react";
 
 import { listDocumentChildren, type Document } from "../../../api/documents";
@@ -84,6 +85,7 @@ export function DocumentFolderView({ folderId, folderPath }: { folderId: number;
       name={name}
       path={folderPath}
       items={items}
+      actions={<StagePages pages={children} />}
       loading={loading}
       emptyText={t("documents.folder_empty")}
       onOpen={(item) => openTab({ kind: "document", title: item.sub ?? item.name, ref: item.id })}

@@ -1,3 +1,4 @@
+import { PageSizeSelect } from "../../ui/PageSizeSelect";
 import { StudioButton } from "../../ui/StudioButton";
 import { STUDIO_LANGUAGES, loadStudioTranslations, useT } from "../../i18n";
 import { StudioCheckbox, StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
@@ -530,11 +531,12 @@ export function TranslationsTab() {
             onPage={setPage}
             text={`${currentPage} / ${pages}`}
           />
-          <StudioSelect
-            ariaLabel={t("translations.per_page")}
-            value={String(pageSize)}
-            options={PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} ${t("translations.per_page")}` }))}
-            onChange={(value) => { setPageSize(Number(value)); setPage(1); }}
+          <PageSizeSelect
+            value={pageSize}
+            sizes={PAGE_SIZES}
+            label={t("translations.per_page")}
+            suffix={t("translations.per_page")}
+            onChange={size => { setPageSize(size); setPage(1); }}
           />
         </div>
       }

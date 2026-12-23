@@ -1,3 +1,4 @@
+import { useAuthStore } from "../../auth/authStore";
 import { StudioSelect } from "../../ui/StudioSelect";
 // Notes overview of the Communication area: the newest notes and
 // events of all elements the user may view, filterable by type and
@@ -16,11 +17,13 @@ import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 
-const NOTE_TYPES = ["content", "seo", "warning", "notice", "event"] as const;
+const NOTE_TYPES = ["content", "seo", "warning", "notice", "event", "task", "review"] as const;
 
 const KIND_ICONS: Record<string, string> = { document: "description", asset: "image", object: "category" };
 
 const TYPE_PILLS: Record<string, string> = {
+  task: "is-primary",
+  review: "is-warning",
   content: "is-primary",
   seo: "",
   warning: "is-warning",
@@ -41,6 +44,7 @@ export function filterNotes(rows: ElementNoteEntry[], type: string, query: strin
 export function NotesOverviewTab() {
   const t = useT();
   const openTab = useOpenTab();
+  const username = useAuthStore(s => s.user?.username);
   const [rows, setRows] = useState<ElementNoteEntry[]>([]);
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
@@ -56,7 +60,12 @@ export function NotesOverviewTab() {
 
   useEffect(load, [load]);
 
-  const filtered = useMemo(() => filterNotes(rows, type, query), [rows, type, query]);
+  const filtered = useMemo(() => {
+    if (type !== "mine") return filterNotes(rows, type, query);
+    const mention = "@" + username?.toLowerCase();
+    return filterNotes(rows, "", query).filter(row => username &&
+      (row.title + " " + row.description).toLowerCase().split(/[\s,;:!?()[\]]+/).includes(mention));
+  }, [rows, type, query, username]);
 
   const typeLabel = (value: string) => {
     const key = `notes.type_${value}`;
@@ -123,6 +132,7 @@ export function NotesOverviewTab() {
           <StudioSelect ariaLabel={t("notes.type")} value={type} onChange={setType}
             options={[
               { value: "", label: t("notes.filter_all") },
+              { value: "mine", label: t("notes.mine") },
               ...NOTE_TYPES.map((value) => ({ value: value, label: typeLabel(value) })),
             ]}
           />
