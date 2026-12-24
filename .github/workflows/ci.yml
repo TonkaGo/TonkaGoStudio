@@ -15,6 +15,7 @@ jobs:
   studio:
     name: typecheck, tests, build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -39,5 +40,9 @@ jobs:
       - name: Unit tests
         run: bun run test
       - run: bun run build
+      - name: Bundle controls work in a browser
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: bun scripts/check-plugin-ui.mjs
       - name: Generated catalog is up to date
         run: git diff --exit-code src/studio/i18n/catalog.ts
