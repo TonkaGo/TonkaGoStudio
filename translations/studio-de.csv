@@ -2037,6 +2037,7 @@ studio;settings.mail_from_hint;Gilt für alle E-Mails dieser Website ohne eigene
 studio;roles.site_scope;Rolle auf Websites begrenzen
 studio;roles.site_scope_hint;Leer lassen für alle Websites. Die Auswahl begrenzt Dokumentrechte und websitebezogene Funktionen. Andere Rollen behalten ihre Rechte. Für gemeinsame Objekte und Assets gelten eigene Ordnerrechte.
 studio;eventlog.actor;Benutzername oder ID
+studio;eventlog.all_bundles;Alle Bundles
 studio;eventlog.bundle;Bundle
 studio;eventlog.site;Website-Schlüssel
 studio;eventlog.from;Von
@@ -2145,6 +2146,9 @@ studio;errorlog.title;Fehlerprotokoll
 studio;errorlog.last_seen;Zuletzt
 studio;errorlog.first_seen;Zuerst
 studio;errorlog.level;Stufe
+studio;errorlog.origin;Quelle
+studio;errorlog.all_origins;Alle Quellen
+studio;errorlog.system;System
 studio;errorlog.all_levels;Alle Stufen
 studio;errorlog.error;Fehler
 studio;errorlog.warning;Warnung

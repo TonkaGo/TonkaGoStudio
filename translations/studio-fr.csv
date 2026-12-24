@@ -1988,6 +1988,7 @@ studio;settings.mail_from_hint;S'applique à tous les e-mails de ce site sans ex
 studio;roles.site_scope;Limiter ce rôle à des sites
 studio;roles.site_scope_hint;Sans sélection, tous les sites sont inclus. La sélection limite les documents et fonctions par site. Les autres rôles conservent leurs droits. Les objets et médias ont leurs propres droits de dossier.
 studio;eventlog.actor;Nom ou ID utilisateur
+studio;eventlog.all_bundles;Tous les bundles
 studio;eventlog.bundle;Bundle
 studio;eventlog.site;Clé du site
 studio;eventlog.from;Du
@@ -2145,6 +2146,9 @@ studio;errorlog.title;Journal des erreurs
 studio;errorlog.last_seen;Dernière occurrence
 studio;errorlog.first_seen;Première occurrence
 studio;errorlog.level;Niveau
+studio;errorlog.origin;Origine
+studio;errorlog.all_origins;Toutes les sources
+studio;errorlog.system;Système
 studio;errorlog.all_levels;Tous les niveaux
 studio;errorlog.error;Erreur
 studio;errorlog.warning;Avertissement

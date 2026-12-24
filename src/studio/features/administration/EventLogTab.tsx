@@ -13,6 +13,7 @@ import { Icon } from "../../ui/Icon";
 import { DateTimePicker } from "../../ui/DateTimePicker";
 import { LogDetails } from "./LogDetails";
 import { emptyFilters, eventTone, logQuery } from "./eventLog";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
@@ -53,6 +54,7 @@ export function EventLogTab() {
   const isAdmin = useAuthStore((state) => Boolean(state.user?.is_admin));
   const [rows, setRows] = useState<EventRow[]>([]);
   const [subscribers, setSubscribers] = useState<SubscriberRow[]>([]);
+  const [bundles, setBundles] = useState<string[]>([]);
   const [filter, setFilter] = useState(emptyFilters);
   const [applied, setApplied] = useState("");
   const [loading, setLoading] = useState(true);
@@ -65,14 +67,18 @@ export function EventLogTab() {
     params.set("limit", String(PAGE));
     if (before) params.set("before", String(before));
     else {
+      params.set("include_bundles", "1");
       setRows([]);
       setMore(false);
     }
     setLoading(true);
-    void apiJson<{ events: EventRow[] | null }>(`/event-log?${params}`)
-      .then(({ events }) => {
+    void apiJson<{ events: EventRow[] | null; bundles?: string[] }>(`/event-log?${params}`)
+      .then(({ events, bundles }) => {
         if (id !== request.current) return;
         const list = events ?? [];
+        if (bundles) setBundles(bundles);
+        else setBundles(current => [...new Set([...current, ...list.flatMap(row =>
+          typeof row.data?.bundle === "string" ? [row.data.bundle] : [])])].sort());
         setRows(current => before ? [...current, ...list] : list);
         setMore(list.length === PAGE);
       })
@@ -161,7 +167,17 @@ export function EventLogTab() {
             value={filter.name}
             onChange={event => setFilter({ ...filter, name: event.target.value })}
           />
-          {(["user", "bundle", "site"] as const).map(key => {
+          <StudioSelect
+            ariaLabel={t("eventlog.bundle")}
+            value={filter.bundle}
+            searchable
+            options={[
+              { value: "", label: t("eventlog.all_bundles") },
+              ...bundles.map(key => ({ value: key, label: key })),
+            ]}
+            onChange={bundle => setFilter({ ...filter, bundle })}
+          />
+          {(["user", "site"] as const).map(key => {
             const label = t(key === "user" ? "eventlog.actor" : "eventlog." + key);
             return <StudioInput key={key} aria-label={label} placeholder={label} value={filter[key]}
               onChange={event => setFilter({ ...filter, [key]: event.target.value })} />;

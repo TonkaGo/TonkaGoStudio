@@ -283,3 +283,11 @@ Redirect targets keep the link and edit action separate. The pencil sends a Data
 Sign-in reads username and password through FormData on submit. Keep these fields uncontrolled so asynchronous options and translations preserve autofill even without input events. Other password editors still use controlled values.
 
 **Suggestions for images:** Bundles add a tool with `registerAssetTextTool` (Core `Integration.AssetTextTools`). `AssetSuggestDialog` sends one request when it opens. `assetSuggestions.ts` accepts only known languages, fields and tags. Texts go into the metadata form, chosen tags are assigned at once.
+
+### Error log filter
+
+ErrorLogTab loads available bundle keys from the first API page independently of
+the other filters. Origin is applied before pagination. Reset returns to all
+sources. System includes entries without a bundle key. A Core without the
+bundles attribute keeps the previous UI. Event and email views are unchanged.
+EventLogTab requests visible bundle keys on the first page and collects keys from visible rows on older servers.

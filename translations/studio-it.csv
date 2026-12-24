@@ -1965,6 +1965,7 @@ studio;eventlog.subscribers;Sottoscrittori
 studio;eventlog.pending;{count} in attesa
 studio;eventlog.none_yet;Nessun evento.
 studio;eventlog.actor;Nome utente o ID
+studio;eventlog.all_bundles;Tutti i bundle
 studio;eventlog.bundle;Bundle
 studio;eventlog.site;Chiave del sito
 studio;eventlog.from;Dal
@@ -2145,6 +2146,9 @@ studio;errorlog.title;Registro errori
 studio;errorlog.last_seen;Ultima occorrenza
 studio;errorlog.first_seen;Prima occorrenza
 studio;errorlog.level;Livello
+studio;errorlog.origin;Origine
+studio;errorlog.all_origins;Tutte le fonti
+studio;errorlog.system;Sistema
 studio;errorlog.all_levels;Tutti i livelli
 studio;errorlog.error;Errore
 studio;errorlog.warning;Avviso

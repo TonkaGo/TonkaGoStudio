@@ -29,11 +29,12 @@ interface ErrorRow {
 }
 
 const PAGE = 200;
-const emptyFilters = { search: "", level: "", from: "", to: "" };
+const emptyFilters = { search: "", level: "", origin: "", from: "", to: "" };
 
 export function ErrorLogTab() {
   const t = useT();
   const [rows, setRows] = useState<ErrorRow[]>([]);
+  const [bundles, setBundles] = useState<string[] | null>(null);
   const [filter, setFilter] = useState(emptyFilters);
   const [applied, setApplied] = useState("");
   const [loading, setLoading] = useState(true);
@@ -52,9 +53,10 @@ export function ErrorLogTab() {
       setMore(false);
     }
     setLoading(true);
-    void apiJson<{ errors: ErrorRow[] }>(`/error-log?${params}`)
-      .then(({ errors }) => {
+    void apiJson<{ errors: ErrorRow[]; bundles?: string[] }>(`/error-log?${params}`)
+      .then(({ errors, bundles }) => {
         if (id !== request.current) return;
+        if (!last) setBundles(bundles ?? null);
         setRows(current => last ? [...current, ...errors] : errors);
         setMore(errors.length === PAGE);
       })
@@ -114,6 +116,19 @@ export function ErrorLogTab() {
             ]}
             onChange={level => setFilter({ ...filter, level })}
           />
+          {bundles && (
+            <StudioSelect
+              ariaLabel={t("errorlog.origin")}
+              value={filter.origin}
+              searchable={bundles.length > 8}
+              options={[
+                { value: "", label: t("errorlog.all_origins") },
+                { value: "system", label: t("errorlog.system") },
+                ...bundles.map(key => ({ value: "bundle:" + key, label: "Bundle · " + key })),
+              ]}
+              onChange={origin => setFilter({ ...filter, origin })}
+            />
+          )}
           {(["from", "to"] as const).map(key => (
             <DateTimePicker key={key} mode="date" value={filter[key]}
               ariaLabel={t("eventlog." + key)} placeholder={t("eventlog." + key)}

@@ -2037,6 +2037,7 @@ studio;settings.mail_from_hint;Applies to all e-mails of this website without th
 studio;roles.site_scope;Limit this role to websites
 studio;roles.site_scope_hint;Leave empty for all websites. Selection limits document workspaces and site-aware features. Other roles still grant their own rights. Shared objects and assets require separate folder permissions.
 studio;eventlog.actor;Username or ID
+studio;eventlog.all_bundles;All bundles
 studio;eventlog.bundle;Bundle
 studio;eventlog.site;Site key
 studio;eventlog.from;From
@@ -2145,6 +2146,9 @@ studio;errorlog.title;Error log
 studio;errorlog.last_seen;Last seen
 studio;errorlog.first_seen;First seen
 studio;errorlog.level;Level
+studio;errorlog.origin;Origin
+studio;errorlog.all_origins;All sources
+studio;errorlog.system;System
 studio;errorlog.all_levels;All levels
 studio;errorlog.error;Error
 studio;errorlog.warning;Warning

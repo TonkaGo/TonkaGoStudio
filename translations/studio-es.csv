@@ -1988,6 +1988,7 @@ studio;settings.mail_from_hint;Se aplica a todos los correos de este sitio sin r
 studio;roles.site_scope;Limitar el rol a sitios
 studio;roles.site_scope_hint;Sin selección se incluyen todos los sitios. La selección limita los documentos y funciones por sitio. Los demás roles mantienen sus permisos. Los objetos y recursos tienen permisos de carpeta independientes.
 studio;eventlog.actor;Usuario o ID
+studio;eventlog.all_bundles;Todos los bundles
 studio;eventlog.bundle;Bundle
 studio;eventlog.site;Clave del sitio
 studio;eventlog.from;Desde
@@ -2145,6 +2146,9 @@ studio;errorlog.title;Registro de errores
 studio;errorlog.last_seen;Última aparición
 studio;errorlog.first_seen;Primera aparición
 studio;errorlog.level;Nivel
+studio;errorlog.origin;Origen
+studio;errorlog.all_origins;Todas las fuentes
+studio;errorlog.system;Sistema
 studio;errorlog.all_levels;Todos los niveles
 studio;errorlog.error;Error
 studio;errorlog.warning;Advertencia
