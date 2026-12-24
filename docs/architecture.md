@@ -301,3 +301,11 @@ The iframe loads editorToolbar.css as an external asset shared by bricks and blo
 ## Fixed snippet references
 
 Edit-mode markers with `data-tonkago-fixed-snippet` render a single open action around a read-only fragment. The iframe opens the referenced document through the Studio tab router. The page draft does not own the reference or its child fields. Regular snippet pickers retain their own selection and drop handlers.
+
+## Log filters
+
+ErrorLogTab loads available bundle keys from the first API page independently of
+the other filters. Origin is applied before pagination. Reset returns to all
+sources. System includes entries without a bundle key. A Core without the
+bundles attribute keeps the previous UI. Event and email views are unchanged.
+EventLogTab requests visible bundle keys on the first page and collects keys from visible rows on older servers.

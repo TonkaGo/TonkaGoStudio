@@ -30,7 +30,7 @@ interface ErrorRow {
 }
 
 const PAGE = 200;
-const emptyFilters = { search: "", level: "", from: "", to: "" };
+const emptyFilters = { search: "", level: "", origin: "", from: "", to: "" };
 
 async function readPage(query: string, last?: ErrorRow, signal?: AbortSignal) {
   const params = new URLSearchParams(query);
@@ -39,13 +39,14 @@ async function readPage(query: string, last?: ErrorRow, signal?: AbortSignal) {
     params.set("before", last.last_seen);
     params.set("before_id", String(last.id));
   }
-  const { errors } = await apiJson<{ errors: ErrorRow[] | null }>(`/error-log?${params}`, { signal });
-  return errors ?? [];
+  const { errors, bundles } = await apiJson<{ errors: ErrorRow[] | null; bundles?: string[] }>(`/error-log?${params}`, { signal });
+  return { list: errors ?? [], bundles };
 }
 
 export function ErrorLogTab() {
   const t = useT();
   const [rows, setRows] = useState<ErrorRow[]>([]);
+  const [bundles, setBundles] = useState<string[] | null>(null);
   const [filter, setFilter] = useState(emptyFilters);
   const [applied, setApplied] = useState("");
   const [loading, setLoading] = useState(true);
@@ -60,8 +61,9 @@ export function ErrorLogTab() {
     }
     setLoading(true);
     void readPage(applied, last)
-      .then(list => {
+      .then(({ list, bundles }) => {
         if (id !== request.current) return;
+        if (!last) setBundles(bundles ?? null);
         setRows(current => last ? [...current, ...list] : list);
         setMore(list.length === PAGE);
       })
@@ -121,6 +123,19 @@ export function ErrorLogTab() {
             ]}
             onChange={level => setFilter({ ...filter, level })}
           />
+          {bundles && (
+            <StudioSelect
+              ariaLabel={t("errorlog.origin")}
+              value={filter.origin}
+              searchable={bundles.length > 8}
+              options={[
+                { value: "", label: t("errorlog.all_origins") },
+                { value: "system", label: t("errorlog.system") },
+                ...bundles.map(key => ({ value: "bundle:" + key, label: "Bundle · " + key })),
+              ]}
+              onChange={origin => setFilter({ ...filter, origin })}
+            />
+          )}
           {(["from", "to"] as const).map(key => (
             <DateTimePicker key={key} mode="date" value={filter[key]}
               ariaLabel={t("eventlog." + key)} placeholder={t("eventlog." + key)}
@@ -141,7 +156,7 @@ export function ErrorLogTab() {
           disabled={loading || rows.length === 0}
           onReload={() => load()}
           pageSize={PAGE}
-          readPage={(last, signal) => readPage(applied, last, signal)}
+          readPage={async (last, signal) => (await readPage(applied, last, signal)).list}
         />
       }
       footerActions={<span className="data-grid-status">{t("common.entries_count", { count: rows.length })}</span>}

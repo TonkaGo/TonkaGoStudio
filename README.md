@@ -553,3 +553,9 @@ The block editor uses stable item IDs. The top plus inserts at the beginning and
 ## Editing shared snippets
 
 Click a fixed snippet or activate its pencil button to edit the source in a separate Studio tab. The page keeps its assignment from the template or inherited property. The eye toggle shows the field name.
+
+## Log filters
+
+Administrators can filter the error log by source when the Core supplies source names.
+Event and email logs remain separate.
+The separate event log has a searchable bundle selector.

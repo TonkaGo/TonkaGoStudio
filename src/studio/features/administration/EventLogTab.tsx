@@ -14,6 +14,7 @@ import { Icon } from "../../ui/Icon";
 import { DateTimePicker } from "../../ui/DateTimePicker";
 import { LogDetails } from "./LogDetails";
 import { emptyFilters, eventTone, logQuery } from "./eventLog";
+import { StudioSelect } from "../../ui/StudioSelect";
 import { StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
@@ -52,8 +53,9 @@ async function readPage(query: string, last?: EventRow, signal?: AbortSignal) {
   const params = new URLSearchParams(query);
   params.set("limit", String(PAGE));
   if (last) params.set("before", String(last.id));
-  const { events } = await apiJson<{ events: EventRow[] | null }>(`/event-log?${params}`, { signal });
-  return events ?? [];
+  else params.set("include_bundles", "1");
+  const { events, bundles } = await apiJson<{ events: EventRow[] | null; bundles?: string[] }>(`/event-log?${params}`, { signal });
+  return { list: events ?? [], bundles };
 }
 
 export function EventLogTab() {
@@ -62,6 +64,7 @@ export function EventLogTab() {
   const isAdmin = useAuthStore((state) => Boolean(state.user?.is_admin));
   const [rows, setRows] = useState<EventRow[]>([]);
   const [subscribers, setSubscribers] = useState<SubscriberRow[]>([]);
+  const [bundles, setBundles] = useState<string[]>([]);
   const [filter, setFilter] = useState(emptyFilters);
   const [applied, setApplied] = useState("");
   const [loading, setLoading] = useState(true);
@@ -76,8 +79,12 @@ export function EventLogTab() {
     }
     setLoading(true);
     void readPage(applied, last)
-      .then(list => {
+      .then(({ list, bundles }) => {
         if (id !== request.current) return;
+        // An older Core does not send the bundles: collect them from the rows.
+        if (bundles) setBundles(bundles);
+        else setBundles(current => [...new Set([...current, ...list.flatMap(row =>
+          typeof row.data?.bundle === "string" ? [row.data.bundle] : [])])].sort());
         setRows(current => last ? [...current, ...list] : list);
         setMore(list.length === PAGE);
       })
@@ -166,7 +173,17 @@ export function EventLogTab() {
             value={filter.name}
             onChange={event => setFilter({ ...filter, name: event.target.value })}
           />
-          {(["user", "bundle", "site"] as const).map(key => {
+          <StudioSelect
+            ariaLabel={t("eventlog.bundle")}
+            value={filter.bundle}
+            searchable
+            options={[
+              { value: "", label: t("eventlog.all_bundles") },
+              ...bundles.map(key => ({ value: key, label: key })),
+            ]}
+            onChange={bundle => setFilter({ ...filter, bundle })}
+          />
+          {(["user", "site"] as const).map(key => {
             const label = t(key === "user" ? "eventlog.actor" : "eventlog." + key);
             return <StudioInput key={key} aria-label={label} placeholder={label} value={filter[key]}
               onChange={event => setFilter({ ...filter, [key]: event.target.value })} />;
@@ -191,7 +208,7 @@ export function EventLogTab() {
           disabled={loading || rows.length === 0}
           onReload={() => { load(); loadSubscribers(); }}
           pageSize={PAGE}
-          readPage={(last, signal) => readPage(applied, last, signal)}
+          readPage={async (last, signal) => (await readPage(applied, last, signal)).list}
         />
       }
       footerActions={<span className="data-grid-status">{t("common.entries_count", { count: rows.length })}</span>}
