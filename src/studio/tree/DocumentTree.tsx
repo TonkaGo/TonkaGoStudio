@@ -319,7 +319,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     {
       label: t("tree.unpublish"),
       icon: "visibility_off",
-      disabled: !document.published,
+      disabled: !document.published || document.type === "folder",
       action: () => void unpublishDocumentNow(),
     },
     {
@@ -438,7 +438,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
           }}
         >
           <Icon name={docIcon(document.type, homeIDs.has(document.id))} /> <span className="tree-node-name">{document.key}</span>
-          {document.published && <span className="tree-published">●</span>}
+          {document.published && document.type !== "folder" && <span className="tree-published">●</span>}
           {document.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
         <button

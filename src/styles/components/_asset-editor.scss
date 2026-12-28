@@ -56,6 +56,7 @@
       margin: auto;
     }
 
+    // Square corners: the preview shows the whole file.
     img {
       display: block;
       width: 100%;
@@ -63,7 +64,6 @@
       max-width: none;
       max-height: none;
       border: 1px solid var(--tonkago-color-border);
-      border-radius: var(--tonkago-radius-md);
     }
 
     video {
@@ -71,7 +71,6 @@
       width: 100%;
       max-width: none;
       border: 1px solid var(--tonkago-color-border);
-      border-radius: var(--tonkago-radius-md);
     }
   }
 

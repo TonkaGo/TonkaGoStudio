@@ -752,7 +752,7 @@ export function DocumentTab({ documentId }: Props) {
           const validation = editorRef.current ? editorRef.current.validateEditables(false) : t("documents.editor_unavailable");
           if (validation) throw new EditableValidationError(validation);
         }
-        if (document.type !== "folder" && (!isEditable || settingsRevision !== savedSettingsRevisionRef.current)) {
+        if (!isEditable || settingsRevision !== savedSettingsRevisionRef.current) {
           const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings, baseVersionRef.current);
           setDocument(updated);
           savedSettingsRevisionRef.current = settingsRevision;
@@ -936,7 +936,7 @@ export function DocumentTab({ documentId }: Props) {
           const validation = editorRef.current ? editorRef.current.validateEditables(true) : t("documents.editor_unavailable");
           if (validation) throw new EditableValidationError(validation);
         }
-        if (document.type !== "folder" && (!isEditable || settingsRevision !== savedSettingsRevisionRef.current)) {
+        if (!isEditable || settingsRevision !== savedSettingsRevisionRef.current) {
           const updated = await updateDocumentSettings(csrfToken ?? "", documentId, settings, baseVersionRef.current);
           setDocument(updated);
           savedSettingsRevisionRef.current = settingsRevision;
@@ -1031,6 +1031,8 @@ export function DocumentTab({ documentId }: Props) {
 
   const settingsSections = document.type === "email"
     ? [{ key: "email", icon: "mail", label: t("documents.email_settings") }]
+    : isFolder
+    ? [{ key: "navigation", icon: "menu", label: t("documents.navigation") }]
     : [
         ...(isDocument ? [{ key: "blocks", icon: "add", label: t("documents.add_areas") }] : []),
         { key: "content", icon: "tune", label: t("documents.content_settings") },
@@ -1088,7 +1090,7 @@ export function DocumentTab({ documentId }: Props) {
           )}
           <strong title={document.path}>{document.path}</strong>
           <span>{document.type}</span>
-          {document.published && <span className="document-published">{t("documents.published_badge")}</span>}
+          {document.published && !isFolder && <span className="document-published">{t("documents.published_badge")}</span>}
           {isDirty && <span>{t("common.unsaved")}</span>}
         </>}>
 
@@ -1099,14 +1101,21 @@ export function DocumentTab({ documentId }: Props) {
         onClose={() => setTranslationSelectorOpen(false)}
         onPick={(_kind, id) => void linkExistingTranslation(id)}
       />
-          {document.type !== "folder" && (
-            <button type="button" disabled={busy} onClick={() => void saveDocument()}>
-              <Icon name="save" /> {isEditable ? t("documents.save_draft") : t("common.save")}
-            </button>
+          {/* Folders are always live: their settings are only saved. */}
+          {isFolder ? (
+            <StudioButton variant="primary" disabled={busy} onClick={() => void saveDocument()}>
+              <Icon name="save" /> {t("common.save")}
+            </StudioButton>
+          ) : (
+            <>
+              <button type="button" disabled={busy} onClick={() => void saveDocument()}>
+                <Icon name="save" /> {isEditable ? t("documents.save_draft") : t("common.save")}
+              </button>
+              <StudioButton variant="primary" disabled={busy} onClick={() => void publish()}>
+                <Icon name="publish" /> {t("documents.save_and_publish")}
+              </StudioButton>
+            </>
           )}
-          <StudioButton variant="primary" disabled={busy} onClick={() => void publish()}>
-            <Icon name="publish" /> {t("documents.save_and_publish")}
-          </StudioButton>
       </ActionFooter>
     </>}>
       {shareLinksOpen && <ShareLinksDialog kind="document" id={documentId} path={document.path} onClose={() => setShareLinksOpen(false)} />}
@@ -1182,7 +1191,7 @@ export function DocumentTab({ documentId }: Props) {
                 <p className="hint">{t("documents.internal_link_hint")}</p>
               )}
             </div>
-            {(isDocument || document.type === "link" || document.type === "email") && (
+            {(isDocument || isFolder || document.type === "link" || document.type === "email") && (
               <SettingsSidebar
                 label={t("documents.settings_aria")}
                 open={settingsOpen}
@@ -1191,7 +1200,7 @@ export function DocumentTab({ documentId }: Props) {
                 onSectionChange={setSettingsSection}
                 expandLabel={t("documents.settings_expand")}
                 collapseLabel={t("documents.settings_collapse")}
-                footerButton={(
+                footerButton={!isFolder && (
                   <button
                     type="button"
                     className="document-settings-eye"
