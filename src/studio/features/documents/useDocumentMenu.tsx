@@ -64,6 +64,8 @@ export function useDocumentMenu(onChanged: () => void): { open: (document: Docum
 
   const itemsFor = (doc: Document): MenuItem[] => {
     const isFolder = doc.type === "folder";
+    // The top page never moves and is never deleted, also without a lock.
+    const fixed = doc.locked || doc.path === "/";
     const canPaste = clipboard != null && doc.type !== "link";
     // Same guards as the core: no folders, site roots, locked or published documents.
     const convertTargets = CONVERT_KINDS.filter((kind) => kind !== doc.type);
@@ -78,7 +80,7 @@ export function useDocumentMenu(onChanged: () => void): { open: (document: Docum
     items.push(
       { label: "", separator: true },
       { label: t("tree.copy"), icon: "content_copy", action: () => copyToClipboard("document", doc.id, doc.key || doc.path) },
-      { label: t("tree.cut"), icon: "content_cut", disabled: doc.locked, action: () => cutToClipboard("document", doc.id, doc.key || doc.path) },
+      { label: t("tree.cut"), icon: "content_cut", disabled: fixed, action: () => cutToClipboard("document", doc.id, doc.key || doc.path) },
       {
         label: t("tree.paste"),
         icon: "content_paste",
@@ -94,8 +96,7 @@ export function useDocumentMenu(onChanged: () => void): { open: (document: Docum
     const lockLabel = doc.locked ? t("tree.unlock") : t("tree.lock");
     const lockIcon = doc.locked ? "lock_open" : "lock";
     const lock = (subtree: boolean) => void attempt(() => lockDocument(csrfToken ?? "", doc.id, !doc.locked, subtree), t("tree.lock_failed"));
-    // The top page always stays locked.
-    if (doc.path !== "/") items.push(
+    items.push(
       isFolder
         ? {
             label: lockLabel,
@@ -120,7 +121,7 @@ export function useDocumentMenu(onChanged: () => void): { open: (document: Docum
     items.push(
       { label: t("tree.show_links"), icon: "link", action: () => openTab({ kind: "document", title: doc.path, ref: doc.id, panel: "abhaengigkeiten" }) },
       { label: "", separator: true },
-      { label: t("common.delete"), icon: "delete", danger: true, disabled: doc.locked, action: () => void remove(doc) },
+      { label: t("common.delete"), icon: "delete", danger: true, disabled: fixed, action: () => void remove(doc) },
     );
     for (const spec of moduleMenus) {
       if (spec.kind !== "document") continue;

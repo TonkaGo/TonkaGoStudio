@@ -931,6 +931,9 @@ function MainNode({
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const clipboard = useClipboardEntry("document");
+  // Lock state of the top page, refreshed when the
+  // context menu opens so its entries read lock/unlock like DocNode's.
+  const [homeLocked, setHomeLocked] = useState(false);
   // The top page itself (for the site modal:
   // domains, 404 pages, default flag — same dialog as on the home
   // document's own node under Erweitert).
@@ -951,10 +954,10 @@ function MainNode({
   }, [homeID]);
   useEffect(loadChildren, [loadChildren]);
   useTreeRefresh(loadChildren);
-  // Load the document for the site modal up front, so the edit-home
-  // entry works from the first render, not only after the context menu
-  // was opened once. The top page always stays locked, so its row shows
-  // neither a lock icon nor lock entries.
+  // Load the home's lock state (and the document for the site
+  // modal) up front, so the lock icon in the label and the
+  // edit-home entry are correct from the first render, not only
+  // after the context menu was opened once.
   useEffect(() => {
     if (!homeID) {
       return;
@@ -963,6 +966,7 @@ function MainNode({
     void getDocument(homeID)
       .then((doc) => {
         if (!cancelled) {
+          setHomeLocked(doc.locked);
           setHomeDoc(doc);
         }
       })
@@ -980,6 +984,21 @@ function MainNode({
   const openHome = () => {
     if (homeID) {
       openTab({ kind: "document", title: t("tree.home"), ref: homeID });
+    }
+  };
+
+  const toggleLock = async (subtree: boolean) => {
+    if (!homeID) return;
+
+    try {
+      // Get the current document to check its lock status
+      const doc = await getDocument(homeID);
+      await lockDocument(csrfToken ?? "", homeID, !doc.locked, subtree);
+      setHomeLocked(!doc.locked);
+      notifyTreeChanged();
+      onReload();
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.lock_failed") });
     }
   };
 
@@ -1023,19 +1042,23 @@ function MainNode({
             event.dataTransfer.effectAllowed = "copy";
           }}
           onDragEnd={endTreeDrag}
-          className="tree-label tree-main-label"
+          className={`tree-label tree-main-label${homeLocked ? " tree-locked" : ""}`}
           onClick={openHome}
           onContextMenu={(event) => {
             event.preventDefault();
             setMenu({ x: event.clientX, y: event.clientY });
             if (homeID) {
               void getDocument(homeID)
-                .then(setHomeDoc)
+                .then((doc) => {
+                  setHomeLocked(doc.locked);
+                  setHomeDoc(doc);
+                })
                 .catch(() => undefined);
             }
           }}
         >
           <Icon name="home" /> <span className="tree-node-name">{t("tree.home")}</span>
+          {homeLocked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
         <button
           type="button"
@@ -1091,6 +1114,23 @@ function MainNode({
               icon: "content_paste",
               disabled: clipboard == null,
               action: () => void pasteFromClipboard(csrfToken ?? "", "document", null),
+            },
+            { label: "", separator: true },
+            {
+              label: t("tree.lock"),
+              icon: "lock",
+              children: [
+                {
+                  label: homeLocked ? t("tree.unlock") : t("tree.lock"),
+                  icon: homeLocked ? "lock_open" : "lock",
+                  action: () => void toggleLock(false),
+                },
+                {
+                  label: homeLocked ? t("tree.unlock_subtree") : t("tree.lock_subtree"),
+                  icon: "lock",
+                  action: () => void toggleLock(true),
+                },
+              ],
             },
             { label: "", separator: true },
             {
