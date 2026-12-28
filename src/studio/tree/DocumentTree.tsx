@@ -908,6 +908,7 @@ function CreateDocumentModal({ parentID, parentPath, parentLanguage, siteID, ini
 // menu offers Anlegen, paste, lock/unlock and editing the home site
 // (domains, 404 pages). Other sites' home pages stay regular nodes.
 function MainNode({
+  homeID,
   onReload,
   homeIDs,
   homeSites,
@@ -915,6 +916,8 @@ function MainNode({
   locateAncestors,
   onLocateHandled,
 }: {
+  // The top page of the tree (see topDocumentID).
+  homeID: number | null;
   onReload: () => void;
   homeIDs: Set<number>;
   homeSites: Map<number, { id: number; isDefault: boolean; isEffectiveDefault: boolean }>;
@@ -928,20 +931,17 @@ function MainNode({
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const openTab = useOpenTab();
   const clipboard = useClipboardEntry("document");
-  const [sites, setSites] = useState<DocumentSite[]>([]);
-  // Lock state of the effective default home, refreshed when the
+  // Lock state of the top page, refreshed when the
   // context menu opens so its entries read lock/unlock like DocNode's.
   const [homeLocked, setHomeLocked] = useState(false);
-  // The effective default home document itself (for the site modal:
+  // The top page itself (for the site modal:
   // domains, 404 pages, default flag — same dialog as on the home
   // document's own node under Erweitert).
   const [homeDoc, setHomeDoc] = useState<Document | null>(null);
   const [siteModal, setSiteModal] = useState(false);
-  // The main node IS the effective default home (fixed root of the
-  // tree): its children render expanded underneath it like a
-  // DocNode's, instead of the home document appearing again as a
-  // separate node in the root list below.
-  const homeID = sites.find((row) => row.is_effective_default)?.root_document_id ?? null;
+  // The main node IS the top page (fixed root of the tree): its
+  // children render expanded underneath it like a DocNode's, instead
+  // of the page appearing again as a separate node in the list below.
   const [children, setChildren] = useState<Document[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const pageSize = useTreePageSize();
@@ -981,27 +981,19 @@ function MainNode({
   const isHomeTarget = homeID != null && locateID === homeID;
   const homeRef = useLocateTarget(isHomeTarget, locateAncestors, onLocateHandled);
 
-  const loadSites = useCallback(() => {
-    void listSites().then(setSites).catch(() => setSites([]));
-  }, []);
-  useEffect(loadSites, [loadSites]);
-  useTreeRefresh(loadSites);
-
   const openHome = () => {
-    const site = sites.find((row) => row.is_effective_default);
-    if (site?.root_document_id) {
-      openTab({ kind: "document", title: t("tree.home"), ref: site.root_document_id });
+    if (homeID) {
+      openTab({ kind: "document", title: t("tree.home"), ref: homeID });
     }
   };
 
   const toggleLock = async (subtree: boolean) => {
-    const site = sites.find((row) => row.is_effective_default);
-    if (!site?.root_document_id) return;
-    
+    if (!homeID) return;
+
     try {
       // Get the current document to check its lock status
-      const doc = await getDocument(site.root_document_id);
-      await lockDocument(csrfToken ?? "", site.root_document_id, !doc.locked, subtree);
+      const doc = await getDocument(homeID);
+      await lockDocument(csrfToken ?? "", homeID, !doc.locked, subtree);
       setHomeLocked(!doc.locked);
       notifyTreeChanged();
       onReload();
@@ -1042,9 +1034,8 @@ function MainNode({
           // source: dragging it sets the home document id so it
           // can be dropped into property/reference fields (the
           // tree's own move handlers reject home documents).
-          draggable={Boolean(sites.find((row) => row.is_effective_default)?.root_document_id)}
+          draggable={Boolean(homeID)}
           onDragStart={(event) => {
-            const homeID = sites.find((row) => row.is_effective_default)?.root_document_id;
             if (!homeID) return;
             endTreeDrag();
             event.dataTransfer.setData("text/tonkago-document", String(homeID));
@@ -1056,7 +1047,6 @@ function MainNode({
           onContextMenu={(event) => {
             event.preventDefault();
             setMenu({ x: event.clientX, y: event.clientY });
-            const homeID = sites.find((row) => row.is_effective_default)?.root_document_id;
             if (homeID) {
               void getDocument(homeID)
                 .then((doc) => {
@@ -1161,12 +1151,23 @@ function MainNode({
   );
 }
 
+// topDocumentID picks the page of the fixed first row: the page at "/".
+// The default website does not decide this, because its home page can sit
+// anywhere below and has its own row there.
+export function topDocumentID(roots: Pick<Document, "id" | "path">[], sites: Pick<DocumentSite, "root_document_id" | "root_path" | "is_effective_default">[]): number | null {
+  const top = roots.find((doc) => doc.path === "/")?.id ?? sites.find((site) => site.root_path === "/")?.root_document_id;
+  if (top != null) return top;
+  const home = sites.find((site) => site.is_effective_default)?.root_document_id;
+  return roots.some((doc) => doc.id === home) ? home ?? null : null;
+}
+
 export function DocumentTree() {
   const t = useT();
   const openTab = useOpenTab();
   const query = useSidebarSearch((state) => state.query);
   const pageSize = useTreePageSize();
   const [roots, setRoots] = useState<Document[]>([]);
+  const [topID, setTopID] = useState<number | null>(null);
   const [homeIDs, setHomeIDs] = useState<Set<number>>(new Set());
   const [homeSites, setHomeSites] = useState<Map<number, { id: number; isDefault: boolean; isEffectiveDefault: boolean }>>(new Map());
   const [results, setResults] = useState<QuickSearchHit[] | null>(null);
@@ -1210,15 +1211,12 @@ export function DocumentTree() {
   }, []);
 
   const load = useCallback(() => {
-    // The effective default site's home IS the MainNode (fixed root
-    // of the tree, expandable with its children), so exactly that
-    // one document is filtered out of the root list to avoid showing
-    // it twice. Every other home page (other sites' roots) stays a
-    // regular tree node with home icon and edit/remove-home in its
-    // context menu — filtering those out would make them and their
-    // subtrees unreachable, because MainNode only represents the
-    // effective default. allSettled keeps a failing /documents/sites
-    // from blanking the tree (roots then stay unfiltered).
+    // The top page IS the MainNode (fixed root of the tree, expandable
+    // with its children), so exactly that one document is filtered out
+    // of the root list to avoid showing it twice. Every other home page
+    // stays a regular tree node with home icon and edit/remove-home in
+    // its context menu. allSettled keeps a failing /documents/sites
+    // from blanking the tree.
     void Promise.allSettled([listRootDocuments(), listSites()]).then(([docsResult, sitesResult]) => {
       const sites = sitesResult.status === "fulfilled" ? sitesResult.value : null;
       if (sites) {
@@ -1234,8 +1232,9 @@ export function DocumentTree() {
       }
       if (docsResult.status === "fulfilled") {
         const docs = docsResult.value;
-        const effectiveRootID = sites?.find((site) => site.is_effective_default)?.root_document_id ?? null;
-        setRoots(effectiveRootID == null ? docs : docs.filter((doc) => doc.id !== effectiveRootID));
+        const top = topDocumentID(docs, sites ?? []);
+        setTopID(top);
+        setRoots(docs.filter((doc) => doc.id !== top));
       } else {
         setRoots([]);
       }
@@ -1287,7 +1286,7 @@ export function DocumentTree() {
       ) : (
         <SidebarSection title={t("tree.pages_section")} dirty={pagesDirty}>
           <ul>
-            <MainNode onReload={load} homeIDs={homeIDs} homeSites={homeSites} locateID={locateID} locateAncestors={locateAncestors} onLocateHandled={clearLocate} />
+            <MainNode homeID={topID} onReload={load} homeIDs={homeIDs} homeSites={homeSites} locateID={locateID} locateAncestors={locateAncestors} onLocateHandled={clearLocate} />
             {roots.map((document) => (
               <DocNode
                 key={document.id}
@@ -1300,7 +1299,7 @@ export function DocumentTree() {
                 onLocateHandled={clearLocate}
               />
             ))}
-            {/* The MainNode carries the effective default site's home
+            {/* The MainNode carries the top page
                 with its children; the empty state only applies when
                 there is no home node at all (no site configured). */}
             {roots.length === 0 && homeIDs.size === 0 && (
