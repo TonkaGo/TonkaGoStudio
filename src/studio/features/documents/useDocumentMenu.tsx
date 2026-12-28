@@ -94,7 +94,8 @@ export function useDocumentMenu(onChanged: () => void): { open: (document: Docum
     const lockLabel = doc.locked ? t("tree.unlock") : t("tree.lock");
     const lockIcon = doc.locked ? "lock_open" : "lock";
     const lock = (subtree: boolean) => void attempt(() => lockDocument(csrfToken ?? "", doc.id, !doc.locked, subtree), t("tree.lock_failed"));
-    items.push(
+    // The top page always stays locked.
+    if (doc.path !== "/") items.push(
       isFolder
         ? {
             label: lockLabel,
