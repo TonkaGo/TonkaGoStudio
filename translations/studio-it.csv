@@ -2420,3 +2420,4 @@ studio;thumbnails.mark_bottom-left;In basso a sinistra
 studio;thumbnails.mark_bottom-right;In basso a destra
 studio;editor.block_bounds;{name} richiede da {min} a {max} voci.
 studio;editor.block_after;Inserisci blocco dopo
+studio;editor.open_snippet;Apri snippet «{name}»

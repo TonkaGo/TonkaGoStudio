@@ -2420,3 +2420,4 @@ studio;thumbnails.mark_bottom-left;En bas à gauche
 studio;thumbnails.mark_bottom-right;En bas à droite
 studio;editor.block_bounds;{name} nécessite entre {min} et {max} entrées.
 studio;editor.block_after;Insérer un bloc après
+studio;editor.open_snippet;Ouvrir le snippet « {name} »

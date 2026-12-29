@@ -24,7 +24,7 @@ import type { WysiwygStyle } from "../../../api/documents";
 import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { BrickSettingsModal } from "./BrickSettingsModal";
 import toolbarURL from "./editorToolbar.css?url&no-inline";
-import { toolbarButton, editorIcon, editorMenuButton, iconFontURL } from "./editorChrome";
+import { attachFixedSnippet, toolbarButton, editorIcon, editorMenuButton, iconFontURL } from "./editorChrome";
 import type {
   AreaRule,
   BrickField,
@@ -37,7 +37,7 @@ import type {
 import { LinkEditModal, readLinkValues } from "./LinkEditModal";
 import { ImageEditableModal } from "./ImageEditableModal";
 import { useAuthStore } from "../../auth/authStore";
-import { useTabsStore } from "../../workspace/tabsStore";
+import { useOpenTab } from "../../workspace/tabRoutes";
 
 
 
@@ -92,6 +92,7 @@ export type { AreaRule, BrickField, BrickTypeView, IframeLayoutEditorHandle } fr
 export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(function IframeLayoutEditor(
   { documentId, areas, areaData, onChange, onEditableChange, onInvalidEditable, onPreviewRefresh, previewURL, reloadKey, brickTypes, editablesVisible, onAreaRules, emailPlaceholders }, ref,
 ) {
+  const openTab = useOpenTab();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const frameLoadedRef = useRef(false);
@@ -166,7 +167,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const openInternalTarget = async (kind: "document" | "asset", id: number) => {
     try {
       const path = kind === "document" ? (await getDocument(id)).path : (await getAsset(id)).path;
-      useTabsStore.getState().openTab({ kind, title: path.split("/").filter(Boolean).pop() ?? path, ref: id });
+      openTab({ kind, title: path.split("/").filter(Boolean).pop() ?? path, ref: id });
     } catch (error) {
       setLinkSelectionError(error instanceof Error ? error.message : t("documents.link_open_failed"));
     }
@@ -174,7 +175,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const openAssetTab = async (id: number) => {
     try {
       const asset = await getAsset(id);
-      useTabsStore.getState().openTab({
+      openTab({
         kind: "asset",
         title: asset.path || asset.filename,
         ref: id,
@@ -519,13 +520,13 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const scope = brickId
         ? doc.querySelector<HTMLElement>(`.tonkago-brick[data-brick-id="${CSS.escape(brickId)}"]`) ?? doc
         : doc;
-      const marker = scope.querySelector<HTMLElement>(`[data-tonkago-editable="${CSS.escape(name)}"]`);
+      const marker = scope.querySelector<HTMLElement>(`[data-tonkago-editable="${CSS.escape(name)}"]:not([data-tonkago-fixed-snippet])`);
       if (!marker) return;
       try {
         const sep = previewURL.includes("?") ? "&" : "?";
         const html = await (await fetch(`${previewURL}${sep}r=${Date.now()}`, { credentials: "include" })).text();
         const parsed = new DOMParser().parseFromString(html, "text/html");
-        const fresh = parsed.querySelector(`[data-tonkago-editable="${CSS.escape(name)}"]`);
+        const fresh = parsed.querySelector(`[data-tonkago-editable="${CSS.escape(name)}"]:not([data-tonkago-fixed-snippet])`);
         if (!fresh) return;
         const imported = doc.importNode(fresh, true) as HTMLElement;
         marker.replaceWith(imported);
@@ -1332,6 +1333,14 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return;
     }
 
+    if (kind === "core/snippet" && marker.dataset.tonkagoFixedSnippet === "true") {
+      const id = Number(value);
+      if (Number.isSafeInteger(id) && id > 0) {
+        attachFixedSnippet(marker, t("editor.open_snippet", { name }), () => void openInternalTarget("document", id));
+      }
+      return;
+    }
+
     if (kind === "core/snippet") {
       marker.style.position = "relative";
       marker.style.display = "block";
@@ -1769,11 +1778,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         /* Eye toggle: with the class on <html> every editable is
  outlined and labelled (Editor eye). Without it, fields
            stay quiet and only react on hover/focus. */
-        html.tonkago-editables-visible [data-tonkago-editable] > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu) {
+        html.tonkago-editables-visible [data-tonkago-editable]:not([data-tonkago-fixed-snippet]) > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu) {
           outline: 1px dashed #9aa3ab !important; outline-offset: 2px;
         }
-        html.tonkago-editables-visible [data-tonkago-editable]:hover > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu),
-        html.tonkago-editables-visible [data-tonkago-editable]:focus-within > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu) {
+        html.tonkago-editables-visible [data-tonkago-editable]:not([data-tonkago-fixed-snippet]):hover > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu),
+        html.tonkago-editables-visible [data-tonkago-editable]:not([data-tonkago-fixed-snippet]):focus-within > :not(.tonkago-brick-controls):not(.tonkago-toolbar):not(.tonkago-link-controls):not(.tonkago-inline-measure):not(.tonkago-editable-label):not(.tonkago-media-menu-btn):not(.tonkago-editor-icon-btn):not(.tonkago-media-menu) {
           outline-color: #b86828 !important;
         }
         html.tonkago-editables-visible [data-tonkago-editable].tonkago-editable-self {
@@ -1907,6 +1916,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     }
     const collectedRules: Record<string, AreaRule> = {};
     doc.querySelectorAll<HTMLElement>(".tonkago-area").forEach((areaEl) => {
+      if (areaEl.closest("[data-tonkago-fixed-snippet]")) return;
       const area = areaEl.getAttribute("data-area") ?? "";
       if (!areas.includes(area)) {
         return;

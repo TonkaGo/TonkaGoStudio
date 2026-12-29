@@ -288,3 +288,7 @@ Sign-in reads username and password through FormData on submit. Keep these field
 ## Repeated field controls
 
 The iframe loads editorToolbar.css as an external asset shared by bricks and blocks. editableBlock.ts binds the server-rendered rows, clones the inert template on insertion and registers child markers with the existing field widgets. Moving rows preserves their IDs and live nodes. A single change updates the ordered IDs and removes discarded row fields from the flat editable state.
+
+## Fixed snippet references
+
+Edit-mode markers with `data-tonkago-fixed-snippet` render a single open action around a read-only fragment. The iframe opens the referenced document through the Studio tab router. The page draft does not own the reference or its child fields. Regular snippet pickers retain their own selection and drop handlers.

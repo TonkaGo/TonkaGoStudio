@@ -158,7 +158,7 @@ export function attachBlockEditor(doc: Document, marker: HTMLElement, name: stri
       up: toolbarButton(doc, "move-up", t("common.move_up"), () => move(-1)),
       down: toolbarButton(doc, "move-down", t("common.move_down"), () => move(1)),
       remove: toolbarButton(doc, "close", t("common.remove"), () => {
-        const fields = Array.from(row.querySelectorAll<HTMLElement>("[data-tonkago-editable]"), field => field.dataset.tonkagoEditable ?? "");
+        const fields = Array.from(row.querySelectorAll<HTMLElement>("[data-tonkago-editable]:not([data-tonkago-fixed-snippet])"), field => field.dataset.tonkagoEditable ?? "");
         row.remove();
         rows.delete(id);
         buttons.delete(id);

@@ -41,3 +41,19 @@ export function toolbarButton(doc: Document, icon: string, title: string,
   element.addEventListener("click", () => handler(element));
   return element;
 }
+
+// A fixed reference belongs to the template or property, never to the page draft.
+export function attachFixedSnippet(marker: HTMLElement, title: string, open: () => void) {
+  // Embedded links and forms must not navigate the editing iframe.
+  for (const child of marker.children) {
+    if (!child.classList.contains("tonkago-editable-label")) child.setAttribute("inert", "");
+  }
+  marker.classList.add("tonkago-editable-self");
+  const button = editorMenuButton(marker.ownerDocument, { title, icon: "pencil" });
+  marker.append(button);
+  marker.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    open();
+  });
+}
