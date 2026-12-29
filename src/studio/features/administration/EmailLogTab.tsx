@@ -15,16 +15,26 @@ import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { useOpenTab } from "../../workspace/tabRoutes";
-import { ReloadButton } from "../../ui/ReloadButton";
+import { LogFooterTools } from "./LogFooterTools";
 import { EmailLogDetail, type EmailLogRow } from "./EmailLogDetail";
 
 const PAGE = 100;
+
+async function readPage(search: string, before?: number, signal?: AbortSignal) {
+  const params = new URLSearchParams({ limit: String(PAGE) });
+  if (search.trim()) params.set("q", search.trim());
+  if (before) params.set("before", String(before));
+  const response = await apiFetch(`/emails?${params}`, { signal });
+  const page = await response.json() as EmailLogRow[];
+  return { page, total: Number(response.headers.get("X-Total-Count") ?? page.length) };
+}
 
 export function EmailLogTab() {
   const t = useT();
   const openTab = useOpenTab();
   const [rows, setRows] = useState<EmailLogRow[]>([]);
   const [query, setQuery] = useState("");
+  const [applied, setApplied] = useState("");
   const [loading, setLoading] = useState(true);
 
   const [total, setTotal] = useState(0);
@@ -37,14 +47,11 @@ export function EmailLogTab() {
     const current = ++request.current;
     setLoading(true);
     try {
-      const params = new URLSearchParams({ limit: String(PAGE) });
-      if (search.trim()) params.set("q", search.trim());
-      if (before) params.set("before", String(before));
-      const response = await apiFetch(`/emails?${params.toString()}`);
-      const page = await response.json() as EmailLogRow[];
+      const { page, total } = await readPage(search, before);
       if (current !== request.current) return;
       setRows((known) => (before ? [...known, ...page] : page));
-      setTotal(Number(response.headers.get("X-Total-Count") ?? page.length));
+      setTotal(total);
+      setApplied(search);
     } catch (err) {
       if (current === request.current) pushErrorToast(messageOf(err));
     } finally {
@@ -119,13 +126,20 @@ export function EmailLogTab() {
       }
       footerLabel={t("emaillog.title")}
       footerInfo={
-        <ReloadButton onReload={load} />
+        <LogFooterTools
+          name="email-log"
+          columns={profile.columns}
+          disabled={loading || rows.length === 0 || query !== applied}
+          onReload={load}
+          pageSize={PAGE}
+          readPage={async (last, signal) => (await readPage(applied, last?.id, signal)).page}
+        />
       }
       footerActions={
         <>
           <span className="data-grid-status">{t("emaillog.shown", { shown: rows.length, total })}</span>
           {rows.length > 0 && rows.length < total && (
-            <StudioButton icon="expand_more" disabled={loading} onClick={() => void fetchPage(query, rows[rows.length - 1].id)}>
+            <StudioButton icon="expand_more" disabled={loading || query !== applied} onClick={() => void fetchPage(applied, rows[rows.length - 1].id)}>
               {t("emaillog.load_more")}
             </StudioButton>
           )}

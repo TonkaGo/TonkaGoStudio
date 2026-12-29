@@ -9,7 +9,7 @@ import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { DateTimePicker } from "../../ui/DateTimePicker";
 import { Icon } from "../../ui/Icon";
-import { ReloadButton } from "../../ui/ReloadButton";
+import { LogFooterTools } from "./LogFooterTools";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { pushErrorToast } from "../../ui/toastStore";
@@ -31,6 +31,17 @@ interface ErrorRow {
 const PAGE = 200;
 const emptyFilters = { search: "", level: "", from: "", to: "" };
 
+async function readPage(query: string, last?: ErrorRow, signal?: AbortSignal) {
+  const params = new URLSearchParams(query);
+  params.set("limit", String(PAGE));
+  if (last) {
+    params.set("before", last.last_seen);
+    params.set("before_id", String(last.id));
+  }
+  const { errors } = await apiJson<{ errors: ErrorRow[] | null }>(`/error-log?${params}`, { signal });
+  return errors ?? [];
+}
+
 export function ErrorLogTab() {
   const t = useT();
   const [rows, setRows] = useState<ErrorRow[]>([]);
@@ -42,21 +53,16 @@ export function ErrorLogTab() {
   const request = useRef(0);
   const load = useCallback((last?: ErrorRow) => {
     const id = ++request.current;
-    const params = new URLSearchParams(applied);
-    params.set("limit", String(PAGE));
-    if (last) {
-      params.set("before", last.last_seen);
-      params.set("before_id", String(last.id));
-    } else {
+    if (!last) {
       setRows([]);
       setMore(false);
     }
     setLoading(true);
-    void apiJson<{ errors: ErrorRow[] }>(`/error-log?${params}`)
-      .then(({ errors }) => {
+    void readPage(applied, last)
+      .then(list => {
         if (id !== request.current) return;
-        setRows(current => last ? [...current, ...errors] : errors);
-        setMore(errors.length === PAGE);
+        setRows(current => last ? [...current, ...list] : list);
+        setMore(list.length === PAGE);
       })
       .catch(err => { if (id === request.current) pushErrorToast(messageOf(err)); })
       .finally(() => { if (id === request.current) setLoading(false); });
@@ -127,7 +133,16 @@ export function ErrorLogTab() {
         </form>
       }
       footerLabel={t("errorlog.title")}
-      footerInfo={<ReloadButton onReload={() => load()} />}
+      footerInfo={
+        <LogFooterTools
+          name="error-log"
+          columns={profile.columns}
+          disabled={loading || rows.length === 0}
+          onReload={() => load()}
+          pageSize={PAGE}
+          readPage={(last, signal) => readPage(applied, last, signal)}
+        />
+      }
       footerActions={
         more ? (
           <button type="button" className="secondary" disabled={loading} onClick={() => load(rows.at(-1))}>

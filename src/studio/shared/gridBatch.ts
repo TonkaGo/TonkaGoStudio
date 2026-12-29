@@ -1,5 +1,5 @@
 // Shared grid helpers (editor-style Grid 2.0): sequential batch
-// deletes and client-side CSV export of the current page.
+// deletes and client-side CSV export of grid rows.
 import { t } from "../i18n";
 import { ApiError } from "../../api/client";
 
@@ -18,10 +18,15 @@ function csvCell(value: string): string {
   return value;
 }
 
-// exportCSV downloads the given rows as a CSV file.
+export function csvLines(rows: string[][]): string {
+  return rows.map(row => row.map(csvCell).join(";")).join("\r\n");
+}
+
 export function exportCSV(filename: string, headers: string[], rows: string[][]): void {
-  const lines = [headers, ...rows].map((row) => row.map(csvCell).join(";"));
-  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  downloadBlob(filename, new Blob(["\uFEFF", csvLines([headers, ...rows])], { type: "text/csv;charset=utf-8" }));
+}
+
+export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;

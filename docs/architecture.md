@@ -163,6 +163,15 @@ The user column falls back to the recorded ID. JSON is formatted on expansion.
 
 The event log uses the shared Studio catalog for recycle bin events. Explicit restore and purge successes use the success style. The common failure rule covers both failure events.
 
+## Log downloads
+
+The event, error and email logs share LogFooterTools in the action footer.
+Each download requests fresh pages with the applied filters and the grid's
+cursor rules. CSV uses the visible column profile and the asset grid's CSV
+escaping. JSON keeps the original list records. Email downloads never
+request message bodies, parameters or attachments. Closing the tab cancels
+the download. A failed page produces no partial file.
+
 ## Translation language filter
 
 The translation language filter uses StudioCheckbox. In tab content, a label with a direct checkbox child defaults to a horizontal row. The low-specificity rule lets grids and bundles override spacing. Ordinary fields keep their stacked layout and studio-switch keeps its own styles.
