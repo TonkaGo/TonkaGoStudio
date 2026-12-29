@@ -111,7 +111,7 @@ export type SortState = { key: string; dir: "asc" | "desc" } | null;
 
 const cellId = (rowKey: string, columnKey: string) => `${rowKey}\u0000${columnKey}`;
 
-function rawValue<R>(column: GridColumn<R>, row: R): unknown {
+export function rawValue<R>(column: GridColumn<R>, row: R): unknown {
   if (column.value) return column.value(row);
   return (row as Record<string, unknown>)[column.key];
 }
