@@ -1,3 +1,4 @@
+import { ReferenceInput } from "../../ui/ReferenceInput";
 import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
@@ -78,6 +79,13 @@ export function useGlobalThumbnailOptions(variants: ThumbnailResponsiveVariant[]
 }
 
 interface ThumbnailTransform {
+  asset_id?: number;
+  text?: string;
+  size?: number;
+  margin?: number;
+  opacity?: number;
+  position?: string;
+  shadow?: boolean;
   type: string;
   width?: number;
   height?: number;
@@ -86,6 +94,7 @@ interface ThumbnailTransform {
 }
 
 const transformLabels: Record<string, string> = {
+  watermark: "thumbnails.transform_watermark",
   cover: "thumbnails.transform_cover",
   resize: "thumbnails.transform_resize",
   scale_width: "thumbnails.transform_scale_width",
@@ -686,6 +695,66 @@ function AdvancedOptionsControls({
   );
 }
 
+const positions = ["top-left", "top-right", "center", "bottom-left", "bottom-right"];
+
+export function addThumbnailStep(steps: ThumbnailTransform[], type: string, width: number, height: number): ThumbnailTransform[] {
+  const last = steps[steps.length - 1];
+  if (type === "watermark") {
+    if (last?.type === type) return steps;
+    return [...steps, { type, text: "", size: 22, opacity: 75, position: "bottom-right", margin: 24, shadow: true }];
+  }
+  const step = { type, width, height };
+  return last?.type === "watermark" ? [...steps.slice(0, -1), step, last] : [...steps, step];
+}
+
+function WatermarkFields({ step, change }: {
+  step: ThumbnailTransform;
+  change: (patch: Partial<ThumbnailTransform>) => void;
+}) {
+  const t = useT();
+  const image = step.asset_id !== undefined;
+  return <>
+    <label>{t("thumbnails.mark_kind")}
+      <StudioSelect value={image ? "image" : "text"}
+        options={[{ value: "text", label: t("thumbnails.mark_text") }, { value: "image", label: t("thumbnails.mark_image") }]}
+        onChange={(kind) => change(kind === "image"
+          ? { asset_id: 0, text: undefined, size: 180, shadow: false }
+          : { asset_id: undefined, text: "", size: 22, shadow: true })} />
+    </label>
+    {image ? <div>
+      <span>{t("thumbnails.mark_image")}</span>
+      <ReferenceInput fixedKind="asset" ariaLabel={t("thumbnails.mark_image")}
+        value={step.asset_id ? String(step.asset_id) : ""}
+        onChange={(value) => change({ asset_id: Number(value) })} />
+      <small>{t("thumbnails.mark_limits")}</small>
+    </div> : <label>{t("thumbnails.mark_text")}
+      <StudioInput value={step.text ?? ""} maxLength={128}
+        onChange={(event) => change({ text: event.target.value })} />
+    </label>}
+    <label>{t(image ? "thumbnails.mark_width" : "thumbnails.mark_font")}
+      <StudioInput type="number" min="1" max={image ? 4096 : 128} value={step.size ?? 0}
+        onChange={(event) => change({ size: Number(event.target.value) })} />
+    </label>
+    <label>{t("thumbnails.mark_position")}
+      <StudioSelect value={step.position ?? "bottom-right"}
+        options={positions.map(value => ({ value, label: t(`thumbnails.mark_${value}`) }))}
+        onChange={(position) => change({ position })} />
+    </label>
+    <label>{t("thumbnails.mark_margin")}
+      <StudioInput type="number" min="0" max="2048" value={step.margin ?? 0}
+        onChange={(event) => change({ margin: Number(event.target.value) })} />
+    </label>
+    <label>{t("thumbnails.mark_opacity")}
+      <StudioInput type="number" min="1" max="100" value={step.opacity ?? 0}
+        onChange={(event) => change({ opacity: Number(event.target.value) })} />
+    </label>
+    {!image && <label>{t("thumbnails.mark_shadow")}
+      <StudioCheckbox checked={step.shadow ?? false} onChange={event => change({ shadow: event.target.checked })} />
+    </label>}
+  </>;
+}
+
+
 function TransformationsEditor({
   transformations,
   width,
@@ -719,10 +788,11 @@ function TransformationsEditor({
         <div className="thumbnail-transform" key={index}>
           <div className="thumbnail-transform-header">
             <strong>{transformLabels[step.type] ? t(transformLabels[step.type]) : step.type}</strong>
-            <StudioButton icon="arrow_upward" disabled={index === 0} onClick={() => moveStep(index, -1)} aria-label={t("thumbnails.step_up")} />
-            <StudioButton icon="arrow_downward" disabled={index === transformations.length - 1} onClick={() => moveStep(index, 1)} aria-label={t("thumbnails.step_down")} />
+            <StudioButton icon="arrow_upward" disabled={index === 0 || step.type === "watermark"} onClick={() => moveStep(index, -1)} aria-label={t("thumbnails.step_up")} />
+            <StudioButton icon="arrow_downward" disabled={index === transformations.length - 1 || transformations[index + 1]?.type === "watermark"} onClick={() => moveStep(index, 1)} aria-label={t("thumbnails.step_down")} />
             <StudioButton icon="close" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label={t("thumbnails.step_remove")} />
           </div>
+          {step.type === "watermark" && <WatermarkFields step={step} change={patch => changeStep(index, patch)} />}
           {["cover", "resize", "contain", "crop", "scale_width"].includes(step.type) && <label>{t("thumbnails.width")}
             <StudioInput type="number" min="1" max="8192" value={step.width ?? 0}
               onChange={(event) => changeStep(index, { width: Number(event.target.value) })} />
@@ -742,11 +812,11 @@ function TransformationsEditor({
       <label className="thumbnail-add-transform">{t("thumbnails.step_add")}
         <StudioSelect value="" onChange={(selectedValue) => {
           const type = selectedValue;
-          if (type) onChange([...transformations, { type, width, height }]);
+          if (type) onChange(addThumbnailStep(transformations, type, width, height));
         }}
           options={[
             { value: "", label: t("thumbnails.pick_transform") },
-            ...Object.entries(transformLabels).map(([type, label]) => ({ value: type, label: t(label) })),
+            ...Object.entries(transformLabels).filter(([key]) => key !== "watermark" || !transformations.some(step => step.type === key)).map(([type, label]) => ({ value: type, label: t(label) })),
           ]}
         />
       </label>

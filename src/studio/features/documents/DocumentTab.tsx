@@ -581,12 +581,14 @@ export function DocumentTab({ documentId }: Props) {
   };
 
   // patchFlatEditable merges one field change from the iframe editor.
-  const patchFlatEditable = (name: string, type: string, patch: Record<string, unknown>) => {
+  const patchFlatEditable = (name: string, type: string, patch: Record<string, unknown>, removed: string[] = []) => {
     editableRevisionRef.current++;
     setFlatEditables((current) => {
       const existing = current[name];
       const row = existing ?? { name, type, data: {} };
-      return { ...current, [name]: { ...row, type, data: { ...row.data, ...patch } } };
+      const next = { ...current, [name]: { ...row, type, data: { ...row.data, ...patch } } };
+      for (const key of removed) delete next[key];
+      return next;
     });
     setDirty(tabKey, true);
     const validationMessage = editorRef.current?.validateEditables(false) ?? null;

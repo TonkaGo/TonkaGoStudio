@@ -2402,3 +2402,22 @@ studio;maintenance.text_hint;Empty fields show a standard text.
 studio;maintenance.banner_all;All websites are locked for visitors.
 studio;maintenance.banner_sites;Locked for visitors: {names}
 studio;maintenance.open_settings;Open settings
+studio;thumbnails.transform_watermark;Watermark
+studio;thumbnails.mark_kind;Type
+studio;thumbnails.mark_text;Text
+studio;thumbnails.mark_image;Image
+studio;thumbnails.mark_width;Max. width (px)
+studio;thumbnails.mark_font;Font size (px)
+studio;thumbnails.mark_limits;PNG, JPEG, WebP · 8 MiB · 4096 × 4096 px
+studio;thumbnails.mark_position;Position
+studio;thumbnails.mark_margin;Inset (px)
+studio;thumbnails.mark_opacity;Opacity (%)
+studio;thumbnails.mark_shadow;Text shadow
+studio;thumbnails.mark_top-left;Top left
+studio;thumbnails.mark_top-right;Top right
+studio;thumbnails.mark_center;Center
+studio;thumbnails.mark_bottom-left;Bottom left
+studio;thumbnails.mark_bottom-right;Bottom right
+studio;editor.block_bounds;{name} requires {min} to {max} entries.
+studio;editor.block_after;Insert block after
+studio;editor.open_snippet;Open snippet {name}

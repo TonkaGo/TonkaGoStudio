@@ -79,6 +79,7 @@ Server-State deliberately **doesn’t** get into a global cache: data is loaded 
 ## 4. API layer
 
 - The thumbnail editor sends general output options, group and description as well as media query variants with optional own transformation lists to the thumbnail API. Without own list, the default list is adopted; an empty list gets the original size at 1× in pipeline mode. Previous size/mode configurations are converted into transformations for the editor when loaded and variant overrides of global options including quality are removed in the database. These changes are only adopted when stored. Responsive sources are output for image editing and image bricks in the `<picture>` element. Both use the same server-side renderer and asset metadata for alt text/title; a set editable alt text takes precedence over the asset alt text.
+- Add **Watermark** as the final thumbnail transformation. Choose text with optional shadow or pick an image asset (PNG, JPEG or WebP up to 8 MiB and 4096 × 4096). Choose a corner or centre, set the inset, opacity and font size or maximum logo width. An independent media variant has its own list. Removing the step disables it.
 - **`api/client.ts`** is the control center: `apiFetch`/`apiJson` with `credentials: "include"`, `X-CSRF-Token` header (from `authStore`), `ApiError` (status/code/message/fields) and 401 → `tonkago:unauthorized`.
 - **Home Pages:** The page tree edits a separate site with main domain and additional domains for each home page; error pages can be assigned via the document tree or document selection. Internal link documents remain relative within a site and use their main domain for other sites, if available. The default home page is selectable. Without selection, the first home page in the document tree applies.
 - **Per domain one wrapper module** in `src/api/`: `documents.ts`, `assets.ts`, `roles.ts`, `fieldcollections.ts`, `search.ts`, ... Each exported typed function; raw responses with status access go through `apiRaw` (e.g. data loss handling at the class save).
@@ -283,3 +284,11 @@ Redirect targets keep the link and edit action separate. The pencil sends a Data
 Sign-in reads username and password through FormData on submit. Keep these fields uncontrolled so asynchronous options and translations preserve autofill even without input events. Other password editors still use controlled values.
 
 **Suggestions for images:** Bundles add a tool with `registerAssetTextTool` (Core `Integration.AssetTextTools`). `AssetSuggestDialog` sends one request when it opens. `assetSuggestions.ts` accepts only known languages, fields and tags. Texts go into the metadata form, chosen tags are assigned at once.
+
+## Repeated field controls
+
+The iframe loads editorToolbar.css as an external asset shared by bricks and blocks. editableBlock.ts binds the server-rendered rows, copies the inert template on insertion, replaces its ID placeholder and registers child markers with the existing field widgets. Moving rows preserves their IDs and live nodes. A single change updates the ordered IDs and removes discarded row fields from the flat editable state.
+
+## Fixed snippet references
+
+Edit-mode markers with `data-tonkago-fixed-snippet` render a single open action around a read-only fragment. The iframe opens the referenced document through the Studio tab router. The page draft does not own the reference or its child fields. Regular snippet pickers retain their own selection and drop handlers.
