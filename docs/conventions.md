@@ -107,6 +107,13 @@ after a change in this tab, another tab or by another user, waits while a
 cell is edited, and waits while `paused` is set (rows are selected).
 An embedded object list fills its panel; all other panels keep their padding.
 
+## Lists that load while scrolling
+
+Put `ui/LoadMore` below a list that the server returns in parts (event, email and
+error log). It loads the next part shortly before the end comes into view. Pass
+the key of the last entry as `cursor`. After an error it waits for a click or for
+the user to scroll back.
+
 ## Grid filters and bulk edits
 
 `GridFilterControl` provides the filter button, the dialog and the saved
@@ -134,6 +141,8 @@ more than 500 entries. Brick settings use it with `"display": "select"`.
 Use `uiAlert`, `uiPrompt` and `uiConfirm` from `ui/dialogs` for queued dialogs. For deletion, call `await uiConfirmDelete(message, optionalTitle)` and return early on cancellation. Keep the localized, element-specific warning, permissions and mutation in the caller. The shared host provides a translated action, warning icon, destructive button and initial focus on Cancel. Custom dialogs use `Modal` and can mark the preferred focus target with `data-modal-autofocus`.
 
 `useMenuNavigation` handles the tree and grid context menus, profile menu, element copy menu and standard footer menu. Attach the ref to a menu or its wrapper with a trigger button. Use enabled buttons with `role="menuitem"`. Place a nested menu after its trigger with `aria-haspopup="menu"` and `aria-expanded`. The hook skips headings, separators and disabled actions. It handles outside clicks, arrow keys, Home, End, Escape and Tab. Keep permission checks in the code that supplies menu actions.
+
+Use `ui/SplitButton` for a main action with a few related ones, such as **Save & Publish** with **Unpublish** in the page and object editors. The arrow opens the menu upwards. Pass only the entries that apply now; without entries it is a normal button. It shares the entries and the keyboard control with `FooterMoreMenu`.
 
 The document editor retains its portal-based cascade because its panels live outside the trigger wrapper. The shared hook expects a single DOM subtree. Open `tests/dialogs-menus-browser.html` via Vite to exercise focus, cancellation, prompt submission and nested menus without changing content.
 

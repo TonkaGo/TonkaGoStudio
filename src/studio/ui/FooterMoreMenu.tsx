@@ -23,7 +23,7 @@ interface MenuProps {
 
 // The browser top layer avoids clipping in scrollable panels. The submenu
 // stays next to its trigger in the DOM for keyboard and outside-click handling.
-function MenuLevel({ items, close, nested = false }: Pick<MenuProps, "items"> & { close: () => void; nested?: boolean }) {
+export function MenuLevel({ items, close, nested = false }: Pick<MenuProps, "items"> & { close: () => void; nested?: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
