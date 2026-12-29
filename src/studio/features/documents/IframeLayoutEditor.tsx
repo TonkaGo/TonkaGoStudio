@@ -1364,17 +1364,24 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       clear.append(editorIcon(doc, "delete"), doc.createTextNode(t("editor.clear")));
       clear.setAttribute("aria-label", t("editor.snippet_remove"));
       menu.append(choose, clear);
-      let documentID = value;
+      // The server rendered the saved snippet. It is a read-only preview and
+      // only valid until another snippet is chosen or the field is cleared.
+      const preview = doc.createElement("div");
+      preview.setAttribute("inert", "");
+      preview.append(...[...marker.childNodes].filter((node) =>
+        !(node instanceof HTMLElement && node.classList.contains("tonkago-editable-label"))));
+      // Without a visible target the server only prints the ID, like the status line.
+      const hasPreview = preview.textContent?.trim() !== `Snippet #${value}`;
       const show = (id: string) => {
-        documentID = id;
         marker.setAttribute("data-tonkago-value", id);
         const empty = !id;
         zone.hidden = !empty;
+        preview.hidden = empty || id !== value || !hasPreview;
         status.hidden = empty;
         status.textContent = id ? `Snippet #${id}` : t("editor.snippet_none");
         clear.disabled = empty;
       };
-      show(documentID);
+      show(value);
       const openSnippetSelector = () => {
         setSnippetSelectionError(null);
         const selection = { onPick: (id: number) => {
@@ -1430,12 +1437,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         event.stopPropagation();
         menu.dataset.open = menu.dataset.open === "true" ? "false" : "true";
       });
-      // Drop the server-rendered "Snippet #id" text node: the status
-      // line below shows the same information (no duplication).
-      [...marker.childNodes].forEach((node) => {
-        if (node.nodeType === Node.TEXT_NODE) node.remove();
-      });
-      marker.append(zone, status, menuBtn, menu);
+      marker.append(zone, preview, status, menuBtn, menu);
       return;
     }
 
