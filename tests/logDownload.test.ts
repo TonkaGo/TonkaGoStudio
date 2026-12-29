@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { csvLines } from "../src/studio/shared/gridBatch";
 import { logDownload, type LogSource } from "../src/studio/features/administration/logDownload";
 
 const rows = [
@@ -47,4 +48,14 @@ test("an error, repeated cursor or cancellation never returns a partial download
     controller.abort();
     return rows;
   })).rejects.toThrow();
+});
+
+test("CSV neutralizes formula prefixes and keeps separators inside the field", () => {
+  for (const start of ["=", "+", "-", "@", "＝", "＋", "－", "＠", "  =", "\u00a0@"]) {
+    expect(csvLines([[start + "1"]])).toBe("'" + start + "1");
+  }
+  for (const start of ["\n", "\r", "\t"]) {
+    expect(csvLines([[start + "1"]])).toBe("\"'" + start + "1\"");
+  }
+  expect(csvLines([["a,=1", "b;=1", 'c";=1']])).toBe('"a,=1";"b;=1";"c"";=1"');
 });
