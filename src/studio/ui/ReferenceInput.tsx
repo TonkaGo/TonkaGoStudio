@@ -49,6 +49,12 @@ export interface ReferenceInputProps {
   fixedKind?: ElementSelectorKind;
   disabled?: boolean;
   ariaLabel?: string;
+  // Limits documents to these types, folders are refused too.
+  documentTypes?: string[];
+  // Shown while nothing is selected.
+  emptyLabel?: string;
+  // Replaces the own dialog, for pages inside a bundle iframe.
+  pickElement?: (kinds: ElementSelectorKind[], documentTypes?: string[]) => Promise<ReferenceValue | null>;
 }
 
 const ALL_KINDS: ElementSelectorKind[] = ["document", "asset", "object"];
@@ -86,7 +92,7 @@ function serializeReferences(references: ReferenceValue[], multiple: boolean, as
   return multiple ? JSON.stringify(references) : references.length > 0 ? JSON.stringify(references[0]) : "";
 }
 
-async function resolveReference(ref: ReferenceValue, field?: ClassField): Promise<string> {
+async function resolveReference(ref: ReferenceValue, field?: ClassField, documentTypes?: string[]): Promise<string> {
   const assetField = field?.type === "asset" || field?.type === "assets";
   if (assetField && ref.type !== "asset") throw new Error(t("selector.assets_only_field"));
   if (!assetField && field?.allowed?.length && !field.allowed.includes(ref.type)) throw new Error(t("selector.kind_not_allowed"));
@@ -99,6 +105,7 @@ async function resolveReference(ref: ReferenceValue, field?: ClassField): Promis
   }
   if (ref.type === "document") {
     const document = await getDocument(ref.id);
+    if (documentTypes?.length && !documentTypes.includes(document.type)) throw new Error(t("selector.document_type_not_allowed"));
     if (document.type === "folder") return document.path;
     if (field?.allowed_document_types?.length && !field.allowed_document_types.includes(document.type)) throw new Error(t("selector.document_type_not_allowed"));
     return document.path;
@@ -129,6 +136,9 @@ export function ReferenceInput({
   fixedKind,
   disabled = false,
   ariaLabel,
+  documentTypes,
+  emptyLabel,
+  pickElement,
 }: ReferenceInputProps) {
   const t = useT();
   const assetField = field?.type === "asset" || field?.type === "assets";
@@ -212,7 +222,7 @@ export function ReferenceInput({
     const pick = ++latestPick.current;
     onResolving?.(true);
     try {
-      const path = await resolveReference(ref, field);
+      const path = await resolveReference(ref, field, documentTypes);
       if (editablePath) {
         if (pick === latestPick.current && path.startsWith("/")) onChange?.(path);
         return;
@@ -309,11 +319,21 @@ export function ReferenceInput({
     void chooseRef.current({ type: kind, id });
   };
 
+  const pick = () => {
+    if (!pickElement) {
+      setOpen(true);
+      return;
+    }
+    pickElement(kinds, documentTypes)
+      .then((ref) => { if (ref) void chooseRef.current(ref); })
+      .catch((err) => pushErrorToast(messageOf(err)));
+  };
+
   const assetTypes = assetField ? field?.allowed : field?.allowed_asset_types;
   const filters = {
     types: {
       asset: assetTypes?.length ? [...new Set([...assetTypes, "folder"])] : ["image", "document", "video", "audio", "other", "folder"],
-      document: field?.allowed_document_types?.length ? [...new Set([...field.allowed_document_types, "folder"])] : ["document", "snippet", "link", "email", "folder"],
+      document: documentTypes?.length ? documentTypes : field?.allowed_document_types?.length ? [...new Set([...field.allowed_document_types, "folder"])] : ["document", "snippet", "link", "email", "folder"],
       object: ["object", "folder"],
     },
     classes: field?.allowed_classes,
@@ -348,9 +368,9 @@ export function ReferenceInput({
           />
         ) : references.length === 0 ? (
           <span className="reference-input-empty">
-            {fixedKind
+            {emptyLabel ?? (fixedKind
               ? t("extras.property_reference_id", { kind: t(KIND_LABEL_KEYS[fixedKind]) })
-              : t("selector.drag_hint")}
+              : t("selector.drag_hint"))}
           </span>
         ) : (
           <TokenListField
@@ -364,7 +384,7 @@ export function ReferenceInput({
             }))}
             onRemove={remove}
             onReorder={(from, to) => emit(moveToken(references, from, to))}
-            onAdd={() => setOpen(true)}
+            onAdd={pick}
             addLabel={t("selector.pick_element")}
           />
         )}
@@ -375,7 +395,7 @@ export function ReferenceInput({
         disabled={disabled || !!parseError || kinds.length === 0}
         aria-label={editablePath ? t("selector.pick_element") : ariaLabel ?? t("selector.pick_element")}
         title={t("selector.pick_element")}
-        onClick={() => setOpen(true)}
+        onClick={pick}
       >
         <Icon name="add_link" aria-hidden />
       </button>
