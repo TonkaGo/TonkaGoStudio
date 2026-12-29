@@ -110,6 +110,7 @@ studio;collections.select_hint;Selecciona una colección de campos a la izquierd
 studio;collections.tab_title;Colección de campos {second}
 studio;collections.title;Colecciones de campos
 studio;collections.undefined_type;La colección de campos «{type}» ya no está definida.
+studio;common.load_more;Cargar más
 studio;common.actions;Acciones
 studio;common.add;Añadir
 studio;common.all;Todos
@@ -258,6 +259,7 @@ studio;documents.required_missing;El campo obligatorio «{name}» debe rellenars
 studio;documents.restore_version_confirm;¿Restaurar la versión {number} ({kind}) como borrador de trabajo?
 studio;documents.restored_draft_updated;Versión {version} restaurada — borrador actualizado.
 studio;documents.restored_keep_newer;Versión {version} restaurada. Los cambios más recientes se conservan y pueden sobrescribir el borrador restaurado.
+studio;documents.more_publish_actions;Más acciones de publicación
 studio;documents.save_draft;Guardar borrador
 studio;documents.save_link;Guardar enlace
 studio;documents.save_settings_first;Guarda primero los ajustes de documento modificados.
@@ -350,7 +352,6 @@ studio;eventlog.data;Datos
 studio;eventlog.origin;Origen
 studio;eventlog.filter;Filtrar eventos
 studio;eventlog.filter_placeholder;Nombre del evento, p. ej. document.* (Intro)
-studio;eventlog.load_more;Cargar más
 studio;eventlog.subscribers;Suscriptores
 studio;eventlog.pending;{count} pendientes
 studio;eventlog.none_yet;Aún no hay eventos.
@@ -595,7 +596,6 @@ studio;objects.quantity_unit;Unidad
 studio;objects.quantity_value;Valor
 studio;objects.reset_inheritance;Restaurar herencia
 studio;objects.root_option;– Raíz –
-studio;objects.save_first;Guarda primero los cambios.
 studio;objects.search_placeholder;Buscar (clave/ruta/contenido) …
 studio;objects.sections;Secciones de objetos
 studio;objects.select_row;Seleccionar {key}
@@ -608,7 +608,6 @@ studio;objects.type_label;Tipo de objeto
 studio;objects.type_object;Objeto
 studio;objects.unsaved_suffix;· Cambios sin guardar
 studio;objects.version_saved;Versión {version} guardada.
-studio;objects.withdraw;Retirar
 studio;objects.withdrawn_version;Retirado (versión {version}).
 studio;plugins.landing_hint;Selecciona una entrada en la columna de la izquierda o crea una nueva allí.
 studio;plugins.module_not_loaded;Módulo no cargado.
@@ -1980,7 +1979,6 @@ studio;emaillog.no_content;No hay contenido guardado de este correo (entrada ant
 studio;emaillog.no_params;No se pasaron parámetros.
 studio;emaillog.masked_hint;Las contraseñas, los tokens y los enlaces de un solo uso se sustituyen por •••.
 studio;emaillog.shown;{shown} de {total} entradas
-studio;emaillog.load_more;Cargar más
 studio;settings.kind_emails;Correos
 studio;settings.emails_retention_hint;Correos: cantidad de correos en el registro (predeterminado 100 000). Deja los días vacíos para limitar solo por cantidad.
 studio;settings.mail_from;Remitente de los correos

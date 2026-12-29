@@ -1,0 +1,9 @@
+@use "../variables" as *;
+@use "../mixins" as *;
+
+// End of a list that loads by itself (ui/LoadMore).
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--tonkago-space-3);
+}

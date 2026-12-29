@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiJson } from "../../../api/client";
 import { messageOf } from "../../shared/messages";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { LoadMore } from "../../ui/LoadMore";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { DateTimePicker } from "../../ui/DateTimePicker";
@@ -193,15 +194,7 @@ export function EventLogTab() {
           readPage={(last, signal) => readPage(applied, last, signal)}
         />
       }
-      footerActions={
-        more ? (
-          <button type="button" className="secondary" disabled={loading} onClick={() => load(rows.at(-1))}>
-            {t("eventlog.load_more")}
-          </button>
-        ) : (
-          <span className="data-grid-status">{t("common.entries_count", { count: rows.length })}</span>
-        )
-      }
+      footerActions={<span className="data-grid-status">{t("common.entries_count", { count: rows.length })}</span>}
     >
       {isAdmin && subscribers.length > 0 && (
         <div className="event-log-subscribers" aria-label={t("eventlog.subscribers")}>
@@ -234,6 +227,7 @@ export function EventLogTab() {
           </div>
         }
       />
+      <LoadMore more={more} loading={loading} cursor={rows.at(-1)?.id} onLoad={() => load(rows.at(-1))} />
     </AdminWorkspace>
   );
 }

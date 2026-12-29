@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../../api/client";
 import { messageOf } from "../../shared/messages";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { LoadMore } from "../../ui/LoadMore";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
@@ -135,16 +136,7 @@ export function EmailLogTab() {
           readPage={async (last, signal) => (await readPage(applied, last?.id, signal)).page}
         />
       }
-      footerActions={
-        <>
-          <span className="data-grid-status">{t("emaillog.shown", { shown: rows.length, total })}</span>
-          {rows.length > 0 && rows.length < total && (
-            <StudioButton icon="expand_more" disabled={loading || query !== applied} onClick={() => void fetchPage(applied, rows[rows.length - 1].id)}>
-              {t("emaillog.load_more")}
-            </StudioButton>
-          )}
-        </>
-      }
+      footerActions={<span className="data-grid-status">{t("emaillog.shown", { shown: rows.length, total })}</span>}
     >
       <DataGrid
         ariaLabel={t("emaillog.title")}
@@ -165,6 +157,8 @@ export function EmailLogTab() {
           </div>
         }
       />
+      <LoadMore more={rows.length > 0 && rows.length < total && query === applied} loading={loading} cursor={rows.at(-1)?.id}
+        onLoad={() => void fetchPage(applied, rows.at(-1)?.id)} />
       {openId !== null && (
         <EmailLogDetail
           key={openId}

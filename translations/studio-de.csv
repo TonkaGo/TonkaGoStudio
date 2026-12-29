@@ -110,6 +110,7 @@ studio;collections.select_hint;Wähle links eine Feldsammlung aus oder lege eine
 studio;collections.tab_title;Feldsammlung {second}
 studio;collections.title;Feldsammlungen
 studio;collections.undefined_type;Feldsammlung „{type}“ ist nicht (mehr) definiert.
+studio;common.load_more;Mehr laden
 studio;common.actions;Aktionen
 studio;common.add;Hinzufügen
 studio;common.all;Alle
@@ -258,6 +259,7 @@ studio;documents.required_missing;Das Pflichtfeld „{name}“ muss ausgefüllt 
 studio;documents.restore_version_confirm;Version {number} ({kind}) als Arbeitsentwurf wiederherstellen?
 studio;documents.restored_draft_updated;Version {version} wiederhergestellt – Entwurf aktualisiert.
 studio;documents.restored_keep_newer;Version {version} wiederhergestellt. Neuere Änderungen bleiben erhalten und können den wiederhergestellten Entwurf überschreiben.
+studio;documents.more_publish_actions;Weitere Aktionen zur Veröffentlichung
 studio;documents.save_draft;Entwurf speichern
 studio;documents.save_link;Link speichern
 studio;documents.save_settings_first;Bitte speichern Sie zuerst die geänderten Dokumenteinstellungen.
@@ -350,7 +352,6 @@ studio;eventlog.data;Daten
 studio;eventlog.origin;Auslöser
 studio;eventlog.filter;Ereignisse filtern
 studio;eventlog.filter_placeholder;Ereignisname, z. B. document.* (Enter)
-studio;eventlog.load_more;Mehr laden
 studio;eventlog.subscribers;Abonnenten
 studio;eventlog.pending;{count} offen
 studio;eventlog.none_yet;Noch keine Ereignisse.
@@ -595,7 +596,6 @@ studio;objects.quantity_unit;Einheit
 studio;objects.quantity_value;Wert
 studio;objects.reset_inheritance;Vererbung wiederherstellen
 studio;objects.root_option;– Wurzel –
-studio;objects.save_first;Bitte zuerst die Änderungen speichern.
 studio;objects.search_placeholder;Suchen (Schlüssel/Pfad/Inhalt) …
 studio;objects.sections;Objektbereiche
 studio;objects.select_row;{key} auswählen
@@ -608,7 +608,6 @@ studio;objects.type_label;Objekttyp
 studio;objects.type_object;Objekt
 studio;objects.unsaved_suffix;· Ungespeicherte Änderungen
 studio;objects.version_saved;Version {version} gespeichert.
-studio;objects.withdraw;Zurückziehen
 studio;objects.withdrawn_version;Zurückgezogen (Version {version}).
 studio;plugins.landing_hint;Wähle einen Eintrag in der linken Spalte oder lege dort einen neuen an.
 studio;plugins.module_not_loaded;Modul nicht geladen.
@@ -2029,7 +2028,6 @@ studio;emaillog.no_content;Für diese E-Mail ist kein Inhalt gespeichert (älter
 studio;emaillog.no_params;Es wurden keine Parameter übergeben.
 studio;emaillog.masked_hint;Passwörter, Tokens und Einmal-Links sind durch ••• ersetzt.
 studio;emaillog.shown;{shown} von {total} Einträgen
-studio;emaillog.load_more;Weitere laden
 studio;settings.kind_emails;E-Mails
 studio;settings.emails_retention_hint;E-Mails: Anzahl der E-Mails im E-Mail-Log (Standard 100 000). Tage leer lassen, um nur nach Anzahl zu begrenzen.
 studio;settings.mail_from;Absender für E-Mails

@@ -7,6 +7,7 @@ import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { LoadMore } from "../../ui/LoadMore";
 import { DateTimePicker } from "../../ui/DateTimePicker";
 import { Icon } from "../../ui/Icon";
 import { LogFooterTools } from "./LogFooterTools";
@@ -143,15 +144,7 @@ export function ErrorLogTab() {
           readPage={(last, signal) => readPage(applied, last, signal)}
         />
       }
-      footerActions={
-        more ? (
-          <button type="button" className="secondary" disabled={loading} onClick={() => load(rows.at(-1))}>
-            {t("eventlog.load_more")}
-          </button>
-        ) : (
-          <span className="data-grid-status">{t("common.entries_count", { count: rows.length })}</span>
-        )
-      }
+      footerActions={<span className="data-grid-status">{t("common.entries_count", { count: rows.length })}</span>}
     >
       <DataGrid
         ariaLabel={t("errorlog.title")}
@@ -168,6 +161,7 @@ export function ErrorLogTab() {
           </div>
         }
       />
+      <LoadMore more={more} loading={loading} cursor={rows.at(-1)?.id} onLoad={() => load(rows.at(-1))} />
     </AdminWorkspace>
   );
 }

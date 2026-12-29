@@ -1,3 +1,4 @@
+import { SplitButton } from "../../ui/SplitButton";
 import { StudioButton } from "../../ui/StudioButton";
 import { workingData } from "./objectWorkingData";
 import { StudioCheckbox, StudioField, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
@@ -316,6 +317,11 @@ export function ObjectTab({ objectId }: Props) {
     },
   } : null;
 
+  const storeDraft = (base: number) => detail?.inheritance && definition
+    ? api.saveInheritedObject(csrfToken ?? "", objectId,
+        buildInheritedOverrides(definition, state.data, localizedData, ownOverrides, changedOverrides), base)
+    : api.saveObject(csrfToken ?? "", objectId, buildData(), base);
+
   // save stores a draft version and returns its number (null: not saved).
   const save = async (): Promise<number | null> => {
     setBusy(true);
@@ -345,10 +351,7 @@ export function ObjectTab({ objectId }: Props) {
         window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
         return null;
       }
-      const result = detail?.inheritance && definition
-        ? await api.saveInheritedObject(csrfToken ?? "", objectId,
-            buildInheritedOverrides(definition, state.data, localizedData, ownOverrides, changedOverrides), baseVersion)
-        : await api.saveObject(csrfToken ?? "", objectId, buildData(), baseVersion);
+      const result = await storeDraft(baseVersion);
       useToastStore.getState().push(
         result.skipped_duplicate
           ? t("objects.no_changes")
@@ -377,15 +380,12 @@ export function ObjectTab({ objectId }: Props) {
   };
 
   const publish = async (action: "publish" | "unpublish") => {
-    // Publishing includes what is in the form, like for pages and assets.
+    // Both include what is in the form, like for pages.
     let version = baseVersion;
-    if (isDirty && action === "publish") {
+    if (isDirty) {
       const saved = await save();
       if (saved === null) return;
       version = saved;
-    } else if (isDirty && detail?.inheritance) {
-      pushErrorToast(t("objects.save_first"));
-      return;
     }
     setBusy(true);
    ;
@@ -400,6 +400,15 @@ export function ObjectTab({ objectId }: Props) {
           : t("objects.withdrawn_version", { version: result.version }),
         "success",
       );
+      if (action === "unpublish") {
+        setPublished(false);
+        setBaseVersion(result.version);
+        // The server continues with the published content. Store the draft
+        // of the editor again; equal content adds no version.
+        setDirty(activeKey, true);
+        await storeDraft(result.version);
+        setDirty(activeKey, false);
+      }
       const refreshed = await api.getObject(objectId);
       setDetail(refreshed);
       setBaseVersion(refreshed.versions[0]?.number ?? 0);
@@ -539,9 +548,6 @@ export function ObjectTab({ objectId }: Props) {
           })),
         }]
       : []),
-    ...(!isCreate && published
-      ? [{ label: t("objects.withdraw"), icon: "unpublished", onClick: () => void publish("unpublish") }]
-      : []),
     ...(canAdminMode
       ? [{
           label: adminMode ? t("objects.admin_mode_off") : t("objects.admin_mode_on"),
@@ -612,13 +618,15 @@ export function ObjectTab({ objectId }: Props) {
           {isDirty && <span>{t("objects.unsaved_suffix")}</span>}
         </>}
       >
-          <button type="button" className={isCreate ? "primary" : undefined} disabled={busy} onClick={() => void save()}>
-            <Icon name="save" aria-hidden /> {isCreate ? t("common.create") : t("documents.save_draft")}
-          </button>
+          <StudioButton icon="save" variant={isCreate ? "primary" : undefined} disabled={busy} onClick={() => void save()}>
+            {isCreate ? t("common.create") : t("documents.save_draft")}
+          </StudioButton>
           {!isCreate && (
-            <StudioButton icon="publish" variant="primary" disabled={busy} onClick={() => void publish("publish")}>
+            <SplitButton icon="publish" variant="primary" disabled={busy} onClick={() => void publish("publish")}
+              menuLabel={t("documents.more_publish_actions")}
+              items={published ? [{ label: t("tree.unpublish"), icon: "unpublished", onClick: () => void publish("unpublish") }] : []}>
               {t("documents.save_and_publish")}
-            </StudioButton>
+            </SplitButton>
           )}
       </ActionFooter>
     </>}>
