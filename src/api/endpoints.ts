@@ -119,6 +119,10 @@ export interface PluginRegistration {
   routes?: { method: string; path: string }[];
   class_keys?: string[];
   brick_keys?: string[];
+  // version_notice warns that the installed core or studio is older
+  // than the bundle declared it needs (min_core / min_studio). Empty
+  // when the requirements are met.
+  version_notice?: string;
 }
 
 export async function listPlugins(): Promise<PluginRegistration[]> {
