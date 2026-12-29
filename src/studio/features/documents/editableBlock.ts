@@ -50,7 +50,9 @@ export function attachBlockEditor(doc: Document, marker: HTMLElement, name: stri
   const add = toolbarButton(doc, "add", t("editor.block_add"), () => insertAt(0));
   add.append(doc.createTextNode(" " + t("editor.block")));
   toolbar.append(add);
+  const label = marker.querySelector(":scope > .tonkago-editable-label");
   marker.replaceChildren(toolbar, status);
+  if (label) marker.append(label);
 
   function sync() {
     const limits = blockLimits(ids.length, min, max);

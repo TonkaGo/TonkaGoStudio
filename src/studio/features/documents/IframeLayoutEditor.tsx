@@ -838,7 +838,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return;
     }
     if (getComputedStyle(marker).position === "static") {
-      marker.style.position = "relative";
+      marker.classList.add("tonkago-editable-anchor");
     }
     const label = doc.createElement("span");
     label.className = "tonkago-editable-label";

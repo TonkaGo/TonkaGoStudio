@@ -19,6 +19,7 @@
 .tonkago-toolbar button:disabled { opacity: .4; cursor: default; }
 .tonkago-brick-name { display: inline-flex; align-items: center; gap: 2px; padding: 0 7px 0 2px; border-right: 1px solid #555; }
 
+.tonkago-editable-anchor { position: relative; }
 .tonkago-block-handle { cursor: grab; user-select: none; }
 .tonkago-block-handle:active { cursor: grabbing; }
 .tonkago-block-before { box-shadow: inset 0 3px #8859da; }
