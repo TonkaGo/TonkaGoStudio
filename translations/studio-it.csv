@@ -2418,3 +2418,5 @@ studio;thumbnails.mark_top-right;In alto a destra
 studio;thumbnails.mark_center;Centro
 studio;thumbnails.mark_bottom-left;In basso a sinistra
 studio;thumbnails.mark_bottom-right;In basso a destra
+studio;editor.block_bounds;{name} richiede da {min} a {max} voci.
+studio;editor.block_after;Inserisci blocco dopo

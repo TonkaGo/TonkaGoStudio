@@ -2421,4 +2421,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"thumbnails.mark_center": "Center",
 	"thumbnails.mark_bottom-left": "Bottom left",
 	"thumbnails.mark_bottom-right": "Bottom right",
+	"editor.block_bounds": "{name} requires {min} to {max} entries.",
+	"editor.block_after": "Insert block after",
 };

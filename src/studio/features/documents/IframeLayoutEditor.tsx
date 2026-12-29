@@ -23,7 +23,8 @@ import { getObject } from "../../../api/endpoints";
 import type { WysiwygStyle } from "../../../api/documents";
 import { ElementSelector, type ElementSelectorKind } from "../../ui/ElementSelector";
 import { BrickSettingsModal } from "./BrickSettingsModal";
-import { editorIcon, editorMenuButton, iconFontURL } from "./editorChrome";
+import toolbarURL from "./editorToolbar.css?url&no-inline";
+import { toolbarButton, editorIcon, editorMenuButton, iconFontURL } from "./editorChrome";
 import type {
   AreaRule,
   BrickField,
@@ -48,7 +49,7 @@ import { attachRelationEditable, type RelationTarget } from "./editableRelation"
 import { attachVideoEditable } from "./editableVideo";
 import { attachEmbedEditable } from "./editableEmbed";
 import { createMediaZone } from "./mediaZone";
-import { moveBlockItem, parseBlockItemIDs } from "./editableBlock";
+import { attachBlockEditor, parseBlockItemIDs } from "./editableBlock";
 import { localDateTimeValue, scheduledBlockInterval } from "./scheduledBlock";
 import { uiAlert, uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { pushErrorToast } from "../../ui/toastStore";
@@ -69,7 +70,7 @@ interface Props {
   areas: string[];
   areaData: Record<string, { bricks: BrickInstance[] }>;
   onChange: (areaData: Record<string, { bricks: BrickInstance[] }>) => void;
-  onEditableChange: (name: string, type: string, patch: Record<string, unknown>) => void;
+  onEditableChange: (name: string, type: string, patch: Record<string, unknown>, removed?: string[]) => void;
   onInvalidEditable?: (name: string) => void;
   onPreviewRefresh?: (name: string, brickId?: string) => void;
   previewURL: string;
@@ -484,6 +485,10 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       // the write is lost until the next edit. Empty numeric field
       // registry during reload reads as valid; publish re-checks.
       if (publish && (!frameLoadedRef.current || !wysiwygStylesLoaded)) return t("editor.wait_loaded");
+      if (publish) {
+        const error = frameRef.current?.contentDocument?.querySelector<HTMLElement>('[data-tonkago-block-error]:not([data-tonkago-block-error=""])');
+        if (error?.dataset.tonkagoBlockError) return error.dataset.tonkagoBlockError;
+      }
       for (const [name, field] of numericFieldsRef.current) {
         const state = field.read();
         if (!state.valid) return t("documents.invalid_value", { name: name });
@@ -711,12 +716,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     handle.append(editorIcon(doc, "drag"), doc.createTextNode(brickTypesRef.current.find((type) => type.key === brick.type)?.label || brick.type));
     controls.appendChild(handle);
     const button = (icon: string, title: string, handler: (element: HTMLButtonElement) => void) => {
-      const element = doc.createElement("button");
-      element.appendChild(editorIcon(doc, icon));
-      element.type = "button";
-      element.title = title;
-      element.setAttribute("aria-label", title);
-      element.addEventListener("click", () => handler(element));
+      const element = toolbarButton(doc, icon, title, handler);
       controls.appendChild(element);
     };
     button("add", t("bricks.add_after"), (element) => showBrickMenu(areaEl, element, brick.id));
@@ -932,55 +932,10 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         marker.dataset.tonkagoInvalid = "true";
         return;
       }
-      const update = (next: string[]) => {
-        ids = next;
-        marker.setAttribute("data-tonkago-data", JSON.stringify({ items: next }));
-        patchEditable(marker, name, kind, { items: next });
-      };
-      const controls = doc.createElement("span");
-      controls.style.cssText = "display:inline-flex;gap:4px;align-items:center;margin:4px;padding:4px;border:1px dashed #888;";
-      const add = doc.createElement("button");
-      add.type = "button";
-      add.textContent = t("editor.block_add");
-      add.disabled = ids.length >= 50;
-      add.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (ids.length >= 50) return;
-        let id = newBrickID();
-        while (ids.includes(id)) id = newBrickID();
-        update([...ids, id]);
-        add.disabled = ids.length >= 50;
-      });
-      controls.appendChild(add);
-      marker.appendChild(controls);
-
-      doc.querySelectorAll<HTMLElement>("[data-tonkago-block-item]").forEach((itemMarker) => {
-        if (itemMarker.getAttribute("data-tonkago-block-parent") !== name) return;
-        const id = itemMarker.getAttribute("data-tonkago-block-item") ?? "";
-        const itemControls = doc.createElement("span");
-        itemControls.style.cssText = "display:inline-flex;gap:3px;align-items:center;margin:3px;padding:3px;background:#fff;border:1px solid #888;";
-        const label = doc.createElement("span");
-        label.textContent = t("editor.block");
-        itemControls.appendChild(label);
-        const makeItemButton = (text: string, action: () => void) => {
-          const button = doc.createElement("button");
-          button.type = "button";
-          button.textContent = text;
-          button.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            action();
-          });
-          itemControls.appendChild(button);
-        };
-        makeItemButton("↑", () => update(moveBlockItem(ids, id, -1)));
-        makeItemButton("↓", () => update(moveBlockItem(ids, id, 1)));
-        makeItemButton(t("common.remove"), () => {
-          update(ids.filter((itemID) => itemID !== id));
-          add.disabled = ids.length >= 50;
-        });
-        itemMarker.appendChild(itemControls);
+      attachBlockEditor(doc, marker, name, ids, newBrickID, field => injectEditable(doc, field), (items, removed) => {
+        for (const key of removed) numericFieldsRef.current.delete(key);
+        if (marker.closest(".tonkago-brick")) patchEditable(marker, name, kind, { items });
+        else onEditableChange(name, kind, { items }, removed);
       });
       return;
     }
@@ -1753,6 +1708,10 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     if (!doc.getElementById("tonkago-brick-editor-style")) {
       const style = doc.createElement("style");
       style.id = "tonkago-brick-editor-style";
+      const toolbarStyles = doc.createElement("link");
+      toolbarStyles.rel = "stylesheet";
+      toolbarStyles.href = new URL(toolbarURL, window.location.href).href;
+      doc.head.appendChild(toolbarStyles);
       stopScrollbarRef.current?.();
       stopScrollbarRef.current = followStudioScrollbar(() => frameRef.current?.contentDocument);
       style.textContent = `${editorScrollbarCSS}
@@ -1769,26 +1728,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
           font-feature-settings: "liga"; font-variation-settings: "FILL" 0, "wght" 200, "GRAD" 0, "opsz" 24;
           display: inline-block; vertical-align: middle;
         }
-        .tonkago-brick-controls, .tonkago-toolbar {
-          display: inline-flex; align-items: center; gap: 2px; margin: 0 0 6px;
-          padding: 3px 5px; border-radius: 5px; background: #202124; color: #fff;
-          box-shadow: 0 3px 12px rgb(0 0 0 / 22%); font: 12px/1.3 system-ui, sans-serif;
-        }
-        /* Brick controls stand on their own line ABOVE the brick
-           content (never inline next to it — inline links would be
-           pushed sideways). */
-        .tonkago-brick-controls {
-          display: flex;
-          width: fit-content;
-        }
-        .tonkago-brick-controls button, .tonkago-toolbar button {
-          min-width: 27px; height: 27px; padding: 0 5px; border: 0; border-radius: 3px;
-          color: #fff; background: transparent; cursor: pointer; font: inherit;
-        }
-        .tonkago-brick-controls button:hover, .tonkago-toolbar button:hover,
-        .tonkago-brick-controls button:focus-visible, .tonkago-toolbar button:focus-visible { background: #4a4b4d; }
-        .tonkago-toolbar button:disabled { opacity: .4; cursor: default; }
-        .tonkago-brick-name { display: inline-flex; align-items: center; gap: 2px; padding: 0 7px 0 2px; border-right: 1px solid #555; }
         .tonkago-brick-schedule {
           display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0;
           padding: 8px; border: 1px solid #bbb; border-radius: 5px; background: #fff;

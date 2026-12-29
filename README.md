@@ -545,3 +545,7 @@ Open the status icon between **More** and the object path to check saved complet
 ![Saved completeness by language in the footer of a team object](docs/images/object-completeness.png)
 
 See [thumbnail watermarks](docs/architecture.md) for text and image options in the thumbnail editor.
+
+## Repeated document fields
+
+The block editor uses stable item IDs. The top plus inserts at the beginning and each row has an insert-after button, a drag handle and keyboard-accessible movement buttons. Optional min and max bounds apply to Studio publication. Drafts can retain out-of-range content.

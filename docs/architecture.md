@@ -284,3 +284,7 @@ Redirect targets keep the link and edit action separate. The pencil sends a Data
 Sign-in reads username and password through FormData on submit. Keep these fields uncontrolled so asynchronous options and translations preserve autofill even without input events. Other password editors still use controlled values.
 
 **Suggestions for images:** Bundles add a tool with `registerAssetTextTool` (Core `Integration.AssetTextTools`). `AssetSuggestDialog` sends one request when it opens. `assetSuggestions.ts` accepts only known languages, fields and tags. Texts go into the metadata form, chosen tags are assigned at once.
+
+## Repeated field controls
+
+The iframe loads editorToolbar.css as an external asset shared by bricks and blocks. editableBlock.ts binds the server-rendered rows, clones the inert template on insertion and registers child markers with the existing field widgets. Moving rows preserves their IDs and live nodes. A single change updates the ordered IDs and removes discarded row fields from the flat editable state.

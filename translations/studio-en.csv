@@ -2418,3 +2418,5 @@ studio;thumbnails.mark_top-right;Top right
 studio;thumbnails.mark_center;Center
 studio;thumbnails.mark_bottom-left;Bottom left
 studio;thumbnails.mark_bottom-right;Bottom right
+studio;editor.block_bounds;{name} requires {min} to {max} entries.
+studio;editor.block_after;Insert block after

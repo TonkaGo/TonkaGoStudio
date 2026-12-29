@@ -1,0 +1,26 @@
+.tonkago-brick-controls, .tonkago-toolbar {
+  display: inline-flex; align-items: center; gap: 2px; margin: 0 0 6px;
+  padding: 3px 5px; border-radius: 5px; background: #202124; color: #fff;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 22%); font: 12px/1.3 system-ui, sans-serif;
+}
+/* Brick controls stand on their own line ABOVE the brick
+   content (never inline next to it — inline links would be
+   pushed sideways). */
+.tonkago-brick-controls {
+  display: flex;
+  width: fit-content;
+}
+.tonkago-brick-controls button, .tonkago-toolbar button {
+  min-width: 27px; height: 27px; padding: 0 5px; border: 0; border-radius: 3px;
+  color: #fff; background: transparent; cursor: pointer; font: inherit;
+}
+.tonkago-brick-controls button:hover, .tonkago-toolbar button:hover,
+.tonkago-brick-controls button:focus-visible, .tonkago-toolbar button:focus-visible { background: #4a4b4d; }
+.tonkago-toolbar button:disabled { opacity: .4; cursor: default; }
+.tonkago-brick-name { display: inline-flex; align-items: center; gap: 2px; padding: 0 7px 0 2px; border-right: 1px solid #555; }
+
+.tonkago-block-handle { cursor: grab; user-select: none; }
+.tonkago-block-handle:active { cursor: grabbing; }
+.tonkago-block-before { box-shadow: inset 0 3px #8859da; }
+.tonkago-block-after { box-shadow: inset 0 -3px #8859da; }
+.tonkago-block-error:not(:empty) { display: block; color: #b42318; }

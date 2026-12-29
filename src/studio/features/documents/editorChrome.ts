@@ -30,3 +30,14 @@ export function editorMenuButton(doc: Document, opts: { title: string; icon?: st
   btn.setAttribute("aria-label", opts.title);
   return btn;
 }
+
+export function toolbarButton(doc: Document, icon: string, title: string,
+  handler: (element: HTMLButtonElement) => void): HTMLButtonElement {
+  const element = doc.createElement("button");
+  element.appendChild(editorIcon(doc, icon));
+  element.type = "button";
+  element.title = title;
+  element.setAttribute("aria-label", title);
+  element.addEventListener("click", () => handler(element));
+  return element;
+}
