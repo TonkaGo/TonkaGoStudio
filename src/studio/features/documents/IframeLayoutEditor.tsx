@@ -1368,8 +1368,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       // only valid until another snippet is chosen or the field is cleared.
       const preview = doc.createElement("div");
       preview.setAttribute("inert", "");
-      preview.append(...[...marker.childNodes].filter((node) =>
-        !(node instanceof HTMLElement && node.classList.contains("tonkago-editable-label"))));
+      const nameChip = marker.querySelector(":scope > .tonkago-editable-label");
+      preview.append(...[...marker.childNodes].filter((node) => node !== nameChip));
       // Without a visible target the server only prints the ID, like the status line.
       const hasPreview = preview.textContent?.trim() !== `Snippet #${value}`;
       const show = (id: string) => {
