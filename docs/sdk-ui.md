@@ -86,6 +86,7 @@ Supply localized labels from the bundle catalog. Keep the original markup functi
 | `data-studio-grid` | One header row and a rectangular body. Replace or append complete rows inside the existing `tbody`. Keep the header stable. Rich content moves into the grid with its event listeners. Bind actions directly to buttons or delegate above the table. Mark action headers with `data-actions`. Empty and spanning rows retain their HTML presentation. |
 | `data-studio-list` | Mark a persistent container when the entire table is replaced. The first direct child table is enhanced. Use one grid marker per list. |
 | `data-studio-filter` | Accessible label on a single, optional select. Option loads and disabled states are observed. Listen for `change` on the original select. Dispatch `change` after assigning a new value programmatically. |
+| `data-studio-language` | Accessible label on a single select with language codes as values and names as labels. Shows the language switcher of the object editor. `data-search` and `data-empty` hold the localized search hint and the text without a match. Events as for `data-studio-filter`. |
 | `data-studio-search` | Localized clear label on a plain search input. Listen for `input` on the source. Use for client-side filtering without validation. |
 | `data-studio-submit` | Simple text submit button with no independent behavior, name, ID or dynamic state. The replacement uses its class and text. Handle submission on the form. |
 

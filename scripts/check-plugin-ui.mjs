@@ -16,6 +16,7 @@ try {
         <form><input required><button type="submit" data-studio-submit>Save</button></form>
         <input type="search" data-studio-search="Clear" aria-label="Search">
         <select name="site" data-studio-filter="Site"><option value="">All</option></select>
+        <select id="language" data-studio-language="Language" data-search="Find" data-empty="None"></select>
         <div data-studio-list></div>
         <table data-studio-grid><thead><tr><th>Name</th><th data-actions>Action</th></tr></thead>
           <tbody><tr><td colspan="2">Loading</td></tr></tbody></table>
@@ -39,6 +40,21 @@ try {
   assert.equal(await page.evaluate(() => window.selected), "b");
   await page.evaluate(() => { document.querySelector("select").disabled = true; });
   await page.locator(".studio-select-trigger:disabled").waitFor();
+  await page.evaluate(() => {
+    const select = document.querySelector("#language");
+    select.onchange = () => { window.language = select.value; };
+    select.append(new Option("Deutsch", "de"), new Option("English", "en"));
+  });
+  const picker = page.locator(".language-picker-footer");
+  await picker.locator(".language-picker-value-name").getByText("Deutsch").waitFor();
+  await picker.getByPlaceholder("Find").click();
+  await picker.locator(".language-picker-option").getByText("English").click();
+  assert.equal(await page.evaluate(() => window.language), "en");
+  await picker.locator(".language-picker-value-name").getByText("English").waitFor();
+  assert.equal(await picker.locator(".language-picker-popover").count(), 0);
+  await picker.getByPlaceholder("Find").click();
+  await picker.locator(".language-picker-popover").waitFor();
+  await page.keyboard.press("Escape");
   const save = page.locator(".studio-button");
   await save.click();
   assert.equal(await page.evaluate(() => window.submits), 0);

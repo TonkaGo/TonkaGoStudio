@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DataGrid, type GridColumn } from "./ui/DataGrid";
+import { LanguagePicker } from "./ui/LanguagePicker";
 import { StudioSelect } from "./ui/StudioSelect";
 import { StudioButton } from "./ui/StudioButton";
 import { StudioSearchInput } from "./ui/StudioFormElements";
@@ -137,5 +138,36 @@ document.querySelectorAll<HTMLSelectElement>("select[data-studio-filter]:not([re
   new MutationObserver(refresh).observe(source, {
     childList: true, subtree: true, attributes: true, attributeFilter: ["selected", "disabled", "label", "value"],
   });
+  refresh();
+});
+
+// The language switcher of the object editor for bundles with localized
+// texts. Option values are language codes, labels the language names.
+document.querySelectorAll<HTMLSelectElement>("select[data-studio-language]").forEach(source => {
+  const mount = document.createElement("span");
+  mount.className = "language-picker-footer";
+  source.after(mount);
+  source.hidden = true;
+  const root = createRoot(mount);
+  function refresh() {
+    root.render(<LanguagePicker
+      ariaLabel={source.dataset.studioLanguage}
+      searchPlaceholder={source.dataset.search}
+      emptyLabel={source.dataset.empty}
+      value={source.value}
+      languages={Array.from(source.options, option => ({
+        code: option.value, name: option.label, is_default: false, active: true, fallbacks: [], is_mandatory: false,
+      }))}
+      presets={[]}
+      disabled={source.disabled}
+      onChange={value => {
+        if (source.disabled || value === source.value) return;
+        source.value = value;
+        source.dispatchEvent(new Event("change", { bubbles: true }));
+      }}
+    />);
+  }
+  source.addEventListener("change", refresh);
+  new MutationObserver(refresh).observe(source, { childList: true, attributes: true, attributeFilter: ["disabled"] });
   refresh();
 });

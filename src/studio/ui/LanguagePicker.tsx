@@ -90,6 +90,9 @@ export interface LanguagePickerProps {
   allLanguages?: boolean;
   /** Custom placeholder when nothing is selected. */
   placeholder?: string;
+  /** Texts for bundle pages, which have no studio catalog. */
+  searchPlaceholder?: string;
+  emptyLabel?: string;
   id?: string;
   disabled?: boolean;
   ariaLabel?: string;
@@ -144,6 +147,8 @@ export function LanguagePicker({
   presets = LANGUAGE_PRESETS,
   allLanguages = false,
   placeholder,
+  searchPlaceholder,
+  emptyLabel,
   id,
   disabled = false,
   ariaLabel,
@@ -199,10 +204,11 @@ export function LanguagePicker({
       return;
     }
     onChange(code);
-    popover.close();
     setQuery("");
     setShowAll(false);
+    // Focus opens the list, so close it afterwards.
     inputRef.current?.focus();
+    popover.close();
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -249,7 +255,7 @@ export function LanguagePicker({
           className="language-picker-search-input"
           value={query}
           disabled={disabled}
-          placeholder={t("languages.search_placeholder")}
+          placeholder={searchPlaceholder ?? t("languages.search_placeholder")}
           aria-label={ariaLabel ?? t("languages.pick_language")}
           {...popover.inputProps}
           onChange={(event) => {
@@ -312,7 +318,7 @@ export function LanguagePicker({
                 </li>
               );
             })}
-            {options.length === 0 && <li className="muted language-picker-empty">{t("languages.none")}</li>}
+            {options.length === 0 && <li className="muted language-picker-empty">{emptyLabel ?? t("languages.none")}</li>}
           </ul>
           {multiple && (
             <div className="language-picker-popover-footer">
