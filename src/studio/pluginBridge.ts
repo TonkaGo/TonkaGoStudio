@@ -49,7 +49,7 @@ interface BridgeHost {
   toast: (message: string, kind: string) => void;
   refreshTrees: () => void;
   openElement: (kind: string, id: number) => void;
-  selectElement: (kinds: string[]) => Promise<PickedElement | null>;
+  selectElement: (kinds: string[], types: Record<string, string[]>) => Promise<PickedElement | null>;
   confirm: (message: string, options: ConfirmOptions) => Promise<boolean>;
 }
 
@@ -144,16 +144,24 @@ export function initPluginBridge(bridgeHost: BridgeHost): () => void {
         break;
       }
       case "select": {
-        const payload = (request.payload ?? {}) as { kinds?: unknown };
+        const payload = (request.payload ?? {}) as { kinds?: unknown; types?: unknown };
         const kinds = Array.isArray(payload.kinds)
           ? payload.kinds.filter((kind): kind is string => typeof kind === "string")
           : [];
+        // Element types per kind, for example { document: ["email"] }.
+        const types: Record<string, string[]> = {};
+        if (typeof payload.types === "object" && payload.types !== null) {
+          for (const [kind, values] of Object.entries(payload.types)) {
+            const names = Array.isArray(values) ? values.filter((value): value is string => typeof value === "string") : [];
+            if (names.length > 0) types[kind] = names;
+          }
+        }
         if (!host) {
           respondWith(false, null, "bridge not ready");
           break;
         }
         host
-          .selectElement(kinds)
+          .selectElement(kinds, types)
           .then((picked) => respondWith(true, picked))
           .catch((err: unknown) => respondWith(false, null, String(err)));
         break;
