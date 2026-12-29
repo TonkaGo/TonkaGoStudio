@@ -2402,3 +2402,19 @@ studio;maintenance.text_hint;Los campos vacíos muestran un texto estándar.
 studio;maintenance.banner_all;Todos los sitios web están bloqueados para los visitantes.
 studio;maintenance.banner_sites;Bloqueado para los visitantes: {names}
 studio;maintenance.open_settings;Abrir ajustes
+studio;thumbnails.transform_watermark;Marca de agua
+studio;thumbnails.mark_kind;Tipo
+studio;thumbnails.mark_text;Texto
+studio;thumbnails.mark_image;Imagen
+studio;thumbnails.mark_width;Ancho máx. (px)
+studio;thumbnails.mark_font;Tamaño de fuente (px)
+studio;thumbnails.mark_limits;PNG, JPEG, WebP · 8 MiB · 4096 × 4096 px
+studio;thumbnails.mark_position;Posición
+studio;thumbnails.mark_margin;Margen (px)
+studio;thumbnails.mark_opacity;Opacidad (%)
+studio;thumbnails.mark_shadow;Sombra del texto
+studio;thumbnails.mark_top-left;Arriba a la izquierda
+studio;thumbnails.mark_top-right;Arriba a la derecha
+studio;thumbnails.mark_center;Centro
+studio;thumbnails.mark_bottom-left;Abajo a la izquierda
+studio;thumbnails.mark_bottom-right;Abajo a la derecha

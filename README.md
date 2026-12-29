@@ -543,3 +543,5 @@ The object editor aligns its language selector with the object path. See [picker
 Open the status icon between **More** and the object path to check saved completeness by language. A warning marks missing or invalid fields. Press Escape or click outside to close the panel.
 
 ![Saved completeness by language in the footer of a team object](docs/images/object-completeness.png)
+
+See [thumbnail watermarks](docs/architecture.md) for text and image options in the thumbnail editor.
