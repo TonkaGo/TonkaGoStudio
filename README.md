@@ -548,7 +548,7 @@ See [thumbnail watermarks](docs/architecture.md) for text and image options in t
 
 ## Repeated document fields
 
-The block editor uses stable item IDs. The top plus inserts at the beginning and each row has an insert-after button, a drag handle and keyboard-accessible movement buttons. Optional min and max bounds apply to Studio publication. Drafts can retain out-of-range content.
+The block editor uses stable item IDs. The top plus inserts at the beginning and each row has an insert-after button, a drag handle and keyboard-accessible movement buttons. An optional label names the items in the editor, and blocks can be nested. Optional min and max bounds apply to Studio publication. Drafts can retain out-of-range content.
 
 ## Editing shared snippets
 

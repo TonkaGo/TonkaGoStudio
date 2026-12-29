@@ -22,9 +22,16 @@
 .tonkago-editable-anchor { position: relative; }
 .tonkago-block-handle { cursor: grab; user-select: none; }
 .tonkago-block-handle:active { cursor: grabbing; }
-.tonkago-block-before { box-shadow: inset 0 3px #8859da; }
-.tonkago-block-after { box-shadow: inset 0 -3px #8859da; }
-.tonkago-block-error:not(:empty) { display: block; color: #b42318; }
+.tonkago-block-before { box-shadow: inset 0 3px #b86828; }
+.tonkago-block-after { box-shadow: inset 0 -3px #b86828; }
+/* Space between items, so a toolbar visibly belongs to the item below it. */
+[data-tonkago-block-item] + [data-tonkago-block-item] { margin-top: 32px; }
+/* Own background: the message must stay readable on every page design. */
+.tonkago-block-error:not(:empty) {
+  display: block; width: fit-content; margin: 0 0 6px; padding: 5px 9px;
+  border: 1px solid #f1b8b2; border-radius: 5px; background: #fef3f2; color: #b42318;
+  font: 12px/1.4 system-ui, sans-serif;
+}
 
 [data-tonkago-fixed-snippet] {
   position: relative;

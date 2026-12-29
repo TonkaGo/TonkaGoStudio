@@ -933,10 +933,14 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         marker.dataset.tonkagoInvalid = "true";
         return;
       }
-      attachBlockEditor(doc, marker, name, ids, newBrickID, field => injectEditable(doc, field), (items, removed) => {
-        for (const key of removed) numericFieldsRef.current.delete(key);
-        if (marker.closest(".tonkago-brick")) patchEditable(marker, name, kind, { items });
-        else onEditableChange(name, kind, { items }, removed);
+      attachBlockEditor(doc, marker, name, ids, {
+        makeID: newBrickID,
+        inject: (field) => injectEditable(doc, field),
+        save: (items, removed) => {
+          for (const key of removed) numericFieldsRef.current.delete(key);
+          if (marker.closest(".tonkago-brick")) patchEditable(marker, name, kind, { items });
+          else onEditableChange(name, kind, { items }, removed);
+        },
       });
       return;
     }
@@ -1501,6 +1505,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const iconButton = (title: string, iconText: string, onClick: () => void) => {
         const button = doc.createElement("button");
         button.type = "button";
+        button.className = "tonkago-editor-icon-btn";
         button.title = title;
         button.setAttribute("aria-label", title);
         button.appendChild(editorIcon(doc, iconText));
@@ -1756,12 +1761,8 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         .tonkago-brick-menu button:hover, .tonkago-brick-menu button:focus-visible { background: #f0ece8; }
         .tonkago-brick-menu small { display: block; color: #666; }
         .tonkago-link-controls { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: middle; }
-        .tonkago-link-controls button {
-          display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
-          padding: 0; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit;
-          cursor: pointer;
-        }
-        .tonkago-link-controls button:hover, .tonkago-link-controls button:focus-visible { outline: 1px solid currentColor; }
+        /* Same look as the media field buttons, but in line with the link text. */
+        .tonkago-link-controls button { position: static; }
         .tonkago-link-empty { opacity: .6; font-style: italic; }
  /* editor-style inline text: the value stands in the page
            typography with no box at rest; a thin dashed frame only

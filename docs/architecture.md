@@ -287,7 +287,7 @@ Sign-in reads username and password through FormData on submit. Keep these field
 
 ## Repeated field controls
 
-The iframe loads editorToolbar.css as an external asset shared by bricks and blocks. editableBlock.ts binds the server-rendered rows, clones the inert template on insertion and registers child markers with the existing field widgets. Moving rows preserves their IDs and live nodes. A single change updates the ordered IDs and removes discarded row fields from the flat editable state.
+The iframe loads editorToolbar.css as an external asset shared by bricks and blocks. editableBlock.ts binds the server-rendered rows, copies the inert template on insertion, replaces its ID placeholder and registers child markers with the existing field widgets. Moving rows preserves their IDs and live nodes. A single change updates the ordered IDs and removes discarded row fields from the flat editable state.
 
 ## Fixed snippet references
 

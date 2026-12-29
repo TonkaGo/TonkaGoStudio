@@ -16,7 +16,7 @@ export function editorIcon(doc: Document, name: string): HTMLSpanElement {
 // field (image/video/pdf/...) gets this same element in its
 // top-right corner — filled or empty — opening its own menu.
 // Styling lives in the injected editor stylesheet under
-// .tonkago-editor-icon-btn (studio UI purple).
+// .tonkago-editor-icon-btn (studio primary colour).
 export function editorMenuButton(doc: Document, opts: { title: string; icon?: string; glyph?: string }): HTMLButtonElement {
   const btn = doc.createElement("button");
   btn.type = "button";
