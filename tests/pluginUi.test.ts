@@ -18,6 +18,10 @@ describe("plugin-ui.css", () => {
       "dialog.studio-dialog",
       ".studio-action-footer",
       ".studio-switch",
+      ".language-picker-footer",
+      ".reference-input",
+      ".token-row",
+      "data-studio-drop",
       "button.primary",
     ]) {
       expect(css).toContain(sel);

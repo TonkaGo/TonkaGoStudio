@@ -30,17 +30,6 @@
   .studio-toolbar-actions { margin-left: auto; }
 }
 
-.language-picker-footer {
-  display: inline-flex;
-
-  .language-picker {
-    width: auto;
-    min-height: 0;
-    padding: 0.25rem 0.7rem;
-    border-radius: var(--tonkago-radius-pill);
-  }
-}
-
 .sidebar-action {
   width: 100%;
   margin-bottom: var(--tonkago-space-2);

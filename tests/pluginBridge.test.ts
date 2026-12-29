@@ -232,4 +232,24 @@ describe("plugin bridge", () => {
     expect(payload.id).toBe(9);
     stop();
   });
+
+  test("select passes valid element types to the selector", () => {
+    installFakeWindow();
+    const asked: unknown[] = [];
+    const stop = initPluginBridge({
+      session: () => null,
+      toast: () => {},
+      refreshTrees: () => {},
+      confirm: async () => false,
+      openElement: () => {},
+      selectElement: async (kinds, types) => {
+        asked.push([kinds, types]);
+        return null;
+      },
+    });
+    deliverToHost({ action: "select", nonce: "f1", payload: { kinds: ["document"], types: { document: ["email", 5], asset: "image" } } });
+    deliverToHost({ action: "select", nonce: "f2", payload: { kinds: ["document"] } });
+    expect(asked).toEqual([[["document"], { document: ["email"] }], [["document"], {}]]);
+    stop();
+  });
 });

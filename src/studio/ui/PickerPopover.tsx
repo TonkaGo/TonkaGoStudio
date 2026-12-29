@@ -3,7 +3,7 @@
 // the field itself; typing filters the list that pops up below it.
 // Owns open state, outside-click/Escape closing and the roving
 // active index (arrow keys + Enter), so both pickers behave alike.
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 export interface PickerPopover {
   open: boolean;
@@ -28,6 +28,7 @@ export interface PickerPopover {
     "aria-activedescendant": string | undefined;
     autoComplete: "off";
     onFocus: () => void;
+    onClick: () => void;
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
     onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   };
@@ -94,11 +95,15 @@ export function usePickerPopover(optionCount: number): PickerPopover {
     }
   }, []);
 
+  // Before paint, so the list never shows below the viewport first.
+  useLayoutEffect(() => {
+    if (open) updatePlacement();
+  }, [open, updatePlacement]);
+
   useEffect(() => {
     if (!open) {
       return;
     }
-    updatePlacement();
     const onPointerDown = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         close();
@@ -132,6 +137,8 @@ export function usePickerPopover(optionCount: number): PickerPopover {
     "aria-activedescendant": activeIndex >= 0 ? `picker-option-${baseId}-${activeIndex}` : undefined,
     autoComplete: "off",
     onFocus: () => setOpenState(true),
+    // The field keeps the focus after a choice, a click opens it again.
+    onClick: () => setOpenState(true),
     onChange: () => {
       setOpenState(true);
       setActiveIndex(optionCount > 0 ? 0 : -1);

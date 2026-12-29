@@ -8,12 +8,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuthStore } from "./auth/authStore";
 import { useOpenTab } from "./workspace/tabRoutes";
 import { initPluginBridge, type BridgeSession, type PickedElement } from "./pluginBridge";
-import { ElementSelector, type ElementSelectorKind } from "./ui/ElementSelector";
+import { ElementSelector, type ElementSelectorFilters, type ElementSelectorKind } from "./ui/ElementSelector";
 import { useToastStore } from "./ui/toastStore";
 import { uiConfirm } from "./ui/dialogs";
 
 interface SelectRequest {
   kinds: ElementSelectorKind[];
+  filters: ElementSelectorFilters;
   resolve: (picked: PickedElement | null) => void;
 }
 
@@ -55,12 +56,12 @@ export function PluginBridgeHost() {
         }
         openTab({ kind: kind as "document" | "asset" | "object", title: `${translate(`common.kind_${kind}`)} ${id}`, ref: id });
       },
-      selectElement: (kinds) => {
+      selectElement: (kinds, types) => {
         const allowed = kinds.filter((kind): kind is ElementSelectorKind =>
           (["document", "asset", "object"] as string[]).includes(kind),
         );
         return new Promise<PickedElement | null>((resolve) => {
-          setSelectRequest({ kinds: allowed.length > 0 ? allowed : ["document", "asset", "object"], resolve });
+          setSelectRequest({ kinds: allowed.length > 0 ? allowed : ["document", "asset", "object"], filters: { types }, resolve });
         });
       },
     });
@@ -78,6 +79,7 @@ export function PluginBridgeHost() {
       <ElementSelector
         open={selectRequest !== null}
         kinds={selectRequest?.kinds}
+        filters={selectRequest?.filters}
         title={t("plugins.pick_target")}
         onClose={closeSelector}
         onPick={(kind, id, path) => {
