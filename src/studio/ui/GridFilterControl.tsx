@@ -104,6 +104,7 @@ export function GridFilterControl<T extends object>({ grid, value, empty, active
           icon="filter_list"
           size="lg"
           onClose={() => setDraft(null)}
+          dismissOnBackdrop={false}
           closeDisabled={busy}
           footer={(
             <>

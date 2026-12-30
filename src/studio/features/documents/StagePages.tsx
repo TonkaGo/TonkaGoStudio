@@ -67,7 +67,7 @@ export function StagePages({ pages }: { pages: Document[] }) {
   };
   return <>
     <StudioButton icon="schedule" onClick={() => setOpen(true)}>{t("schedule.batch")}</StudioButton>
-    {open && <Modal title={t("schedule.batch")} closeDisabled={busy}
+    {open && <Modal title={t("schedule.batch")} closeDisabled={busy} dismissOnBackdrop={false}
       onClose={() => { if (!busy) { setOpen(false); select({}); complete({}); issue({}); setWhen(""); } }}
       footer={<StudioButton variant="primary" disabled={busy || !selected.length || !(time.getTime() > Date.now())} onClick={() => void schedule()}>
         {t("schedule.batch")} ({selected.length})

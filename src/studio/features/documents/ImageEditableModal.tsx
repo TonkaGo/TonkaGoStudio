@@ -396,6 +396,7 @@ export function ImageEditableModal({ assetId, thumbnail = "", mode: initialMode,
     <Modal
       title={mode === "crop" ? t("image.crop_title") : t("image.overlays_title")}
       onClose={onClose}
+      dismissOnBackdrop={false}
       className="image-feature-modal"
       footer={
         <>

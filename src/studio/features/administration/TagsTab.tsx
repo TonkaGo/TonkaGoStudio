@@ -123,6 +123,7 @@ export function TagsTab() {
         <Modal
           title={renameTag ? t("tags.rename_title") : t("tags.new_title")}
           onClose={closeDialog}
+          dismissOnBackdrop={false}
           footer={
             <>
               <button type="button" onClick={closeDialog}>

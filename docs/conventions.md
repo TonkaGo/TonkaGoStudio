@@ -35,7 +35,7 @@ Mandatory model for the TonkaGo-Studio. Completes the work rules `AGENTS.md` (§
 
 - Keep props small; cross-tab navigation over `useOpenTab()` (`workspace/tabRoutes.ts`) — Tabs are keyed `${kind}:${ref}`.
 - Implement common action bars with `ActionFooter`; open dialogs via `uiAlert`, `uiConfirm` and `uiPrompt` instead of new native dialogs.
-- Own Studio dialogs use `ui/Modal` with title, `onClose`, content and optional `footer`; actions and status check remain with the caller. Set `data-modal-autofocus` for initial input focus; use `closeDisabled` for ongoing non-cancellable actions.
+- Own Studio dialogs use `ui/Modal` with title, `onClose`, content and optional `footer`; actions and status check remain with the caller. Set `data-modal-autofocus` for initial input focus; use `closeDisabled` for ongoing non-cancellable actions. Dialogs with input set `dismissOnBackdrop={false}`, so a click beside them does not discard it; Escape and the buttons still close them.
 - Edit-Lock: `useEditLock(kind, id)` in the mount tab; Acquire on the first edit, release on the unmount (keepalive), foreign holder → `EditLockBanner` with takeover.
 - Direct DOM manipulation only in the iframe editor; otherwise React-State.
 - Always use the global `ReferenceInput` (`ui/ReferenceInput.tsx`) — an editor-typical drop field (tree drag & drop with `text/tonkago-{document,asset,object}`, picker, path chips, ID storage) for object fields, properties, link destinations and brick settings. build no second reference component next to it; control constraints over `field`/`allowedKinds`/`fixedKind`/`multiple`.

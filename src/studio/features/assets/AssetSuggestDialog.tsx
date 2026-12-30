@@ -85,7 +85,7 @@ export function AssetSuggestDialog({ tool, asset, metadata, languages, onPatch, 
 
   const empty = result !== null && result.texts.length === 0 && result.tags.length === 0;
   return (
-    <Modal title={tool.label} subtitle={asset.filename} icon={tool.icon || "auto_awesome"} size="lg" onClose={onClose} closeDisabled={busy}
+    <Modal title={tool.label} subtitle={asset.filename} icon={tool.icon || "auto_awesome"} size="lg" onClose={onClose} closeDisabled={busy} dismissOnBackdrop={false}
       footer={<>
         <button type="button" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
         <button type="button" className="primary" disabled={busy || chosen.size === 0} onClick={() => void apply()}>{t("common.apply")}</button>

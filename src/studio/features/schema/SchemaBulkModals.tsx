@@ -217,6 +217,7 @@ export function SchemaBulkModals() {
     <Modal
       title={mode === "export" ? t("schema.bulk_export") : t("schema.bulk_import")}
       onClose={close}
+      dismissOnBackdrop={false}
       className="schema-bulk-modal"
       icon={mode === "export" ? "download" : "upload"}
       footer={footer}

@@ -708,6 +708,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
         <Modal
           title={t("objects.export_title")}
           onClose={() => setExportOpen(false)}
+          dismissOnBackdrop={false}
           closeDisabled={exportBusy}
           footer={(
             <>

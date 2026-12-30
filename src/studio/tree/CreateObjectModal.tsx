@@ -109,7 +109,7 @@ export function CreateObjectModal({ parentID, parentPath, initialClassId, parent
   };
 
   return (
-    <Modal title={inheritParent ? t("tree.create_inherited") : folder ? t("objects.type_folder") : selected ? selected.name : t("tree.create_object")} onClose={onClose} className="modal-form" footer={
+    <Modal title={inheritParent ? t("tree.create_inherited") : folder ? t("objects.type_folder") : selected ? selected.name : t("tree.create_object")} onClose={onClose} dismissOnBackdrop={false} className="modal-form" footer={
       <>
         <button type="button" onClick={onClose}>{t("common.cancel")}</button>
         <button type="button" className="primary" disabled={busy || (!selected && !folder && !inheritParent)} onClick={() => void create()}>

@@ -12,6 +12,11 @@ interface ModalProps {
   backdropClassName?: string;
   descriptionId?: string;
   closeDisabled?: boolean;
+  /**
+   * A click beside the dialog closes it. Set it to false for dialogs with
+   * input, so a slip of the mouse does not discard it. Escape, the close
+   * button and Cancel still work.
+   */
   dismissOnBackdrop?: boolean;
   blockDragEvents?: boolean;
   /**
@@ -40,6 +45,9 @@ export function Modal({ title, onClose, children, footer, className = "", backdr
   const previousFocusRef = useRef(typeof document === "undefined" ? null : document.activeElement);
   const onCloseRef = useRef(onClose);
   const closeDisabledRef = useRef(closeDisabled);
+  // A click counts only if it started on the backdrop: selecting text in an
+  // input may end there.
+  const pressedBackdropRef = useRef(false);
   onCloseRef.current = onClose;
   closeDisabledRef.current = closeDisabled;
   // keepSidebar: the backdrop starts where the workspace starts, so the
@@ -109,9 +117,11 @@ export function Modal({ title, onClose, children, footer, className = "", backdr
 
   const content = (
     <div className={`studio-modal-backdrop${keepSidebar && sidebarInset > 0 ? " studio-modal-backdrop-sidebar" : ""} ${backdropClassName}`}
-      style={keepSidebar && sidebarInset > 0 ? { left: sidebarInset } : undefined} onClick={(event) => {
-      if (event.target === event.currentTarget && dismissOnBackdrop && !closeDisabled) onClose();
-    }} onDragOver={blockDragEvents ? (event) => event.stopPropagation() : undefined}
+      style={keepSidebar && sidebarInset > 0 ? { left: sidebarInset } : undefined}
+      onMouseDown={(event) => { pressedBackdropRef.current = event.target === event.currentTarget; }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && pressedBackdropRef.current && dismissOnBackdrop && !closeDisabled) onClose();
+      }} onDragOver={blockDragEvents ? (event) => event.stopPropagation() : undefined}
       onDrop={blockDragEvents ? (event) => event.stopPropagation() : undefined}>
       <div className={`studio-modal studio-modal-${size} ${className}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
         tabIndex={-1} ref={dialogRef} data-studio-modal="">

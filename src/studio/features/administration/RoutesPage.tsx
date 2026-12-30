@@ -178,6 +178,7 @@ export function RoutesPage() {
           icon="alt_route"
           size="lg"
           onClose={() => setDraft(null)}
+          dismissOnBackdrop={false}
           closeDisabled={busy}
           footer={(
             <>
