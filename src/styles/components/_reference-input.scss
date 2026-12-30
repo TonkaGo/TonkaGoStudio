@@ -33,6 +33,28 @@
   min-width: 0;
 }
 
+// The path of an editable reference is typed inside the field, which already
+// has a frame.
+.reference-input .reference-input-chips > input[type="text"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  text-overflow: ellipsis;
+
+  &:focus { outline: none; }
+}
+
+.reference-input:has(input[type="text"]:focus-visible) {
+  outline: 2px solid var(--tonkago-color-focus, var(--tonkago-color-primary));
+  outline-offset: 1px;
+}
+
 .reference-input-empty {
   overflow: hidden;
   text-overflow: ellipsis;
