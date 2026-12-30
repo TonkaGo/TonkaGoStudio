@@ -411,9 +411,16 @@ Leaving the list empty preserves access to all sites within the existing workspa
 
 The selection covers document paths and features that check website permissions. Manage shared objects and assets with explicit workspace paths. Keep user administration and system settings in unrestricted roles. Restricting a role does not create a separate tenant or database.
 
-## Dashboard shortcut
+## Dashboard
 
-Activate the TonkaGo logo at the top of the left rail with a click, Enter or Space. Studio opens or focuses the Dashboard tab and keeps unsaved editor tabs open.
+The dashboard is the start page with the number of documents, assets and objects and the latest changes. Its address is `/admin/dashboard`. A click on the TonkaGo logo at the top of the left rail opens it at any time and keeps unsaved editor tabs open.
+
+Administrators also see the server at the bottom:
+
+- **Database:** its size and the largest tables.
+- **Memory, processor and disk:** the current load, refreshed while the dashboard is visible. These three are available on Linux only.
+
+Other users do not see this part, and the server refuses the request.
 
 ## Role workspace paths
 
@@ -501,14 +508,6 @@ or use the right arrow to open a side panel. Use the left arrow to go
 back. Document translations can be linked, opened or detached under
 **More → Translation**. Save language changes before linking.
 Bundle actions can request a destination language and report progress.
-
-## v0.2.0-beta.1
-
-Studio targets Admin API v1 and the existing plugin SDK v1. Build independently
-with `bun install --frozen-lockfile && bun run build`. To refresh generated
-types and labels, export `TONKAGO_CORE_DIR` pointing to a matching Core
-checkout before `bun run codegen && bun run build`. Review generated diffs
-before release. The checked-in schema and catalog support standalone builds.
 
 ## Studio language catalogs
 
