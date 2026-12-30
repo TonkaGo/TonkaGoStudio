@@ -23,7 +23,7 @@ export interface StudioStylesConfig {
   styles?: StudioStyle[];
 }
 
-export const DEFAULT_STYLE = "tonkago";
+const DEFAULT_STYLE = "tonkago";
 
 export const BUILTIN_STYLES: StudioStyle[] = [
   { key: DEFAULT_STYLE, name: "TonkaGo" },

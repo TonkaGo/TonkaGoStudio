@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useT } from "../../i18n";
-import { downloadBlob } from "../../shared/gridBatch";
+import { downloadBlob } from "../../shared/download";
 import { messageOf } from "../../shared/messages";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { ReloadButton } from "../../ui/ReloadButton";

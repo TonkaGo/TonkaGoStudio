@@ -50,7 +50,7 @@ export const useStudioThemeStore = create<StudioThemeState>((set, get) => ({
 let loading: Promise<void> | null = null;
 
 /** Loads the styles of the installation once. */
-export function loadStudioStyles(): Promise<void> {
+function loadStudioStyles(): Promise<void> {
   loading ??= loginOptions().then(
     (options) => useStudioThemeStore.setState({ config: options.studio_styles ?? {} }),
     () => { loading = null; },

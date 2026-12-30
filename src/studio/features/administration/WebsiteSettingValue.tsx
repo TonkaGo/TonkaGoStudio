@@ -14,7 +14,7 @@ import type { GridEditorProps } from "../../ui/DataGrid";
 
 export type WebsiteSettingType = "text" | ElementSelectorKind;
 
-export const LINK_ICONS: Record<ElementSelectorKind, string> = { document: "description", asset: "image", object: "category" };
+const LINK_ICONS: Record<ElementSelectorKind, string> = { document: "description", asset: "image", object: "category" };
 
 export const isLinkType = (type: string): type is ElementSelectorKind => type === "document" || type === "asset" || type === "object";
 
@@ -33,7 +33,7 @@ function elementPath(kind: ElementSelectorKind, id: number): Promise<string> {
 }
 
 /** Remembers the path of an element that was just picked or dropped. */
-export function rememberElementPath(kind: ElementSelectorKind, id: number, path: string) {
+function rememberElementPath(kind: ElementSelectorKind, id: number, path: string) {
   if (path) pathCache.set(`${kind}:${id}`, Promise.resolve(path));
 }
 

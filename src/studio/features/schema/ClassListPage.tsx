@@ -7,7 +7,6 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
 import { deleteClass, listClasses } from "../../../api/endpoints";
-import { apiFetch } from "../../../api/client";
 import { useAuthStore } from "../../auth/authStore";
 import { uiConfirmDelete } from "../../ui/dialogs";
 import type { Class } from "../../../api/types";
@@ -18,6 +17,7 @@ import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
 import { ClassTab, type ClassTabActions } from "./ClassTab";
 import { useSchemaBulkStore } from "./schemaBulkStore";
+import { downloadFrom } from "../../shared/download";
 
 // initialId opens one class right away (0 = new class): the legacy
 // "class" tabs (dashboard, links from select options) land here.
@@ -34,14 +34,7 @@ export function ClassListPage({ initialId }: { initialId?: number } = {}) {
 
   const exportClassById = async (id: number, label: string) => {
     try {
-      const response = await apiFetch(`/classes/${id}/export`, {}, csrfToken ?? "");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${label}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom(`/classes/${id}/export`, `${label}.json`, csrfToken ?? "");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }

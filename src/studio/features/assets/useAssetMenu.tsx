@@ -3,7 +3,7 @@
 // tile, list row or grid row opens it.
 import { useState, type ReactNode } from "react";
 
-import { assetContentURL, createAssetFolder, listAssetChildren, renameAsset, setAssetLocked, type Asset } from "../../../api/assets";
+import { assetContentURL, createAssetFolder, renameAsset, setAssetLocked, type Asset } from "../../../api/assets";
 import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
 import { useSdkStore } from "../../sdk/sdkStore";
@@ -17,6 +17,7 @@ import { locateInTree } from "../../tree/locate";
 import { TreeContextMenu, notifyTreeChanged, type MenuItem } from "../../tree/SidebarSection";
 import { uiAlert, uiConfirmDelete, uiPrompt } from "../../ui/dialogs";
 import { useOpenTab } from "../../workspace/tabRoutes";
+import { assetDeleteMessage } from "../../shared/assetActions";
 
 /** `onChanged` runs after every change (refresh of the calling view). */
 export function useAssetMenu(onChanged: () => void): { open: (asset: Asset, x: number, y: number) => void; element: ReactNode } {
@@ -54,20 +55,7 @@ export function useAssetMenu(onChanged: () => void): { open: (asset: Asset, x: n
   };
 
   const remove = async (asset: Asset) => {
-    let message = t("tree.delete_confirm", { path: asset.path });
-    if (asset.type === "folder") {
-      try {
-        const children = await listAssetChildren(asset.id);
-        if (children.length > 0) {
-          message =
-            t("tree.delete_confirm_with_children", { path: asset.path }) +
-            "\n" +
-            (children.length === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count: children.length }));
-        }
-      } catch {
-        // Keep the plain confirmation when the child list cannot load.
-      }
-    }
+    const message = await assetDeleteMessage(asset);
     if (!(await uiConfirmDelete(message))) return;
     try {
       await deleteAssetWithForcePrompt(csrfToken ?? "", asset.id);

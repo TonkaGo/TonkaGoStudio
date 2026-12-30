@@ -6,7 +6,6 @@ import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
-import { apiFetch } from "../../../api/client";
 import { deleteSelectOption, listSelectOptions, type SelectOptionList } from "../../../api/selectoptions";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
@@ -16,6 +15,7 @@ import { Icon } from "../../ui/Icon";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { SelectOptionsTab, type SelectOptionActions } from "./SelectOptionsTab";
+import { downloadFrom } from "../../shared/download";
 
 export function SelectOptionsPage() {
   const t = useT();
@@ -40,14 +40,7 @@ export function SelectOptionsPage() {
 
   const exportByKey = async (key: string, label: string) => {
     try {
-      const response = await apiFetch(`/select-options/${encodeURIComponent(key)}/export`, {}, csrfToken ?? "");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${label}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom(`/select-options/${encodeURIComponent(key)}/export`, `${label}.json`, csrfToken ?? "");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }

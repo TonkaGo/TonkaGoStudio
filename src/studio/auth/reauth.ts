@@ -15,7 +15,7 @@ export class ReauthCancelled extends Error {
   }
 }
 
-export function isReauthRequired(err: unknown): boolean {
+function isReauthRequired(err: unknown): boolean {
   return err instanceof ApiError && err.code === "reauth_required";
 }
 

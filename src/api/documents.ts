@@ -101,10 +101,6 @@ export async function documentGrid(params: {
   return apiJson<DocumentGridResult>(`/documents/grid?${search.toString()}`);
 }
 
-export function listWysiwygStyles(): Promise<WysiwygStyle[]> {
-  return apiJson<WysiwygStyle[]>("/wysiwyg/styles");
-}
-
 export function listDocumentChildren(parentId: number, tag = 0): Promise<Document[]> {
   return apiJson<Document[]>(`/documents?parent_id=${parentId}${tag ? `&tag=${tag}` : ""}`);
 }

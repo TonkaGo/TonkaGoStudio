@@ -6,7 +6,6 @@ import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
-import { apiFetch } from "../../../api/client";
 import { deleteLanguage, listLanguages, type Language } from "../../../api/languages";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
@@ -17,6 +16,7 @@ import { languageFlagCode } from "../../ui/LanguagePicker";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { LanguageTab, type LanguageActions } from "./LanguageTab";
+import { downloadFrom } from "../../shared/download";
 
 export function LanguagesPage({ initialCode }: { initialCode?: string } = {}) {
   const t = useT();
@@ -41,14 +41,7 @@ export function LanguagesPage({ initialCode }: { initialCode?: string } = {}) {
 
   const exportByCode = async (code: string) => {
     try {
-      const response = await apiFetch(`/languages/${encodeURIComponent(code)}/export`, {}, csrfToken ?? "");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `language-${code}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom(`/languages/${encodeURIComponent(code)}/export`, `language-${code}.json`, csrfToken ?? "");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }

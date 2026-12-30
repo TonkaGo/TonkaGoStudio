@@ -1076,6 +1076,25 @@ export function DocumentTab({ documentId }: Props) {
     : settingsSections[0].key;
   const selectedArea = areas.includes(brickArea) ? brickArea : areas[0] ?? "";
 
+  const layoutEditor = (
+    <IframeLayoutEditor
+      ref={editorRef}
+      documentId={document.id}
+      areas={areas}
+      areaData={areaData}
+      onChange={changeAreaData}
+      onEditableChange={patchFlatEditable}
+      onInvalidEditable={invalidFlatEditable}
+      onPreviewRefresh={requestPreviewRefresh}
+      previewURL={previewURL}
+      reloadKey={reloadKey}
+      brickTypes={brickTypes}
+      editablesVisible={editablesVisible}
+      onAreaRules={setAreaRules}
+      emailPlaceholders={document.type === "email"}
+    />
+  );
+
   return (
     <EditorShell className="document-tab" header={<>
                   {foreignHolder && <EditLockBanner holder={foreignHolder} onTakeover={takeover} />}
@@ -1154,24 +1173,7 @@ export function DocumentTab({ documentId }: Props) {
           <div className={`document-edit-layout${settingsOpen ? "" : " document-edit-layout-collapsed"}`} style={activePanel === "edit" ? undefined : { display: "none" }}>
             <div className="document-edit-main">
               <div ref={toastHostRef} className="studio-toast-host" data-studio-toast-host="active" aria-hidden />
-              {isDocument && (
-                <IframeLayoutEditor
-                  ref={editorRef}
-                  documentId={document.id}
-                  areas={areas}
-                  areaData={areaData}
-                  onChange={changeAreaData}
-                  onEditableChange={patchFlatEditable}
-                  onInvalidEditable={invalidFlatEditable}
-                  onPreviewRefresh={requestPreviewRefresh}
-                  previewURL={previewURL}
-                  reloadKey={reloadKey}
-                  brickTypes={brickTypes}
-                  editablesVisible={editablesVisible}
-                  onAreaRules={setAreaRules}
-                  emailPlaceholders={document.type === "email"}
-                />
-              )}
+              {isDocument && layoutEditor}
               {document.type === "link" && (
                 <LinkEditor
                   document={document}
@@ -1181,24 +1183,7 @@ export function DocumentTab({ documentId }: Props) {
                 />
               )}
               {document.type === "email" && (
-                isEmailTemplate ? (
-                  <IframeLayoutEditor
-                    ref={editorRef}
-                    documentId={document.id}
-                    areas={areas}
-                    areaData={areaData}
-                    onChange={changeAreaData}
-                    onEditableChange={patchFlatEditable}
-                    onInvalidEditable={invalidFlatEditable}
-                  onPreviewRefresh={requestPreviewRefresh}
-                    previewURL={previewURL}
-                    reloadKey={reloadKey}
-                    brickTypes={brickTypes}
-                    editablesVisible={editablesVisible}
-                    onAreaRules={setAreaRules}
-                    emailPlaceholders={document.type === "email"}
-                  />
-                ) : <label className="email-body-editor">
+                isEmailTemplate ? layoutEditor : <label className="email-body-editor">
                   {t("documents.mail_body")}
                   <StudioTextarea
                     rows={12}

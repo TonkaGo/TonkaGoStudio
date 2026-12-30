@@ -20,7 +20,7 @@ import { useToastStore } from "../ui/toastStore";
 import { SectionSubnav, type SectionSubnavProps } from "../ui/SectionSubnav";
 import { useSdkStore, type ModuleEditorActionSpec, type ModuleFieldWidget, type ModuleMenuSpec, type ModuleNavSpec, type ModuleTabSpec, type ModuleWysiwygActionSpec, type ModuleDocumentPanelSpec, type ModuleImageToolSpec, type ModuleAssetTextToolSpec } from "./sdkStore";
 
-export interface StudioSession {
+interface StudioSession {
   user_id: number;
   username: string;
   display_name: string;
@@ -173,7 +173,7 @@ type PluginModuleInfo = Pick<PluginRegistration, "key" | "studio_module">;
 // path without scheme, host, fragment or traversal. Anything else
 // is refused — the loader must never import code from a foreign
 // origin into the authenticated studio.
-export function validPluginModulePath(path: string): boolean {
+function validPluginModulePath(path: string): boolean {
   if (!path || path.length > 256) return false;
   if (!path.startsWith("/") || path.startsWith("//")) return false;
   if (path.includes("#") || path.includes("\\") || path.includes("..") || path.includes("://")) return false;

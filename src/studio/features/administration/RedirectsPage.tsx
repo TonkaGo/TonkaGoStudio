@@ -1,7 +1,6 @@
 import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { apiFetch } from "../../../api/client";
 import { listSites, type DocumentSite } from "../../../api/documents";
 import {
   cleanupRedirects,
@@ -26,6 +25,7 @@ import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { UrlChip } from "../../ui/UrlChip";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { ReloadButton } from "../../ui/ReloadButton";
+import { downloadFrom } from "../../shared/download";
 
 const STATUS_LABELS: Record<number, string> = {
   301: "301 – Moved Permanently",
@@ -199,14 +199,7 @@ export function RedirectsPage() {
 
   const exportCsv = async () => {
     try {
-      const response = await apiFetch("/redirects/export");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "redirects.csv";
-      link.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom("/redirects/export", "redirects.csv");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }

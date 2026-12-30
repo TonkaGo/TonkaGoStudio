@@ -1,12 +1,12 @@
 // Overview figures of the studio start page (everything the user may see).
 import { apiJson } from "./client";
 
-export interface DashboardCount {
+interface DashboardCount {
   total: number;
   published: number;
 }
 
-export interface DashboardAssetType {
+interface DashboardAssetType {
   type: string;
   count: number;
   bytes: number;
@@ -22,7 +22,7 @@ export interface DashboardElement {
   updated_at: string;
 }
 
-export interface DashboardSchedule {
+interface DashboardSchedule {
   kind: "document" | "object";
   id: number;
   path: string;
@@ -32,7 +32,7 @@ export interface DashboardSchedule {
 }
 
 /** A card a bundle adds to the dashboard (declarative, no bundle JS). */
-export interface DashboardWidget {
+interface DashboardWidget {
   key: string;
   title: string;
   icon?: string;

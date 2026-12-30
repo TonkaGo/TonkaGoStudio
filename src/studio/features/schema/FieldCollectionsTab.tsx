@@ -12,7 +12,7 @@ import {
 } from "../../../api/fieldcollections";
 import { listSelectOptions, type SelectOptionList } from "../../../api/selectoptions";
 import { listClasses, listFieldTypes, type FieldType } from "../../../api/endpoints";
-import type { Class, ClassField, ClassLayoutNode } from "../../../api/types";
+import type { Class, ClassLayoutNode } from "../../../api/types";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
@@ -21,12 +21,12 @@ import { useTabsStore } from "../../workspace/tabsStore";
 import { uiConfirm, uiConfirmDelete } from "../../ui/dialogs";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
-import { ruleDefinition } from "./fieldRules";
-import { nextFieldName, removeLayoutField, renameLayoutField, splitList, toEditable } from "./ClassTab";
-import { apiFetch, apiJson } from "../../../api/client";
+import { fieldEdits, toDefinition, toEditable } from "./classFields";
+import { apiJson } from "../../../api/client";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
+import { downloadFrom } from "../../shared/download";
 
 interface Props {
   collectionKey: string;
@@ -127,14 +127,7 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
 
   const exportCollection = async () => {
     try {
-      const response = await apiFetch(`/fieldcollections/${collectionKey}/export`, {}, csrfToken ?? "");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${key || collectionKey || "fieldcollection"}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom(`/fieldcollections/${collectionKey}/export`, `${key || collectionKey || "fieldcollection"}.json`, csrfToken ?? "");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }
@@ -176,52 +169,10 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
     });
   });
 
-  const patchField = (index: number, patch: Partial<EditableField>) => {
-    const oldName = fields[index]?.name;
-    if (patch.name !== undefined && oldName && patch.name !== oldName) {
-      setLayout((current) => renameLayoutField(current, oldName, patch.name ?? oldName));
-    }
-    setFields((current) => current.map((field, position) => (position === index ? { ...field, ...patch } : field)));
-    touch();
-  };
-
-  const removeField = (name: string) => {
-    setFields((current) => current.filter((field) => field.name !== name));
-    setLayout((current) => removeLayoutField(current, name));
-    touch();
-  };
-
-  const addField = (type: string) => {
-    const name = nextFieldName(fields);
-    setFields((current) => [...current, { ...toEditable({ name, type }) }]);
-    touch();
-    return name;
-  };
+  const { patchField, removeField, addField } = fieldEdits(fields, setFields, setLayout, touch);
 
   const buildDefinition = () => ({
-    fields: fields.map((field) => {
-      const definition: ClassField = { name: field.name.trim(), type: field.type };
-      if (field.required) definition.required = true;
-      const options = splitList(field.options);
-      if (field.options_provider?.trim()) definition.options_provider = field.options_provider.trim();
-      if (field.max_items && field.max_items > 0) definition.max_items = field.max_items;
-      Object.assign(definition, ruleDefinition(field.type, field));
-      if (options.length > 0) definition.options = options;
-      const allowedClasses = splitList(field.allowed_classes);
-      if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
-      const allowed = splitList(field.allowed);
-      if (allowed.length > 0) definition.allowed = allowed;
-      const allowedAssetTypes = splitList(field.allowed_asset_types);
-      if (allowedAssetTypes.length > 0) definition.allowed_asset_types = allowedAssetTypes;
-      const allowedDocumentTypes = splitList(field.allowed_document_types);
-      if (allowedDocumentTypes.length > 0) definition.allowed_document_types = allowedDocumentTypes;
-      if (field.title.trim() !== "") definition.title = field.title.trim();
-      if (field.title_key.trim() !== "") definition.title_key = field.title_key.trim();
-      if (field.tooltip.trim() !== "") definition.tooltip = field.tooltip.trim();
-      if (field.tooltip_key.trim() !== "") definition.tooltip_key = field.tooltip_key.trim();
-      if (field.width !== "") definition.width = field.width;
-      return definition;
-    }),
+    fields: fields.map(toDefinition),
     layout,
   });
 

@@ -138,7 +138,7 @@ function adminGroups(t: (text: string) => string): AdminGroup[] {
 // pluginRailKey derives the stable pin key for a plugin navigation
 // entry. It must match the key pluginRailItems builds for the rail:
 // `plugin:<pluginKey>:<itemKey>` (fallback `plugin:<pluginKey>`).
-export function pluginRailKey(pluginKey: string, itemKey?: string): string {
+function pluginRailKey(pluginKey: string, itemKey?: string): string {
   return itemKey ? `plugin:${pluginKey}:${itemKey}` : `plugin:${pluginKey}`;
 }
 

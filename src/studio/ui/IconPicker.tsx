@@ -7,7 +7,7 @@ import { useT } from "../i18n";
 import { Icon } from "./Icon";
 import { StudioSearchInput } from "./StudioFormElements";
 
-export const ICON_CATEGORIES: { key: string; icons: readonly string[] }[] = [
+const ICON_CATEGORIES: { key: string; icons: readonly string[] }[] = [
   { key: "general", icons: [
     "category", "label", "sell", "bookmark", "star", "favorite", "flag", "push_pin", "info", "help",
     "lightbulb", "extension", "widgets", "apps", "dashboard", "inventory_2", "description", "article",

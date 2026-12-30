@@ -71,10 +71,3 @@ export function countryName(code: string, locale: string): string {
   }
   return upper;
 }
-
-/** All countries with localized names, sorted by name (for tests/forms). */
-export function countryOptions(locale: string): { code: string; name: string; flag: string }[] {
-  return COUNTRY_CODES
-    .map((code) => ({ code, name: countryName(code, locale), flag: countryFlag(code) }))
-    .sort((a, b) => a.name.localeCompare(b.name, locale));
-}

@@ -8,7 +8,7 @@ import { sanitizeRichText } from "./htmlSanitize";
 // setLinkTarget stores a link target on an anchor: an internal reference
 // keeps its canonical data-ref (the server writes the href on save), any
 // other target is the href itself.
-export function setLinkTarget(anchor: HTMLAnchorElement, target: string): void {
+function setLinkTarget(anchor: HTMLAnchorElement, target: string): void {
   if (parseRef(target)) {
     anchor.setAttribute("data-ref", target.trim());
     anchor.setAttribute("href", "");

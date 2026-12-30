@@ -24,6 +24,7 @@ import { Icon } from "../ui/Icon";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
 import { takePendingLocate } from "./locate";
+import { TreeRowMore } from "./TreeRowMore";
 
 interface TreeNodeProps {
   node: ObjectNode;
@@ -297,18 +298,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
           {node.published && <span className="tree-published">●</span>}
           {node.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
-        <button
-          type="button"
-          className="tree-row-more"
-          aria-label={t("common.actions")}
-          onClick={(event) => {
-            event.stopPropagation();
-            const rect = event.currentTarget.getBoundingClientRect();
-            setMenu({ x: rect.left, y: rect.bottom });
-          }}
-        >
-          <Icon name="more_vert" aria-hidden />
-        </button>
+        <TreeRowMore onOpen={setMenu} />
       </div>
       {expanded && children !== null && (
         <>

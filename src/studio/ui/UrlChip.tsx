@@ -13,7 +13,7 @@ export interface UrlChipProps {
   scheme?: string;
 }
 
-export function targetHref(target: string, domain?: string, scheme = "http://"): string {
+function targetHref(target: string, domain?: string, scheme = "http://"): string {
   if (/^https?:\/\//i.test(target)) {
     return target;
   }

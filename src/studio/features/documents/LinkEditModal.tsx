@@ -20,7 +20,7 @@ export interface LinkValues {
   class: string;
 }
 
-export const emptyLink: LinkValues = {
+const emptyLink: LinkValues = {
   label: "", target: "", window: "", parameters: "", anchor: "", title: "",
   accesskey: "", rel: "", tabindex: "", class: "",
 };

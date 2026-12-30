@@ -322,6 +322,22 @@ export function ObjectTab({ objectId }: Props) {
         buildInheritedOverrides(definition, state.data, localizedData, ownOverrides, changedOverrides), base)
     : api.saveObject(csrfToken ?? "", objectId, buildData(), base);
 
+  // reloadDetail takes over the stored state after saving or restoring.
+  const reloadDetail = async () => {
+    const refreshed = await api.getObject(objectId);
+    setDetail(refreshed);
+    setOwnOverrides(refreshed.inheritance?.overrides ?? {});
+    setChangedOverrides({});
+    setBaseVersion(refreshed.versions[0]?.number ?? 0);
+    setPublished(refreshed.object.published);
+    setState((current) => ({
+      ...current,
+      data: flattenData(refreshed.class_definition, workingData(refreshed)),
+    }));
+    setLocalizedData(flattenLocalized(refreshed.class_definition, workingData(refreshed)));
+    return refreshed;
+  };
+
   // save stores a draft version and returns its number (null: not saved).
   const save = async (): Promise<number | null> => {
     setBusy(true);
@@ -334,7 +350,6 @@ export function ObjectTab({ objectId }: Props) {
       setBusy(false);
       return null;
     }
-   ;
     try {
       if (objectId === 0) {
         const created = await api.createObject(csrfToken ?? "", {
@@ -358,17 +373,7 @@ export function ObjectTab({ objectId }: Props) {
           : t("objects.version_saved", { version: result.version }),
         "success",
       );
-      const refreshed = await api.getObject(objectId);
-      setDetail(refreshed);
-      setOwnOverrides(refreshed.inheritance?.overrides ?? {});
-      setChangedOverrides({});
-      setBaseVersion(refreshed.versions[0]?.number ?? 0);
-      setPublished(refreshed.object.published);
-      setState((current) => ({
-        ...current,
-        data: flattenData(refreshed.class_definition, workingData(refreshed)),
-      }));
-      setLocalizedData(flattenLocalized(refreshed.class_definition, workingData(refreshed)));
+      const refreshed = await reloadDetail();
       setDirty(activeKey, false);
       return refreshed.versions[0]?.number ?? 0;
     } catch (err) {
@@ -388,7 +393,6 @@ export function ObjectTab({ objectId }: Props) {
       version = saved;
     }
     setBusy(true);
-   ;
     try {
       const result =
         action === "publish"
@@ -422,7 +426,7 @@ export function ObjectTab({ objectId }: Props) {
       // Publish state changes matter for the tree markers.
       window.dispatchEvent(new CustomEvent("tonkago:tree-changed"));
     } catch (err) {
-      pushErrorToast(messageOf(err));;
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }
@@ -430,23 +434,12 @@ export function ObjectTab({ objectId }: Props) {
 
   const restore = async (version: Version) => {
     setBusy(true);
-   ;
     try {
       const result = await api.restoreObject(csrfToken ?? "", objectId, version.number);
       useToastStore.getState().push(t("objects.version_restored", { number: version.number, version: result.version }), "success");
-      const refreshed = await api.getObject(objectId);
-      setDetail(refreshed);
-      setOwnOverrides(refreshed.inheritance?.overrides ?? {});
-      setChangedOverrides({});
-      setBaseVersion(refreshed.versions[0]?.number ?? 0);
-      setPublished(refreshed.object.published);
-      setState((current) => ({
-        ...current,
-        data: flattenData(refreshed.class_definition, workingData(refreshed)),
-      }));
-      setLocalizedData(flattenLocalized(refreshed.class_definition, workingData(refreshed)));
+      await reloadDetail();
     } catch (err) {
-      pushErrorToast(messageOf(err));;
+      pushErrorToast(messageOf(err));
     } finally {
       setBusy(false);
     }

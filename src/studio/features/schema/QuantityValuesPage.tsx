@@ -19,6 +19,7 @@ import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { ReloadButton } from "../../ui/ReloadButton";
+import { downloadFrom } from "../../shared/download";
 
 interface QuantityUnit {
   id: string;
@@ -136,14 +137,7 @@ export function QuantityValuesPage() {
 
   const exportCSV = async () => {
     try {
-      const response = await apiFetch("/quantity-values/export");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "quantity-values.csv";
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom("/quantity-values/export", "quantity-values.csv");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }

@@ -27,7 +27,7 @@ import { pushErrorToast } from "./toastStore";
 
 export type GridCellType = "text" | "number" | "select" | "checkbox" | "date" | "textarea";
 
-export interface GridSelectOption {
+interface GridSelectOption {
   value: string;
   label: string;
 }

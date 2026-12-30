@@ -6,7 +6,7 @@ import { listFieldTypes, type FieldType } from "../../../api/endpoints";
 
 let cache: Promise<Map<string, FieldType>> | null = null;
 
-export function fieldTypesIndex(): Promise<Map<string, FieldType>> {
+function fieldTypesIndex(): Promise<Map<string, FieldType>> {
   if (!cache) {
     cache = listFieldTypes()
       .then((types) => new Map(types.map((type) => [type.name, type])))

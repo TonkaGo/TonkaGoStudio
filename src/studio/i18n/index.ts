@@ -10,7 +10,7 @@ import { listTranslations } from "../../api/translations";
 import { useAuthStore } from "../auth/authStore";
 import { EN_FALLBACK } from "./catalog";
 
-export const STUDIO_DOMAIN = "studio";
+const STUDIO_DOMAIN = "studio";
 
 export const STUDIO_LANGUAGES = [
   { code: "en", name: "English" },
@@ -30,7 +30,7 @@ function interpolate(text: string, params?: TranslateParams): string {
   });
 }
 
-export const FALLBACK_LANGUAGE = "en";
+const FALLBACK_LANGUAGE = "en";
 
 interface I18nState {
   language: string;
@@ -44,7 +44,7 @@ export const useI18nStore = create<I18nState>(() => ({ language: "", messages: {
 // messagesFor builds the active messages: the English catalog first,
 // then the rows of the requested language (catalog keys and unknown
 // keys such as plugin translations overlay by key).
-export function messagesFor(language: string, rows: { key: string; language: string; text: string }[]): Record<string, string> {
+function messagesFor(language: string, rows: { key: string; language: string; text: string }[]): Record<string, string> {
   const messages: Record<string, string> = { ...EN_FALLBACK };
   const code = language || FALLBACK_LANGUAGE;
   for (const row of rows) {

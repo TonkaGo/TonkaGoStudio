@@ -49,6 +49,7 @@ import { StudioSelect } from "../ui/StudioSelect";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
 import { takePendingLocate } from "./locate";
+import { TreeRowMore } from "./TreeRowMore";
 
 interface DocNodeProps {
   document: Document;
@@ -441,18 +442,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
           {document.published && document.type !== "folder" && <span className="tree-published">●</span>}
           {document.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
-        <button
-          type="button"
-          className="tree-row-more"
-          aria-label={t("common.actions")}
-          onClick={(event) => {
-            event.stopPropagation();
-            const rect = event.currentTarget.getBoundingClientRect();
-            setMenu({ x: rect.left, y: rect.bottom });
-          }}
-        >
-          <Icon name="more_vert" aria-hidden />
-        </button>
+        <TreeRowMore onOpen={setMenu} />
       </div>
       {expanded && children !== null && (
         <>
@@ -1060,18 +1050,7 @@ function MainNode({
           <Icon name="home" /> <span className="tree-node-name">{t("tree.home")}</span>
           {homeLocked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
-        <button
-          type="button"
-          className="tree-row-more"
-          aria-label={t("common.actions")}
-          onClick={(event) => {
-            event.stopPropagation();
-            const rect = event.currentTarget.getBoundingClientRect();
-            setMenu({ x: rect.left, y: rect.bottom });
-          }}
-        >
-          <Icon name="more_vert" aria-hidden />
-        </button>
+        <TreeRowMore onOpen={setMenu} />
       </div>
       {expanded && children !== null && (
         <>

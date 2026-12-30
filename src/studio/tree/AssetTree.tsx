@@ -37,14 +37,21 @@ import { Icon } from "../ui/Icon";
 import { useLocateBranch, useLocateTarget } from "./useTreeLocate";
 import { takePendingLocate } from "./locate";
 import { useAssetHoverPreview } from "./AssetHoverPreview";
+import { TreeRowMore } from "./TreeRowMore";
+import { assetDeleteMessage } from "../shared/assetActions";
 
 // pickUploadFiles opens a native file picker (multiple files) and
 // resolves with the selected files.
 export function pickUploadFiles(): Promise<File[]> {
+  return pickFiles(false);
+}
+
+function pickFiles(folder: boolean): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
     input.multiple = true;
+    if (folder) (input as HTMLInputElement & { webkitdirectory?: boolean }).webkitdirectory = true;
     input.style.display = "none";
     const onChange = () => {
       const files = Array.from(input.files ?? []);
@@ -114,23 +121,7 @@ async function filesFromDataTransfer(dataTransfer: DataTransfer): Promise<Array<
 // selected folder arrives as individual files with their relative path
 // in webkitRelativePath.
 export function pickUploadFolder(): Promise<File[]> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    (input as HTMLInputElement & { webkitdirectory?: boolean }).webkitdirectory = true;
-    input.multiple = true;
-    input.style.display = "none";
-    const onChange = () => {
-      const files = Array.from(input.files ?? []);
-      window.setTimeout(() => {
-        input.remove();
-        resolve(files);
-      }, 0);
-    };
-    input.addEventListener("change", onChange, { once: true });
-    document.body.appendChild(input);
-    input.click();
-  });
+  return pickFiles(true);
 }
 
 // uploadFilesTo uploads a list of files sequentially into the target
@@ -396,20 +387,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
   };
 
   const remove = async () => {
-    let message = t("tree.delete_confirm", { path: asset.path });
-    if (asset.type === "folder") {
-      try {
-        const children = await listAssetChildren(asset.id);
-        if (children.length > 0) {
-          message =
-            t("tree.delete_confirm_with_children", { path: asset.path }) +
-            "\n" +
-            (children.length === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count: children.length }));
-        }
-      } catch {
-        // Keep the plain confirmation when the child list cannot load.
-      }
-    }
+    const message = await assetDeleteMessage(asset);
     if (!(await uiConfirmDelete(message))) {
       return;
     }
@@ -599,18 +577,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
           <Icon name={asset.type === "folder" ? "folder" : "image"} /> <span className="tree-node-name">{asset.filename}</span>
           {asset.locked && <span className="tree-lock-icon" title={t("tree.locked")}><Icon name="lock" /></span>}
         </button>
-        <button
-          type="button"
-          className="tree-row-more"
-          aria-label={t("common.actions")}
-          onClick={(event) => {
-            event.stopPropagation();
-            const rect = event.currentTarget.getBoundingClientRect();
-            setMenu({ x: rect.left, y: rect.bottom });
-          }}
-        >
-          <Icon name="more_vert" aria-hidden />
-        </button>
+        <TreeRowMore onOpen={setMenu} />
       </div>
       {expanded && children !== null && (
         <>

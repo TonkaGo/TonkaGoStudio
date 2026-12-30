@@ -3,7 +3,6 @@ import type { Tag } from "../../api/elements";
 import { useT } from "../i18n";
 import { Icon } from "./Icon";
 import { StudioSearchInput } from "./StudioFormElements";
-import { TagTreePicker } from "./TagTreePicker";
 
 export type TagNode = { tag: Tag; children: TagNode[] };
 
@@ -163,4 +162,3 @@ export function TagSearchField({
   );
 }
 
-export { TagTreePicker };

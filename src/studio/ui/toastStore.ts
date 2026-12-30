@@ -7,7 +7,7 @@ import { create } from "zustand";
 
 import { useErrorLogStore } from "./errorLogStore";
 
-export interface ToastEntry {
+interface ToastEntry {
   id: number;
   message: string;
   kind: string;

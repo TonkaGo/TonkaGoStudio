@@ -1,7 +1,7 @@
 // documentPageURL turns a stored document path into a same-origin URL:
 // each segment is percent-encoded, so a path such as "//evil.example"
 // or one with "?" or "#" cannot leave the site or change the query.
-export function documentPageURL(path: string): string | null {
+function documentPageURL(path: string): string | null {
   const segments = (path || "/").split("/").map((segment) => encodeURIComponent(segment));
   const encoded = "/" + segments.filter((segment, index) => index > 0 || segment !== "").join("/");
   try {

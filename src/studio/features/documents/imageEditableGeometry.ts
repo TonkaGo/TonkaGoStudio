@@ -5,7 +5,7 @@
 
 import { fullRect, type Rect } from "../../ui/cropGeometry";
 
-export { clampRect, cropForAspect, fullRect, type Rect } from "../../ui/cropGeometry";
+export { clampRect, cropForAspect, type Rect } from "../../ui/cropGeometry";
 
 /** The fields of a thumbnail config that shape its geometry. */
 export interface RenditionConfig {

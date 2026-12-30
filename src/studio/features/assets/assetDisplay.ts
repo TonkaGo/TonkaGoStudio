@@ -11,13 +11,6 @@ export function thumbnailURL(asset: Asset): string | null {
   return `/admin/api/v1/assets/${asset.id}/thumb/thumb`;
 }
 
-// videoPosterURL serves the poster frame of a video asset under a
-// named video thumbnail config. The first request triggers the
-// background rendering (404 until the rendition is done).
-export function videoPosterURL(asset: Asset, configName: string): string {
-  return `/admin/api/v1/assets/${asset.id}/video-poster/${configName}`;
-}
-
 const SIZE_UNITS = ["B", "KB", "MB", "GB", "TB"];
 
 // Always the largest fitting unit (binary steps), two decimals from KB up:

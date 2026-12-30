@@ -13,12 +13,13 @@ import { messageOf } from "../../shared/messages";
 import { LanguagePicker, LANGUAGE_PRESETS, languageFlagCode } from "../../ui/LanguagePicker";
 import { FlagIcon } from "../../ui/FlagIcon";
 import { languageName } from "../../ui/languageCodes";
-import { apiFetch, apiJson } from "../../../api/client";
+import { apiJson } from "../../../api/client";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { Icon } from "../../ui/Icon";
 import { uiConfirmDelete } from "../../ui/dialogs";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { StudioField, StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
+import { downloadFrom } from "../../shared/download";
 
 interface Props {
   code: string; // empty string creates a new language
@@ -147,14 +148,7 @@ export function LanguageTab({ code, embedded, onActions, onCreated, onDeleted }:
 
   const exportLanguage = async () => {
     try {
-      const response = await apiFetch(`/languages/${encodeURIComponent(target)}/export`, {}, csrfToken ?? "");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `language-${target}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom(`/languages/${encodeURIComponent(target)}/export`, `language-${target}.json`, csrfToken ?? "");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }
