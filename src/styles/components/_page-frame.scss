@@ -732,6 +732,7 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--tonkago-space-2);
@@ -739,6 +740,12 @@
     padding: var(--tonkago-space-2) var(--tonkago-space-3);
     border: 1px solid var(--tonkago-color-border);
     border-radius: var(--tonkago-radius-md);
+  }
+
+  .system-health-notice {
+    flex-basis: 100%;
+    font-size: var(--tonkago-font-size-sm, 0.85rem);
+    color: var(--tonkago-color-danger, #b42318);
   }
 }
 

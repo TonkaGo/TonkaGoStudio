@@ -80,6 +80,9 @@ export function SystemHealth() {
             <li key={plugin.key}>
               <span>{plugin.name || plugin.key}</span>
               <span className="studio-pill">{plugin.version || "—"}</span>
+              {plugin.version_notice && (
+                <span className="system-health-notice" role="alert">{plugin.version_notice}</span>
+              )}
             </li>
           ))}
         </ul>
