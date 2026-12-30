@@ -2432,6 +2432,7 @@ studio;dashboard.server_disk;Festplatte
 studio;dashboard.server_used;{used} von {total} belegt
 studio;dashboard.server_free;{value} frei
 studio;dashboard.server_app;Davon TonkaGo: {value}
+studio;dashboard.server_app_memory;Davon TonkaGo: {value} ({percent} % des belegten Speichers)
 studio;dashboard.server_cores;Kerne: {count}
 studio;dashboard.table_versions;Versionen
 studio;dashboard.table_version_drafts;Entwürfe

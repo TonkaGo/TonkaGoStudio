@@ -2432,6 +2432,7 @@ studio;dashboard.server_disk;Disque
 studio;dashboard.server_used;{used} sur {total} utilisés
 studio;dashboard.server_free;{value} libres
 studio;dashboard.server_app;Dont TonkaGo : {value}
+studio;dashboard.server_app_memory;Dont TonkaGo : {value} ({percent} % de la mémoire utilisée)
 studio;dashboard.server_cores;Cœurs : {count}
 studio;dashboard.table_versions;Versions
 studio;dashboard.table_version_drafts;Brouillons
