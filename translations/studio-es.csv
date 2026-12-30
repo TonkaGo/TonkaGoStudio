@@ -2433,6 +2433,7 @@ studio;dashboard.server_used;{used} de {total} en uso
 studio;dashboard.server_free;{value} libres
 studio;dashboard.server_app;De ello TonkaGo: {value}
 studio;dashboard.server_app_memory;De ello TonkaGo: {value} ({percent} % de la memoria en uso)
+studio;dashboard.server_app_disk;De ello archivos de TonkaGo: {value} ({percent} % del espacio en uso)
 studio;dashboard.server_cores;Núcleos: {count}
 studio;dashboard.table_versions;Versiones
 studio;dashboard.table_version_drafts;Borradores

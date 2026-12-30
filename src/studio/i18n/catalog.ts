@@ -2436,6 +2436,7 @@ export const EN_FALLBACK: Record<string, string> = {
 	"dashboard.server_free": "{value} free",
 	"dashboard.server_app": "Of which TonkaGo: {value}",
 	"dashboard.server_app_memory": "Of which TonkaGo: {value} ({percent} % of the used memory)",
+	"dashboard.server_app_disk": "Of which files of TonkaGo: {value} ({percent} % of the used space)",
 	"dashboard.server_cores": "Cores: {count}",
 	"dashboard.table_versions": "Versions",
 	"dashboard.table_version_drafts": "Drafts",

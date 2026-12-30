@@ -78,6 +78,9 @@ function Meter({ icon, label, percent, appPercent, value, sub }: MeterProps) {
 export function ServerPanel({ system }: { system: NonNullable<ServerStats["system"]> }) {
   const t = useT();
   const memoryUsed = system.memory_total_bytes - system.memory_free_bytes;
+  const diskUsed = system.disk_total_bytes - system.disk_free_bytes;
+  // An older core does not send the size, a new one only after measuring it.
+  const filesSize = system.app_disk_bytes ?? null;
   const used = (total: number, free: number) =>
     t("dashboard.server_used", { used: formatSize(total - free), total: formatSize(total) });
   return (
@@ -107,9 +110,13 @@ export function ServerPanel({ system }: { system: NonNullable<ServerStats["syste
           <Meter
             icon="hard_drive"
             label={t("dashboard.server_disk")}
-            percent={percentOf(system.disk_total_bytes - system.disk_free_bytes, system.disk_total_bytes)}
-            value={used(system.disk_total_bytes, system.disk_free_bytes)}
-            sub={t("dashboard.server_free", { value: formatSize(system.disk_free_bytes) })}
+            percent={percentOf(diskUsed, system.disk_total_bytes)}
+            appPercent={filesSize === null ? undefined : percentOf(filesSize, system.disk_total_bytes)}
+            value={`${used(system.disk_total_bytes, system.disk_free_bytes)} · ${t("dashboard.server_free", { value: formatSize(system.disk_free_bytes) })}`}
+            sub={filesSize === null ? "" : t("dashboard.server_app_disk", {
+              value: formatSize(filesSize),
+              percent: percentOf(filesSize, diskUsed).toFixed(1),
+            })}
           />
         )}
       </div>
