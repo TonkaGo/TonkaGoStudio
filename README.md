@@ -370,12 +370,18 @@ src/
 ### Delivery
 
 The core serves the built studio from the folder `TONKAGO_ADMIN_DIST_DIR`. The
-Dockerfiles of the core and the skeleton build it themselves. Each version tag
-also publishes the finished files as `ghcr.io/tonkago/studio:<version>`:
+Each version tag publishes the finished files as `ghcr.io/tonkago/studio:<version>`:
 
 ```dockerfile
 COPY --from=ghcr.io/tonkago/studio:<version> /dist /app/admin-dist
 ```
+
+The Go module `github.com/TonkaGo/TonkaGoStudio/translations` brings the texts in
+the same version. `scripts/upgrade.sh studio` in the Skeleton raises both.
+
+To publish a version, raise `version` in `package.json`, add it to `CHANGELOG.md`
+and tag the merged commit. Raise `minCore` when the Studio uses something that
+an older Core does not have.
 
 ## Extending with bundles
 

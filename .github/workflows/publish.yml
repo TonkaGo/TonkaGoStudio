@@ -1,11 +1,24 @@
-name: Publish image
+name: Publish
 on:
   push:
     tags: ["v*"]
 permissions:
   contents: read
 jobs:
+  # The tag, the package version and the texts always carry the same number.
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: The tag matches package.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: test "$TAG" = "v$(jq -r .version package.json)"
   image:
+    needs: version
     if: github.repository == 'TonkaGo/TonkaGoStudio'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -32,3 +45,21 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ github.ref_name }}
             org.opencontainers.image.revision=${{ github.sha }}
+  texts:
+    name: Tag the module with the texts
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh api "repos/$REPOSITORY/git/refs" -f "ref=refs/tags/translations/$TAG" -f "sha=$GITHUB_SHA"
+  release:
+    needs: texts
+    permissions:
+      contents: write
+    uses: TonkaGo/.github/.github/workflows/release.yml@f7f4da59a94f1f8d7b2ab00133c060db0a6d3d55
