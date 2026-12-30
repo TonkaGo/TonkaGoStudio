@@ -8,18 +8,22 @@
 <pre id="upload-test-result">Bereit</pre>
 <button id="test-toolbar" type="button">Toolbar testen</button>
 <pre id="toolbar-test-result">Bereit</pre>
+<button id="test-drops" type="button">Ablegen und Auswahl testen</button>
+<pre id="drops-test-result">Bereit</pre>
 <div id="root"></div>
 <pre id="changes"></pre>
 <pre id="area-changes"></pre>
 <script type="module">
+  import "./germanTexts.js";
   import React from "react";
+  import { MemoryRouter } from "react-router-dom";
   import { createRoot } from "react-dom/client";
   import { IframeLayoutEditor } from "../src/studio/features/documents/IframeLayoutEditor.tsx";
   import { ModalHost } from "../src/studio/ui/ModalHost.tsx";
 
   const assets = [
     { id: 1, filename: "bild.png", path: "/bild.png", type: "image" },
-    { id: 2, filename: "test.pdf", path: "/test.pdf", type: "document" },
+    { id: 2, filename: "test.pdf", path: "/test.pdf", type: "document", mime_type: "application/pdf" },
     { id: 3, filename: "bild2.png", path: "/bild2.png", type: "image" },
   ];
   const editor = React.createRef();
@@ -45,27 +49,33 @@
     else if (url.endsWith("/assets/1")) data = assets[0];
     else if (url.endsWith("/assets/2")) data = assets[1];
     else if (url.endsWith("/assets/3")) data = assets[2];
+    else if (url.endsWith("/documents/30")) data = { id: 30, path: "/teil", key: "teil", type: "snippet" };
+    else if (url.endsWith("/documents/31")) data = { id: 31, path: "/seite", key: "seite", type: "document" };
     else return new Response("Unbekannte Testanfrage", { status: 404 });
     return Response.json(data);
   };
-  createRoot(document.getElementById("root")).render(React.createElement(React.Fragment, null,
+  const initialAreas = {
+    "areas:content": {
+      bricks: [
+        { id: "link-1", type: "link", data: { label: "Mehr erfahren", target: "/kontakt" } },
+        { id: "richtext-1", type: "richtext", data: { text: "<p>Formatierten Text bearbeiten</p>" } },
+        { id: "image-1", type: "image", data: { asset_id: "1", alt: "Berg", thumbnail: "thumb" } },
+        { id: "image-empty", type: "image", data: {} },
+        { id: "custom-image-1", type: "custom-image", data: { photo: "" } },
+        { id: "custom-text-1", type: "custom-text", data: { body: { text: "Vorher", metadata: "erhalten" } } },
+      ],
+    },
+  };
+  // Like the document editor, the page keeps the changed areas.
+  const Page = () => {
+    const [areaData, setAreaData] = React.useState(initialAreas);
+    return React.createElement(MemoryRouter, null,
     React.createElement(IframeLayoutEditor, {
       documentId: 20,
       areas: ["content"],
       ref: editor,
-      areaData: {
-        "areas:content": {
-          bricks: [
-            { id: "link-1", type: "link", data: { label: "Mehr erfahren", target: "/kontakt" } },
-            { id: "richtext-1", type: "richtext", data: { text: "<p>Formatierten Text bearbeiten</p>" } },
-            { id: "image-1", type: "image", data: { asset_id: "1", alt: "Berg", thumbnail: "thumb" } },
-            { id: "image-empty", type: "image", data: {} },
-            { id: "custom-image-1", type: "custom-image", data: { photo: "" } },
-            { id: "custom-text-1", type: "custom-text", data: { body: { text: "Vorher", metadata: "erhalten" } } },
-          ],
-        },
-      },
-      onChange: (areas) => { document.getElementById("area-changes").textContent = JSON.stringify(areas); },
+      areaData,
+      onChange: (areas) => { setAreaData(areas); document.getElementById("area-changes").textContent = JSON.stringify(areas); },
       onEditableChange: (...args) => { document.getElementById("changes").textContent = JSON.stringify(args); },
       onInvalidEditable: (name) => { document.getElementById("changes").textContent = JSON.stringify(["invalid", name]); },
       previewURL: "/admin/tests/editables-preview.html",
@@ -80,7 +90,9 @@
       ],
     }),
     React.createElement(ModalHost),
-  ));
+    );
+  };
+  createRoot(document.getElementById("root")).render(React.createElement(Page));
 
   document.getElementById("test-upload-folder").addEventListener("click", async () => {
     const result = document.getElementById("upload-test-result");
@@ -173,6 +185,48 @@
     }
   });
 
+  document.getElementById("test-drops").addEventListener("click", async () => {
+    const result = document.getElementById("drops-test-result");
+    const assert = (condition, message) => { if (!condition) throw new Error(message); };
+    const until = async (condition, message) => {
+      for (let i = 0; i < 100 && !condition(); i++) await new Promise((resolve) => setTimeout(resolve, 10));
+      assert(condition(), message);
+    };
+    const changed = () => JSON.parse(document.getElementById("changes").textContent || "[]");
+    try {
+      const doc = document.querySelector("iframe").contentDocument;
+      const drop = async (name, type, id, attribute, value) => {
+        const marker = doc.querySelector(`[data-tonkago-editable="${name}"]`);
+        const transfer = new doc.defaultView.DataTransfer();
+        transfer.setData(type, id);
+        marker.dispatchEvent(new doc.defaultView.DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+        await until(() => marker.getAttribute(attribute) === value, `${name}: Ablegen ohne Wirkung`);
+        assert(changed()[0] === name, `${name}: Änderung nicht gemeldet`);
+        return marker;
+      };
+      const pdf = await drop("file", "text/tonkago-asset", "2", "data-tonkago-value", "2");
+      assert(changed()[2].asset_id === "2" && pdf.querySelector("object").data.endsWith("/assets/2/content"), "PDF-Vorschau fehlt");
+      const snippet = await drop("part", "text/tonkago-document", "30", "data-tonkago-value", "30");
+      assert(changed()[2].document_id === "30", "Snippet nicht gespeichert");
+      await drop("renderlet", "text/tonkago-document", "31", "data-tonkago-value", "31");
+      assert(changed()[2].document_id === "31", "Renderlet nicht gespeichert");
+      const link = await drop("plain-link", "text/tonkago-document", "31", "data-tonkago-target", "document:31");
+      assert(changed()[2].target === "document:31" && link.querySelector("a"), "Link nicht gespeichert");
+      for (const [marker, title] of [[pdf, "PDF"], [snippet, "Snippet"]]) {
+        marker.querySelector(".tonkago-media-menu button").click();
+        await until(() => [...document.querySelectorAll('[role="dialog"]')].some((dialog) => dialog.textContent.includes(title)), `${title}: Auswahl öffnet nicht`);
+        document.querySelector('[role="dialog"] [aria-label="Schließen"]').click();
+        await until(() => !document.querySelector('[role="dialog"]'), `${title}: Auswahl schliesst nicht`);
+        marker.querySelectorAll(".tonkago-media-menu button")[1].click();
+        assert(marker.getAttribute("data-tonkago-value") === "", `${title}: Leeren ohne Wirkung`);
+      }
+      result.textContent = "PASS";
+    } catch (error) {
+      result.textContent = `FAIL: ${error instanceof Error ? error.message : String(error)}`;
+      throw error;
+    }
+  });
+
   document.getElementById("test-image-drop").addEventListener("click", async () => {
     const result = document.getElementById("image-test-result");
     const assert = (condition, message) => { if (!condition) throw new Error(message); };
@@ -185,12 +239,9 @@
     };
     try {
       const doc = document.querySelector("iframe").contentDocument;
-      const markers = [
-        doc.querySelector('[data-tonkago-editable="empty"]'),
-        doc.querySelector('[data-brick-id="image-empty"] [data-tonkago-type="image"]'),
-      ];
+      const markers = [doc.querySelector('[data-tonkago-editable="empty"]')];
       const existing = doc.querySelector('[data-tonkago-editable="existing"]');
-      [...existing.querySelectorAll("button")].find((button) => button.textContent.includes("Leer")).click();
+      [...existing.querySelectorAll("button")].find((button) => button.textContent.includes("Bild entfernen")).click();
       assert(existing.querySelector(".tonkago-image-placeholder") && !existing.querySelector("figure"),
         "Leeren eines vorhandenen Bildes zeigt keinen Platzhalter");
       for (const marker of markers) {
@@ -225,15 +276,20 @@
         window.addEventListener("tonkago:locate-asset", (event) => { located = event.detail.id; }, { once: true });
         [...marker.querySelectorAll("button")].find((button) => button.textContent.includes("Im Baum")).click();
         assert(located === 3, "Menü verwendet nicht das aktuelle Asset");
-        [...marker.querySelectorAll("button")].find((button) => button.textContent.includes("Leer")).click();
+        [...marker.querySelectorAll("button")].find((button) => button.textContent.includes("Bild entfernen")).click();
         assert(marker.querySelector(".tonkago-image-placeholder") && !marker.querySelector("figure"),
           "Leeren stellt den Platzhalter nicht wieder her");
         assert(![...marker.querySelectorAll("button")].some((button) => button.textContent.includes("Zuschneiden")),
           "Bildaktionen bleiben nach dem Leeren sichtbar");
       }
-      const areas = JSON.parse(document.getElementById("area-changes").textContent);
-      assert(areas["areas:content"].bricks.find((brick) => brick.id === "image-empty").data.asset_id === "",
-        "Brick-Daten wurden nicht aktualisiert");
+      // A brick is rendered again after the drop, so only its data counts.
+      const inBrick = new doc.defaultView.DataTransfer();
+      inBrick.setData("text/tonkago-asset", "1");
+      inBrick.setData("text/tonkago-asset-mime", "image/png");
+      doc.querySelector('[data-brick-id="image-empty"] [data-tonkago-type="image"]')
+        .dispatchEvent(new doc.defaultView.DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: inBrick }));
+      await waitFor(() => JSON.parse(document.getElementById("area-changes").textContent || "{}")["areas:content"]
+        ?.bricks.find((brick) => brick.id === "image-empty").data.asset_id === "1");
       result.textContent = "PASS";
     } catch (error) {
       result.textContent = `FAIL: ${error instanceof Error ? error.message : String(error)}`;

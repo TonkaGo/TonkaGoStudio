@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import type { EditableField } from "../src/studio/features/schema/ClassLayoutEditor";
+import type { EditableField } from "../src/studio/features/schema/FieldInspector";
 import type { ClassLayoutNode } from "../src/api/types";
 import { fieldEdits, toDefinition, toEditable } from "../src/studio/features/schema/classFields";
 

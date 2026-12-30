@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { builtinKindOf } from "../src/studio/features/objects/fieldTypes";
 import { buildObjectData } from "../src/studio/features/objects/objectData";
-import { parseDateRangeValue, parseQuantityValue, sliderBoundsOf } from "../src/studio/features/objects/ObjectTab";
+import { parseDateRangeValue, parseQuantityValue, sliderBoundsOf } from "../src/studio/features/objects/objectFieldValues";
 
 describe("editor field type widgets", () => {
   it("maps the new types onto their widget kinds", () => {
@@ -57,7 +57,7 @@ describe("editor field type widgets", () => {
 
 describe("collection entry serialization", () => {
   it("round-trips the structured new types as JSON strings", () => {
-    const { collectionEntryString, parseCollectionEntryValue } = require("../src/studio/features/objects/ObjectTab");
+    const { collectionEntryString, parseCollectionEntryValue } = require("../src/studio/features/objects/objectFieldValues");
     expect(collectionEntryString(["de", "fr"], "languages")).toBe('["de","fr"]');
     expect(parseCollectionEntryValue("languages", '["de","fr"]')).toEqual(["de", "fr"]);
     expect(collectionEntryString({ from: "2026-01-01", to: "2026-01-31" }, "daterange")).toBe('{"from":"2026-01-01","to":"2026-01-31"}');
@@ -68,7 +68,7 @@ describe("collection entry serialization", () => {
   });
 
   it("keeps scalar types scalar inside collections", () => {
-    const { collectionEntryString, parseCollectionEntryValue } = require("../src/studio/features/objects/ObjectTab");
+    const { collectionEntryString, parseCollectionEntryValue } = require("../src/studio/features/objects/objectFieldValues");
     expect(collectionEntryString("secret", "password")).toBe("secret");
     expect(parseCollectionEntryValue("password", "secret")).toBe("secret");
     expect(collectionEntryString(42, "slider")).toBe("42");
