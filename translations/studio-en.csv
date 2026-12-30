@@ -1465,7 +1465,7 @@ studio;settings.recyclebin_cleanup_enabled;Automatically purge recycle bin
 studio;settings.recyclebin_keep_days;Recycle bin: days to keep
 studio;settings.recyclebin_hint;Deleted elements stay restorable in the recycle bin for this period, then the hourly cleanup deletes them for good. 0 = purge at the next run.
 studio;documents.controller;Controller
-studio;documents.controller_default;Clear selection
+studio;documents.controller_default;Automatic (from the template)
 studio;documents.controller_hint;Optional: which registered controller handles this document. Empty uses the template's controller.
 studio;documents.configuration;Document configuration
 studio;documents.template;Template
