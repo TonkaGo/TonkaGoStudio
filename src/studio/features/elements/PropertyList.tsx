@@ -12,6 +12,7 @@ import { messageOf } from "../../shared/messages";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { PROPERTY_TYPES, PropertiesTable } from "./PropertiesTable";
+import { changedPropertyKeys } from "./propertyDraft";
 import { propertyTypeLabelKey } from "./PropertyValueEditor";
 
 /*__DEP_IMPORTS__*/
@@ -57,13 +58,7 @@ export function PropertyList({
   const [removedKeys, setRemovedKeys] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const staged = draft ?? properties;
-  const dirtyKeys = new Set<string>();
-  for (const entry of staged) {
-    const original = properties.find((candidate) => candidate.key === entry.key && !candidate.inherited);
-    if (!original || original.data !== entry.data || original.inheritable !== entry.inheritable || original.type !== entry.type) {
-      dirtyKeys.add(entry.key);
-    }
-  }
+  const dirtyKeys = changedPropertyKeys(staged, properties);
   const isDirty = dirtyKeys.size > 0 || removedKeys.length > 0;
 
   useEffect(() => {
@@ -110,7 +105,6 @@ export function PropertyList({
         await onRemove(key);
       }
       for (const entry of staged) {
-        if (entry.inherited) continue;
         if (dirtyKeys.has(entry.key)) {
           await onSave({ ...entry, inherited: false });
         }
