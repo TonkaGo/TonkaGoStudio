@@ -380,7 +380,8 @@ The Go module `github.com/TonkaGo/TonkaGoStudio/translations` brings the texts i
 the same version. `scripts/upgrade.sh studio` in the Skeleton raises both.
 
 To publish a version, raise `version` in `package.json`, add it to `CHANGELOG.md`
-and tag the merged commit. Raise `minCore` when the Studio uses something that
+and tag the merged commit with the same number, for example `2026.12.0`. The
+workflow adds the tags for Go. Raise `minCore` when the Studio uses something that
 an older Core does not have.
 
 ## Extending with bundles
