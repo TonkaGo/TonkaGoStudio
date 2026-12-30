@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { panelFromSlug, panelSuffix } from "./panelRoutes";
 import { bundleOf } from "./pluginPage";
-import { useTabsStore, type TabKind } from "./tabsStore";
+import { useTabsStore, type StudioTab, type TabKind } from "./tabsStore";
 import { useSdkStore } from "../sdk/sdkStore";
 
 interface TabTarget {
@@ -29,6 +29,8 @@ export function studioPath(tab: { kind: TabKind; ref: number | string; panel?: s
 
 function basePathForTab(tab: { kind: TabKind; ref: number | string }): string {
   switch (tab.kind) {
+    case "dashboard":
+      return "/admin/dashboard";
     case "class-list":
       return "/admin/classes";
     case "class":
@@ -141,6 +143,8 @@ export function tabFromPath(pathname: string): TabTarget | null {
   }
   const [head, second, third] = rest;
   switch (head) {
+    case "dashboard":
+      return { kind: "dashboard", ref: 0, title: "Dashboard" };
     case "objects":
       if (second === "new") return { kind: "object", ref: 0, title: t("objects.new") };
       if (second) return { kind: "object", ref: Number(second), title: t("objects.tab_title", { second: second }), panel: panelFromSlug(third) };
@@ -259,6 +263,21 @@ export function tabFromPath(pathname: string): TabTarget | null {
   }
 }
 
+const DASHBOARD_PATH = "/dashboard";
+
+interface OpenTabs {
+  tabs: StudioTab[];
+  activeKey: string | null;
+}
+
+// tabAfterClose returns the tab that became active because the previous
+// active tab was closed.
+export function tabAfterClose(state: OpenTabs, previous: OpenTabs): StudioTab | undefined {
+  if (state.activeKey === previous.activeKey || state.tabs.length >= previous.tabs.length) return undefined;
+  if (state.tabs.some((tab) => tab.key === previous.activeKey)) return undefined;
+  return state.tabs.find((tab) => tab.key === state.activeKey);
+}
+
 // useTabLocation keeps the URL and the tab state in sync: navigating
 // opens the tab, opening a tab updates the URL. Reloads restore the tab.
 export function useTabLocation() {
@@ -281,8 +300,16 @@ export function useTabLocation() {
         target.title = open?.title ?? target.title;
       }
       store.openTab(target);
+      // /admin and unknown addresses show the dashboard under its own URL.
+      if (target.kind === "dashboard" && location.pathname !== DASHBOARD_PATH) navigate(DASHBOARD_PATH, { replace: true });
     }
   }, [location.pathname]);
+
+  // Closing the open tab shows another one: the URL follows it.
+  useEffect(() => useTabsStore.subscribe((state, previous) => {
+    const next = tabAfterClose(state, previous);
+    if (next) navigate(studioPath(next), { replace: true });
+  }), [navigate]);
 
   return { navigate, location };
 }

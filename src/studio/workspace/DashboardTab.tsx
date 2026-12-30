@@ -9,6 +9,7 @@ import { useAuthStore } from "../auth/authStore";
 import { formatSize } from "../features/assets/assetDisplay";
 import { useT } from "../i18n";
 import { Icon } from "../ui/Icon";
+import { DatabaseSize, ServerPanel, useServerStats } from "./ServerStatus";
 import { useOpenTab } from "./tabRoutes";
 
 const KIND_ICONS: Record<string, string> = { document: "description", object: "category", asset: "photo_library" };
@@ -67,6 +68,7 @@ export function DashboardTab() {
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
   const [failed, setFailed] = useState(false);
   const [notes, setNotes] = useState<ElementNoteEntry[]>([]);
+  const server = useServerStats(Boolean(user?.is_admin));
 
   useEffect(() => {
     let cancelled = false;
@@ -256,10 +258,12 @@ export function DashboardTab() {
         </section>
       ))}
 
-      {overview?.assets && assetBytes > 0 && (
+      {(assetBytes > 0 || server) && (
         <section className="dashboard-panel">
-          <h3><Icon name="storage" aria-hidden /> {t("dashboard.storage")}</h3>
-          <div className="dashboard-bar" role="img" aria-label={t("dashboard.storage")}>
+          <h3><Icon name="storage" aria-hidden /> {t("storage.title")}</h3>
+          {assetBytes > 0 && <>
+          <p>{t("dashboard.files")} <strong>{formatSize(assetBytes)}</strong></p>
+          <div className="dashboard-bar" role="img" aria-label={t("dashboard.files")}>
             {assetTypes.map((item) => (
               <span
                 key={item.type}
@@ -277,8 +281,12 @@ export function DashboardTab() {
               </li>
             ))}
           </ul>
+          </>}
+          {server && <DatabaseSize database={server.database} />}
         </section>
       )}
+
+      {server?.system && <ServerPanel system={server.system} />}
 
       <p className="dashboard-hint">{t("dashboard.hint")}</p>
     </div>

@@ -56,3 +56,23 @@ export interface DashboardOverview {
 export function getDashboard(): Promise<DashboardOverview> {
   return apiJson<DashboardOverview>("/dashboard");
 }
+
+/** Database size and server load; administrators only. */
+export interface ServerStats {
+  database: { bytes: number; tables: { name: string; bytes: number }[] };
+  /** null where the core cannot read the machine (other systems than Linux). */
+  system: {
+    app_memory_bytes: number;
+    memory_total_bytes: number;
+    memory_free_bytes: number;
+    app_cpu_percent: number;
+    cpu_percent: number;
+    cores: number;
+    disk_total_bytes: number;
+    disk_free_bytes: number;
+  } | null;
+}
+
+export function getServerStats(): Promise<ServerStats> {
+  return apiJson<ServerStats>("/dashboard/server");
+}
