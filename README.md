@@ -370,7 +370,12 @@ src/
 ### Delivery
 
 The core serves the built studio from the folder `TONKAGO_ADMIN_DIST_DIR`. The
-Dockerfiles of the core and the skeleton build it themselves.
+Dockerfiles of the core and the skeleton build it themselves. Each version tag
+also publishes the finished files as `ghcr.io/tonkago/studio:<version>`:
+
+```dockerfile
+COPY --from=ghcr.io/tonkago/studio:<version> /dist /app/admin-dist
+```
 
 ## Extending with bundles
 
