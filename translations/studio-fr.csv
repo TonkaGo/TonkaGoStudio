@@ -1854,7 +1854,6 @@ studio;dashboard.schedule_failed;échec
 studio;dashboard.notes;Dernières notes
 studio;dashboard.notes_empty;Aucune note.
 studio;dashboard.all_notes;Toutes les notes
-studio;dashboard.storage;Stockage par type
 studio;dashboard.load_failed;L'aperçu n'a pas pu être chargé.
 studio;dashboard.asset_type_image;Images
 studio;dashboard.asset_type_video;Vidéos
@@ -2423,3 +2422,28 @@ studio;thumbnails.mark_bottom-right;En bas à droite
 studio;editor.block_bounds;{name} nécessite entre {min} et {max} entrées.
 studio;editor.block_after;Insérer un bloc après
 studio;editor.open_snippet;Ouvrir le snippet « {name} »
+studio;dashboard.files;Fichiers
+studio;dashboard.database;Base de données
+studio;dashboard.database_tables;Plus grandes tables
+studio;dashboard.server;Serveur
+studio;dashboard.server_memory;Mémoire (RAM)
+studio;dashboard.server_cpu;Processeur (CPU)
+studio;dashboard.server_disk;Disque
+studio;dashboard.server_used;{used} sur {total} utilisés
+studio;dashboard.server_free;{value} libres
+studio;dashboard.server_app;Dont TonkaGo : {value}
+studio;dashboard.server_cores;Cœurs : {count}
+studio;dashboard.table_versions;Versions
+studio;dashboard.table_version_drafts;Brouillons
+studio;dashboard.table_objects;Objets
+studio;dashboard.table_documents;Documents
+studio;dashboard.table_document_editables;Contenu des pages
+studio;dashboard.table_assets;Ressources
+studio;dashboard.table_asset_versions;Versions des ressources
+studio;dashboard.table_event_log;Journal des événements
+studio;dashboard.table_email_log;Journal des e-mails
+studio;dashboard.table_error_log;Journal des erreurs
+studio;dashboard.table_translations;Traductions
+studio;dashboard.table_studio_translations;Textes du Studio
+studio;dashboard.table_recycle_bin;Corbeille
+studio;dashboard.table_sessions;Sessions

@@ -1821,7 +1821,6 @@ studio;dashboard.schedule_failed;fallita
 studio;dashboard.notes;Ultime note
 studio;dashboard.notes_empty;Nessuna nota.
 studio;dashboard.all_notes;Tutte le note
-studio;dashboard.storage;Spazio per tipo
 studio;dashboard.load_failed;Impossibile caricare il riepilogo.
 studio;dashboard.asset_type_image;Immagini
 studio;dashboard.asset_type_video;Video
@@ -2423,3 +2422,28 @@ studio;thumbnails.mark_bottom-right;In basso a destra
 studio;editor.block_bounds;{name} richiede da {min} a {max} voci.
 studio;editor.block_after;Inserisci blocco dopo
 studio;editor.open_snippet;Apri snippet «{name}»
+studio;dashboard.files;File
+studio;dashboard.database;Database
+studio;dashboard.database_tables;Tabelle più grandi
+studio;dashboard.server;Server
+studio;dashboard.server_memory;Memoria (RAM)
+studio;dashboard.server_cpu;Processore (CPU)
+studio;dashboard.server_disk;Disco
+studio;dashboard.server_used;{used} di {total} usati
+studio;dashboard.server_free;{value} liberi
+studio;dashboard.server_app;Di cui TonkaGo: {value}
+studio;dashboard.server_cores;Core: {count}
+studio;dashboard.table_versions;Versioni
+studio;dashboard.table_version_drafts;Bozze
+studio;dashboard.table_objects;Oggetti
+studio;dashboard.table_documents;Documenti
+studio;dashboard.table_document_editables;Contenuti delle pagine
+studio;dashboard.table_assets;Risorse
+studio;dashboard.table_asset_versions;Versioni delle risorse
+studio;dashboard.table_event_log;Registro eventi
+studio;dashboard.table_email_log;Registro e-mail
+studio;dashboard.table_error_log;Registro errori
+studio;dashboard.table_translations;Traduzioni
+studio;dashboard.table_studio_translations;Testi dello Studio
+studio;dashboard.table_recycle_bin;Cestino
+studio;dashboard.table_sessions;Sessioni
