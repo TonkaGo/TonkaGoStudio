@@ -205,7 +205,6 @@ studio;documents.email_address;Dirección de correo
 studio;documents.email_from;De
 studio;documents.email_send_failed;Error en el envío (consulta el registro de correos).
 studio;documents.email_sent;Correo enviado.
-studio;documents.email_settings;Ajustes de correo
 studio;documents.email_subject;Asunto
 studio;documents.email_template;Plantilla de correo
 studio;documents.email_to;Para
@@ -275,8 +274,6 @@ studio;documents.seo_description;Descripción SEO
 studio;documents.page_quality;Calidad de la página
 studio;documents.seo_title;Título SEO
 studio;documents.settings_aria;Ajustes de documento
-studio;documents.settings_collapse;Plegar ajustes de documento
-studio;documents.settings_expand;Desplegar ajustes de documento
 studio;documents.settings_saved_email_body;Ajustes guardados. El cuerpo de correo modificado solo se aplica al publicar.
 studio;documents.show_editables;Mostrar elementos editables
 studio;documents.show_translations;Mostrar traducciones
@@ -1961,6 +1958,8 @@ studio;documents.ai_theme_download;Descargar archivo
 studio;documents.ai_panel_modes;Modo de IA
 studio;documents.ai_builder_request;Solicitud
 studio;common.sidebar_resize;Arrastrar para cambiar el ancho (doble clic: ancho predeterminado)
+studio;common.sidebar_collapse;Cerrar barra lateral
+studio;common.sidebar_expand;Abrir barra lateral
 studio;documents.ai_history_loading;Cargando historial …
 studio;documents.email_cc;CC
 studio;documents.email_bcc;CCO

@@ -205,7 +205,6 @@ studio;documents.email_address;Adresse e-mail
 studio;documents.email_from;De
 studio;documents.email_send_failed;Échec de l'envoi (voir le journal des e-mails).
 studio;documents.email_sent;E-mail envoyé.
-studio;documents.email_settings;Paramètres e-mail
 studio;documents.email_subject;Objet
 studio;documents.email_template;Modèle d'e-mail
 studio;documents.email_to;À
@@ -275,8 +274,6 @@ studio;documents.seo_description;Description SEO
 studio;documents.page_quality;Qualité de la page
 studio;documents.seo_title;Titre SEO
 studio;documents.settings_aria;Paramètres du document
-studio;documents.settings_collapse;Replier les paramètres du document
-studio;documents.settings_expand;Déplier les paramètres du document
 studio;documents.settings_saved_email_body;Paramètres enregistrés. Le corps d'e-mail modifié n'est repris qu'à la publication.
 studio;documents.show_editables;Afficher les éditables
 studio;documents.show_translations;Afficher les traductions
@@ -1961,6 +1958,8 @@ studio;documents.ai_theme_download;Télécharger le fichier
 studio;documents.ai_panel_modes;Mode IA
 studio;documents.ai_builder_request;Demande
 studio;common.sidebar_resize;Glisser pour redimensionner (double-clic : largeur par défaut)
+studio;common.sidebar_collapse;Fermer la barre latérale
+studio;common.sidebar_expand;Ouvrir la barre latérale
 studio;documents.ai_history_loading;Chargement de l'historique …
 studio;documents.email_cc;CC
 studio;documents.email_bcc;CCI
