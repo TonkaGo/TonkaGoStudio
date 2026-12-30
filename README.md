@@ -543,3 +543,13 @@ The object editor aligns its language selector with the object path. See [picker
 Open the status icon between **More** and the object path to check saved completeness by language. A warning marks missing or invalid fields. Press Escape or click outside to close the panel.
 
 ![Saved completeness by language in the footer of a team object](docs/images/object-completeness.png)
+
+See [thumbnail watermarks](docs/architecture.md) for text and image options in the thumbnail editor.
+
+## Repeated document fields
+
+The block editor uses stable item IDs. The top plus inserts at the beginning and each row has an insert-after button, a drag handle and keyboard-accessible movement buttons. An optional label names the items in the editor, and blocks can be nested. Optional min and max bounds apply to Studio publication. Drafts can retain out-of-range content.
+
+## Editing shared snippets
+
+Click a fixed snippet or activate its pencil button to edit the source in a separate Studio tab. The page keeps its assignment from the template or inherited property. The eye toggle shows the field name.

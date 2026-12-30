@@ -16,7 +16,7 @@ export function editorIcon(doc: Document, name: string): HTMLSpanElement {
 // field (image/video/pdf/...) gets this same element in its
 // top-right corner — filled or empty — opening its own menu.
 // Styling lives in the injected editor stylesheet under
-// .tonkago-editor-icon-btn (studio UI purple).
+// .tonkago-editor-icon-btn (studio primary colour).
 export function editorMenuButton(doc: Document, opts: { title: string; icon?: string; glyph?: string }): HTMLButtonElement {
   const btn = doc.createElement("button");
   btn.type = "button";
@@ -29,4 +29,31 @@ export function editorMenuButton(doc: Document, opts: { title: string; icon?: st
   btn.title = opts.title;
   btn.setAttribute("aria-label", opts.title);
   return btn;
+}
+
+export function toolbarButton(doc: Document, icon: string, title: string,
+  handler: (element: HTMLButtonElement) => void): HTMLButtonElement {
+  const element = doc.createElement("button");
+  element.appendChild(editorIcon(doc, icon));
+  element.type = "button";
+  element.title = title;
+  element.setAttribute("aria-label", title);
+  element.addEventListener("click", () => handler(element));
+  return element;
+}
+
+// A fixed reference belongs to the template or property, never to the page draft.
+export function attachFixedSnippet(marker: HTMLElement, title: string, open: () => void) {
+  // Embedded links and forms must not navigate the editing iframe.
+  for (const child of marker.children) {
+    if (!child.classList.contains("tonkago-editable-label")) child.setAttribute("inert", "");
+  }
+  marker.classList.add("tonkago-editable-self");
+  const button = editorMenuButton(marker.ownerDocument, { title, icon: "pencil" });
+  marker.append(button);
+  marker.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    open();
+  });
 }

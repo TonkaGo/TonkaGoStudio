@@ -2402,3 +2402,22 @@ studio;maintenance.text_hint;I campi vuoti mostrano un testo standard.
 studio;maintenance.banner_all;Tutti i siti web sono bloccati per i visitatori.
 studio;maintenance.banner_sites;Bloccato per i visitatori: {names}
 studio;maintenance.open_settings;Apri impostazioni
+studio;thumbnails.transform_watermark;Filigrana
+studio;thumbnails.mark_kind;Tipo
+studio;thumbnails.mark_text;Testo
+studio;thumbnails.mark_image;Immagine
+studio;thumbnails.mark_width;Larghezza max. (px)
+studio;thumbnails.mark_font;Dimensione carattere (px)
+studio;thumbnails.mark_limits;PNG, JPEG, WebP · 8 MiB · 4096 × 4096 px
+studio;thumbnails.mark_position;Posizione
+studio;thumbnails.mark_margin;Margine (px)
+studio;thumbnails.mark_opacity;Opacità (%)
+studio;thumbnails.mark_shadow;Ombra del testo
+studio;thumbnails.mark_top-left;In alto a sinistra
+studio;thumbnails.mark_top-right;In alto a destra
+studio;thumbnails.mark_center;Centro
+studio;thumbnails.mark_bottom-left;In basso a sinistra
+studio;thumbnails.mark_bottom-right;In basso a destra
+studio;editor.block_bounds;{name} richiede da {min} a {max} voci.
+studio;editor.block_after;Inserisci blocco dopo
+studio;editor.open_snippet;Apri snippet «{name}»
