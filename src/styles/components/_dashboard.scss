@@ -189,6 +189,7 @@
 }
 
 .dashboard-bar {
+  position: relative;
   display: flex;
   height: 0.8rem;
   border-radius: 999px;
@@ -263,6 +264,24 @@
 
   &.is-warning { background: var(--tonkago-color-warning, #e09040); }
   &.is-danger { background: var(--tonkago-color-danger); }
+}
+
+// The share of TonkaGo lies over the used part, which stays visible below it.
+.dashboard-meter-app,
+.dashboard-swatch.is-app {
+  --app-share: color-mix(in srgb, #1d4ed8 65%, transparent);
+}
+
+.dashboard-meter-app {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 2px; // a small share stays visible
+  background: var(--app-share);
+  transition: width 0.4s;
+}
+
+.dashboard-swatch.is-app {
+  background: linear-gradient(var(--app-share), var(--app-share)), var(--tonkago-color-primary);
 }
 
 .dashboard-swatch {

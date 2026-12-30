@@ -70,6 +70,7 @@ export interface ServerStats {
     cores: number;
     disk_total_bytes: number;
     disk_free_bytes: number;
+    app_disk_bytes?: number | null;
   } | null;
 }
 

@@ -418,7 +418,7 @@ The dashboard is the start page with the number of documents, assets and objects
 Administrators also see the server at the bottom:
 
 - **Database:** its size and the largest tables.
-- **Memory, processor and disk:** the current load, refreshed while the dashboard is visible. These three are available on Linux only.
+- **Memory, processor and disk:** the current load, refreshed while the dashboard is visible. The second colour in the bar is the share of TonkaGo itself, without the database. For the disk these are the files in the data directory, counted again every ten minutes. These three are available on Linux only.
 
 Other users do not see this part, and the server refuses the request.
 

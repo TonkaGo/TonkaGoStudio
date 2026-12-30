@@ -40,11 +40,21 @@ export function useServerStats(enabled: boolean): ServerStats | null {
   return enabled ? stats : null;
 }
 
-export function usedPercent(total: number, free: number): number {
-  return total > 0 ? Math.min(100, Math.max(0, (1 - free / total) * 100)) : 0;
+export function percentOf(part: number, total: number): number {
+  return total > 0 ? Math.min(100, Math.max(0, (part / total) * 100)) : 0;
 }
 
-function Meter({ icon, label, percent, value, sub }: { icon: string; label: string; percent: number; value: string; sub: string }) {
+interface MeterProps {
+  icon: string;
+  label: string;
+  percent: number;
+  /** Share of TonkaGo on the same scale as percent, laid over the bar. */
+  appPercent?: number;
+  value: string;
+  sub: string;
+}
+
+function Meter({ icon, label, percent, appPercent, value, sub }: MeterProps) {
   const rounded = Math.round(percent);
   const level = rounded >= 90 ? " is-danger" : rounded >= 75 ? " is-warning" : "";
   return (
@@ -54,15 +64,23 @@ function Meter({ icon, label, percent, value, sub }: { icon: string; label: stri
       </span>
       <span className="dashboard-bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={rounded}>
         <span className={`dashboard-meter-fill${level}`} style={{ width: `${percent}%` }} />
+        {appPercent !== undefined && <span className="dashboard-meter-app" style={{ width: `${Math.min(appPercent, percent)}%` }} />}
       </span>
       <span className="dashboard-stat-sub">{value}</span>
-      <span className="dashboard-stat-sub">{sub}</span>
+      <span className="dashboard-stat-sub">
+        {appPercent !== undefined && <span className="dashboard-swatch is-app" aria-hidden />}
+        {sub}
+      </span>
     </div>
   );
 }
 
 export function ServerPanel({ system }: { system: NonNullable<ServerStats["system"]> }) {
   const t = useT();
+  const memoryUsed = system.memory_total_bytes - system.memory_free_bytes;
+  const diskUsed = system.disk_total_bytes - system.disk_free_bytes;
+  // An older core does not send the size, a new one only after measuring it.
+  const filesSize = system.app_disk_bytes ?? null;
   const used = (total: number, free: number) =>
     t("dashboard.server_used", { used: formatSize(total - free), total: formatSize(total) });
   return (
@@ -72,14 +90,19 @@ export function ServerPanel({ system }: { system: NonNullable<ServerStats["syste
         <Meter
           icon="memory"
           label={t("dashboard.server_memory")}
-          percent={usedPercent(system.memory_total_bytes, system.memory_free_bytes)}
+          percent={percentOf(memoryUsed, system.memory_total_bytes)}
           value={used(system.memory_total_bytes, system.memory_free_bytes)}
-          sub={t("dashboard.server_app", { value: formatSize(system.app_memory_bytes) })}
+          appPercent={percentOf(system.app_memory_bytes, system.memory_total_bytes)}
+          sub={t("dashboard.server_app_memory", {
+            value: formatSize(system.app_memory_bytes),
+            percent: percentOf(system.app_memory_bytes, memoryUsed).toFixed(1),
+          })}
         />
         <Meter
           icon="speed"
           label={t("dashboard.server_cpu")}
           percent={system.cpu_percent}
+          appPercent={system.app_cpu_percent}
           value={t("dashboard.server_cores", { count: system.cores })}
           sub={t("dashboard.server_app", { value: `${system.app_cpu_percent.toFixed(1)} %` })}
         />
@@ -87,9 +110,13 @@ export function ServerPanel({ system }: { system: NonNullable<ServerStats["syste
           <Meter
             icon="hard_drive"
             label={t("dashboard.server_disk")}
-            percent={usedPercent(system.disk_total_bytes, system.disk_free_bytes)}
-            value={used(system.disk_total_bytes, system.disk_free_bytes)}
-            sub={t("dashboard.server_free", { value: formatSize(system.disk_free_bytes) })}
+            percent={percentOf(diskUsed, system.disk_total_bytes)}
+            appPercent={filesSize === null ? undefined : percentOf(filesSize, system.disk_total_bytes)}
+            value={`${used(system.disk_total_bytes, system.disk_free_bytes)} · ${t("dashboard.server_free", { value: formatSize(system.disk_free_bytes) })}`}
+            sub={filesSize === null ? "" : t("dashboard.server_app_disk", {
+              value: formatSize(filesSize),
+              percent: percentOf(filesSize, diskUsed).toFixed(1),
+            })}
           />
         )}
       </div>
