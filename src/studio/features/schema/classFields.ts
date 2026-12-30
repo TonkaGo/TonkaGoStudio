@@ -3,7 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 
 import type { ClassField, ClassLayoutNode } from "../../../api/types";
-import type { EditableField } from "./ClassLayoutEditor";
+import type { EditableField } from "./FieldInspector";
 import { editableRules, ruleDefinition } from "./fieldRules";
 
 export function toEditable(field: ClassField): EditableField {

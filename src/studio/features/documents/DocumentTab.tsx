@@ -1,75 +1,77 @@
-import { StageChildren } from "./StagePages";
-import { ContentChecks } from "./ContentChecks";
-import { PageQuality, seoLimits } from "./PageQuality";
-import { showLinkDrop } from "../../ui/dragDrop";
-// Document tab of the TonkaGo-Studio with section navigation, inline
-// preview, editable layout, and collapsible document settings.
-import { confirmTranslation, listTranslationStatus, translationPill, type TranslationStatusRow } from "../translations/translationStatus";
-import { ShareLinksDialog } from "../../ui/ShareLinksDialog";
-import { SplitButton } from "../../ui/SplitButton";
-import { StudioButton } from "../../ui/StudioButton";
-import { registerDiscard } from "../../workspace/discardTabChanges";
-import { useT } from "../../i18n";
-import { openDocumentPage } from "../../documentPath";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { apiFetch, apiJson } from "../../../api/client";
-import { getAsset, type Asset } from "../../../api/assets";
 import {
-  documentCache,
-  type CacheAction,
-  type PageCache,
   createDocumentTranslation,
   discardDocumentDraft,
+  documentCache,
   getDocument,
   getDocumentDraft,
+  linkDocumentTranslation,
   listDocumentAreas,
   listDocumentTranslations,
   listSites,
-  linkDocumentTranslation,
   publishDocument,
-  unpublishDocument,
   restoreDocumentVersion,
   unlinkDocumentTranslation,
+  unpublishDocument,
   updateDocumentSettings,
   type Document,
   type DocumentSite,
 } from "../../../api/documents";
-import { publicDocumentURL, siteOfPath } from "../../shared/publicUrl";
 import { listLanguages, type Language } from "../../../api/languages";
+import { EditLockBanner } from "../../EditLockBanner";
+import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
+import { useAuthStore } from "../../auth/authStore";
+import { openDocumentPage } from "../../documentPath";
+import { useT } from "../../i18n";
+import { useSdkStore } from "../../sdk/sdkStore";
+import { messageOf } from "../../shared/messages";
+import { publicDocumentURL, siteOfPath } from "../../shared/publicUrl";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
-import { IframeLayoutEditor, type AreaRule, type BrickTypeView, type IframeLayoutEditorHandle } from "./IframeLayoutEditor";
-import { DocumentVersionsPanel } from "./DocumentVersionsPanel";
+import { locateInTree as locateElement } from "../../tree/locate";
+import { ActionFooter } from "../../ui/ActionFooter";
+import { EditorShell } from "../../ui/EditorShell";
+import { ElementIdJump } from "../../ui/ElementIdJump";
+import { ElementSelector } from "../../ui/ElementSelector";
+import { Icon } from "../../ui/Icon";
+import { Modal } from "../../ui/Modal";
+import { ReloadButton } from "../../ui/ReloadButton";
+import { SectionSubnav } from "../../ui/SectionSubnav";
+import { SettingsSidebar } from "../../ui/SettingsSidebar";
+import { ShareLinksDialog } from "../../ui/ShareLinksDialog";
+import { SplitButton } from "../../ui/SplitButton";
+import { StudioButton } from "../../ui/StudioButton";
+import { StudioTextarea } from "../../ui/StudioFormElements";
+import { uiConfirm, uiPrompt } from "../../ui/dialogs";
+import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { useEditLock } from "../../useEditLock";
+import { registerDiscard } from "../../workspace/discardTabChanges";
+import { useOpenTab } from "../../workspace/tabRoutes";
+import { useTabsStore } from "../../workspace/tabsStore";
+import { useTabPanel } from "../../workspace/useTabPanel";
+import { BrickPalette } from "./BrickPalette";
+import { ContentChecks } from "./ContentChecks";
 import { DocumentFolderView } from "./DocumentFolderView";
 import { DocumentMoreMenu } from "./DocumentMoreMenu";
-import { useAuthStore } from "../../auth/authStore";
-import { useTabsStore } from "../../workspace/tabsStore";
-import { useOpenTab } from "../../workspace/tabRoutes";
-import { useTabPanel } from "../../workspace/useTabPanel";
-import { messageOf } from "../../shared/messages";
-import { ElementExtras, type ExtrasSection } from "../../ElementExtras";
-import { ElementSelector } from "../../ui/ElementSelector";
-import { LanguagePicker } from "../../ui/LanguagePicker";
-import { useEditLock } from "../../useEditLock";
-import { EditLockBanner } from "../../EditLockBanner";
-import { SectionSubnav } from "../../ui/SectionSubnav";
-import { SettingsSidebar, SidebarFact, SidebarGroup } from "../../ui/SettingsSidebar";
-import { StudioField, StudioInput, StudioSearchInput, StudioSwitch, StudioTextarea } from "../../ui/StudioFormElements";
-import { ElementIdJump } from "../../ui/ElementIdJump";
-import { Icon } from "../../ui/Icon";
-import { ActionFooter } from "../../ui/ActionFooter";
-import { uiConfirm, uiPrompt } from "../../ui/dialogs";
-import { Modal } from "../../ui/Modal";
-import { pushErrorToast, useToastStore } from "../../ui/toastStore";
-import { StudioSelect } from "../../ui/StudioSelect";
-import { EditorShell } from "../../ui/EditorShell";
-import { createAutosaveQueue } from "./autosaveQueue";
-import { ReloadButton } from "../../ui/ReloadButton";
-import { useSdkStore } from "../../sdk/sdkStore";
+import { PreviewFrame, previewDevices, type PreviewDevice } from "./DocumentPreview";
 import { DocumentPanelGroup, panelGroups } from "./DocumentPromptPanel";
-import { locateInTree as locateElement } from "../../tree/locate";
+import { DocumentSettingsSidebar } from "./DocumentSettingsSidebar";
+import { DocumentVersionsPanel } from "./DocumentVersionsPanel";
+import {
+  IframeLayoutEditor,
+  type AreaRule,
+  type BrickTypeView,
+  type IframeLayoutEditorHandle,
+} from "./IframeLayoutEditor";
+import { LinkEditor } from "./LinkEditor";
+import { PageQuality } from "./PageQuality";
+import { StageChildren } from "./StagePages";
+import { createAutosaveQueue } from "./autosaveQueue";
+import { DEFAULT_TEMPLATE, emptySettings, type DocumentSettings } from "./documentSettings";
 
 type FlatEditables = Record<string, { name: string; type: string; data: Record<string, unknown> }>;
+
 type AreaData = Record<string, { bricks: { id: string; type: string; data: Record<string, unknown> }[] }>;
 
 // splitEditables sorts stored rows into brick areas and flat editables.
@@ -117,134 +119,13 @@ function splitEditables(editables: { name: string; type: string; data?: unknown 
   return { flats, stored };
 }
 
-// Link target modes of a link document (editor-style): external URL,
-// mailto: address or an internal reference to a document/asset by ID —
-// internal targets resolve at read time so moves keep URLs alive.
-type LinkMode = "url" | "mailto" | "document" | "asset";
-
 interface Props {
   documentId: number;
 }
 
 type DocumentPanel = "edit" | "preview" | "eigenschaften" | "versionen" | ExtrasSection;
-type PreviewDevice = "mobile-landscape" | "mobile-portrait" | "tablet" | "desktop";
 
 class EditableValidationError extends Error {}
-
-const DEFAULT_TEMPLATE = "site/documents/default.html";
-const previewDevices = (t: (text: string) => string): { key: PreviewDevice; label: string; title: string; icon: string }[] => [
-  { key: "mobile-landscape", label: t("documents.device_mobile_landscape"), title: t("documents.device_mobile_landscape_title"), icon: "stay_current_landscape" },
-  { key: "mobile-portrait", label: t("documents.device_mobile_portrait"), title: t("documents.device_mobile_portrait_title"), icon: "smartphone" },
-  { key: "tablet", label: t("documents.device_tablet"), title: t("documents.device_tablet_title"), icon: "tablet_mac" },
-  { key: "desktop", label: t("documents.device_desktop"), title: t("documents.device_desktop_title"), icon: "desktop_windows" },
-];
-
-// DocumentSettings is the settings form state of a document tab (SEO,
-// Navigation, Template, the link target of link documents and the mail
-// envelope of email documents).
-interface DocumentSettings {
-  template: string;
-  controller: string;
-  static_enabled: boolean;
-  static_lifetime_minutes: number;
-  static_generated_at: string | null;
-  language: string;
-  seo_title: string;
-  seo_description: string;
-  seo_canonical: string;
-  seo_robots: string;
-  nav_name: string;
-  nav_title: string;
-  nav_hidden: boolean;
-  link_target: string;
-  link_document_id: number | null;
-  link_asset_id: number | null;
-  email_subject: string;
-  email_from: string;
-  email_to: string;
-  email_reply_to: string;
-  email_cc: string;
-  email_bcc: string;
-}
-
-const emptySettings = (template = DEFAULT_TEMPLATE): DocumentSettings => ({
-  template,
-  controller: "",
-  static_enabled: false,
-  static_lifetime_minutes: 0,
-  static_generated_at: null,
-  language: "de",
-  seo_title: "",
-  seo_description: "",
-  seo_canonical: "",
-  seo_robots: "",
-  nav_name: "",
-  nav_title: "",
-  nav_hidden: false,
-  link_target: "",
-  link_document_id: null,
-  link_asset_id: null,
-  email_subject: "",
-  email_from: "",
-  email_to: "",
-  email_reply_to: "",
-  email_cc: "",
-  email_bcc: "",
-});
-
-// PreviewFrame toggles the editor-style editable outline inside the
-// same-origin preview iframe (dashed outline + name label per
-// marker); the eye itself lives in the settings rail above.
-function PreviewFrame({ src, title, editablesVisible }: { src: string; title: string; editablesVisible: boolean }) {
-  const frameRef = useRef<HTMLIFrameElement>(null);
-  const apply = useCallback(() => {
-    try {
-      const doc = frameRef.current?.contentDocument;
-      if (!doc) return;
-      doc.documentElement.classList.toggle("tonkago-editables-visible", editablesVisible);
-      let style = doc.getElementById("tonkago-preview-editables-style") as HTMLStyleElement | null;
-      if (!style) {
-        style = doc.createElement("style");
-        style.id = "tonkago-preview-editables-style";
-        style.textContent = `
-          html.tonkago-editables-visible [data-tonkago-editable] {
-            outline: 1px dashed #9aa3ab !important; outline-offset: 2px;
-          }
-          html.tonkago-editables-visible [data-tonkago-editable]:hover,
-          html.tonkago-editables-visible [data-tonkago-editable]:focus-within {
-            outline-color: #7c3aed !important;
-          }
-          html.tonkago-editables-visible [data-tonkago-editable]::after {
-            content: attr(data-tonkago-editable);
-            position: absolute; left: 0; top: -1.15em;
-            padding: 1px 5px; border-radius: 3px;
-            background: #6b7280; color: #fff;
-            font: 10px/1.4 system-ui, sans-serif; white-space: nowrap;
-            opacity: 1;
-          }
-        `;
-        doc.head.appendChild(style);
-      }
-      doc.querySelectorAll<HTMLElement>("[data-tonkago-editable]").forEach((marker) => {
-        if (getComputedStyle(marker).position === "static") {
-          marker.style.position = "relative";
-        }
-      });
-    } catch {
-      // Cross-origin or not loaded yet: the onLoad handler reapplies.
-    }
-  }, [editablesVisible]);
-  useEffect(apply, [apply, src]);
-  return (
-    <iframe
-      ref={frameRef}
-      className="document-preview-frame"
-      src={src}
-      title={title}
-      onLoad={apply}
-    />
-  );
-}
 
 export function DocumentTab({ documentId }: Props) {
   const t = useT();
@@ -1363,673 +1244,4 @@ export function DocumentTab({ documentId }: Props) {
       )}
     </EditorShell>
   );
-}
-
-// Icon per brick key (bricks carry no icon of their own); unknown
-// project bricks fall back to a neutral block symbol.
-const BRICK_ICONS: Record<string, string> = {
-  button: "smart_button",
-  gallery: "photo_library",
-  grid: "grid_view",
-  headline: "title",
-  image: "image",
-  link: "link",
-  slider: "view_carousel",
-  text: "notes",
-  richtext: "article",
-  wysiwyg: "edit_note",
-  video: "movie",
-};
-
-const KNOWN_BRICK_CATEGORIES = ["text", "media", "layout", "navigation", "form", "commerce"];
-
-function brickIcon(key: string): string {
-  return BRICK_ICONS[key] ?? BRICK_ICONS[key.split(/[/_-]/).pop() ?? ""] ?? "widgets";
-}
-
-function BrickPalette({
-  areas,
-  selectedArea,
-  rule,
-  placed,
-  brickTypes: allBrickTypes,
-  onAreaChange,
-  onAdd,
-}: {
-  areas: string[];
-  selectedArea: string;
-  rule?: AreaRule;
-  placed: number;
-  brickTypes: BrickTypeView[];
-  onAreaChange: (area: string) => void;
-  onAdd: (key: string) => void;
-}) {
-  const t = useT();
-  const [query, setQuery] = useState("");
-  const needle = query.trim().toLowerCase();
-  // The template decides which bricks an area takes and how many.
-  const brickTypes = rule?.allowed ? allBrickTypes.filter((brick) => rule.allowed?.includes(brick.key)) : allBrickTypes;
-  const full = !!rule && rule.limit > 0 && placed >= rule.limit;
-  const visible = needle
-    ? brickTypes.filter((brick) => `${brick.label} ${brick.key} ${brick.description ?? ""}`.toLowerCase().includes(needle))
-    : brickTypes;
-  // Group by brick.json category in first-seen order; bricks without
-  // one share a trailing group.
-  const groups: { category: string; bricks: BrickTypeView[] }[] = [];
-  for (const brick of visible) {
-    const category = brick.category?.trim() ?? "";
-    let group = groups.find((entry) => entry.category === category);
-    if (!group) {
-      group = { category, bricks: [] };
-      groups.push(group);
-    }
-    group.bricks.push(brick);
-  }
-  groups.sort((a, b) => Number(a.category === "") - Number(b.category === ""));
-  const categoryLabel = (category: string) => {
-    if (!category) return t("documents.brick_category_other");
-    if (KNOWN_BRICK_CATEGORIES.includes(category)) return t(`documents.brick_category_${category}`);
-    return category.charAt(0).toUpperCase() + category.slice(1);
-  };
-  const renderItem = (brick: BrickTypeView) => (
-    <button
-      key={brick.key}
-      type="button"
-      className="brick-palette-item"
-      draggable={!full}
-      disabled={full}
-      title={brick.description || brick.label}
-      onDragStart={(event) => {
-        event.dataTransfer.setData("text/tonkago-brick-type", brick.key);
-        event.dataTransfer.effectAllowed = "copy";
-      }}
-      onClick={() => onAdd(brick.key)}
-    >
-      <span className="brick-palette-icon"><Icon name={brick.icon || brickIcon(brick.key)} aria-hidden /></span>
-      <span className="brick-palette-text">
-        <strong>{brick.label || brick.key}</strong>
-        {brick.description && <small>{brick.description}</small>}
-      </span>
-      <Icon name="drag_indicator" className="brick-palette-grip" aria-hidden />
-    </button>
-  );
-  return (
-    <>
-      <SidebarGroup>
-        <StudioField label={t("documents.target_area")}>
-          <StudioSelect value={selectedArea} options={areas.map((area) => ({ value: area, label: area }))} onChange={onAreaChange} />
-          {rule && rule.limit > 0 && <p className="hint">{t("documents.area_limit_hint", { placed: String(placed), limit: String(rule.limit) })}</p>}
-        </StudioField>
-        {brickTypes.length > 6 && (
-          <StudioSearchInput
-            value={query}
-            placeholder={t("common.search")}
-            aria-label={t("common.search")}
-            clearLabel={t("common.search")}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        )}
-      </SidebarGroup>
-      <SidebarGroup title={t("documents.bricks_title")} aside={<span className="studio-pill">{visible.length}</span>}>
-        {brickTypes.length === 0 && <p className="hint">{t("documents.no_bricks")}</p>}
-        {groups.map((group) => (
-          <div key={group.category || "_"} className="brick-palette-group">
-            {groups.length > 1 && <h4 className="brick-palette-group-title">{categoryLabel(group.category)}</h4>}
-            <div className="brick-palette">
-              {group.bricks.map((brick) => renderItem(brick))}
-            </div>
-          </div>
-        ))}
-        <p className="hint sidebar-hint"><Icon name="info" aria-hidden /> {t("documents.drop_block_hint")}</p>
-      </SidebarGroup>
-    </>
-  );
-}
-
-// Character counter for SEO fields: neutral up to the recommendation,
-// warning above it.
-function LengthHint({ value, max }: { value: string; max: number }) {
-  const length = value.length;
-  return <span className={`sidebar-counter${length > max ? " is-over" : ""}`}>{length} / {max}</span>;
-}
-
-function DocumentSettingsSidebar({
-  document,
-  settings,
-  documentTemplates,
-  emailTemplates,
-  documentControllers,
-  languages,
-  onPatch,
-  section,
-  defaultSender,
-  busy,
-  onSendEmail,
-  warmOnPublish,
-  setWarmOnPublish,
-}: {
-  document: Document;
-  settings: DocumentSettings;
-  documentTemplates: { name: string; label: string }[];
-  emailTemplates: { name: string; label: string }[];
-  documentControllers: { key: string; template: string; site_key?: string; has_page: boolean; has_form: boolean; default: boolean }[];
-  languages: Language[];
-  onPatch: (patch: Partial<DocumentSettings>) => void;
-  section: string;
-  defaultSender: string;
-  busy: boolean;
-  onSendEmail: () => void;
-  warmOnPublish: boolean;
-  setWarmOnPublish: (enabled: boolean) => void;
-}) {
-  const t = useT();
-  const controllerOptions = [
-    { value: "", label: t("documents.controller_default") },
-    ...documentControllers.filter((c) => c.key !== settings.template).map((c) => ({ value: c.key, label: c.key })),
-  ];
-  if (document.type === "email") {
-    return (
-      <>
-        <SidebarGroup title={t("documents.email_message")} icon="mail">
-          <StudioField label={t("documents.email_subject")}>
-            <StudioInput value={settings.email_subject} onChange={(event) => onPatch({ email_subject: event.target.value })} />
-          </StudioField>
-          <StudioField label={t("documents.email_from")} hint={t("documents.email_from_hint")}>
-            <StudioInput value={settings.email_from} placeholder={defaultSender} onChange={(event) => onPatch({ email_from: event.target.value })} />
-          </StudioField>
-          <StudioField label={t("documents.email_to")} hint={t("documents.email_to_hint")}>
-            <StudioInput value={settings.email_to} onChange={(event) => onPatch({ email_to: event.target.value })} />
-          </StudioField>
-          <StudioField label={t("documents.email_cc")}>
-            <StudioInput value={settings.email_cc} onChange={(event) => onPatch({ email_cc: event.target.value })} />
-          </StudioField>
-          <StudioField label={t("documents.email_bcc")}>
-            <StudioInput value={settings.email_bcc} onChange={(event) => onPatch({ email_bcc: event.target.value })} />
-          </StudioField>
-          <StudioField label={t("documents.email_reply_to")}>
-            <StudioInput value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
-          </StudioField>
-          <p className="hint">{t("documents.body_publish_hint")}</p>
-        </SidebarGroup>
-        <SidebarGroup title={t("documents.send_email")} icon="send">
-          <button type="button" className="document-prompt-send" disabled={busy || settings.email_to.trim() === ""} onClick={onSendEmail}>
-            <Icon name="send" aria-hidden /> {t("documents.send_now")}
-          </button>
-          <p className="hint">{t(settings.email_to.trim() === "" ? "documents.send_needs_recipient" : "documents.send_now_hint")}</p>
-        </SidebarGroup>
-        <SidebarGroup title={t("documents.configuration")} icon="tune">
-          <StudioField label={t("documents.email_template")} hint={t("documents.template_save_hint")}>
-            <StudioSelect
-              searchable
-              missingLabel={t("documents.template_missing")}
-              value={settings.template.startsWith("site/emails/") ? settings.template : ""}
-              options={[
-                { value: "", label: t("documents.keep_current_body") },
-                ...emailTemplates.map((template) => ({
-                  value: template.name,
-                  label: template.name.endsWith(".inky.html")
-                    ? "Foundation Inky - " + template.label.replace(/\.inky$/, "")
-                    : template.label,
-                })),
-              ]}
-              onChange={(value) => onPatch({ template: value })}
-            />
-          </StudioField>
-          {settings.template.startsWith("site/emails/") && <p className="hint">{t("documents.absolute_urls_hint")}</p>}
-          <StudioField label={t("documents.controller")} hint={t("documents.controller_hint")}>
-            <StudioSelect
-              searchable
-              missingLabel={t("documents.template_missing")}
-              value={settings.controller}
-              options={controllerOptions}
-              onChange={(value) => onPatch({ controller: value })}
-            />
-          </StudioField>
-        </SidebarGroup>
-      </>
-    );
-  }
-  if (section === "content") {
-    return (
-      <>
-        <SidebarGroup title={t("documents.configuration")} icon="tune">
-          <StudioField label={t("documents.template")} hint={t("documents.template_save_hint")}>
-            <StudioSelect
-              searchable
-              missingLabel={t("documents.template_missing")}
-              value={settings.template}
-              options={documentTemplates.map((template) => ({ value: template.name, label: template.name }))}
-              onChange={(value) => onPatch({ template: value })}
-            />
-          </StudioField>
-          {document.type === "document" && (
-            <StudioField label={t("documents.controller")} hint={t("documents.controller_hint")}>
-              <StudioSelect
-                searchable
-                missingLabel={t("documents.template_missing")}
-                value={settings.controller}
-                options={controllerOptions}
-                onChange={(value) => onPatch({ controller: value })}
-              />
-            </StudioField>
-          )}
-        </SidebarGroup>
-        {document.type === "document" && (
-          <SidebarGroup title={t("documents.static_generator")} icon="bolt">
-            <div className="studio-setting">
-              <div>
-                <strong>{t("documents.static_enabled")}</strong>
-              </div>
-              <StudioSwitch
-                checked={settings.static_enabled}
-                ariaLabel={t("documents.static_enabled")}
-                onChange={(checked) => onPatch({ static_enabled: checked })}
-              />
-            </div>
-            <StudioField label={t("documents.static_lifetime_minutes")}>
-              <StudioInput
-                type="number"
-                min={0}
-                disabled={!settings.static_enabled}
-                value={String(settings.static_lifetime_minutes)}
-                onChange={(event) => onPatch({ static_lifetime_minutes: parseInt(event.target.value, 10) || 0 })}
-              />
-            </StudioField>
-            <PageCachePanel document={document} busy={busy} warm={warmOnPublish} setWarm={setWarmOnPublish} />
-          </SidebarGroup>
-        )}
-      </>
-    );
-  }
-  if (section === "language") {
-    return (
-      <>
-        <SidebarGroup>
-          <StudioField label={t("documents.language")}>
-            <LanguagePicker
-              value={settings.language}
-              onChange={(code) => onPatch({ language: code })}
-              languages={languages}
-              filterable
-              ariaLabel={t("documents.language")}
-            />
-          </StudioField>
-        </SidebarGroup>
-        {(document.type === "document" || document.type === "snippet") && (
-          <DocumentTranslationsPanel documentId={document.id} revision={document} />
-        )}
-      </>
-    );
-  }
-  if (section === "seo") {
-    return (
-      <SidebarGroup>
-        <StudioField label={t("documents.seo_title")} hint={<LengthHint value={settings.seo_title} max={seoLimits.seo_title} />}>
-          <StudioInput value={settings.seo_title} onChange={(event) => onPatch({ seo_title: event.target.value })} />
-        </StudioField>
-        <StudioField label={t("documents.seo_description")} hint={<LengthHint value={settings.seo_description} max={seoLimits.seo_description} />}>
-          <StudioTextarea value={settings.seo_description} onChange={(event) => onPatch({ seo_description: event.target.value })} rows={4} />
-        </StudioField>
-        <StudioField label="Canonical">
-          <StudioInput value={settings.seo_canonical} placeholder="https://…" onChange={(event) => onPatch({ seo_canonical: event.target.value })} />
-        </StudioField>
-        <StudioField label="Robots">
-          <StudioInput value={settings.seo_robots} placeholder="index, follow" onChange={(event) => onPatch({ seo_robots: event.target.value })} />
-        </StudioField>
-      </SidebarGroup>
-    );
-  }
-  if (section === "navigation") {
-    return (
-      <SidebarGroup>
-        <StudioField label={t("documents.nav_name")}>
-          <StudioInput value={settings.nav_name} onChange={(event) => onPatch({ nav_name: event.target.value })} />
-        </StudioField>
-        <StudioField label={t("documents.nav_title")}>
-          <StudioInput value={settings.nav_title} onChange={(event) => onPatch({ nav_title: event.target.value })} />
-        </StudioField>
-        <div className="studio-setting">
-          <div><strong>{t("documents.hide_navigation")}</strong></div>
-          <StudioSwitch
-            checked={settings.nav_hidden}
-            ariaLabel={t("documents.hide_navigation")}
-            onChange={(checked) => onPatch({ nav_hidden: checked })}
-          />
-        </div>
-      </SidebarGroup>
-    );
-  }
-  return null;
-}
-
-// LinkEditor is the editor-style link editor: choose URL, E-Mail,
-// Seite or Asset as target. Internal targets are set by dragging a
-// document or asset in; only the ID is stored, the display shows the
-// current path so moves and renames keep the link working.
-function LinkEditor({ document, settings, onPatch, onSaved }: {
-  document: Document;
-  settings: DocumentSettings;
-  onPatch: (patch: Partial<DocumentSettings>) => void;
-  onSaved: () => void;
-}) {
-  const t = useT();
-  const csrfToken = useAuthStore((state) => state.csrfToken);
-  const [mode, setMode] = useState<LinkMode>(() =>
-    settings.link_document_id !== null ? "document"
-      : settings.link_asset_id !== null ? "asset"
-      : settings.link_target.toLowerCase().startsWith("mailto:") ? "mailto"
-      : "url",
-  );
-  const [targetPath, setTargetPath] = useState<string>("");
-  const [busy, setBusy] = useState(false);
-  const [selectorOpen, setSelectorOpen] = useState(false);
-
-  // Resolve the display name of the internal target (path of the
-  // document or filename of the asset).
-  useEffect(() => {
-    if (mode === "document" && settings.link_document_id !== null) {
-      void getDocument(settings.link_document_id)
-        .then((row) => setTargetPath(row.path))
-        .catch(() => setTargetPath(t("documents.target_fallback", { id: settings.link_document_id ?? "" })));
-    } else if (mode === "asset" && settings.link_asset_id !== null) {
-      void getAsset(settings.link_asset_id)
-        .then((row: Asset) => setTargetPath(row.path || row.filename))
-        .catch(() => setTargetPath(`Asset #${settings.link_asset_id}`));
-    } else {
-      setTargetPath("");
-    }
-  }, [mode, settings.link_document_id, settings.link_asset_id]);
-
-  const switchMode = (next: LinkMode) => {
-    setMode(next);
-    onPatch({ link_document_id: null, link_asset_id: null, link_target: "" });
-  };
-
-  const url = mode === "mailto" ? settings.link_target.replace(/^mailto:/i, "") : settings.link_target;
-  const setURL = (value: string) => {
-    onPatch({ link_target: mode === "mailto" && value.trim() !== "" ? `mailto:${value.trim()}` : value });
-  };
-
-  const save = async () => {
-    setBusy(true);
-   ;
-    try {
-      await updateDocumentSettings(csrfToken ?? "", document.id, settings);
-      onSaved();
-    } catch (err) {
-      pushErrorToast(messageOf(err));;
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onDrop = (event: React.DragEvent) => {
-    event.preventDefault();
-    const documentID = Number(event.dataTransfer.getData("text/tonkago-document"));
-    const assetID = Number(event.dataTransfer.getData("text/tonkago-asset"));
-    if (documentID) {
-      setMode("document");
-      onPatch({ link_document_id: documentID, link_asset_id: null, link_target: "" });
-    } else if (assetID) {
-      setMode("asset");
-      onPatch({ link_asset_id: assetID, link_document_id: null, link_target: "" });
-    }
-  };
-
-  return (
-    <div className="link-editor">
-      <h3><Icon name="link" /> {t("documents.link_target")}</h3>
-      <div className="class-groups">
-        {([
-          ["url", "public", "URL"],
-          ["mailto", "mail", t("documents.kind_email")],
-          ["document", "description", t("documents.kind_page")],
-          ["asset", "image", "Asset"],
-        ] as const).map(([option, icon, label]) => (
-          <button
-            key={option}
-            type="button"
-            className={`class-option ${mode === option ? "class-option-selected" : ""}`}
-            onClick={() => switchMode(option)}
-          >
-            <Icon name={icon} /> {label}
-          </button>
-        ))}
-      </div>
-      {(mode === "url" || mode === "mailto") && (
-        <label className="field">
-          <span>{mode === "url" ? "URL (http/https)" : t("documents.email_address")}</span>
-          <StudioInput
-            value={url}
-            placeholder={mode === "url" ? "https://example.com" : "name@example.com"}
-            onChange={(event) => setURL(event.target.value)}
-          />
-        </label>
-      )}
-      {(mode === "document" || mode === "asset") && (
-        <div
-          className="link-dropzone"
-          onDragOver={showLinkDrop}
-          onDrop={onDrop}
-        >
-          {targetPath ? (
-            <span>
-              <Icon name={mode === "document" ? "description" : "image"} />{" "}
-              <code>{targetPath}</code>
-              <small> {t("documents.linked_by_id")}{mode === "document" ? settings.link_document_id : settings.link_asset_id}</small>
-            </span>
-          ) : (
-            <span className="hint">{t("documents.link_drop_hint")}</span>
-          )}
-          <button type="button" onClick={() => setSelectorOpen(true)}>
-            {mode === "document" ? t("documents.pick_page") : t("documents.pick_asset")}
-          </button>
-        </div>
-      )}
-      <ElementSelector
-        open={selectorOpen}
-        kinds={mode === "document" ? ["document"] : ["asset"]}
-        title={mode === "document" ? t("documents.link_pick_page") : t("documents.link_pick_asset")}
-        onClose={() => setSelectorOpen(false)}
-        onPick={(kind, id) => {
-          if (kind === "document") {
-            setMode("document");
-            onPatch({ link_document_id: id, link_asset_id: null, link_target: "" });
-          } else {
-            setMode("asset");
-            onPatch({ link_asset_id: id, link_document_id: null, link_target: "" });
-          }
-        }}
-      />
-            <div className="actions">
-        <StudioButton variant="primary" disabled={busy} onClick={() => void save()}>
-          {t("documents.save_link")}
-        </StudioButton>
-      </div>
-    </div>
-  );
-}
-
-// DocumentTranslationsPanel manages the language linking (editor-style
-// translations): group members per language, link via the element
-// selector, unlink per member.
-function DocumentTranslationsPanel({ documentId, revision }: { documentId: number; revision: unknown }) {
-  const t = useT();
-  const csrfToken = useAuthStore((state) => state.csrfToken);
-  const [members, setMembers] = useState<Document[] | null>(null);
-  const [states, setStates] = useState<TranslationStatusRow[]>([]);
-  const [selectorOpen, setSelectorOpen] = useState(false);
-
-  const load = () => {
-    void listDocumentTranslations(documentId)
-      .then(setMembers)
-      .catch((err) => pushErrorToast(messageOf(err)));
-    void listTranslationStatus({ documentId })
-      .then((list) => setStates(list.rows))
-      .catch((err) => pushErrorToast(messageOf(err)));
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentId, revision]);
-
-  const link = async (targetId: number) => {
-    try {
-      await linkDocumentTranslation(csrfToken ?? "", documentId, targetId);
-      setSelectorOpen(false);
-      load();
-    } catch (err) {
-      pushErrorToast(messageOf(err));
-    }
-  };
-
-  const unlink = async (targetId: number) => {
-    try {
-      await unlinkDocumentTranslation(csrfToken ?? "", documentId, targetId);
-      load();
-    } catch (err) {
-      pushErrorToast(messageOf(err));
-    }
-  };
-
-  const others = (members ?? []).filter((member) => member.id !== documentId);
-  // Of a source all languages, of a translation only its own state.
-  const own = states.find((row) => row.document_id === documentId);
-  const missing = states.filter((row) => row.source_id === documentId && row.status === "missing");
-  const confirm = async (row: TranslationStatusRow) => {
-    try {
-      await confirmTranslation(csrfToken ?? "", row);
-      useToastStore.getState().push(t("translation_status.confirmed", { path: row.path }), "success");
-    } catch (err) {
-      pushErrorToast(messageOf(err));
-    }
-    load();
-  };
-  const stateOf = (row: TranslationStatusRow | undefined) => row && (
-    <>
-      <span className={`studio-pill ${translationPill[row.status]}`}>{t("translation_status." + row.status)}</span>
-      {row.document_id !== 0 && row.status !== "current" && (
-        <StudioButton icon="check"
-          variant="icon-button"
-          aria-label={t("translation_status.confirm")}
-          title={t("translation_status.confirm")}
-          onClick={() => void confirm(row)} />
-      )}
-    </>
-  );
-  return (
-    <SidebarGroup
-      title={t("documents.translations_section")}
-      icon="translate"
-      aside={(
-        <button type="button" className="sidebar-link-button" onClick={() => setSelectorOpen(true)}>
-          <Icon name="add_link" aria-hidden /> {t("documents.link_page")}
-        </button>
-      )}
-    >
-      {members === null ? (
-        <p className="hint">{t("common.loading")}</p>
-      ) : others.length === 0 ? (
-        <p className="sidebar-empty">{t("documents.no_translations")}</p>
-      ) : (
-        <ul className="sidebar-list">
-          {others.map((member) => (
-            <li key={member.id}>
-              <span className="sidebar-list-badge">{member.language || "—"}</span>
-              <span className="sidebar-list-text" title={member.path}>{member.path}</span>
-              {stateOf(states.find((row) => row.document_id === member.id && row.source_id === documentId))}
-              <StudioButton icon="link_off"
-                variant="icon-button"
-                aria-label={t("documents.unlink")}
-                title={t("documents.unlink")}
-                onClick={() => void unlink(member.id)} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {(own || missing.length > 0) && (
-        <ul className="sidebar-list">
-          {own && (
-            <li>
-              <span className="sidebar-list-badge">{own.language}</span>
-              <span className="sidebar-list-text">{t("translation_status.this_page")}</span>
-              {stateOf(own)}
-            </li>
-          )}
-          {missing.map((row) => (
-            <li key={row.language}>
-              <span className="sidebar-list-badge">{row.language}</span>
-              <span className="sidebar-list-text" />
-              {stateOf(row)}
-            </li>
-          ))}
-        </ul>
-      )}
-      <ElementSelector
-        open={selectorOpen}
-        kinds={["document"]}
-        title={t("documents.link_translation")}
-        onClose={() => setSelectorOpen(false)}
-        onPick={(_kind, id) => void link(id)}
-      />
-    </SidebarGroup>
-  );
-}
-
-function PageCachePanel({ document, busy, warm, setWarm }: {
-  document: Document;
-  busy: boolean;
-  warm: boolean;
-  setWarm: (enabled: boolean) => void;
-}) {
-  const t = useT();
-  const csrf = useAuthStore((s) => s.csrfToken);
-  const toast = useToastStore((s) => s.push);
-  const [status, setStatus] = useState<PageCache | null>(null);
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    setFailed(false);
-    setStatus(null);
-    void documentCache(document.id).then((info) => {
-      if (active) setStatus(info);
-    }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
-  }, [document]);
-
-  if (!status) return failed ? <p className="hint">{t("documents.cache_failed")}</p> : null;
-  const run = async (action: CacheAction) => {
-    if (action === "site" && !await uiConfirm(t("documents.cache_confirm", { site: status.site }))) return;
-    setPending(true);
-    try {
-      const info = await documentCache(document.id, action, csrf ?? "");
-      setStatus(info);
-      if (action === "warm" && !info.stored) pushErrorToast(t(`documents.cache_${info.reason || "skipped"}`));
-      else toast(t(action === "warm" ? "documents.cache_warmed" : "documents.cache_cleared"), "success");
-    } catch {
-      pushErrorToast(t("documents.cache_failed"));
-    } finally {
-      setPending(false);
-    }
-  };
-  const disabled = busy || pending;
-  const blocked = !!status.reason && !["skipped", "unpublished"].includes(status.reason);
-  return <>
-    <SidebarFact label={t("documents.cache_mode")}>{t(`documents.cache_${status.mode}`)}</SidebarFact>
-    <SidebarFact label={t("documents.static_last_generated")}>
-      {status.generated_at ? new Date(status.generated_at).toLocaleString() : t("documents.static_never")}
-    </SidebarFact>
-    {status.reason && <p className="hint">{t(`documents.cache_${status.reason}`)}</p>}
-    {status.can_page && <>
-      {(!blocked || warm) && <div className="studio-setting">
-        <strong>{t("documents.cache_after")}</strong>
-        <StudioSwitch checked={warm} ariaLabel={t("documents.cache_after")} onChange={setWarm} />
-      </div>}
-      <button type="button" className="document-prompt-send" disabled={disabled || blocked || !document.published} onClick={() => void run("warm")}>{t("documents.cache_warm")}</button>
-      <button type="button" className="document-prompt-send" disabled={disabled} onClick={() => void run("clear")}>{t("documents.cache_clear")}</button>
-    </>}
-    {status.can_site && <button type="button" className="document-prompt-send" disabled={disabled} onClick={() => void run("site")}>{t("documents.cache_site")}</button>}
-  </>;
 }

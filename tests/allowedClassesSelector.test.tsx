@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { Class } from "../src/api/types";
-import { AllowedClassesSelector, FieldInspector, updateAllowedClasses, updateAllowedKinds, type EditableField } from "../src/studio/features/schema/ClassLayoutEditor";
+import { AllowedClassesSelector, FieldInspector, updateAllowedClasses, updateAllowedKinds, type EditableField } from "../src/studio/features/schema/FieldInspector";
 import { useI18nStore } from "../src/studio/i18n";
 
 // German source texts for the converted studio keys (exact original wording).

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ReferenceInput } from "../src/studio/ui/ReferenceInput";
-import { CollectionEditor } from "../src/studio/features/objects/ObjectTab";
+import { CollectionEditor } from "../src/studio/features/objects/FieldInput";
 import { useI18nStore } from "../src/studio/i18n";
 
 // German source texts for the converted studio keys (exact original wording).

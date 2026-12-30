@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { siteDomainList } from "../src/studio/tree/DocumentTree";
+import { siteDomainList } from "../src/studio/tree/SiteRootModal";
 import { useI18nStore } from "../src/studio/i18n";
 
 // German source texts for the converted studio keys (exact original wording).

@@ -71,6 +71,14 @@ last two values are subsets of the other categories. The hourly cleanup switch
 uses the settings catalog. Only temporary files expire through this job.
 Review previews separately, including any pending restore, before manual cleanup.
 
+## Shared helpers
+
+- Downloads: `downloadFrom` loads an export of the admin API, `downloadBlob` offers a finished file (`shared/download.ts`). Never build the link in a component.
+- Fields of classes and field collections: `features/schema/classFields.ts` converts between definition and form (`toEditable`, `toDefinition`) and holds the shared edits (`fieldEdits`).
+- Tree rows open their menu for touch and keyboard with `tree/TreeRowMore`.
+- Element pickers of the preview use `useElementSelection` and `ElementSelectionDialog` (`features/documents/elementSelection.tsx`).
+- A new field type in the preview gets its own `features/documents/editable<Type>.ts`. It receives an `EditableContext` and what it needs from the editor as `host`.
+
 ## Grid profiles
 
 Use `DataGrid` and `useColumnProfile` for tabular overviews. Mark identifying

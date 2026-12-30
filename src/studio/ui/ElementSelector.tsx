@@ -42,7 +42,7 @@ export interface ElementSelectorFilters {
   classes?: string[];
 }
 
-interface Props {
+export interface ElementSelectorProps {
   open: boolean;
   kinds?: ElementSelectorKind[];
   title?: string;
@@ -151,7 +151,7 @@ function isNavigable(node: SelectorNode): boolean {
   return node.expandable;
 }
 
-export function ElementSelector({ open, kinds, filters, title, selectionError, closeOnPick = true, sidebarDrop = true, onClose, onPick }: Props) {
+export function ElementSelector({ open, kinds, filters, title, selectionError, closeOnPick = true, sidebarDrop = true, onClose, onPick }: ElementSelectorProps) {
   const t = useT();
   const [dropError, setDropError] = useState<string | null>(null);
   const allowed = kinds && kinds.length > 0 ? kinds : (["document", "asset", "object"] as ElementSelectorKind[]);
