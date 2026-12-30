@@ -135,6 +135,12 @@ to zero, reset the marker to `initial` in the corresponding layout rule.
 Check `tests/field-spacing-browser.html` through the Studio Vite server
 after changing spacing rules.
 
+Object fields show the label on the first line and the control below. The
+`.object-fields` rules in `_forms.scss` give every field type the same gap,
+including date pickers and composite controls. Render the control as the
+last child of `.field`. Checkboxes stay beside their label. Check
+`tests/object-field-labels-browser.html` after adding a field type.
+
 ## Embedded grids
 
 Element tables use the full toolbar width with square corners and no
