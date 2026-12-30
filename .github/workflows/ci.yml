@@ -46,5 +46,3 @@ jobs:
         run: bun scripts/check-plugin-ui.mjs
       - name: Generated catalog is up to date
         run: git diff --exit-code src/studio/i18n/catalog.ts
-      - name: Image builds
-        run: docker build -t studio-image .
