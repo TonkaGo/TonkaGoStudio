@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ReferenceInput } from "../src/studio/ui/ReferenceInput";
+import { ReferenceInput, resolveReference } from "../src/studio/ui/ReferenceInput";
 import { CollectionEditor } from "../src/studio/features/objects/FieldInput";
-import { useI18nStore } from "../src/studio/i18n";
+import { useI18nStore } from "../src/studio/i18n";
+
 
 // German source texts for the converted studio keys (exact original wording).
 useI18nStore.setState((state) => ({
@@ -73,3 +74,21 @@ for (const kind of ["document", "asset", "object"] as const) {
     expect(html).not.toContain('role="alert"');
   });
 }
+
+test("a reference limited to folders refuses other objects", async () => {
+  const original = globalThis.fetch;
+  const answer = (type: string) => {
+    globalThis.fetch = (async () => new Response(JSON.stringify({ object: { id: 7, type, path: "/requests" } }), {
+      status: 200, headers: { "Content-Type": "application/json" },
+    })) as unknown as typeof fetch;
+  };
+  try {
+    answer("folder");
+    expect(await resolveReference({ type: "object", id: 7 }, undefined, ["folder"])).toBe("/requests");
+    answer("object");
+    await expect(resolveReference({ type: "object", id: 7 }, undefined, ["folder"])).rejects.toThrow();
+    expect(await resolveReference({ type: "object", id: 7 })).toBe("/requests");
+  } finally {
+    globalThis.fetch = original;
+  }
+});

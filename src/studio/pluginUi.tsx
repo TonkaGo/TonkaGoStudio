@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DataGrid, type GridColumn } from "./ui/DataGrid";
-import { getDocument } from "../api/documents";
 import { loadStudioTranslations, useT } from "./i18n";
 import { callPluginApi, type PickedElement } from "./pluginBridge";
 import { bindDragFeedback } from "./ui/dragDrop";
 import { LanguagePicker } from "./ui/LanguagePicker";
-import { ReferenceInput } from "./ui/ReferenceInput";
+import type { ElementSelectorKind } from "./ui/ElementSelector";
+import { ReferenceInput, resolveReference } from "./ui/ReferenceInput";
 import { StudioSelect } from "./ui/StudioSelect";
 import { StudioButton } from "./ui/StudioButton";
 import { StudioSearchInput } from "./ui/StudioFormElements";
@@ -136,6 +136,7 @@ document.querySelectorAll<HTMLSelectElement>("select[data-studio-filter]:not([re
       onChange={value => {
         if (source.disabled || value === source.value) return;
         source.value = value;
+        source.dispatchEvent(new Event("input", { bubbles: true }));
         source.dispatchEvent(new Event("change", { bubbles: true }));
       }}
     />);
@@ -178,17 +179,21 @@ document.querySelectorAll<HTMLSelectElement>("select[data-studio-language]").for
   refresh();
 });
 
-// Reference field for one document. The input keeps the ID as its value. Its
-// placeholder can hold the ID that applies while it is empty.
+// Reference field for one element. The input keeps the ID as its value, with
+// data-path the path, which can also be typed. The placeholder can hold the ID
+// that applies while the input is empty.
 const PICK_TIMEOUT = 60 * 60 * 1000;
+const REFERENCE_KINDS: ElementSelectorKind[] = ["document", "asset", "object"];
 const isID = (value: string) => /^[1-9]\d*$/.test(value);
 
-function Reference({ source }: { source: HTMLInputElement }) {
+function Reference({ source, kind }: { source: HTMLInputElement; kind: ElementSelectorKind }) {
   const t = useT();
-  const [state, setState] = useState({ value: source.value, inherited: source.placeholder });
+  const [state, setState] = useState({ value: source.value, placeholder: source.placeholder });
   const [inheritedPath, setInheritedPath] = useState("");
+  const keepsPath = source.hasAttribute("data-path");
+  const inherited = !keepsPath && isID(state.placeholder);
   useEffect(() => {
-    const refresh = () => setState({ value: source.value, inherited: source.placeholder });
+    const refresh = () => setState({ value: source.value, placeholder: source.placeholder });
     source.addEventListener("change", refresh);
     refresh();
     return () => source.removeEventListener("change", refresh);
@@ -196,36 +201,41 @@ function Reference({ source }: { source: HTMLInputElement }) {
   useEffect(() => {
     let active = true;
     setInheritedPath("");
-    if (isID(state.inherited)) {
-      getDocument(Number(state.inherited))
-        .then(document => { if (active) setInheritedPath(document.path); })
-        .catch(() => { if (active) setInheritedPath(`#${state.inherited}`); });
+    if (inherited) {
+      resolveReference({ type: kind, id: Number(state.placeholder) })
+        .then(path => { if (active) setInheritedPath(path); })
+        .catch(() => { if (active) setInheritedPath(`#${state.placeholder}`); });
     }
     return () => { active = false; };
-  }, [state.inherited]);
+  }, [kind, inherited, state.placeholder]);
   // A path from before the reference stays editable until it is cleared.
-  const path = state.value !== "" && !isID(state.value);
-  useLayoutEffect(() => { source.hidden = !path; }, [source, path]);
+  const oldPath = !keepsPath && state.value !== "" && !isID(state.value);
+  useLayoutEffect(() => { source.hidden = !oldPath; }, [source, oldPath]);
   return <ReferenceInput
-    fixedKind="document" multiple={false}
-    documentTypes={source.dataset.types?.split(",")}
+    fixedKind={kind} multiple={false} editablePath={keepsPath}
+    types={source.dataset.types?.split(",")}
     ariaLabel={source.getAttribute("aria-label") ?? undefined}
-    emptyLabel={isID(state.inherited) ? inheritedPath : state.inherited || t("selector.drag_hint")}
+    emptyLabel={inherited ? inheritedPath : state.placeholder || t("selector.drag_hint")}
+    maxLength={source.maxLength > 0 ? source.maxLength : undefined}
     disabled={source.disabled}
-    value={path ? "" : state.value}
+    value={oldPath ? "" : state.value}
     onChange={value => {
       source.value = value;
       source.dispatchEvent(new Event("input", { bubbles: true }));
       source.dispatchEvent(new Event("change", { bubbles: true }));
     }}
     pickElement={async (kinds, types) => {
-      const picked = await callPluginApi<PickedElement | null>("select", { kinds, types: { document: types } }, PICK_TIMEOUT);
-      return picked && { type: "document", id: Number(picked.id) };
+      const picked = await callPluginApi<PickedElement | null>("select", { kinds, types: types && { [kind]: types } }, PICK_TIMEOUT);
+      return picked && { type: kind, id: Number(picked.id) };
     }}
   />;
 }
 
-const references = document.querySelectorAll<HTMLInputElement>("input[data-studio-reference=document]");
+const references = Array.from(document.querySelectorAll<HTMLInputElement>("input[data-studio-reference]"))
+  .flatMap(source => {
+    const kind = REFERENCE_KINDS.find(name => name === source.dataset.studioReference);
+    return kind ? [{ source, kind }] : [];
+  });
 if (references.length > 0) {
   void loadStudioTranslations(document.documentElement.lang);
   bindDragFeedback(document);
@@ -237,10 +247,10 @@ if (references.length > 0) {
     }
   });
 }
-references.forEach(source => {
+references.forEach(({ source, kind }) => {
   const mount = document.createElement("div");
   // A long path must not widen a grid or flex layout.
   mount.style.minWidth = "0";
   source.after(mount);
-  createRoot(mount).render(<Reference source={source} />);
+  createRoot(mount).render(<Reference source={source} kind={kind} />);
 });
