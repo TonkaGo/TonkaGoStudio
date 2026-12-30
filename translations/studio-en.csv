@@ -110,6 +110,7 @@ studio;collections.select_hint;Select a field collection on the left or create a
 studio;collections.tab_title;Field collection {second}
 studio;collections.title;Field collections
 studio;collections.undefined_type;Field collection “{type}” is no longer defined.
+studio;common.load_more;Load more
 studio;common.actions;Actions
 studio;common.add;Add
 studio;common.all;All
@@ -258,6 +259,7 @@ studio;documents.required_missing;The required field “{name}” must be filled
 studio;documents.restore_version_confirm;Restore version {number} ({kind}) as working draft?
 studio;documents.restored_draft_updated;Version {version} restored — draft updated.
 studio;documents.restored_keep_newer;Version {version} restored. Newer changes are kept and may overwrite the restored draft.
+studio;documents.more_publish_actions;More publishing actions
 studio;documents.save_draft;Save draft
 studio;documents.save_link;Save link
 studio;documents.save_settings_first;Please save the changed document settings first.
@@ -350,7 +352,6 @@ studio;eventlog.data;Data
 studio;eventlog.origin;Origin
 studio;eventlog.filter;Filter events
 studio;eventlog.filter_placeholder;Event name, e.g. document.* (Enter)
-studio;eventlog.load_more;Load more
 studio;eventlog.subscribers;Subscribers
 studio;eventlog.pending;{count} pending
 studio;eventlog.none_yet;No events yet.
@@ -595,7 +596,6 @@ studio;objects.quantity_unit;Unit
 studio;objects.quantity_value;Value
 studio;objects.reset_inheritance;Restore inheritance
 studio;objects.root_option;– Root –
-studio;objects.save_first;Please save the changes first.
 studio;objects.search_placeholder;Search (key/path/content) …
 studio;objects.sections;Object sections
 studio;objects.select_row;Select {key}
@@ -608,7 +608,6 @@ studio;objects.type_label;Object type
 studio;objects.type_object;Object
 studio;objects.unsaved_suffix;· Unsaved changes
 studio;objects.version_saved;Version {version} saved.
-studio;objects.withdraw;Unpublish
 studio;objects.withdrawn_version;Unpublished (version {version}).
 studio;plugins.landing_hint;Select an entry in the left column or create a new one there.
 studio;plugins.module_not_loaded;Module not loaded.
@@ -2029,7 +2028,6 @@ studio;emaillog.no_content;No content is stored for this e-mail (older entry or 
 studio;emaillog.no_params;No parameters were passed.
 studio;emaillog.masked_hint;Passwords, tokens and one-time links are replaced by •••.
 studio;emaillog.shown;{shown} of {total} entries
-studio;emaillog.load_more;Load more
 studio;settings.kind_emails;E-mails
 studio;settings.emails_retention_hint;E-mails: number of e-mails in the e-mail log (default 100,000). Leave days empty to limit by number only.
 studio;settings.mail_from;Sender of e-mails

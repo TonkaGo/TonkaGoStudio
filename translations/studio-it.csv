@@ -110,6 +110,7 @@ studio;collections.select_hint;Seleziona una raccolta di campi a sinistra o crea
 studio;collections.tab_title;Raccolta di campi {second}
 studio;collections.title;Raccolte di campi
 studio;collections.undefined_type;La raccolta di campi “{type}” non è (più) definita.
+studio;common.load_more;Carica altri
 studio;common.actions;Azioni
 studio;common.add;Aggiungi
 studio;common.all;Tutti
@@ -258,6 +259,7 @@ studio;documents.required_missing;Il campo obbligatorio “{name}” deve essere
 studio;documents.restore_version_confirm;Ripristinare la versione {number} ({kind}) come bozza di lavoro?
 studio;documents.restored_draft_updated;Versione {version} ripristinata — bozza aggiornata.
 studio;documents.restored_keep_newer;Versione {version} ripristinata. Le modifiche più recenti restano e possono sovrascrivere la bozza ripristinata.
+studio;documents.more_publish_actions;Altre azioni di pubblicazione
 studio;documents.save_draft;Salva bozza
 studio;documents.save_link;Salva link
 studio;documents.save_settings_first;Prima salva le impostazioni del documento modificate.
@@ -581,7 +583,6 @@ studio;objects.quantity_unit;Unità
 studio;objects.quantity_value;Valore
 studio;objects.reset_inheritance;Ripristina ereditarietà
 studio;objects.root_option;– Radice –
-studio;objects.save_first;Prima salva le modifiche.
 studio;objects.search_placeholder;Cerca (chiave/percorso/contenuto) …
 studio;objects.sections;Sezioni oggetti
 studio;objects.select_row;Seleziona {key}
@@ -594,7 +595,6 @@ studio;objects.type_label;Tipo di oggetto
 studio;objects.type_object;Oggetto
 studio;objects.unsaved_suffix;· Modifiche non salvate
 studio;objects.version_saved;Versione {version} salvata.
-studio;objects.withdraw;Ritira
 studio;objects.withdrawn_version;Ritirato (versione {version}).
 studio;plugins.landing_hint;Seleziona una voce nella colonna di sinistra o creane una nuova lì.
 studio;plugins.module_not_loaded;Modulo non caricato.
@@ -1943,7 +1943,6 @@ studio;emaillog.no_content;Nessun contenuto salvato per questa e-mail (voce prec
 studio;emaillog.no_params;Non sono stati passati parametri.
 studio;emaillog.masked_hint;Password, token e link monouso sono sostituiti da •••.
 studio;emaillog.shown;{shown} di {total} voci
-studio;emaillog.load_more;Carica altri
 studio;settings.kind_emails;E-mail
 studio;settings.emails_retention_hint;E-mail: numero di e-mail nel registro (predefinito 100 000). Lascia vuoti i giorni per limitare solo per numero.
 studio;settings.mail_from;Mittente delle e-mail
@@ -1960,7 +1959,6 @@ studio;eventlog.data;Dati
 studio;eventlog.origin;Causa
 studio;eventlog.filter;Filtra eventi
 studio;eventlog.filter_placeholder;Nome evento, ad es. document.* (Invio)
-studio;eventlog.load_more;Carica altri
 studio;eventlog.subscribers;Sottoscrittori
 studio;eventlog.pending;{count} in attesa
 studio;eventlog.none_yet;Nessun evento.

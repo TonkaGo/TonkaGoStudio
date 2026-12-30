@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiJson } from "../../../api/client";
 import { messageOf } from "../../shared/messages";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
+import { LoadMore } from "../../ui/LoadMore";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { DateTimePicker } from "../../ui/DateTimePicker";
@@ -17,7 +18,7 @@ import { StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
 import { useOpenTab } from "../../workspace/tabRoutes";
-import { ReloadButton } from "../../ui/ReloadButton";
+import { LogFooterTools } from "./LogFooterTools";
 import { useAuthStore } from "../../auth/authStore";
 
 interface EventRow {
@@ -47,6 +48,14 @@ interface SubscriberRow {
 
 const PAGE = 200;
 
+async function readPage(query: string, last?: EventRow, signal?: AbortSignal) {
+  const params = new URLSearchParams(query);
+  params.set("limit", String(PAGE));
+  if (last) params.set("before", String(last.id));
+  const { events } = await apiJson<{ events: EventRow[] | null }>(`/event-log?${params}`, { signal });
+  return events ?? [];
+}
+
 export function EventLogTab() {
   const t = useT();
   const openTab = useOpenTab();
@@ -59,21 +68,17 @@ export function EventLogTab() {
   const [more, setMore] = useState(false);
 
   const request = useRef(0);
-  const load = useCallback((before?: number) => {
+  const load = useCallback((last?: EventRow) => {
     const id = ++request.current;
-    const params = new URLSearchParams(applied);
-    params.set("limit", String(PAGE));
-    if (before) params.set("before", String(before));
-    else {
+    if (!last) {
       setRows([]);
       setMore(false);
     }
     setLoading(true);
-    void apiJson<{ events: EventRow[] | null }>(`/event-log?${params}`)
-      .then(({ events }) => {
+    void readPage(applied, last)
+      .then(list => {
         if (id !== request.current) return;
-        const list = events ?? [];
-        setRows(current => before ? [...current, ...list] : list);
+        setRows(current => last ? [...current, ...list] : list);
         setMore(list.length === PAGE);
       })
       .catch(err => { if (id === request.current) pushErrorToast(messageOf(err)); })
@@ -179,16 +184,17 @@ export function EventLogTab() {
         </form>
       }
       footerLabel={t("eventlog.title")}
-      footerInfo={<ReloadButton onReload={() => { load(); loadSubscribers(); }} />}
-      footerActions={
-        more ? (
-          <button type="button" className="secondary" disabled={loading} onClick={() => load(rows.at(-1)?.id)}>
-            {t("eventlog.load_more")}
-          </button>
-        ) : (
-          <span className="data-grid-status">{t("common.entries_count", { count: rows.length })}</span>
-        )
+      footerInfo={
+        <LogFooterTools
+          name="event-log"
+          columns={profile.columns}
+          disabled={loading || rows.length === 0}
+          onReload={() => { load(); loadSubscribers(); }}
+          pageSize={PAGE}
+          readPage={(last, signal) => readPage(applied, last, signal)}
+        />
       }
+      footerActions={<span className="data-grid-status">{t("common.entries_count", { count: rows.length })}</span>}
     >
       {isAdmin && subscribers.length > 0 && (
         <div className="event-log-subscribers" aria-label={t("eventlog.subscribers")}>
@@ -221,6 +227,7 @@ export function EventLogTab() {
           </div>
         }
       />
+      <LoadMore more={more} loading={loading} cursor={rows.at(-1)?.id} onLoad={() => load(rows.at(-1))} />
     </AdminWorkspace>
   );
 }

@@ -1,27 +1,31 @@
 // Shared grid helpers (editor-style Grid 2.0): sequential batch
-// deletes and client-side CSV export of the current page.
+// deletes and client-side CSV export of grid rows.
 import { t } from "../i18n";
 import { ApiError } from "../../api/client";
 
 // csvCell escapes one CSV value (semicolon delimiter, Excel-friendly
 // UTF-8 BOM so Umlaute survive).
 function csvCell(value: string): string {
-  // A leading =, +, -, @, tab or CR would run as a spreadsheet formula
-  // (CSV injection): prefix such values with an apostrophe, like the
-  // server-side export does.
-  if (/^[=+\-@\t\r]/.test(value)) {
+  // Neutralize formula prefixes even after leading whitespace or in
+  // full-width form. Quote both separators for different import locales.
+  if (/^\s*[=+\-@＝＋－＠\t\r\n]/u.test(value)) {
     value = "'" + value;
   }
-  if (/[";\n\r]/.test(value)) {
+  if (/[";,\t\n\r]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
   }
   return value;
 }
 
-// exportCSV downloads the given rows as a CSV file.
+export function csvLines(rows: string[][]): string {
+  return rows.map(row => row.map(csvCell).join(";")).join("\r\n");
+}
+
 export function exportCSV(filename: string, headers: string[], rows: string[][]): void {
-  const lines = [headers, ...rows].map((row) => row.map(csvCell).join(";"));
-  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  downloadBlob(filename, new Blob(["\uFEFF", csvLines([headers, ...rows])], { type: "text/csv;charset=utf-8" }));
+}
+
+export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;

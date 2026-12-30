@@ -6,6 +6,7 @@ import { showLinkDrop } from "../../ui/dragDrop";
 // preview, editable layout, and collapsible document settings.
 import { confirmTranslation, listTranslationStatus, translationPill, type TranslationStatusRow } from "../translations/translationStatus";
 import { ShareLinksDialog } from "../../ui/ShareLinksDialog";
+import { SplitButton } from "../../ui/SplitButton";
 import { StudioButton } from "../../ui/StudioButton";
 import { registerDiscard } from "../../workspace/discardTabChanges";
 import { useT } from "../../i18n";
@@ -27,6 +28,7 @@ import {
   listSites,
   linkDocumentTranslation,
   publishDocument,
+  unpublishDocument,
   restoreDocumentVersion,
   unlinkDocumentTranslation,
   updateDocumentSettings,
@@ -984,6 +986,32 @@ export function DocumentTab({ documentId }: Props) {
     }
   };
 
+  // unpublish takes the page offline and keeps its content in the editor.
+  // Open changes are saved first: the new version would outdate their draft.
+  const unpublish = async () => {
+    if (isDirty && !(await saveDocument())) return;
+    const queue = autoSaveQueueRef.current;
+    if (!queue) return;
+    manualWritesRef.current++;
+    setBusy(true);
+    try {
+      await queue.run(async () => {
+        const { version } = await unpublishDocument(csrfToken ?? "", documentId);
+        // A gap means that somebody else saved: keep the old base, so the
+        // next save reports the conflict.
+        if (baseVersionRef.current !== undefined && version === baseVersionRef.current + 1) baseVersionRef.current = version;
+        setDocument((current) => current && { ...current, published: false });
+        notifySuccess(t("objects.withdrawn_version", { version }));
+      });
+      notifyTreeChanged();
+    } catch (err) {
+      pushErrorToast(messageOf(err));
+    } finally {
+      manualWritesRef.current--;
+      setBusy(false);
+    }
+  };
+
   const restoreVersion = async (version: number) => {
     if (settingsRevisionRef.current !== savedSettingsRevisionRef.current) {
       throw new Error(t("documents.save_settings_first"));
@@ -1110,12 +1138,13 @@ export function DocumentTab({ documentId }: Props) {
             </StudioButton>
           ) : (
             <>
-              <button type="button" disabled={busy} onClick={() => void saveDocument()}>
-                <Icon name="save" /> {isEditable ? t("documents.save_draft") : t("common.save")}
-              </button>
-              <StudioButton variant="primary" disabled={busy} onClick={() => void publish()}>
-                <Icon name="publish" /> {t("documents.save_and_publish")}
+              <StudioButton icon="save" disabled={busy} onClick={() => void saveDocument()}>
+                {isEditable ? t("documents.save_draft") : t("common.save")}
               </StudioButton>
+              <SplitButton icon="publish" variant="primary" disabled={busy} onClick={() => void publish()} menuLabel={t("documents.more_publish_actions")}
+                items={document.published ? [{ label: t("tree.unpublish"), icon: "unpublished", onClick: () => void unpublish() }] : []}>
+                {t("documents.save_and_publish")}
+              </SplitButton>
             </>
           )}
       </ActionFooter>

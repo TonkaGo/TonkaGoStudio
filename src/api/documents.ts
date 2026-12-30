@@ -353,8 +353,8 @@ export async function reorderDocuments(csrfToken: string, parentId: number | nul
   }, csrfToken);
 }
 
-export async function unpublishDocument(csrfToken: string, id: number): Promise<void> {
-  await apiFetch(`/documents/${id}/unpublish`, { method: "POST", body: JSON.stringify({}) }, csrfToken).then(() => undefined);
+export async function unpublishDocument(csrfToken: string, id: number): Promise<{ version: number }> {
+  return apiJson<{ version: number }>(`/documents/${id}/unpublish`, { method: "POST", body: JSON.stringify({}) }, csrfToken);
 }
 
 export type PageCache = import("./schema").components["schemas"]["PageCache"];
