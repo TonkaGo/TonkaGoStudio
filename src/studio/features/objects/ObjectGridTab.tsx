@@ -56,6 +56,7 @@ import { StudioSelect } from "../../ui/StudioSelect";
 import { Modal } from "../../ui/Modal";
 import { ConditionList } from "./ConditionList";
 import { useObjectMenu } from "./useObjectMenu";
+import { downloadBlob } from "../../shared/download";
 
 // Field types that render well in a table; blocks and structured
 // fields are skipped.
@@ -531,13 +532,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           columns: exportColumns,
         }),
       }, csrfToken ?? "");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "objekte-export.csv";
-      anchor.click();
-      URL.revokeObjectURL(url);
+      downloadBlob("objekte-export.csv", await response.blob());
       useToastStore.getState().push(t("objects.export_done"), "success");
       setExportOpen(false);
     } catch (err) {

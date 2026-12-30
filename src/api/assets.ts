@@ -34,7 +34,7 @@ export interface AssetDuplicate {
   path: string;
 }
 
-export interface AssetUsage {
+interface AssetUsage {
   linked?: boolean | null;
   size_bytes: number;
   version_count: number;
@@ -51,12 +51,6 @@ export interface AssetVersionRow {
   height: number | null;
   created_at: string;
   user_id?: number | null;
-}
-
-// assetUploadURL is the multipart upload endpoint; the studio uses fetch
-// with FormData so the progress comes from the browser.
-export function assetUploadURL(): string {
-  return apiAssetBase() + "/assets/upload";
 }
 
 function apiAssetBase(): string {
@@ -147,7 +141,7 @@ export async function getAsset(id: number): Promise<Asset> {
 
 // Client-side cap mirroring the backend MaxBytesReader limit in
 // internal/admin/assets_api.go (64 MiB) for the direct upload.
-export const MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
 
 // Files above the direct limit go through the chunked endpoint
 // (internal/admin/chunk_api.go, 10 GiB assembled cap) in CHUNK_SIZE

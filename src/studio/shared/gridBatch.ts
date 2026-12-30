@@ -2,6 +2,7 @@
 // deletes and client-side CSV export of grid rows.
 import { t } from "../i18n";
 import { ApiError } from "../../api/client";
+import { downloadBlob } from "./download";
 
 // csvCell escapes one CSV value (semicolon delimiter, Excel-friendly
 // UTF-8 BOM so Umlaute survive).
@@ -23,15 +24,6 @@ export function csvLines(rows: string[][]): string {
 
 export function exportCSV(filename: string, headers: string[], rows: string[][]): void {
   downloadBlob(filename, new Blob(["\uFEFF", csvLines([headers, ...rows])], { type: "text/csv;charset=utf-8" }));
-}
-
-export function downloadBlob(filename: string, blob: Blob): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 export interface BatchProgress {

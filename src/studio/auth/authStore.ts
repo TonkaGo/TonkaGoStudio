@@ -126,9 +126,3 @@ useAuthStore.subscribe((state) => {
   }
   lastUserId = id;
 });
-
-// Re-read the CSRF token when a request was rejected with 401 but a
-// session still exists (token rotation safety net).
-export function csrfToken(): string | null {
-  return useAuthStore.getState().csrfToken;
-}

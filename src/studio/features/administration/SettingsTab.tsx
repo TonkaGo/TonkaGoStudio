@@ -445,7 +445,7 @@ export function CronJobsTab() {
 
 // CronJobsSection lists the registered cron jobs (core dispatchers,
 // bundles, project) with last-run state and a manual trigger.
-export function CronJobsSection({
+function CronJobsSection({
   csrfToken,
   onError,
   onNotice,

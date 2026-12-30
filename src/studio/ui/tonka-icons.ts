@@ -1,9 +1,8 @@
-import { t } from "../i18n";
-export interface TonkaIconDef {
+interface TonkaIconDef {
   ligature: string;
 }
 
-export const tonkaIcons: Record<string, TonkaIconDef> = {
+const tonkaIcons: Record<string, TonkaIconDef> = {
   pencil: { ligature: "edit" },
   "folder-open": { ligature: "folder_open" },
   add: { ligature: "add" },
@@ -31,13 +30,4 @@ export function getTonkaIcon(name: string): string {
   // the icon font) instead of throwing: one bad icon name must never
   // abort an editor branch (the image menu died on "more_horiz").
   return tonkaIcons[name]?.ligature ?? name;
-}
-
-export function getAvailableIcons(): string[] {
-  return Object.keys(tonkaIcons);
-}
-
-export function registerTonkaIcon(name: string, icon: TonkaIconDef): void {
-  if (!name || !icon.ligature) throw new Error(t("common.icon_invalid"));
-  tonkaIcons[name] = icon;
 }

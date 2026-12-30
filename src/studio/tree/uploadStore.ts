@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { t } from "../i18n";
 import { pushErrorToast, useToastStore } from "../ui/toastStore";
 
-export interface UploadEntry {
+interface UploadEntry {
   file: string;
   index: number;
   status: "pending" | "uploading" | "done" | "error";

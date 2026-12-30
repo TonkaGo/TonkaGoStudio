@@ -6,7 +6,7 @@ import { create } from "zustand";
 // modal renders over the current view (host mounted once in the
 // StudioLayout).
 
-export type SchemaBulkMode = "export" | "import";
+type SchemaBulkMode = "export" | "import";
 
 interface SchemaBulkState {
   mode: SchemaBulkMode | null;

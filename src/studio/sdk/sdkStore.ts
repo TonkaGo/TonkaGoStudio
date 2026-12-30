@@ -11,7 +11,7 @@ import { create } from "zustand";
 
 // NodeView is the structural subset of a tree node a context-menu
 // action receives.
-export interface ModuleNodeView {
+interface ModuleNodeView {
   id: number;
   key: string;
   path: string;
@@ -75,7 +75,7 @@ export interface ModuleEditorActionSpec {
 
 // WysiwygActionInput is what a WYSIWYG toolbar action receives:
 // the current selection HTML/text and the field it belongs to.
-export interface WysiwygActionInput {
+interface WysiwygActionInput {
   text: string;
   selection: string;
   field: string;
@@ -131,7 +131,7 @@ export interface DocumentPanelResponse {
 
 // DocumentPanelHistory is the stored log of a panel for one page, oldest
 // first; a message without a prompt of its own names the user as well.
-export interface DocumentPanelHistory {
+interface DocumentPanelHistory {
   messages?: {
     role: "user" | "assistant" | "error";
     text: string;
@@ -168,7 +168,7 @@ export interface ModuleDocumentPanelSpec {
 // generate a preview from a prompt/preset (+ optional mask PNG as a data
 // URL, painted area opaque, same aspect as the image), apply a preview
 // as a new asset version, or discard it.
-export interface ImageToolRequest {
+interface ImageToolRequest {
   action: "generate" | "apply" | "discard";
   asset_id: number;
   prompt?: string;
@@ -177,7 +177,7 @@ export interface ImageToolRequest {
   token?: string;
 }
 
-export interface ImageToolResponse {
+interface ImageToolResponse {
   message?: string;
   token?: string;
   // Same-origin URL inside the bundle prefix (checked by the module).

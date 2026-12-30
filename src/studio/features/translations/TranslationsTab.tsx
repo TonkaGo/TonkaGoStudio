@@ -21,6 +21,7 @@ import { uiConfirm, uiPrompt } from "../../ui/dialogs";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast } from "../../ui/toastStore";
 import { useToastStore } from "../../ui/toastStore";
+import { downloadBlob } from "../../shared/download";
 
 const PAGE_SIZES = [20, 50, 100, 250] as const;
 // Option value of "＋ Neuer Bereich" (no valid domain name contains "+").
@@ -48,7 +49,7 @@ export function studioLanguages(rows: TranslationRow[]): Language[] {
 }
 
 /** Brick manifest texts live in the studio domain under brick.<key>.… */
-export function isBrickTranslationKey(key: string): boolean {
+function isBrickTranslationKey(key: string): boolean {
   return key.startsWith("brick.");
 }
 
@@ -59,7 +60,7 @@ export function matchesStudioScope(key: string, scope: string): boolean {
 }
 
 // Shipped catalog rows of one domain: texts per key and language.
-export function catalogIndex(rows: { domain: string; key: string; language: string; text: string }[], domain: string) {
+function catalogIndex(rows: { domain: string; key: string; language: string; text: string }[], domain: string) {
   const byKey = new Map<string, Map<string, string>>();
   for (const row of rows) {
     if (row.domain !== domain) continue;
@@ -280,11 +281,7 @@ export function TranslationsTab() {
       const blob = await response.blob();
       const disposition = response.headers.get("Content-Disposition") ?? "";
       const match = /filename="([^"]+)"/.exec(disposition);
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = match?.[1] ?? `tonkago-translations.${format}`;
-      link.click();
-      URL.revokeObjectURL(link.href);
+      downloadBlob(match?.[1] ?? `tonkago-translations.${format}`, blob);
       useToastStore.getState().push(t("translations.exported"), "success");
     } catch (err) {
       pushErrorToast(messageOf(err));

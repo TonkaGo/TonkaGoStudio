@@ -9,7 +9,7 @@
 export type LocateKind = "document" | "asset" | "object";
 
 const SECTION: Record<LocateKind, string> = { document: "documents", asset: "assets", object: "objects" };
-export const LOCATE_EVENT: Record<LocateKind, string> = {
+const LOCATE_EVENT: Record<LocateKind, string> = {
   document: "tonkago:tree-locate-document",
   asset: "tonkago:locate-asset",
   object: "tonkago:tree-locate-object",

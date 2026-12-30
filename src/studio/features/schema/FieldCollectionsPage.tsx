@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useT } from "../../i18n";
-import { apiFetch } from "../../../api/client";
 import { deleteFieldCollection, listFieldCollections } from "../../../api/fieldcollections";
 import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
@@ -16,6 +15,7 @@ import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { FieldCollectionsTab, type FieldCollectionActions } from "./FieldCollectionsTab";
 import { useSchemaBulkStore } from "./schemaBulkStore";
+import { downloadFrom } from "../../shared/download";
 
 type CollectionRow = Awaited<ReturnType<typeof listFieldCollections>>[number];
 
@@ -58,14 +58,7 @@ export function FieldCollectionsPage() {
 
   const exportByKey = async (key: string, label: string) => {
     try {
-      const response = await apiFetch(`/fieldcollections/${encodeURIComponent(key)}/export`, {}, csrfToken ?? "");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${label}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom(`/fieldcollections/${encodeURIComponent(key)}/export`, `${label}.json`, csrfToken ?? "");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }

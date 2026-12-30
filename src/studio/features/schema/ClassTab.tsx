@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { listSelectOptions, type SelectOptionList } from "../../../api/selectoptions";
 import * as api from "../../../api/endpoints";
 import { listFieldCollections } from "../../../api/fieldcollections";
-import type { Class, ClassField, ClassLayoutNode } from "../../../api/types";
+import type { Class, ClassLayoutNode } from "../../../api/types";
 import type { FieldType } from "../../../api/endpoints";
 import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
@@ -15,13 +15,14 @@ import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { messageOf } from "../../shared/messages";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { ClassLayoutEditor, type EditableField } from "./ClassLayoutEditor";
-import { editableRules, noRules, ruleDefinition } from "./fieldRules";
+import { collectLocalizedLayoutFields, fieldEdits, toDefinition, toEditable } from "./classFields";
 import { uiConfirm } from "../../ui/dialogs";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { apiFetch, apiJson } from "../../../api/client";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
+import { downloadFrom } from "../../shared/download";
 
 interface Props {
   classId: number;
@@ -63,26 +64,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
   const [allowInheritance, setAllowInheritance] = useState(false);
   const [inheritanceLocked, setInheritanceLocked] = useState(false);
   const [fields, setFields] = useState<EditableField[]>([
-    {
-      name: "title",
-      type: "input",
-      required: true,
-      localized: true,
-      locked: false,
-      options: "",
-    options_provider: "",
-    max_items: 0,
-    ...noRules,
-      allowed_classes: "",
-      allowed: "",
-      allowed_asset_types: "",
-      allowed_document_types: "",
-      title: "",
-      title_key: "",
-      tooltip: "",
-      tooltip_key: "",
-      width: "",
-    },
+    toEditable({ name: "title", type: "input", required: true, localized: true }),
   ]);
   const [layout, setLayout] = useState<ClassLayoutNode[]>([
     { type: "localizedfields", title: t("schema.localizedfields"), children: [{ type: "field", field: "title" }] },
@@ -142,14 +124,7 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
 
   const exportClass = async () => {
     try {
-      const response = await apiFetch(`/classes/${classId}/export`, {}, csrfToken ?? "");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${classKey || name || "class"}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom(`/classes/${classId}/export`, `${classKey || name || "class"}.json`, csrfToken ?? "");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }
@@ -198,81 +173,17 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
     });
   });
 
-  const patchField = (index: number, patch: Partial<EditableField>) => {
-    const oldName = fields[index]?.name;
-    if (patch.name !== undefined && oldName && patch.name !== oldName) {
-      setLayout((current) => renameLayoutField(current, oldName, patch.name ?? oldName));
-    }
-    setFields((current) => current.map((field, position) => (position === index ? { ...field, ...patch } : field)));
-    setDirty(activeKey, true); setDirtyLocal(true);
+  const touch = () => {
+    setDirty(activeKey, true);
+    setDirtyLocal(true);
   };
 
-  const removeField = (fieldName: string) => {
-    setFields((current) => current.filter((field) => field.name !== fieldName));
-    setLayout((current) => removeLayoutField(current, fieldName));
-    setDirty(activeKey, true); setDirtyLocal(true);
-  };
-
-  const addField = (type: string) => {
-    const name = nextFieldName(fields);
-    setFields((current) => [
-      ...current,
-      {
-        name,
-        type,
-        required: false,
-        localized: false,
-        locked: false,
-        options: "",
-    options_provider: "",
-    max_items: 0,
-    ...noRules,
-        allowed_classes: "",
-        allowed: "",
-        allowed_asset_types: "",
-        allowed_document_types: "",
-        title: "",
-        title_key: "",
-        tooltip: "",
-        tooltip_key: "",
-        width: "",
-      },
-    ]);
-    setDirty(activeKey, true); setDirtyLocal(true);
-    return name;
-  };
+  const { patchField, removeField, addField } = fieldEdits(fields, setFields, setLayout, touch);
 
   const buildDefinition = () => ({
     name: classId === 0 ? name : undefined,
     allow_inheritance: allowInheritance,
-    fields: fields.map((field) => {
-      const definition: ClassField = {
-        name: field.name.trim(),
-        type: field.type,
-      };
-      if (field.required) definition.required = true;
-      if (field.localized) definition.localized = true;
-      if (field.locked) definition.locked = true;
-      const options = splitList(field.options);
-      if (options.length > 0) definition.options = options;
-      if (field.options_provider.trim() !== "") definition.options_provider = field.options_provider.trim();
-      if (field.max_items && field.max_items > 0) definition.max_items = field.max_items;
-      Object.assign(definition, ruleDefinition(field.type, field));
-      const allowedClasses = splitList(field.allowed_classes);
-      if (allowedClasses.length > 0) definition.allowed_classes = allowedClasses;
-      const allowed = splitList(field.allowed);
-      if (allowed.length > 0) definition.allowed = allowed;
-      const allowedAssetTypes = splitList(field.allowed_asset_types);
-      if (allowedAssetTypes.length > 0) definition.allowed_asset_types = allowedAssetTypes;
-      const allowedDocumentTypes = splitList(field.allowed_document_types);
-      if (allowedDocumentTypes.length > 0) definition.allowed_document_types = allowedDocumentTypes;
-      if (field.title.trim() !== "") definition.title = field.title.trim();
-      if (field.title_key.trim() !== "") definition.title_key = field.title_key.trim();
-      if (field.tooltip.trim() !== "") definition.tooltip = field.tooltip.trim();
-      if (field.tooltip_key.trim() !== "") definition.tooltip_key = field.tooltip_key.trim();
-      if (field.width !== "") definition.width = field.width;
-      return definition;
-    }),
+    fields: fields.map((field) => ({ ...toDefinition(field), ...(field.localized && { localized: true }) })),
     layout,
   });
 
@@ -474,77 +385,4 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
       )}
     </div>
   );
-}
-
-export function toEditable(field: ClassField): EditableField {
-  return {
-    name: field.name,
-    type: field.type,
-    required: field.required ?? false,
-    localized: field.localized ?? false,
-    locked: field.locked ?? false,
-    options: (field.options ?? []).join(", "),
-    options_provider: field.options_provider ?? "",
-    max_items: field.max_items ?? 0,
-    ...editableRules(field),
-    allowed_classes: (field.allowed_classes ?? []).join(", "),
-    allowed: (field.allowed ?? []).join(", "),
-    allowed_asset_types: (field.allowed_asset_types ?? []).join(", "),
-    allowed_document_types: (field.allowed_document_types ?? []).join(", "),
-    title: field.title ?? "",
-    title_key: field.title_key ?? "",
-    tooltip: field.tooltip ?? "",
-    tooltip_key: field.tooltip_key ?? "",
-    width: field.width ?? "",
-  };
-}
-
-export function renameLayoutField(layout: ClassLayoutNode[], oldName: string, newName: string): ClassLayoutNode[] {
-  return layout.map((node) => ({
-    ...node,
-    field: node.field === oldName ? newName : node.field,
-    children: node.children ? renameLayoutField(node.children, oldName, newName) : undefined,
-  }));
-}
-
-export function removeLayoutField(layout: ClassLayoutNode[], fieldName: string): ClassLayoutNode[] {
-  return layout.flatMap((node) => {
-    if (node.type === "field" && node.field === fieldName) {
-      return [];
-    }
-    return [{
-      ...node,
-      children: node.children ? removeLayoutField(node.children, fieldName) : undefined,
-    }];
-  });
-}
-
-function collectLocalizedLayoutFields(nodes: ClassLayoutNode[], inside = false): Set<string> {
-  const fields = new Set<string>();
-  for (const node of nodes) {
-    const localized = inside || node.type === "localizedfields";
-    if (localized && node.type === "field" && node.field) {
-      fields.add(node.field);
-    }
-    for (const field of collectLocalizedLayoutFields(node.children ?? [], localized)) {
-      fields.add(field);
-    }
-  }
-  return fields;
-}
-
-export function nextFieldName(fields: EditableField[]): string {
-  const names = new Set(fields.map((field) => field.name));
-  let suffix = fields.length + 1;
-  while (names.has(`feld_${suffix}`)) {
-    suffix += 1;
-  }
-  return `feld_${suffix}`;
-}
-
-export function splitList(raw: string): string[] {
-  return raw
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
 }

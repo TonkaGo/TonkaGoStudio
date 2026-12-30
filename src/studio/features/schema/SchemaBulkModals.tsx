@@ -12,6 +12,7 @@ import { Icon } from "../../ui/Icon";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useSchemaBulkStore } from "./schemaBulkStore";
+import { downloadBlob } from "../../shared/download";
 
 interface Entry {
   key: string;
@@ -110,12 +111,7 @@ export function SchemaBulkModals() {
         selectoptions: includeSelectOptions ? [...selected.classes] : [],
         quantityvalues: includeQuantityValues,
       });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "schema-bundle.json";
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadBlob("schema-bundle.json", blob);
       close();
     } catch (err) {
       pushErrorToast(messageOf(err));

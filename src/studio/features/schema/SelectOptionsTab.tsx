@@ -30,9 +30,10 @@ import { StudioSelect } from "../../ui/StudioSelect";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { ActionFooter } from "../../ui/ActionFooter";
 import { Icon } from "../../ui/Icon";
-import { apiFetch, apiJson } from "../../../api/client";
+import { apiJson } from "../../../api/client";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
 import type { Class } from "../../../api/types";
+import { downloadFrom } from "../../shared/download";
 
 interface Props {
   listKey: string; // empty string creates a new list
@@ -200,14 +201,7 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
 
   const exportList = async () => {
     try {
-      const response = await apiFetch(`/select-options/${encodeURIComponent(listKey)}/export`, {}, csrfToken ?? "");
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${key || listKey || "selectoption"}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await downloadFrom(`/select-options/${encodeURIComponent(listKey)}/export`, `${key || listKey || "selectoption"}.json`, csrfToken ?? "");
     } catch (err) {
       pushErrorToast(messageOf(err));
     }

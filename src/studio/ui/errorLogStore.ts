@@ -3,7 +3,7 @@
 // toast vanished — the small log panel in the layout lists them.
 import { create } from "zustand";
 
-export interface ErrorLogEntry {
+interface ErrorLogEntry {
   id: number;
   message: string;
   detail?: string;

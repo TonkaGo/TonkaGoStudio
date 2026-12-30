@@ -19,9 +19,9 @@ import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
 
 export const PROPERTY_TYPES = ["text", "int", "bool", "select", "document", "asset", "object"] as const;
 
-export const ELEMENT_KINDS = ["document", "asset", "object"] as const;
+const ELEMENT_KINDS = ["document", "asset", "object"] as const;
 
-export type PropertiesTableKind = "definitions" | "element";
+type PropertiesTableKind = "definitions" | "element";
 
 export interface PropertiesTableProps {
   mode: PropertiesTableKind;
@@ -54,7 +54,7 @@ interface DefinitionDraft {
 // propertyTypeIcon maps a property type to its editor-style
 // material icon (shown instead of the type name in the element
 // grid; the title carries the translated label).
-export function propertyTypeIcon(type: string): string {
+function propertyTypeIcon(type: string): string {
   switch (type) {
     case "int":
       return "123";

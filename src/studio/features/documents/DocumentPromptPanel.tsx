@@ -19,6 +19,7 @@ import { Icon } from "../../ui/Icon";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { SidebarGroup } from "../../ui/SettingsSidebar";
 import type { AreaRule, BrickTypeView } from "./iframeLayoutTypes";
+import { downloadBlob } from "../../shared/download";
 
 interface Message {
   role: "user" | "assistant" | "error";
@@ -55,7 +56,7 @@ interface Props {
 
 const ALL = "*";
 
-export function DocumentPromptPanel({ spec, documentId, language, areas, areaRules, brickTypes, prepare, onChanged, undo }: Props) {
+function DocumentPromptPanel({ spec, documentId, language, areas, areaRules, brickTypes, prepare, onChanged, undo }: Props) {
   const [undoable, setUndoable] = useState(false);
   const t = useT();
   const pageMode = spec.mode === "page";
@@ -382,15 +383,7 @@ function ProposalCard({ proposal, busy, onDecide }: ProposalCardProps) {
 // downloadFile offers a proposed file (never written by the studio) as a
 // download; the browser saves it under its base name.
 function downloadFile(path: string, content: string) {
-  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = path.split("/").pop() || "proposal.txt";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(path.split("/").pop() || "proposal.txt", new Blob([content], { type: "text/plain;charset=utf-8" }));
 }
 
 export interface PanelGroup {

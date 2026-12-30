@@ -38,7 +38,7 @@ export interface PickedElement {
   path: string;
 }
 
-export interface ConfirmOptions {
+interface ConfirmOptions {
   title?: string;
   confirmLabel?: string;
   danger?: boolean;

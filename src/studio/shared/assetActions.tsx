@@ -7,6 +7,7 @@ import { useState } from "react";
 import { t } from "../i18n";
 import {
   clearAssetThumbnails,
+  listAssetChildren,
   replaceAsset,
   shareAsset,
   type Asset,
@@ -126,4 +127,24 @@ export function ShareAssetDialog({
       {error && <p role="alert">{error}</p>}
     </Modal>
   );
+}
+
+// assetDeleteMessage is the question before deleting; for a folder it names
+// the number of elements inside.
+export async function assetDeleteMessage(asset: Asset): Promise<string> {
+  let message = t("tree.delete_confirm", { path: asset.path });
+  if (asset.type === "folder") {
+    try {
+      const children = await listAssetChildren(asset.id);
+      if (children.length > 0) {
+        message =
+          t("tree.delete_confirm_with_children", { path: asset.path }) +
+          "\n" +
+          (children.length === 1 ? t("tree.delete_children_one") : t("tree.delete_children_many", { count: children.length }));
+      }
+    } catch {
+      // Keep the plain confirmation when the child list cannot load.
+    }
+  }
+  return message;
 }

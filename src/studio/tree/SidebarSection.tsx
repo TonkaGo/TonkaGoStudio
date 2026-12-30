@@ -212,7 +212,6 @@ export function notifyTreeChanged() {
 }
 
 // useTabsStore re-export for callers of the context menu actions.
-export { useTabsStore };
 
 // useSectionDirty reports whether any open tab of the given kinds has
 // unsaved changes (the section title shows a "*" for that).

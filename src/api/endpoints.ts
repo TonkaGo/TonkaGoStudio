@@ -97,7 +97,7 @@ export async function listFieldTypes(): Promise<FieldType[]> {
   return apiJson<FieldType[]>("/fieldtypes");
 }
 
-export interface PluginNavigationItem {
+interface PluginNavigationItem {
   key: string;
   label: string;
   page_label?: string;
@@ -147,14 +147,6 @@ export async function createClass(
   }, csrfToken);
 }
 
-export async function updateClass(
-  csrfToken: string,
-  id: number,
-  definition: ClassDefinition,
-): Promise<void> {
-  await apiFetch(`/classes/${id}`, { method: "PUT", body: JSON.stringify({ definition }) }, csrfToken);
-}
-
 // updateClassWithConfirmation performs the class update. When the server
 // answers 422 (data loss) it returns the analysis instead of throwing.
 export async function updateClassWithConfirmation(
@@ -178,7 +170,7 @@ export async function updateClassWithConfirmation(
     return "saved";
   }
   if (status === 422 && (body as { error?: { code?: string } })?.error?.code === "data_loss") {
-    return (body.changes as DataLossChange[]) ?? [];
+    return (body as { changes?: DataLossChange[] }).changes ?? [];
   }
   // Map the remaining statuses to the typed error for the callers.
   throw new ApiError(
@@ -198,8 +190,8 @@ export interface DataLossChange {
 }
 
 // apiRaw decodes a response with top-level extras; the body is returned
-// as raw any so callers can read both envelope and extras.
-export async function apiRaw(path: string, init: RequestInit, csrfToken?: string): Promise<{ status: number; body: any }> {
+// as is, so the caller checks both envelope and extras.
+async function apiRaw(path: string, init: RequestInit, csrfToken?: string): Promise<{ status: number; body: unknown }> {
   const response = await apiFetch(path, init, csrfToken);
   const body = response.status === 204 ? null : await response.json();
   return { status: response.status, body };

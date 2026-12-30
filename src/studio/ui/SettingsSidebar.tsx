@@ -12,7 +12,7 @@ import { useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import { SidebarResizer } from "./SidebarResizer";
 
-export interface SettingsSidebarSection {
+interface SettingsSidebarSection {
   key: string;
   label: string;
   icon: string;

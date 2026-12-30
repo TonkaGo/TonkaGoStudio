@@ -1,9 +1,8 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
-// AddressFields (ui/AddressFields.tsx): structured address form
-// (street/house, postal box, ZIP/city/country with the global
-// CountryPicker). Mirrors the CountryPicker/LanguagePicker styles.
+// Structured address form of bundle pages (street/house, postal box,
+// ZIP/city/country), used by the customer dialog of the Shop bundle.
 
 .address-fields {
   display: flex;

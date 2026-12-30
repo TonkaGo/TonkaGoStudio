@@ -3,7 +3,7 @@
 import { apiFetch, apiJson } from "./client";
 import type { ClassField, ClassLayoutNode } from "./types";
 
-export type FieldCollectionField = ClassField;
+type FieldCollectionField = ClassField;
 
 export interface FieldCollectionDefinition {
   fields: FieldCollectionField[];

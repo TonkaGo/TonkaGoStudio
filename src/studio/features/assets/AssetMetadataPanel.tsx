@@ -32,7 +32,7 @@ const CUSTOM_TYPES: AssetCustomMetadataType[] = ["input", "textarea", "checkbox"
 // Groups shown expanded first (the ones people look for).
 const PRIMARY_GROUPS = ["IFD0", "ExifIFD", "GPS", "XMP-dc", "IPTC", "Composite"];
 
-export function formatEmbeddedValue(value: unknown): string {
+function formatEmbeddedValue(value: unknown): string {
   if (value === null || value === undefined) return "";
   if (Array.isArray(value)) return value.map(formatEmbeddedValue).join(", ");
   if (typeof value === "object") return JSON.stringify(value);

@@ -4,7 +4,7 @@ import { Icon } from "../../ui/Icon";
 import { useOpenTab } from "../../workspace/tabRoutes";
 
 // The server announces and filters with the same number of days.
-export const LICENSE_LEAD_DAYS = 30;
+const LICENSE_LEAD_DAYS = 30;
 
 const dayText = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;

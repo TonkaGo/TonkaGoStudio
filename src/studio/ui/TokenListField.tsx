@@ -9,7 +9,7 @@ import { useState, type DragEvent } from "react";
 import { clearDropMark, reorderIndex, rowPosition, showDrop } from "./dragDrop";
 import { Icon } from "./Icon";
 
-export interface TokenListItem {
+interface TokenListItem {
   key: string;
   label: string;
   title?: string;
