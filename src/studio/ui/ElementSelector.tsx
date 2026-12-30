@@ -511,7 +511,7 @@ export function ElementSelector({ open, kinds, filters, title, selectionError, c
                     </td>
                     <td className="selector-node-name">
                       {node.key}
-                      {node.published === false && <span className="tree-hint"> {t("selector.unpublished")}</span>}
+                      {node.published === false && node.type !== "folder" && <span className="tree-hint"> {t("selector.unpublished")}</span>}
                     </td>
                     <td><span className="selector-type-badge">{node.type}</span></td>
                     <td className={searching ? "selector-node-path" : "selector-node-open"}>
