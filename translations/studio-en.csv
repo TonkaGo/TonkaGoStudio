@@ -205,7 +205,6 @@ studio;documents.email_address;E-mail address
 studio;documents.email_from;From
 studio;documents.email_send_failed;Sending failed (see the e-mail log).
 studio;documents.email_sent;E-mail sent.
-studio;documents.email_settings;E-mail settings
 studio;documents.email_subject;Subject
 studio;documents.email_template;E-mail template
 studio;documents.email_to;To
@@ -275,8 +274,6 @@ studio;documents.seo_description;SEO description
 studio;documents.page_quality;Page quality
 studio;documents.seo_title;SEO title
 studio;documents.settings_aria;Document settings
-studio;documents.settings_collapse;Collapse document settings
-studio;documents.settings_expand;Expand document settings
 studio;documents.settings_saved_email_body;Settings saved. The changed e-mail body is only applied on publish.
 studio;documents.show_editables;Show editables
 studio;documents.show_translations;Show translations
@@ -2010,6 +2007,8 @@ studio;documents.ai_theme_download;Download file
 studio;documents.ai_panel_modes;AI mode
 studio;documents.ai_builder_request;Request
 studio;common.sidebar_resize;Drag to resize (double-click: default width)
+studio;common.sidebar_collapse;Close sidebar
+studio;common.sidebar_expand;Open sidebar
 studio;documents.ai_history_loading;Loading history …
 studio;documents.email_cc;CC
 studio;documents.email_bcc;BCC

@@ -169,6 +169,10 @@ Drag the left edge of the right sidebar to make it wider or narrower. The width
 applies to all editors; a double-click resets it. The tree on the left can be
 resized at its right edge in the same way. The browser remembers both widths.
 
+The arrow at the bottom of the icon bar on the right closes and opens this
+sidebar. For e-mails, sending and test sending have their own section below the
+content settings.
+
 On the right you also find the language, SEO and navigation of the page. The eye
 in the icon bar above the page opens the preview in phone, tablet and desktop
 size.

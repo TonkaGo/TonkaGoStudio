@@ -941,12 +941,15 @@ export function DocumentTab({ documentId }: Props) {
   ];
 
   const settingsSections = document.type === "email"
-    ? [{ key: "email", icon: "mail", label: t("documents.email_settings") }]
+    ? [
+        { key: "content", icon: "tune", label: t("documents.content_settings") },
+        { key: "send", icon: "send", label: t("documents.send_email") },
+      ]
     : isFolder
     ? [{ key: "navigation", icon: "menu", label: t("documents.navigation") }]
     : [
-        ...(isDocument ? [{ key: "blocks", icon: "add", label: t("documents.add_areas") }] : []),
         { key: "content", icon: "tune", label: t("documents.content_settings") },
+        ...(isDocument ? [{ key: "blocks", icon: "add", label: t("documents.add_areas") }] : []),
         { key: "language", icon: "language", label: t("documents.language") },
         { key: "seo", icon: "search", label: t("documents.seo") },
         { key: "navigation", icon: "menu", label: t("documents.navigation") },
@@ -1095,9 +1098,7 @@ export function DocumentTab({ documentId }: Props) {
                 onOpenChange={setSettingsOpen}
                 activeSection={selectedSection}
                 onSectionChange={setSettingsSection}
-                expandLabel={t("documents.settings_expand")}
-                collapseLabel={t("documents.settings_collapse")}
-                footerButton={!isFolder && (
+                extraButton={!isFolder && (
                   <button
                     type="button"
                     className="document-settings-eye"
@@ -1165,6 +1166,7 @@ export function DocumentTab({ documentId }: Props) {
                       warmOnPublish={warmOnPublish}
                       setWarmOnPublish={setWarmOnPublish}
                       onSendEmail={() => void sendToRecipients()}
+                      onSendTest={() => void sendTest()}
                     />
                   ),
                 }))}

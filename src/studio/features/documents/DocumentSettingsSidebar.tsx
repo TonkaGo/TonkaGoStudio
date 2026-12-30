@@ -31,6 +31,7 @@ export function DocumentSettingsSidebar({
   defaultSender,
   busy,
   onSendEmail,
+  onSendTest,
   warmOnPublish,
   setWarmOnPublish,
 }: {
@@ -45,6 +46,7 @@ export function DocumentSettingsSidebar({
   defaultSender: string;
   busy: boolean;
   onSendEmail: () => void;
+  onSendTest: () => void;
   warmOnPublish: boolean;
   setWarmOnPublish: (enabled: boolean) => void;
 }) {
@@ -53,6 +55,24 @@ export function DocumentSettingsSidebar({
     { value: "", label: t("documents.controller_default") },
     ...documentControllers.filter((c) => c.key !== settings.template).map((c) => ({ value: c.key, label: c.key })),
   ];
+  if (document.type === "email" && section === "send") {
+    return (
+      <>
+        <SidebarGroup title={t("documents.send_test")} icon="outgoing_mail">
+          <button type="button" className="document-prompt-send" disabled={busy} onClick={onSendTest}>
+            <Icon name="outgoing_mail" aria-hidden /> {t("documents.send_test")}
+          </button>
+          <p className="hint">{t("documents.send_test_hint")}</p>
+        </SidebarGroup>
+        <SidebarGroup title={t("documents.send_email")} icon="send">
+          <button type="button" className="document-prompt-send" disabled={busy || settings.email_to.trim() === ""} onClick={onSendEmail}>
+            <Icon name="send" aria-hidden /> {t("documents.send_now")}
+          </button>
+          <p className="hint">{t(settings.email_to.trim() === "" ? "documents.send_needs_recipient" : "documents.send_now_hint")}</p>
+        </SidebarGroup>
+      </>
+    );
+  }
   if (document.type === "email") {
     return (
       <>
@@ -76,12 +96,6 @@ export function DocumentSettingsSidebar({
             <StudioInput value={settings.email_reply_to} onChange={(event) => onPatch({ email_reply_to: event.target.value })} />
           </StudioField>
           <p className="hint">{t("documents.body_publish_hint")}</p>
-        </SidebarGroup>
-        <SidebarGroup title={t("documents.send_email")} icon="send">
-          <button type="button" className="document-prompt-send" disabled={busy || settings.email_to.trim() === ""} onClick={onSendEmail}>
-            <Icon name="send" aria-hidden /> {t("documents.send_now")}
-          </button>
-          <p className="hint">{t(settings.email_to.trim() === "" ? "documents.send_needs_recipient" : "documents.send_now_hint")}</p>
         </SidebarGroup>
         <SidebarGroup title={t("documents.configuration")} icon="tune">
           <StudioField label={t("documents.email_template")} hint={t("documents.template_save_hint")}>

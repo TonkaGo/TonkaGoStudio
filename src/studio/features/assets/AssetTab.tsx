@@ -588,7 +588,7 @@ export function AssetTab({ assetId }: Props) {
           label={t("assets.download")}
           open={downloadOpen}
           onOpenChange={setDownloadOpen}
-          footerButton={isImage ? (
+          extraButton={isImage ? (
             <button
               type="button"
               className="focus-dot-button rail-focus-button"
@@ -600,8 +600,6 @@ export function AssetTab({ assetId }: Props) {
               <span className="focus-dot" />
             </button>
           ) : null}
-          expandLabel={t("assets.download")}
-          collapseLabel={t("assets.download")}
           sections={[{
             key: "download",
             label: t("assets.download"),
