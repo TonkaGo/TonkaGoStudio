@@ -70,7 +70,7 @@ export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Pr
   );
 
   return (
-    <Modal title={t("link.edit_title")} onClose={onClose} className="brick-settings-modal" footer={
+    <Modal title={t("link.edit_title")} onClose={onClose} className="brick-settings-modal" dismissOnBackdrop={false} footer={
       <>
         <button type="button" onClick={() => onApply({ ...emptyLink })}>{t("link.clear")}</button>
         <button type="button" onClick={onClose}>{t("common.cancel")}</button>

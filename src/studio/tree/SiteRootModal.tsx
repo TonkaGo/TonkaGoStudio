@@ -196,7 +196,7 @@ export function SiteRootModal({ document, onClose }: { document: Document; onClo
 
   return (
     <Modal title={site ? t("tree.home_edit_title", { key: document.key }) : t("tree.convert_home_title", { key: document.key })}
-      onClose={onClose} className="modal-form site-modal" backdropClassName="site-modal-backdrop" blockDragEvents footer={
+      onClose={onClose} className="modal-form site-modal" backdropClassName="site-modal-backdrop" dismissOnBackdrop={false} blockDragEvents footer={
         <>
           <button type="button" onClick={onClose}>{t("common.cancel")}</button>
           <button type="button" className="primary" disabled={busy || !loaded || pendingInputs.size > 0} onClick={() => void save()}>

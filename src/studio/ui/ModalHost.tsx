@@ -46,7 +46,7 @@ function DialogModal({ spec }: { spec: DialogSpec }) {
 
   return (
     <Modal title={spec.title || (spec.kind === "confirm" ? t("dialogs.confirm_title") : spec.kind === "prompt" ? t("dialogs.prompt_title") : t("dialogs.hint_title"))}
-      onClose={cancel} className="dialog-modal" descriptionId={messageId} size="sm"
+      onClose={cancel} dismissOnBackdrop={spec.kind !== "prompt"} className="dialog-modal" descriptionId={messageId} size="sm"
       icon={danger ? "warning" : spec.kind === "prompt" ? "edit" : spec.kind === "confirm" ? "help" : "info"} iconTone={danger ? "danger" : "default"} footer={
         <>
           {spec.kind !== "alert" && (

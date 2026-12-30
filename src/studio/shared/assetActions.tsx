@@ -106,6 +106,7 @@ export function ShareAssetDialog({
     <Modal
       title={t("assets.share_via_notification")}
       onClose={onClose}
+      dismissOnBackdrop={false}
       closeDisabled={busy}
       className="modal-form"
       footer={

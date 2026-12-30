@@ -52,6 +52,22 @@
       check(!closed && document.activeElement === more && !q("[role=menu]"), "escape footer menu");
       key("Escape");
       check(closed === 1, "escape dialog");
+      const press = (from, to) => flushSync(() => {
+        from.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+        to.click();
+      });
+      for (const keep of [false, true]) {
+        closed = 0;
+        render(null);
+        render(h(Modal, { title: "Edit", dismissOnBackdrop: !keep, onClose: () => closed++ }, h("input")));
+        const backdrop = q(".studio-modal-backdrop");
+        press(q(".studio-modal input"), backdrop);
+        check(!closed, "selection that ends beside the dialog");
+        press(backdrop, backdrop);
+        check(closed === (keep ? 0 : 1), "click beside the dialog");
+        key("Escape");
+        check(closed === (keep ? 1 : 2), "escape after a click beside the dialog");
+      }
       render(null);
       q("#origin").focus();
       closed = 0;

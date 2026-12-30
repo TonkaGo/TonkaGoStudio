@@ -86,7 +86,7 @@ export function ShareLinksDialog({ kind, id, path, onClose }: Props) {
   const passwordShort = password !== "" && [...password].length < MIN_PASSWORD;
 
   return (
-    <Modal title={t("share.title")} subtitle={path} icon="link" onClose={onClose} closeDisabled={busy}
+    <Modal title={t("share.title")} subtitle={path} icon="link" onClose={onClose} closeDisabled={busy} dismissOnBackdrop={false}
       footer={<button type="button" disabled={busy} onClick={onClose}>{t("common.close")}</button>}
     >
       <div className="modal-form share-links">

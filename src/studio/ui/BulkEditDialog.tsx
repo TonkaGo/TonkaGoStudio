@@ -106,7 +106,7 @@ export function BulkEditDialog({ grid, ids, fields, languages, language: initial
       icon="edit_note"
       onClose={onClose}
       closeDisabled={busy}
-      dismissOnBackdrop={!busy}
+      dismissOnBackdrop={false}
       footer={(
         <>
           <button type="button" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>

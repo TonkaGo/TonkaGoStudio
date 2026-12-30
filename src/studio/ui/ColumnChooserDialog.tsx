@@ -54,6 +54,7 @@ export function ColumnChooserDialog({ defs, visible, busy = false, onSave, onRes
       size="sm"
       className="column-chooser"
       onClose={onClose}
+      dismissOnBackdrop={false}
       closeDisabled={busy}
       footer={(
         <>

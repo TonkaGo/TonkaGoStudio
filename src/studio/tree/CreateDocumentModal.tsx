@@ -101,7 +101,7 @@ export function CreateDocumentModal({ parentID, parentPath, parentLanguage, site
   };
 
   return (
-    <Modal title={t("tree.create_title", { kind: labels[kind] })} onClose={onClose} className="modal-form" footer={
+    <Modal title={t("tree.create_title", { kind: labels[kind] })} onClose={onClose} dismissOnBackdrop={false} className="modal-form" footer={
       <>
         <button type="button" onClick={onClose}>{t("common.cancel")}</button>
         <button type="button" className="primary" disabled={busy || !key.trim()} onClick={() => void create()}>
