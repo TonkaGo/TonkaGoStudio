@@ -1,7 +1,7 @@
 name: Publish
 on:
   push:
-    tags: ["v*"]
+    tags: ["20*"]
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
       - name: The tag matches package.json
         env:
           TAG: ${{ github.ref_name }}
-        run: test "$TAG" = "v$(jq -r .version package.json)"
+        run: test "$TAG" = "$(jq -r .version package.json)"
   image:
     needs: version
     if: github.repository == 'TonkaGo/TonkaGoStudio'
@@ -45,21 +45,11 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ github.ref_name }}
             org.opencontainers.image.revision=${{ github.sha }}
-  texts:
-    name: Tag the module with the texts
-    needs: image
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: gh api "repos/$REPOSITORY/git/refs" -f "ref=refs/tags/translations/$TAG" -f "sha=$GITHUB_SHA"
+  # Also tags the Go module with the texts.
   release:
-    needs: texts
+    needs: image
     permissions:
       contents: write
-    uses: TonkaGo/.github/.github/workflows/release.yml@f7f4da59a94f1f8d7b2ab00133c060db0a6d3d55
+    uses: TonkaGo/.github/.github/workflows/release.yml@9747a51882db8c51d133ef4a9ecbcbc6974fd51e
+    with:
+      modules: translations
