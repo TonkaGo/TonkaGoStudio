@@ -547,7 +547,8 @@
 
 // Select option list editor: full-width cards (general, source,
 // entries with inline inputs, usages).
-.select-options-tab {
+.select-options-tab,
+.settings-editor-flush > .select-options-tab {
   padding: var(--tonkago-space-4);
 
   .select-options-cards {

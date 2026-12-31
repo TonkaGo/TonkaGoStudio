@@ -553,6 +553,11 @@
     column-span: all;
   }
 
+  // The margin of the last card in a column is cut off before a wide card.
+  > :not(.is-wide) + .is-wide {
+    margin-top: var(--tonkago-space-4);
+  }
+
   &:has(> :nth-child(2):last-child) {
     column-count: 2;
   }
