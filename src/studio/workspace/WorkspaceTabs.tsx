@@ -142,11 +142,16 @@ export function WorkspaceTabs() {
   }, [sessionUser, hydrated, sessionPersist, sessionTabs, sessionActive, restoreTabs, setPersistEnabled, markHydrated]);
   const [menu, setMenu] = useState<{ x: number; y: number; key: string } | null>(null);
 
-  const tabIcon = (kind: string) => {
+  const tabIconName = (kind: string) => {
     const spec = ADMIN_RAIL_SPECS.find((candidate) => candidate.kind === kind);
     const fallback = kind === "dashboard" ? "home" : kind === "document" ? "description" : kind === "asset" ? "image" : kind === "object" ? "category" : kind === "profile" ? "account_circle" : "extension";
-    return <Icon name={spec?.icon ?? fallback} aria-hidden />;
+    return spec?.icon ?? fallback;
   };
+  // A pinned tab in the background needs no name, unless another pinned tab
+  // has the same icon.
+  const iconOnly = (tab: StudioTab) =>
+    !!tab.pinned && tab.key !== activeKey &&
+    tabs.filter((other) => other.pinned && tabIconName(other.kind) === tabIconName(tab.kind)).length === 1;
 
   const active = tabs.find((tab) => tab.key === activeKey);
   useMissingTabTitles(tabs, activeKey);
@@ -211,7 +216,8 @@ export function WorkspaceTabs() {
           label: tab.kind === "dashboard" ? t("tabs.dashboard") : tabName(tab),
           tooltip: tabTooltip(tab),
           active: tab.key === activeKey,
-          icon: tabIcon(tab.kind),
+          icon: <Icon name={tabIconName(tab.kind)} aria-hidden />,
+          iconOnly: iconOnly(tab),
           dirty: tab.dirty,
           pinned: tab.pinned,
         }))}

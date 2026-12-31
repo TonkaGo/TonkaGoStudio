@@ -24,6 +24,8 @@ export interface TabStripTab {
   closable?: boolean;
   closeLabel?: string;
   pinned?: boolean;
+  // Shows the icon without the name; the tooltip and screen readers keep it.
+  iconOnly?: boolean;
 }
 
 // A tab counts as out of view when this much of it is cut off.
@@ -137,14 +139,15 @@ export function TabStrip({
       data-tab-key={tab.key}
       role="tab"
       aria-selected={!!tab.active}
-      title={tab.tooltip}
+      aria-label={tab.iconOnly ? tab.label : undefined}
+      title={tab.tooltip || (tab.iconOnly ? tab.label : undefined)}
       className={`tab${tab.active ? " tab-active" : ""}${dropTarget?.key === tab.key ? (dropTarget.after ? " tab-drop-after" : " tab-drop-before") : ""}`}
       onClick={() => onActivate(tab.key)}
       onContextMenu={onContextMenu ? (event) => onContextMenu(tab.key, event) : undefined}
       {...dragHandlers(tab.key)}
     >
       {tab.icon}
-      <span className="tab-title">{tab.label}</span>
+      {!tab.iconOnly && <span className="tab-title">{tab.label}</span>}
       {tab.dirty && (
         <span className="tab-dirty" title={t("common.unsaved")}>
           ●

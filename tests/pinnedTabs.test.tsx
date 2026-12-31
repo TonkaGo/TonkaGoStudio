@@ -57,3 +57,12 @@ test("a pinned tab shows its pin instead of the close button", () => {
   expect(html).toContain("tabstrip-pinned");
   expect(html.split("<button").length - 1).toBe(1);
 });
+
+test("a tab without its visible name keeps it for the tooltip and screen readers", () => {
+  const html = renderToStaticMarkup(
+    <TabStrip tabs={[{ key: "a", label: "Alpha", pinned: true, iconOnly: true }]} onActivate={() => undefined} onUnpin={() => undefined} />,
+  );
+  expect(html).not.toContain("tab-title");
+  expect(html).toContain('aria-label="Alpha"');
+  expect(html).toContain('title="Alpha"');
+});
