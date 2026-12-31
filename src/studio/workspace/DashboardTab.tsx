@@ -9,8 +9,9 @@ import { useAuthStore } from "../auth/authStore";
 import { formatSize } from "../features/assets/assetDisplay";
 import { useT } from "../i18n";
 import { Icon } from "../ui/Icon";
-import { DatabaseSize, ServerPanel, useServerStats } from "./ServerStatus";
+import { BackupSize, DatabaseSize, ServerPanel, useServerStats } from "./ServerStatus";
 import { useOpenTab } from "./tabRoutes";
+import { UpdatesPanel } from "./updates";
 
 const KIND_ICONS: Record<string, string> = { document: "description", object: "category", asset: "photo_library" };
 const ASSET_TYPE_ORDER = ["image", "video", "document", "audio", "other"];
@@ -102,6 +103,8 @@ export function DashboardTab() {
         <h2>{t("dashboard.greeting", { name: user?.display_name || user?.username || "" })}</h2>
         <p className="dashboard-hint">{new Date().toLocaleDateString(locale || undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
       </header>
+
+      <UpdatesPanel />
 
       {failed && <p className="dashboard-hint">{t("dashboard.load_failed")}</p>}
 
@@ -283,6 +286,7 @@ export function DashboardTab() {
           </ul>
           </>}
           {server && <DatabaseSize database={server.database} />}
+          {server?.backups && <BackupSize backups={server.backups} locale={locale} />}
         </section>
       )}
 

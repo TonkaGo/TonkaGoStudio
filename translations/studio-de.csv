@@ -2449,3 +2449,9 @@ studio;dashboard.table_translations;Übersetzungen
 studio;dashboard.table_studio_translations;Studio-Texte
 studio;dashboard.table_recycle_bin;Papierkorb
 studio;dashboard.table_sessions;Sitzungen
+studio;dashboard.backups;Backups
+studio;dashboard.backups_state;Anzahl: {count} · Stand {date}
+studio;updates.title;Update verfügbar
+studio;updates.security;Sicherheitsupdate verfügbar
+studio;updates.security_mark;Sicherheit
+studio;updates.hint;Installiert wird das Update im Projekt mit dem Befehl «{command}».

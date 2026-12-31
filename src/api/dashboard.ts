@@ -72,8 +72,24 @@ export interface ServerStats {
     disk_free_bytes: number;
     app_disk_bytes?: number | null;
   } | null;
+  /** Missing or null when the update script has not reported any backups. */
+  backups?: { bytes: number; count: number; measured_at: string } | null;
 }
 
 export function getServerStats(): Promise<ServerStats> {
   return apiJson<ServerStats>("/dashboard/server");
+}
+
+/** A newer version of the core, the studio or a bundle; administrators only. */
+export interface AvailableUpdate {
+  part: string;
+  name: string;
+  installed: string;
+  version: string;
+  /** This version closes a known security hole. */
+  security: boolean;
+}
+
+export function getUpdates(): Promise<AvailableUpdate[]> {
+  return apiJson<AvailableUpdate[]>("/dashboard/updates");
 }

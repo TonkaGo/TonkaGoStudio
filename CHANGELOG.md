@@ -1,5 +1,10 @@
 # Changes
 
+## 2026.12.1
+
+- When a newer version of the core, the Studio or a bundle is available, administrators see it on the dashboard and as a symbol in the left bar. Security updates are marked. Without an update nothing is shown. Needs Core 2026.12.3, an older one shows no hint.
+- The storage figures of the dashboard contain the size and the number of the backups, when the update script of the project reports them.
+
 ## 2026.12.0
 
 First stable version. TonkaGo leaves the beta.

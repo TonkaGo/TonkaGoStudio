@@ -2449,3 +2449,9 @@ studio;dashboard.table_translations;Translations
 studio;dashboard.table_studio_translations;Studio texts
 studio;dashboard.table_recycle_bin;Recycle bin
 studio;dashboard.table_sessions;Sessions
+studio;dashboard.backups;Backups
+studio;dashboard.backups_state;Number: {count} · as of {date}
+studio;updates.title;Update available
+studio;updates.security;Security update available
+studio;updates.security_mark;Security
+studio;updates.hint;Install the update in the project with the command “{command}”.

@@ -2452,4 +2452,10 @@ export const EN_FALLBACK: Record<string, string> = {
 	"dashboard.table_studio_translations": "Studio texts",
 	"dashboard.table_recycle_bin": "Recycle bin",
 	"dashboard.table_sessions": "Sessions",
+	"dashboard.backups": "Backups",
+	"dashboard.backups_state": "Number: {count} · as of {date}",
+	"updates.title": "Update available",
+	"updates.security": "Security update available",
+	"updates.security_mark": "Security",
+	"updates.hint": "Install the update in the project with the command “{command}”.",
 };

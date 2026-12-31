@@ -143,3 +143,15 @@ export function DatabaseSize({ database }: { database: ServerStats["database"] }
     </div>
   );
 }
+
+export function BackupSize({ backups, locale }: { backups: NonNullable<ServerStats["backups"]>; locale: string }) {
+  const t = useT();
+  return (
+    <div className="dashboard-database">
+      <p>{t("dashboard.backups")} <strong>{formatSize(backups.bytes)}</strong></p>
+      <p className="dashboard-stat-sub">
+        {t("dashboard.backups_state", { count: backups.count, date: new Date(backups.measured_at).toLocaleString(locale || undefined, { dateStyle: "medium", timeStyle: "short" }) })}
+      </p>
+    </div>
+  );
+}

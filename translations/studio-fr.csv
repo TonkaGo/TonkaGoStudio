@@ -2449,3 +2449,9 @@ studio;dashboard.table_translations;Traductions
 studio;dashboard.table_studio_translations;Textes du Studio
 studio;dashboard.table_recycle_bin;Corbeille
 studio;dashboard.table_sessions;Sessions
+studio;dashboard.backups;Sauvegardes
+studio;dashboard.backups_state;Nombre : {count} · état au {date}
+studio;updates.title;Mise à jour disponible
+studio;updates.security;Mise à jour de sécurité disponible
+studio;updates.security_mark;Sécurité
+studio;updates.hint;La mise à jour s'installe dans le projet avec la commande « {command} ».
