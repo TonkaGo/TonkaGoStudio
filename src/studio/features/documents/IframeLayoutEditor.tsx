@@ -29,6 +29,7 @@ import type {
   IframeLayoutEditorHandle,
   LinkEditState,
 } from "./iframeLayoutTypes";
+import { withFixedBrick } from "./fixedBrick";
 import { LinkEditModal } from "./LinkEditModal";
 import { ImageEditableModal } from "./ImageEditableModal";
 import { useAuthStore } from "../../auth/authStore";
@@ -229,7 +230,11 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   // Brick field metadata comes from the loaded extension registry.
   const fieldsOf = (type: string): BrickField[] => brickTypesRef.current.find((brick) => brick.key === type)?.fields ?? [];
 
-  const bricksOf = (area: string): BrickInstance[] => areaDataRef.current[`areas:${area}`]?.bricks ?? [];
+  // The fixed bricks of the template. One that was never edited joins the
+  // stored bricks with its first change, so opening a page changes nothing.
+  const fixedBricksRef = useRef(new Map<string, BrickInstance>());
+  const bricksOf = (area: string): BrickInstance[] =>
+    withFixedBrick(areaDataRef.current[`areas:${area}`]?.bricks ?? [], fixedBricksRef.current.get(area));
 
   const write = (area: string, bricks: BrickInstance[]) => {
     const next = { ...areaDataRef.current, [`areas:${area}`]: { bricks } };
@@ -251,12 +256,12 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const areaRuleOfEl = (areaEl: HTMLElement | null): AreaRule => {
     const allowed = areaEl?.dataset.areaAllowed?.split(",").map((key) => key.trim()).filter(Boolean) ?? null;
     const limit = Number(areaEl?.dataset.areaLimit ?? 0);
-    return { allowed: allowed && allowed.length > 0 ? allowed : null, limit: Number.isFinite(limit) && limit > 0 ? limit : 0, label: areaEl?.dataset.areaLabel ?? "" };
+    return { allowed: allowed && allowed.length > 0 ? allowed : null, limit: Number.isFinite(limit) && limit > 0 ? limit : 0, label: areaEl?.dataset.areaLabel ?? "", fixed: areaEl?.dataset.areaFixed || null };
   };
   // addRefusal explains why a brick cannot be added (null = allowed).
   const addRefusal = (area: string, type: string): string | null => {
     const rule = areaRuleOfEl(areaElOf(area));
-    if (rule.allowed && !rule.allowed.includes(type)) {
+    if (rule.fixed || (rule.allowed && !rule.allowed.includes(type))) {
       const label = brickTypesRef.current.find((brick) => brick.key === type)?.label ?? type;
       return t("documents.area_brick_not_allowed", { brick: label, area: rule.label || area });
     }
@@ -614,24 +619,28 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       return;
     }
 
+    const { fixed, label: areaLabel } = areaRuleOfEl(areaEl);
     brickEl.dataset.tonkagoInjected = "1";
-    brickEl.draggable = true;
-    brickEl.addEventListener("dragstart", (event) => {
-      event.dataTransfer?.setData("text/tonkago-brick-id", brick.id);
-    });
+    if (!fixed) {
+      brickEl.draggable = true;
+      brickEl.addEventListener("dragstart", (event) => {
+        event.dataTransfer?.setData("text/tonkago-brick-id", brick.id);
+      });
+    }
     const controls = doc.createElement("div");
     controls.className = "tonkago-brick-controls";
     controls.setAttribute("role", "toolbar");
     controls.setAttribute("aria-label", t("bricks.controls_label", { type: brick.type }));
     const handle = doc.createElement("span");
     handle.className = "tonkago-brick-name";
-    handle.append(editorIcon(doc, "drag"), doc.createTextNode(brickTypesRef.current.find((type) => type.key === brick.type)?.label || brick.type));
+    if (!fixed) handle.append(editorIcon(doc, "drag"));
+    handle.append((fixed && areaLabel) || brickTypesRef.current.find((type) => type.key === brick.type)?.label || brick.type);
     controls.appendChild(handle);
     const button = (icon: string, title: string, handler: (element: HTMLButtonElement) => void) => {
       const element = toolbarButton(doc, icon, title, handler);
       controls.appendChild(element);
     };
-    button("add", t("bricks.add_after"), (element) => showBrickMenu(areaEl, element, brick.id));
+    if (!fixed) button("add", t("bricks.add_after"), (element) => showBrickMenu(areaEl, element, brick.id));
     if (areaEl.dataset.tonkagoScheduledBlock === "true") {
       button("◷", t("bricks.schedule_edit"), () => {
         const existing = brickEl.querySelector(".tonkago-brick-schedule");
@@ -674,11 +683,13 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     if (brickTypesRef.current.find((type) => type.key === brick.type)?.settings?.length) {
       button("settings", t("bricks.settings"), () => setBrickSettings({ area, brickID: brick.id }));
     }
-    button("move-up", t("bricks.move_brick_up"), () => moveBrick(area, brick.id, -1));
-    button("move-down", t("bricks.move_brick_down"), () => moveBrick(area, brick.id, 1));
-    button("cut", t("bricks.cut"), () => cutBrick(area, brick.id));
-    button("copy", t("bricks.copy"), () => copyBrick(area, brick.id));
-    button("close", t("bricks.remove"), () => removeBrick(area, brick.id));
+    if (!fixed) {
+      button("move-up", t("bricks.move_brick_up"), () => moveBrick(area, brick.id, -1));
+      button("move-down", t("bricks.move_brick_down"), () => moveBrick(area, brick.id, 1));
+      button("cut", t("bricks.cut"), () => cutBrick(area, brick.id));
+      button("copy", t("bricks.copy"), () => copyBrick(area, brick.id));
+      button("close", t("bricks.remove"), () => removeBrick(area, brick.id));
+    }
     brickEl.insertBefore(controls, brickEl.firstChild);
   };
 
@@ -1192,6 +1203,17 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
     doc.querySelectorAll<HTMLElement>(".tonkago-area").forEach((areaEl) => {
       if (areaEl.closest("[data-tonkago-fixed-snippet]")) return;
       const area = areaEl.getAttribute("data-area") ?? "";
+      const { fixed } = areaRuleOfEl(areaEl);
+      if (fixed) {
+        const brickEl = areaEl.querySelector<HTMLElement>(":scope > .tonkago-brick");
+        if (!brickEl || brickEl.dataset.tonkagoInjected === "1") return;
+        fixedBricksRef.current.set(area, fixedBricksRef.current.get(area) ?? { id: newBrickID(), type: fixed, data: {} });
+        const brick = bricksOf(area).find((candidate) => candidate.type === fixed);
+        if (!brick) return;
+        brickEl.setAttribute("data-brick-id", brick.id);
+        injectBrick(areaEl, brick);
+        return;
+      }
       if (!areas.includes(area)) {
         return;
       }

@@ -1,4 +1,4 @@
-// Dashboard of the TonkaGo-Studio: overview figures, recent activity,
+// Dashboard of the TonkaGoStudio: overview figures, recent activity,
 // upcoming schedules and newest notes. Every figure comes
 // from /dashboard and already respects the user's rights.
 import { useEffect, useState } from "react";

@@ -49,6 +49,8 @@ export interface AreaRule {
   allowed: string[] | null;
   limit: number;
   label: string;
+  /** Brick key of a fixed place ({{ .Doc.Editable.AreaBrick "x" "key" }}). */
+  fixed: string | null;
 }
 
 export interface IframeLayoutEditorHandle {

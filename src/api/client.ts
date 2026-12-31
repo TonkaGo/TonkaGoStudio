@@ -1,4 +1,4 @@
-// Central API client of the TonkaGo-Studio. Every request goes through
+// Central API client of the TonkaGoStudio. Every request goes through
 // here: base URL, session cookie, CSRF header and error handling live in
 // one place (ARCHITECTURE.md §14).
 

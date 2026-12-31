@@ -1,4 +1,4 @@
-# TonkaGo Studio
+# TonkaGoStudio
 
 The editing interface of the CMS [TonkaGo](https://github.com/TonkaGo/TonkaGoCore):
 edit pages directly in the preview, manage media, maintain structured data. Empty inline rich text fields keep a clickable editing area, including in email layouts. Long input measurements stay outside the preview scroll area.

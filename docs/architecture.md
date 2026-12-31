@@ -1,6 +1,6 @@
 # Studio architecture
 
-SPA architecture of the TonkaGo-Studios. Binding basic rules are in place `AGENTS.md` (work rules); this document describes the implementation in the studio repo and is taken care of in every architectural change.
+SPA architecture of the TonkaGoStudio. Binding basic rules are in place `AGENTS.md` (work rules); this document describes the implementation in the studio repo and is taken care of in every architectural change.
 
 ## Table of contents
 
