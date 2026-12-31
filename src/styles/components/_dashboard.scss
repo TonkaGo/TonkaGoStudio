@@ -297,7 +297,12 @@
   }
 
   dt { font-weight: 600; }
-  dd { margin: 0; }
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tonkago-space-2);
+    margin: 0;
+  }
 }
 
 .dashboard-meters {

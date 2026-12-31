@@ -37,6 +37,7 @@ import {
   TreeContextMenu,
   notifyTreeChanged,
   useSectionDirty,
+  useChildRefresh,
   useTreeRefresh,
   type MenuItem,
 } from "./SidebarSection";
@@ -123,22 +124,10 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
   }, [locateID, locateAncestors, document.id]);
   useLocateBranch(locatePath[0]?.id, children, pageSize, childQuery, setExpanded, setChildQuery, pagedChildren.setPage);
 
-  const reload = useCallback(() => {
-    if (expanded) {
-      void listDocumentChildren(document.id).then(setChildren);
-    }
-    onReload();
-  }, [expanded, document.id, onReload]);
-
-  useEffect(reload, [reload]);
-
-  // Tree changes (create/move/publish) refresh the open children too,
-  // not only the root list the DocumentTree reloads.
-  useTreeRefresh(() => {
-    if (expanded) {
-      void listDocumentChildren(document.id).then(setChildren);
-    }
-  });
+  const loadChildren = useCallback(() => {
+    void listDocumentChildren(document.id).then(setChildren);
+  }, [document.id]);
+  useChildRefresh(expanded, loadChildren);
 
   // removeHome turns a home page back into a normal page by
   // clearing the site's root document. The topmost home (path "/"

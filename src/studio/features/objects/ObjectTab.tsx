@@ -49,6 +49,7 @@ import {
 } from "./objectFieldValues";
 import { InheritanceContext, type InheritanceControls } from "./objectInheritance";
 import { workingData } from "./objectWorkingData";
+import { onObjectWithdrawn } from "./withdrawObject";
 
 type ObjectPanel = "edit" | "versionen" | ExtrasSection;
 
@@ -233,6 +234,20 @@ export function ObjectTab({ objectId }: Props) {
       setDirty(activeKey, false);
     }
   };
+
+  // Withdrawn from a menu: unsaved input stays and continues on the new version.
+  useEffect(() => onObjectWithdrawn(objectId, () => {
+    const unsaved = useTabsStore.getState().tabs.some((tab) => tab.kind === "object" && tab.ref === objectId && tab.dirty);
+    if (!unsaved) {
+      void load();
+      return;
+    }
+    void api.getObject(objectId).then((loaded) => {
+      setDetail(loaded);
+      setBaseVersion(loaded.versions[0]?.number ?? 0);
+      setPublished(loaded.object.published);
+    }).catch((err) => pushErrorToast(messageOf(err)));
+  }), [objectId, load]);
 
   const selectedClass = objectId === 0 ? classes.find((candidate) => candidate.name === state.className) : undefined;
   const definition = detail?.class_definition ?? selectedClass?.definition ?? null;

@@ -1,5 +1,5 @@
 // Sidebar section and shared tree context menu.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useTabsStore, type TabKind } from "../workspace/tabsStore";
 import { useMenuNavigation } from "../ui/useMenuNavigation";
@@ -204,6 +204,16 @@ export function useTreeRefresh(callback: () => void) {
     window.addEventListener("tonkago:tree-changed", handler);
     return () => window.removeEventListener("tonkago:tree-changed", handler);
   }, [callback]);
+}
+
+// An open tree node reloads its children when it opens and after every tree
+// change; the tree itself reloads only the root list.
+export function useChildRefresh(expanded: boolean, loadChildren: () => void) {
+  const refresh = useCallback(() => {
+    if (expanded) loadChildren();
+  }, [expanded, loadChildren]);
+  useEffect(refresh, [refresh]);
+  useTreeRefresh(refresh);
 }
 
 // notifyTreeChanged tells all trees to reload.

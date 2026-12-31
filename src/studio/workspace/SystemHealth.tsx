@@ -8,9 +8,12 @@ import { listPlugins, type PluginRegistration } from "../../api/endpoints";
 import { useT } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { ReloadButton } from "../ui/ReloadButton";
-import { useOpenTab } from "./tabRoutes";
 
-interface Job { name: string; last?: { error?: string } }
+export interface Job { name: string; running?: boolean; next_run?: string; last?: { error?: string } }
+
+/** A due job starts within moments. Later than this the scheduler stands still. */
+const OVERDUE_MS = 5 * 60_000;
+
 interface Report {
   ready: boolean;
   jobs?: Job[];
@@ -76,9 +79,23 @@ export function VersionList({ versions, notices }: { versions: InstalledVersions
   );
 }
 
+/** Whether all scheduled jobs run: names the failed and the overdue ones. */
+export function JobState({ jobs, now }: { jobs: Job[] | undefined; now: Date }) {
+  const t = useT();
+  if (!jobs) return <span className="studio-pill is-danger">{t("common.error")}</span>;
+  const failed = jobs.filter((job) => job.last?.error);
+  const overdue = jobs.filter((job) => !job.running && job.next_run && now.getTime() - Date.parse(job.next_run) > OVERDUE_MS);
+  const problem = (label: string, list: Job[]) => list.length > 0 && (
+    <span className="studio-pill is-danger">{label} · {list.map((job) => job.name).join(", ")}</span>
+  );
+  if (failed.length === 0 && overdue.length === 0) {
+    return jobs.length > 0 && <span className="studio-pill is-success">{t("health.jobs_running")}</span>;
+  }
+  return <>{problem(t("common.error"), failed)}{problem(t("health.jobs_overdue"), overdue)}</>;
+}
+
 export function SystemHealth() {
   const t = useT();
-  const openTab = useOpenTab();
   const [report, setReport] = useState<Report>();
   const [revision, refresh] = useState(0);
   useEffect(() => {
@@ -86,7 +103,6 @@ export function SystemHealth() {
     void readHealth().then((result) => { if (current) setReport(result); });
     return () => { current = false; };
   }, [revision]);
-  const failed = report?.jobs?.filter((job) => job.last?.error) ?? [];
   return (
     <section className="dashboard-panel system-health">
       <header>
@@ -104,21 +120,8 @@ export function SystemHealth() {
             </span></dd>
           </div>
           <div>
-            <dt>
-              <a
-                href="/admin/cronjobs"
-                onClick={(event) => {
-                  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-                  event.preventDefault();
-                  openTab({ kind: "cronjobs", ref: 0, title: t("settings.section_cronjobs") });
-                }}
-              >
-                {t("settings.section_cronjobs")} · {report.jobs?.length ?? t("common.error")}
-              </a>
-            </dt>
-            {failed.length > 0 && (
-              <dd><span className="studio-pill is-danger">{t("common.error")} · {failed.map((job) => job.name).join(", ")}</span></dd>
-            )}
+            <dt>{t("settings.section_cronjobs")}{report.jobs && ` · ${report.jobs.length}`}</dt>
+            <dd><JobState jobs={report.jobs} now={report.checked} /></dd>
           </div>
         </dl>
       </>}
