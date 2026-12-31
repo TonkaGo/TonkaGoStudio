@@ -7,40 +7,30 @@ import { parseRef } from "../../linkRefs";
 /** Structural subset of the asset metadata the helpers read. */
 type AssetMetadataLike = { alt?: unknown; title?: unknown } | null | undefined;
 
-export function assetAltText(metadata: AssetMetadataLike, languages: string[]): string {
-  const raw = metadata?.alt;
+// assetText resolves a localized text like the server render: language chain
+// first, then the value for every language ("" key or a legacy plain string),
+// without a chain the first filled code.
+function assetText(raw: unknown, languages: string[]): string {
+  if (typeof raw === "string") return raw;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "";
-  const alternatives = raw as Record<string, unknown>;
-  for (const candidate of languages) {
-    const value = alternatives[candidate];
+  const texts = raw as Record<string, unknown>;
+  for (const candidate of [...languages, ""]) {
+    const value = texts[candidate];
     if (typeof value === "string" && value.trim()) return value;
   }
   if (languages.length > 0) return "";
-  const fallback = Object.entries(alternatives)
+  const fallback = Object.entries(texts)
     .sort(([left], [right]) => left.localeCompare(right))
     .find(([, value]) => typeof value === "string" && value.trim());
   return typeof fallback?.[1] === "string" ? fallback[1] : "";
 }
 
-// assetTitleText resolves the localized title like the server render:
-// language chain first, then the value for every language ("" key or a
-// legacy plain string), without a chain the first filled code.
+export function assetAltText(metadata: AssetMetadataLike, languages: string[]): string {
+  return assetText(metadata?.alt, languages);
+}
+
 export function assetTitleText(metadata: AssetMetadataLike, languages: string[] = []): string {
-  const raw = metadata?.title;
-  if (typeof raw === "string") return raw;
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return "";
-  const titles = raw as Record<string, unknown>;
-  for (const candidate of languages) {
-    const value = titles[candidate];
-    if (typeof value === "string" && value.trim()) return value;
-  }
-  const neutral = titles[""];
-  if (typeof neutral === "string" && neutral.trim()) return neutral;
-  if (languages.length > 0) return "";
-  const fallback = Object.entries(titles)
-    .sort(([left], [right]) => left.localeCompare(right))
-    .find(([, value]) => typeof value === "string" && value.trim());
-  return typeof fallback?.[1] === "string" ? fallback[1] : "";
+  return assetText(metadata?.title, languages);
 }
 
 // isImageDrag reports whether the drag carries an image asset (folders

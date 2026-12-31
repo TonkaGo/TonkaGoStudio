@@ -2373,7 +2373,8 @@ studio;common.quoted;“{text}”
 studio;health.title;System health
 studio;health.database;Database
 studio;health.ready;Ready
-studio;health.bundles;Registered bundles
+studio;health.current;Up to date
+studio;health.check_off;The search for new versions is switched off on this server.
 studio;quality.inspect;Check links and content
 studio;quality.checked;Verified links
 studio;quality.invalid;Review link targets
