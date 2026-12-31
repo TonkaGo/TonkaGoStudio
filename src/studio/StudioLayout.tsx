@@ -29,6 +29,7 @@ import { SchemaBulkModals } from "./features/schema/SchemaBulkModals";
 import { ErrorLogPanel } from "./ui/ErrorLogPanel";
 import { useErrorLogStore } from "./ui/errorLogStore";
 import { MaintenanceBanner } from "./features/administration/MaintenanceBanner";
+import { UpdateButton } from "./workspace/updates";
 import { WorkspaceTabs } from "./workspace/WorkspaceTabs";
 import { tabFromPath, useOpenTab, useTabLocation } from "./workspace/tabRoutes";
 import { type TabKind, useTabsStore } from "./workspace/tabsStore";
@@ -305,6 +306,7 @@ export function StudioLayout() {
                 <span className="studio-error-log-count">{errorCount}</span>
               </button>
             )}
+            <UpdateButton isAdmin={user.is_admin} />
             <NotificationBell />
             <ProfileMenu key={user.id} user={user} />
           </div>

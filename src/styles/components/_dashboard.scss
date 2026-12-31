@@ -220,7 +220,8 @@
   }
 }
 
-.dashboard-legend + .dashboard-database {
+.dashboard-legend + .dashboard-database,
+.dashboard-database + .dashboard-database {
   margin-top: var(--tonkago-space-3);
   padding-top: var(--tonkago-space-3);
   border-top: 1px solid var(--tonkago-color-border);
@@ -234,6 +235,12 @@
   margin: 0;
   font-size: 0.8rem;
   color: var(--tonkago-color-text-muted);
+}
+
+.dashboard-updates {
+  border-left: 4px solid var(--tonkago-color-primary);
+
+  &.is-danger { border-left-color: var(--tonkago-color-danger); }
 }
 
 .dashboard-meters {

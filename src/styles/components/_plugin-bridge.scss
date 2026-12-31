@@ -139,4 +139,6 @@
   font-weight: 600;
   line-height: 0.85rem;
   text-align: center;
+
+  &.is-info { background: var(--tonkago-color-primary); }
 }
