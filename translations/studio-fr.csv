@@ -969,14 +969,12 @@ studio;thumbnails.keep_metadata;Conserver les métadonnées
 studio;thumbnails.load_failed;Les vignettes n'ont pas pu être chargées :
 studio;thumbnails.loading;Chargement des vignettes …
 studio;thumbnails.media_hint;"Choisissez une media query. “Standard” est le repli ; les variantes peuvent avoir leurs propres paramètres de traitement."
-studio;thumbnails.media_new;Nouveau
 studio;thumbnails.media_syntax_hint;Prend en charge max-width ou min-width en px, em et rem.
 studio;thumbnails.nav;Configurations de vignettes
 studio;thumbnails.new;Nouvelle configuration de vignettes
 studio;thumbnails.order;Ordre
 studio;thumbnails.output_format;Format de sortie
 studio;thumbnails.own_processing;Traitement propre à cette variante
-studio;thumbnails.pick_transform;Sélectionner …
 studio;thumbnails.preset_mobile;Smartphone · jusqu'à 600 px
 studio;thumbnails.preset_tablet;Tablette · jusqu'à 900 px
 studio;thumbnails.quality;Qualité
@@ -1168,7 +1166,6 @@ studio;video_thumbnails.created;"Configuration ""{name}"" créée."
 studio;video_thumbnails.saved;"Configuration ""{name}"" enregistrée."
 studio;video_thumbnails.select_hint;Sélectionnez une configuration à gauche ou créez-en une nouvelle.
 studio;video_thumbnails.general_settings;Paramètres généraux
-studio;video_thumbnails.renditions;Versions (base + responsive)
 studio;video_thumbnails.hint;"La vidéo est transcodée en arrière-plan aux tailles ci-dessous ; le navigateur choisit la version adaptée à chaque media query."
 studio;video_thumbnails.output_format;Format de sortie
 studio;video_thumbnails.format_auto;Auto (MP4)
@@ -1180,14 +1177,11 @@ studio;video_thumbnails.mode_focus;Focus (recadrer)
 studio;video_thumbnails.mode_stretch;Étirer
 studio;video_thumbnails.quality;Qualité
 studio;video_thumbnails.high_resolution;Haute résolution (densité)
-studio;video_thumbnails.poster_format;Format de l'affiche
-studio;video_thumbnails.frame_time;Image de couverture (secondes)
 studio;video_thumbnails.responsive;Variantes responsive
 studio;video_thumbnails.preserve_color;Conserver le profil couleur
 studio;video_thumbnails.preserve_metadata;Conserver les métadonnées
 studio;video_thumbnails.media;Media query
 studio;video_thumbnails.inherit_format;Hériter ({format})
-studio;video_thumbnails.preset_desktop;Bureau
 studio;objects.path_column;Chemin
 studio;objects.folder_no_versions;Les dossiers n'ont pas de versions. Les objets contenus sont listés ci-dessus.
 studio;documents.folder_children;sous-documents
@@ -2365,7 +2359,6 @@ studio;thumbnails.transform_sharpen;Accentuer
 studio;thumbnails.transform_contain;Contenir
 studio;thumbnails.transform_crop;Recadrer
 studio;thumbnails.transformations;Transformations
-studio;video_thumbnails.renditions_label;Résolutions vidéo
 studio;tree.folder_create_failed;Le dossier « {name} » n’a pas pu être créé.
 studio;objects.no_group;Sans groupe
 studio;address.postal_box_line;Case postale {number}
@@ -2461,3 +2454,11 @@ studio;updates.title;Mise à jour disponible
 studio;updates.security;Mise à jour de sécurité disponible
 studio;updates.security_mark;Sécurité
 studio;updates.hint;La mise à jour s'installe dans le projet avec la commande « {command} ».
+studio;thumbnails.variant;Variante
+studio;thumbnails.variant_remove;Supprimer la variante
+studio;thumbnails.preset_desktop;Ordinateur · dès 1200 px
+studio;video_thumbnails.advanced_options;Options vidéo avancées
+studio;video_thumbnails.size;Taille
+studio;video_thumbnails.poster;Image d’aperçu
+studio;video_thumbnails.poster_type;Format
+studio;video_thumbnails.poster_time;Moment (secondes)

@@ -969,14 +969,12 @@ studio;thumbnails.keep_metadata;Metadaten beibehalten
 studio;thumbnails.load_failed;Thumbnails konnten nicht geladen werden:
 studio;thumbnails.loading;Thumbnails werden geladen …
 studio;thumbnails.media_hint;"Wähle eine Media Query. „Standard“ ist der Fallback; Varianten können eigene Verarbeitungseinstellungen erhalten."
-studio;thumbnails.media_new;Neu
 studio;thumbnails.media_syntax_hint;Unterstützt max-width oder min-width in px, em und rem.
 studio;thumbnails.nav;Thumbnail-Konfigurationen
 studio;thumbnails.new;Neue Thumbnail-Konfiguration
 studio;thumbnails.order;Reihenfolge
 studio;thumbnails.output_format;Ausgabeformat
 studio;thumbnails.own_processing;Eigene Verarbeitung für diese Variante
-studio;thumbnails.pick_transform;Auswählen …
 studio;thumbnails.preset_mobile;Smartphone · bis 600 px
 studio;thumbnails.preset_tablet;Tablet · bis 900 px
 studio;thumbnails.quality;Qualität
@@ -1168,7 +1166,6 @@ studio;video_thumbnails.created;"Konfiguration ""{name}"" angelegt."
 studio;video_thumbnails.saved;"Konfiguration ""{name}"" gespeichert."
 studio;video_thumbnails.select_hint;Links eine Konfiguration wählen oder eine neue anlegen.
 studio;video_thumbnails.general_settings;Allgemeine Einstellungen
-studio;video_thumbnails.renditions;Ausspielungen (Basis + responsiv)
 studio;video_thumbnails.hint;"Das Video wird im Hintergrund in den unten stehenden Grössen transkodiert; der Browser wählt je Media-Query die passende Ausspielung."
 studio;video_thumbnails.output_format;Ausgabeformat
 studio;video_thumbnails.format_auto;Auto (MP4)
@@ -1180,14 +1177,11 @@ studio;video_thumbnails.mode_focus;Fokus (zuschneiden)
 studio;video_thumbnails.mode_stretch;Strecken
 studio;video_thumbnails.quality;Qualität
 studio;video_thumbnails.high_resolution;Hohe Auflösung (Dichte)
-studio;video_thumbnails.poster_format;Vorschaubild-Format
-studio;video_thumbnails.frame_time;Vorschaubild-Zeitpunkt (Sekunden)
 studio;video_thumbnails.responsive;Responsive Varianten
 studio;video_thumbnails.preserve_color;Farbprofil erhalten
 studio;video_thumbnails.preserve_metadata;Metadaten erhalten
 studio;video_thumbnails.media;Media Query
 studio;video_thumbnails.inherit_format;Erben ({format})
-studio;video_thumbnails.preset_desktop;Desktop
 studio;objects.path_column;Pfad
 studio;objects.folder_no_versions;Ordner haben keine Versionen. Die enthaltenen Objekte stehen oben.
 studio;documents.folder_children;Unterdokumente
@@ -2365,7 +2359,6 @@ studio;thumbnails.transform_sharpen;Schärfen
 studio;thumbnails.transform_contain;Einpassen
 studio;thumbnails.transform_crop;Zuschneiden
 studio;thumbnails.transformations;Transformationen
-studio;video_thumbnails.renditions_label;Video-Auflösungen
 studio;tree.folder_create_failed;Ordner „{name}“ konnte nicht angelegt werden.
 studio;objects.no_group;Ohne Gruppe
 studio;address.postal_box_line;Postfach {number}
@@ -2461,3 +2454,11 @@ studio;updates.title;Update verfügbar
 studio;updates.security;Sicherheitsupdate verfügbar
 studio;updates.security_mark;Sicherheit
 studio;updates.hint;Installiert wird das Update im Projekt mit dem Befehl «{command}».
+studio;thumbnails.variant;Variante
+studio;thumbnails.variant_remove;Variante entfernen
+studio;thumbnails.preset_desktop;Desktop · ab 1200 px
+studio;video_thumbnails.advanced_options;Erweiterte Videooptionen
+studio;video_thumbnails.size;Grösse
+studio;video_thumbnails.poster;Vorschaubild
+studio;video_thumbnails.poster_type;Format
+studio;video_thumbnails.poster_time;Zeitpunkt (Sekunden)

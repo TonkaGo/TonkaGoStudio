@@ -10,10 +10,11 @@ import { useAuthStore } from "../../auth/authStore";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { messageOf } from "../../shared/messages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
-import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
+import type { SectionNavItem } from "../../ui/SectionSubnav";
 import { Icon } from "../../ui/Icon";
 import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { uiConfirmDelete } from "../../ui/dialogs";
+import { AddPalette, MAX_VARIANTS, SettingsBox, VariantHeader, VariantTabs, variantIcon, variantLabel } from "./ThumbnailParts";
 
 interface ThumbnailConfigRow {
   id: number;
@@ -93,18 +94,19 @@ interface ThumbnailTransform {
   y?: number;
 }
 
-const transformLabels: Record<string, string> = {
-  watermark: "thumbnails.transform_watermark",
-  cover: "thumbnails.transform_cover",
-  resize: "thumbnails.transform_resize",
-  scale_width: "thumbnails.transform_scale_width",
-  scale_height: "thumbnails.transform_scale_height",
-  trim: "thumbnails.transform_trim",
-  sepia: "thumbnails.transform_sepia",
-  grayscale: "thumbnails.transform_grayscale",
-  sharpen: "thumbnails.transform_sharpen",
-  contain: "thumbnails.transform_contain",
-  crop: "thumbnails.transform_crop",
+// Sizes first, then effects; the order of the tiles below the steps.
+const transformIcons: Record<string, string> = {
+  contain: "aspect_ratio",
+  cover: "fit_screen",
+  resize: "photo_size_select_large",
+  scale_width: "width",
+  scale_height: "height",
+  crop: "crop",
+  trim: "content_cut",
+  grayscale: "filter_b_and_w",
+  sepia: "tonality",
+  sharpen: "deblur",
+  watermark: "branding_watermark",
 };
 
 type ThumbnailAdvancedOptions = Pick<
@@ -323,8 +325,8 @@ function ThumbnailConfigForm({
     { key: "standard", label: t("thumbnails.standard"), icon: "image" },
     ...responsive.map((variant, index) => ({
       key: `variant-${index}`,
-      label: responsiveVariantLabel(t, variant.media, index),
-      icon: hasOwnVariantProcessing(variant) ? "tune" : variant.media.includes("900px") ? "tablet" : "smartphone",
+      label: variantLabel(t, variant.media, index),
+      icon: hasOwnVariantProcessing(variant) ? "tune" : variantIcon(variant.media),
     })),
   ];
 
@@ -353,7 +355,7 @@ function ThumbnailConfigForm({
     else if (activeVariantIndex > index) setActiveMediaTab(`variant-${activeVariantIndex - 1}`);
   };
   const addVariant = (media: string) => {
-    if (responsive.length >= 10 || responsive.some((variant) => variant.media === media)) return;
+    if (responsive.length >= MAX_VARIANTS || responsive.some((variant) => variant.media === media)) return;
     onChange({
       responsive: [...responsive, {
         media,
@@ -400,42 +402,8 @@ function ThumbnailConfigForm({
         <p className="hint">
           {t("thumbnails.media_hint")}
         </p>
-        <div className="thumbnail-media-tabbar">
-          <SectionSubnav
-            items={mediaTabs}
-            activeKey={activeMediaTab}
-            onSelect={setActiveMediaTab}
-            ariaLabel={t("video_thumbnails.media")}
-            controlsId={panelId}
-            showLabels="all"
-          />
-          <div className="thumbnail-responsive-add">
-            <span aria-hidden="true"><Icon name="add" /></span>
-            <select
-              aria-label={t("thumbnails.add_variant")}
-              value=""
-              disabled={responsive.length >= 10}
-              onChange={(event) => {
-                const preset = event.target.value;
-                if (preset === "mobile") addVariant("(max-width: 600px)");
-                if (preset === "tablet") addVariant("(max-width: 900px)");
-                if (preset === "custom") {
-                  let breakpoint = 480;
-                  while (responsive.some((variant) => variant.media === `(max-width: ${breakpoint}px)`)) {
-                    breakpoint += 100;
-                  }
-                  addVariant(`(max-width: ${breakpoint}px)`);
-                }
-              }}
-            >
-              <option value="">{t("thumbnails.media_new")}</option>
-              <option value="mobile" disabled={responsive.some((variant) => variant.media === "(max-width: 600px)")}>{t("thumbnails.preset_mobile")}</option>
-              <option value="tablet" disabled={responsive.some((variant) => variant.media === "(max-width: 900px)")}>{t("thumbnails.preset_tablet")}</option>
-              <option value="custom">{t("thumbnails.custom")}</option>
-            </select>
-            <span className="thumbnail-responsive-count">{responsive.length}/10</span>
-          </div>
-        </div>
+        <VariantTabs items={mediaTabs} active={activeMediaTab} onSelect={setActiveMediaTab} panelId={panelId}
+          used={responsive.map((variant) => variant.media)} onAdd={addVariant} />
         <div
           id={panelId}
           className="thumbnail-media-tabpanel"
@@ -487,12 +455,6 @@ function ThumbnailStandardSettings({
       />
     </div>
   );
-}
-
-function responsiveVariantLabel(t: (text: string, params?: Record<string, string | number>) => string, media: string, index: number): string {
-  const match = media.match(/^\((max|min)-width:\s*(.+)\)$/);
-  if (!match) return media.trim() || t("thumbnails.variant_number", { number: index + 1 });
-  return `${match[1] === "max" ? "≤" : "≥"} ${match[2].trim()}`;
 }
 
 function scaledLegacyTransformations(config: ThumbnailConfigRow, variant: ThumbnailResponsiveVariant): ThumbnailTransform[] {
@@ -593,22 +555,8 @@ function ResponsiveVariantPanel({
 
   return (
     <div className="thumbnail-variant-panel">
-      <div className="thumbnail-config-grid thumbnail-breakpoint-grid">
-        <label className="thumbnail-media-query">{t("video_thumbnails.media")}
-          <StudioInput
-            value={variant.media}
-            placeholder="(max-width: 600px)"
-            onChange={(event) => onChange({ media: event.target.value })}
-          />
-          <small>{t("thumbnails.media_syntax_hint")}</small>
-        </label>
-        <div className="thumbnail-variant-order">
-          <span>{t("thumbnails.order")}</span>
-          <StudioButton icon="arrow_upward" disabled={index === 0} onClick={() => onMove(-1)} aria-label={t("thumbnails.variant_up")} />
-          <StudioButton icon="arrow_downward" disabled={index === count - 1} onClick={() => onMove(1)} aria-label={t("thumbnails.variant_down")} />
-          <button type="button" className="thumbnail-remove-button" onClick={onRemove}>{t("common.remove")}</button>
-        </div>
-      </div>
+      <VariantHeader media={variant.media} index={index} count={count}
+        onMedia={(media) => onChange({ media })} onMove={onMove} onRemove={onRemove} />
       <label className="thumbnail-variant-toggle">
         <StudioCheckbox
           checked={hasOwnProcessing}
@@ -786,13 +734,11 @@ function TransformationsEditor({
       <legend>{title ?? t("thumbnails.transformations")}</legend>
       <p className="hint">{t("thumbnails.steps_hint")}</p>
       {transformations.map((step, index) => (
-        <div className="thumbnail-transform" key={index}>
-          <div className="thumbnail-transform-header">
-            <strong>{transformLabels[step.type] ? t(transformLabels[step.type]) : step.type}</strong>
+        <SettingsBox key={index} title={transformIcons[step.type] ? t(`thumbnails.transform_${step.type}`) : step.type} icon={transformIcons[step.type]} actions={<>
             <StudioButton icon="arrow_upward" variant="icon-button" disabled={index === 0 || step.type === "watermark"} onClick={() => moveStep(index, -1)} title={t("thumbnails.step_up")} aria-label={t("thumbnails.step_up")} />
             <StudioButton icon="arrow_downward" variant="icon-button" disabled={index === transformations.length - 1 || transformations[index + 1]?.type === "watermark"} onClick={() => moveStep(index, 1)} title={t("thumbnails.step_down")} aria-label={t("thumbnails.step_down")} />
             <StudioButton icon="delete" className="icon-button danger" onClick={() => onChange(transformations.filter((_, i) => i !== index))} title={t("thumbnails.step_remove")} aria-label={t("thumbnails.step_remove")} />
-          </div>
+        </>}>
           {step.type === "watermark" && <WatermarkFields step={step} change={patch => changeStep(index, patch)} />}
           {["cover", "resize", "contain", "crop", "scale_width"].includes(step.type) && <label>{t("thumbnails.width")}
             <StudioInput type="number" min="1" max="8192" value={step.width ?? 0}
@@ -808,19 +754,14 @@ function TransformationsEditor({
             <label>Y <StudioInput type="number" min="0" max="8192" value={step.y ?? 0}
               onChange={(event) => changeStep(index, { y: Number(event.target.value) })} /></label>
           </>}
-        </div>
+        </SettingsBox>
       ))}
-      <label className="thumbnail-add-transform">{t("thumbnails.step_add")}
-        <StudioSelect value="" onChange={(selectedValue) => {
-          const type = selectedValue;
-          if (type) onChange(addThumbnailStep(transformations, type, width, height));
-        }}
-          options={[
-            { value: "", label: t("thumbnails.pick_transform") },
-            ...Object.entries(transformLabels).filter(([key]) => key !== "watermark" || !transformations.some(step => step.type === key)).map(([type, label]) => ({ value: type, label: t(label) })),
-          ]}
-        />
-      </label>
+      <AddPalette title={t("thumbnails.step_add")}
+        items={Object.entries(transformIcons).map(([type, icon]) => ({
+          key: type, icon, label: t(`thumbnails.transform_${type}`),
+          disabled: type === "watermark" && transformations.some((step) => step.type === type),
+        }))}
+        onAdd={(type) => onChange(addThumbnailStep(transformations, type, width, height))} />
     </fieldset>
   );
 }
