@@ -658,25 +658,17 @@ studio;profile.username;Nom d'utilisateur
 studio;properties.created;Définition créée.
 studio;properties.default_value;Valeur par défaut
 studio;properties.delete_confirm;Supprimer la propriété prédéfinie « {name} » ?
-studio;properties.delete_row;Supprimer la définition {name}
 studio;properties.deleted;Définition « {name} » supprimée.
+studio;properties.duplicate_key;La clé « {key} » existe déjà. Veuillez en saisir une autre.
 studio;properties.description;Description
-studio;properties.edit_definition;Modifier la définition
-studio;properties.for_all_elements;Tous les éléments
 studio;properties.for_assets;Assets
 studio;properties.for_documents;Documents
-studio;properties.for_elements;Éléments
 studio;properties.for_objects;Objets
 studio;properties.inheritable;Héritable
-studio;properties.inheritable_hint;Héritable (les enfants héritent de la propriété)
-studio;properties.inline_hint;Cliquez sur une cellule pour la modifier directement — les modifications sont enregistrées automatiquement.
-studio;properties.key_hint;Clé propre pour le code : minuscules, chiffres et traits de soulignement — espaces et accents convertis automatiquement.
-studio;properties.key_label;Clé (identifiant sur l'élément)
 studio;properties.nav;Propriétés prédéfinies
-studio;properties.new_definition;Nouvelle définition
 studio;properties.none_yet;Aucune propriété prédéfinie pour le moment.
-studio;properties.offered_for;Proposé pour
-studio;properties.saved;Définition enregistrée.
+studio;properties.kinds_hint;Sans sélection sous Documents, Assets et Objets, une définition vaut pour tous.
+studio;properties.required_fields;Le nom et la clé ne doivent pas être vides.
 studio;properties.type_asset;Référence d'asset
 studio;properties.type_document;Référence de document
 studio;properties.type_number;Nombre

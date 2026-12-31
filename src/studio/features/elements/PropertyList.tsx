@@ -18,7 +18,7 @@ import { propertyTypeLabelKey } from "./PropertyValueEditor";
 /*__DEP_IMPORTS__*/
 
 // PropertyList shows the resolved properties in the shared
-// PropertiesTable (same grid as the predefined definitions):
+// PropertiesTable:
 // inherited ones are read-only (they carry the source path), own ones
 // carry a type-correct editor and an inheritable toggle. Defined
 // properties offered for this element kind can be pulled onto the
@@ -257,7 +257,6 @@ export function PropertyList({
         )}
       </div>
       <PropertiesTable
-        mode="element"
         properties={visibleProperties}
         definitions={definitions}
         busy={busy || saving}

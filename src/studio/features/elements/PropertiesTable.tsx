@@ -1,54 +1,22 @@
-import { StudioSelect } from "../../ui/StudioSelect";
-// PropertiesTable: one shared inline-editable grid for element
-// properties and predefined property definitions (editor-style).
-// The same columns, editors and row actions render in both places:
-// name/key (definitions only), type, value, inheritable, plus
-// definition-only description and element-types cells. Rows carry
-// local drafts committed with save-on-blur / explicit toggles; the
-// element footer (defined picker + custom row) and the definition
-// add-row live in the callers and render through the same styling.
+// PropertiesTable: the properties of one element as an inline-editable
+// table, own ones first, inherited ones read-only below. The caller
+// renders the picker for predefined and custom properties.
 import { useT } from "../../i18n";
-import { useEffect, useState, type ReactNode } from "react";
-
 import type { ElementProperty, PredefinedProperty } from "../../../api/elements";
 import { Icon } from "../../ui/Icon";
 import { PropertyValueEditor, propertyTypeLabelKey } from "./PropertyValueEditor";
-import { sanitizePropertyKey } from "./propertyKey";
-import { useToastStore } from "../../ui/toastStore";
-import { StudioInput, StudioSwitch } from "../../ui/StudioFormElements";
+import { StudioSwitch } from "../../ui/StudioFormElements";
 
 export const PROPERTY_TYPES = ["text", "int", "bool", "select", "document", "asset", "object"] as const;
 
-const ELEMENT_KINDS = ["document", "asset", "object"] as const;
-
-type PropertiesTableKind = "definitions" | "element";
-
 export interface PropertiesTableProps {
-  mode: PropertiesTableKind;
+  properties: ElementProperty[];
+  /** Names and descriptions of predefined properties. */
   definitions?: PredefinedProperty[];
-  properties?: ElementProperty[];
   busy?: boolean;
-  /** definitions mode: persist one definition (create when id is 0). */
-  onSaveDefinition?: (definition: PredefinedProperty) => Promise<unknown>;
-  onRemoveDefinition?: (definition: PredefinedProperty) => Promise<void>;
-  /** element mode: persist/remove one element property. */
-  onSaveProperty?: (property: ElementProperty) => Promise<void>;
-  onRemoveProperty?: (key: string) => Promise<void>;
-  /** rendered below the table (element picker / custom row). */
-  footer?: ReactNode;
-  /** definitions mode: extra row appended inside the table body. */
-  addRow?: ReactNode;
-  emptyLabel?: string;
-}
-
-interface DefinitionDraft {
-  name: string;
-  key: string;
-  type: string;
-  data: string;
-  description: string;
-  inheritable: boolean;
-  element_types: string[];
+  onSaveProperty: (property: ElementProperty) => Promise<void>;
+  onRemoveProperty: (key: string) => Promise<void>;
+  emptyLabel: string;
 }
 
 // propertyTypeIcon maps a property type to its editor-style
@@ -73,279 +41,82 @@ function propertyTypeIcon(type: string): string {
   }
 }
 
-function kindLabelKey(kind: string): string {
-  if (kind === "document") return "properties.for_documents";
-  if (kind === "asset") return "properties.for_assets";
-  return "properties.for_objects";
-}
-
 function formatBool(value: string, yes: string, no: string): string {
   if (value === "true") return yes;
   if (value === "false") return no;
   return value || "—";
 }
 
-export function PropertiesTable({
-  mode,
-  definitions = [],
-  properties = [],
-  busy = false,
-  onSaveDefinition,
-  onRemoveDefinition,
-  onSaveProperty,
-  onRemoveProperty,
-  footer,
-  addRow,
-  emptyLabel,
-}: PropertiesTableProps) {
+export function PropertiesTable({ properties, definitions = [], busy = false, onSaveProperty, onRemoveProperty, emptyLabel }: PropertiesTableProps) {
   const t = useT();
-  const pushToast = useToastStore((state) => state.push);
-  const [drafts, setDrafts] = useState<Record<number, DefinitionDraft>>({});
-  const [savingID, setSavingID] = useState<number | null>(null);
-
-  // Fresh server rows replace local drafts (e.g. after a reload).
-  useEffect(() => {
-    setDrafts({});
-  }, [definitions]);
-
-  const draftFor = (definition: PredefinedProperty): DefinitionDraft =>
-    drafts[definition.id] ?? {
-      name: definition.name,
-      key: definition.key,
-      type: definition.type,
-      data: definition.data,
-      description: definition.description,
-      inheritable: definition.inheritable,
-      element_types: definition.element_types,
-    };
-
-  const patchDraft = (definition: PredefinedProperty, patch: Partial<DefinitionDraft>) => {
-    setDrafts((current) => ({ ...current, [definition.id]: { ...draftFor(definition), ...patch } }));
-  };
-
-  const commitDefinition = async (definition: PredefinedProperty, patch?: Partial<DefinitionDraft>) => {
-    if (!onSaveDefinition) return;
-    const merged: DefinitionDraft = { ...draftFor(definition), ...patch };
-    const next: PredefinedProperty = { ...definition, ...merged, key: sanitizePropertyKey(merged.key) };
-    if (savingID !== null) return;
-    setSavingID(definition.id);
-    try {
-      await onSaveDefinition(next);
-      pushToast(t("properties.saved"), "success");
-    } catch {
-      // The caller surfaces the error; reload restores server state.
-    } finally {
-      setSavingID(null);
-    }
-  };
-
-  const toggleKind = (definition: PredefinedProperty, kind: string) => {
-    const current = draftFor(definition).element_types;
-    const nextKinds = current.includes(kind)
-      ? current.filter((candidate) => candidate !== kind)
-      : [...current, kind];
-    patchDraft(definition, { element_types: nextKinds });
-    void commitDefinition(definition, { element_types: nextKinds });
-  };
-
   const definitionByKey = new Map(definitions.map((definition) => [definition.key, definition]));
   const ownProperties = properties.filter((property) => !property.inherited);
   const inheritedProperties = properties.filter((property) => property.inherited);
-  const isDefinitionMode = mode === "definitions";
-  const showEmpty = (isDefinitionMode ? definitions.length === 0 : properties.length === 0) && !addRow;
 
   return (
     <div className="properties-table-wrap">
-      {!isDefinitionMode && <h4 className="properties-section-title">{t("extras.properties_own")}</h4>}
+      <h4 className="properties-section-title">{t("extras.properties_own")}</h4>
       <table className="properties-table">
         <thead>
           <tr>
-            {isDefinitionMode ? (
-              <>
-                <th>{t("common.name")}</th>
-                <th>{t("common.key")}</th>
-                <th>{t("common.type")}</th>
-                <th>{t("properties.value")}</th>
-                <th>{t("properties.inheritable")}</th>
-                <th>{t("properties.description")}</th>
-                <th>{t("properties.for_elements")}</th>
-              </>
-            ) : (
-              <>
-                <th className="properties-type-cell">{t("common.type")}</th>
-                <th>{t("extras.property_key")}</th>
-                <th>{t("common.name")}</th>
-                <th>{t("properties.description")}</th>
-                <th>{t("properties.value")}</th>
-                <th>{t("properties.inheritable")}</th>
-              </>
-            )}
+            <th className="properties-type-cell">{t("common.type")}</th>
+            <th>{t("extras.property_key")}</th>
+            <th>{t("common.name")}</th>
+            <th>{t("properties.description")}</th>
+            <th>{t("properties.value")}</th>
+            <th>{t("properties.inheritable")}</th>
             <th><span className="sr-only">{t("common.delete")}</span></th>
           </tr>
         </thead>
         <tbody>
-          {addRow}
-          {isDefinitionMode
-            ? definitions.map((definition) => {
-                const draft = draftFor(definition);
-                const rowBusy = busy || savingID === definition.id;
-                return (
-                  <tr key={definition.id} className={savingID === definition.id ? "is-saving" : ""}>
-                    <td>
-                      <StudioInput
-                        value={draft.name}
-                        disabled={rowBusy}
-                        aria-label={t("common.name")}
-                        onChange={(event) => patchDraft(definition, { name: event.target.value })}
-                        onBlur={() => {
-                          if (draft.name.trim() && draft.name !== definition.name) void commitDefinition(definition);
-                        }}
-                      />
-                    </td>
-                    <td>
-                      <StudioInput
-                        value={draft.key}
-                        disabled={rowBusy}
-                        aria-label={t("properties.key_label")}
-                        title={t("properties.key_hint")}
-                        onChange={(event) => patchDraft(definition, { key: sanitizePropertyKey(event.target.value) })}
-                        onBlur={() => {
-                          const clean = sanitizePropertyKey(draft.key);
-                          if (clean && clean !== definition.key) void commitDefinition(definition, { key: clean });
-                        }}
-                      />
-                    </td>
-                    <td>
-                      <StudioSelect
-                        value={draft.type}
-                        disabled={rowBusy}
-                        ariaLabel={t("common.type")}
-                        onChange={(selectedValue) => {
-                          const type = selectedValue;
-                          patchDraft(definition, { type, data: "" });
-                          void commitDefinition(definition, { type, data: "" });
-                        }}
-                        options={PROPERTY_TYPES.map(type => ({ value: type, label: t(propertyTypeLabelKey(type)) }))}
-                      />
-                    </td>
-                    <td>
-                      <PropertyValueEditor
-                        type={draft.type}
-                        value={draft.data}
-                        disabled={rowBusy}
-                        placeholder={t("extras.property_value_empty")}
-                        ariaLabel={t("properties.default_value")}
-                        onChange={(value) => {
-                          patchDraft(definition, { data: value });
-                          void commitDefinition(definition, { data: value });
-                        }}
-                      />
-                    </td>
-                    <td>
-                      <InheritableToggle
-                        checked={draft.inheritable}
-                        disabled={rowBusy}
-                        label={t("properties.inheritable_hint")}
-                        onChange={(checked) => {
-                          patchDraft(definition, { inheritable: checked });
-                          void commitDefinition(definition, { inheritable: checked });
-                        }}
-                      />
-                    </td>
-                    <td>
-                      <StudioInput
-                        value={draft.description}
-                        disabled={rowBusy}
-                        placeholder={t("properties.description")}
-                        aria-label={t("properties.description")}
-                        onChange={(event) => patchDraft(definition, { description: event.target.value })}
-                        onBlur={() => {
-                          if (draft.description !== definition.description) void commitDefinition(definition);
-                        }}
-                      />
-                    </td>
-                    <td>
-                      <span className="properties-kinds">
-                        {ELEMENT_KINDS.map((kind) => {
-                          const active = draft.element_types.includes(kind);
-                          return (
-                            <button
-                              key={kind}
-                              type="button"
-                              className={`predefined-badge properties-kind-toggle${active ? " is-on" : ""}`}
-                              disabled={rowBusy}
-                              aria-pressed={active}
-                              title={t(kindLabelKey(kind))}
-                              onClick={() => toggleKind(definition, kind)}
-                            >
-                              {t(kindLabelKey(kind))}
-                            </button>
-                          );
-                        })}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="extras-remove"
-                        disabled={rowBusy}
-                        aria-label={t("properties.delete_row", { name: definition.name })}
-                        onClick={() => void onRemoveDefinition?.(definition)}
-                      >
-                        <Icon name="delete" aria-hidden />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })
-            : ownProperties.map((property) => (
-                <tr key={property.key}>
-                  <td className="properties-type-cell" title={t(propertyTypeLabelKey(property.type))}>
-                    <Icon name={propertyTypeIcon(property.type)} aria-hidden />
-                  </td>
-                  <td>
-                    <span className="extras-key">{property.key}</span>
-                  </td>
-                  <td><span className="extras-name">{definitionByKey.get(property.key)?.name ?? property.key}</span></td>
-                  <td><span className="extras-desc">{definitionByKey.get(property.key)?.description ?? ""}</span></td>
-                  <td>
-                    <PropertyValueEditor
-                      type={property.type}
-                      value={property.data}
-                      disabled={busy}
-                      ariaLabel={t("extras.property_value")}
-                      onChange={(value) => void onSaveProperty?.({ ...property, data: value })}
-                    />
-                  </td>
-                  <td>
-                    <InheritableToggle
-                      checked={property.inheritable}
-                      disabled={busy}
-                      label={t("extras.inherit_toggle")}
-                      onChange={(checked) => void onSaveProperty?.({ ...property, inheritable: checked })}
-                    />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="extras-remove"
-                      disabled={busy}
-                      aria-label={t("extras.property_remove", { key: property.key })}
-                      onClick={() => void onRemoveProperty?.(property.key)}
-                    >
-                      <Icon name="delete" aria-hidden />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-          {showEmpty && (
+          {ownProperties.map((property) => (
+            <tr key={property.key}>
+              <td className="properties-type-cell" title={t(propertyTypeLabelKey(property.type))}>
+                <Icon name={propertyTypeIcon(property.type)} aria-hidden />
+              </td>
+              <td>
+                <span className="extras-key">{property.key}</span>
+              </td>
+              <td><span className="extras-name">{definitionByKey.get(property.key)?.name ?? property.key}</span></td>
+              <td><span className="extras-desc">{definitionByKey.get(property.key)?.description ?? ""}</span></td>
+              <td>
+                <PropertyValueEditor
+                  type={property.type}
+                  value={property.data}
+                  disabled={busy}
+                  ariaLabel={t("extras.property_value")}
+                  onChange={(value) => void onSaveProperty({ ...property, data: value })}
+                />
+              </td>
+              <td>
+                <InheritableToggle
+                  checked={property.inheritable}
+                  disabled={busy}
+                  label={t("extras.inherit_toggle")}
+                  onChange={(checked) => void onSaveProperty({ ...property, inheritable: checked })}
+                />
+              </td>
+              <td>
+                <button
+                  type="button"
+                  className="extras-remove"
+                  disabled={busy}
+                  aria-label={t("extras.property_remove", { key: property.key })}
+                  onClick={() => void onRemoveProperty(property.key)}
+                >
+                  <Icon name="delete" aria-hidden />
+                </button>
+              </td>
+            </tr>
+          ))}
+          {properties.length === 0 && (
             <tr>
-              <td colSpan={isDefinitionMode ? 8 : 5}>{emptyLabel ?? t("properties.none_yet")}</td>
+              <td colSpan={7}>{emptyLabel}</td>
             </tr>
           )}
         </tbody>
       </table>
-      {!isDefinitionMode && inheritedProperties.length > 0 && (
+      {inheritedProperties.length > 0 && (
         <div className="properties-inherited-section">
           <h4 className="properties-section-title">{t("extras.inherited_properties")}</h4>
           <table className="properties-table properties-table-inherited">
@@ -391,7 +162,6 @@ export function PropertiesTable({
           </table>
         </div>
       )}
-      {footer}
     </div>
   );
 }

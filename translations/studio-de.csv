@@ -658,25 +658,17 @@ studio;profile.username;Benutzername
 studio;properties.created;Definition angelegt.
 studio;properties.default_value;Standardwert
 studio;properties.delete_confirm;Vordefinierte Property „{name}“ löschen?
-studio;properties.delete_row;Definition {name} löschen
 studio;properties.deleted;Definition „{name}“ gelöscht.
+studio;properties.duplicate_key;Der Key „{key}“ existiert bereits. Bitte einen anderen eintragen.
 studio;properties.description;Beschreibung
-studio;properties.edit_definition;Definition bearbeiten
-studio;properties.for_all_elements;Alle Elemente
 studio;properties.for_assets;Assets
 studio;properties.for_documents;Dokumente
-studio;properties.for_elements;Elemente
 studio;properties.for_objects;Objekte
 studio;properties.inheritable;Vererbbar
-studio;properties.inheritable_hint;Vererbbar (Kinder erben die Property)
-studio;properties.inline_hint;Zelle anklicken und direkt bearbeiten — Änderungen werden automatisch gespeichert.
-studio;properties.key_hint;Code-sauberer Key: Kleinbuchstaben, Zahlen und Unterstriche — Abstände und Umlaute werden automatisch umgewandelt.
-studio;properties.key_label;Key (Bezeichner am Element)
 studio;properties.nav;Vordefinierte Properties
-studio;properties.new_definition;Neue Definition
 studio;properties.none_yet;Noch keine vordefinierten Properties.
-studio;properties.offered_for;Angeboten für
-studio;properties.saved;Definition gespeichert.
+studio;properties.kinds_hint;Ohne Auswahl bei Dokumente, Assets und Objekte gilt eine Definition für alle.
+studio;properties.required_fields;Name und Key dürfen nicht leer sein.
 studio;properties.type_asset;Asset-Referenz
 studio;properties.type_document;Dokument-Referenz
 studio;properties.type_number;Zahl

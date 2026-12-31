@@ -1,9 +1,8 @@
 @use "../../variables" as *;
 @use "../../mixins" as *;
 
-// Shared properties table: one inline-editable grid for element
-// properties and predefined definitions (PropertiesTable.tsx).
-// Keep every table-specific rule here so both surfaces stay identical.
+// Inline-editable table of the properties of an element
+// (PropertiesTable.tsx).
 
 .properties-table-wrap {
   overflow-x: auto;
@@ -33,10 +32,6 @@
     min-width: 0;
   }
 
-  tr.is-saving {
-    opacity: 0.55;
-  }
-
   tr.is-inherited {
     opacity: 0.75;
 
@@ -45,40 +40,6 @@
       color: var(--tonkago-color-text-muted);
     }
   }
-
-  tr.is-add-row td {
-    border-bottom: 0;
-    border-top: 1px dashed var(--tonkago-color-border);
-  }
-}
-
-.properties-kinds {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-
-.properties-kind-toggle {
-  cursor: pointer;
-
-  &.is-on {
-    border-color: var(--tonkago-color-success);
-    background: var(--tonkago-color-success);
-    color: var(--tonkago-color-text-inverse);
-  }
-}
-
-// Kind badges (definitions table + add-row): documents/assets/objects
-// and the all-elements fallback.
-.predefined-badge {
-  display: inline-block;
-  margin-right: 0.3rem;
-  padding: 0.05rem 0.5rem;
-  border: 1px solid var(--tonkago-color-border);
-  border-radius: 999px;
-  color: var(--tonkago-color-text-muted);
-  font-size: 0.78rem;
-  white-space: nowrap;
 }
 
 // editor-style element properties polish: type icon column,

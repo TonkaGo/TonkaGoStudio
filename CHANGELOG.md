@@ -6,6 +6,7 @@
 - The explanations in the cards of a role have the same margin as the checkboxes.
 - The cards of a select option list have a margin again, and a wide card keeps its distance to the cards above it.
 - **Quantity values** can be created again: a new unit is saved once its ID and its abbreviation are filled in. Before, the ID alone was sent, refused and lost.
+- **Predefined properties** use the same table as the website settings, with search, a **New** button and the new row on top. The name suggests the key.
 - The right sidebar of documents starts with the **content settings**. The arrow at the bottom only opens and closes the sidebar, the same for documents and assets.
 
 ## 2026.12.3
