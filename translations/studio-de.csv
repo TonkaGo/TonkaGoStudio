@@ -275,8 +275,6 @@ studio;documents.seo_description;SEO-Beschreibung
 studio;documents.page_quality;Seitenqualität
 studio;documents.seo_title;SEO-Titel
 studio;documents.settings_aria;Dokumenteinstellungen
-studio;documents.settings_collapse;Dokumenteinstellungen einklappen
-studio;documents.settings_expand;Dokumenteinstellungen öffnen
 studio;documents.settings_saved_email_body;Einstellungen gespeichert. Der geänderte E-Mail-Body wird erst beim Veröffentlichen übernommen.
 studio;documents.show_editables;Editables anzeigen
 studio;documents.show_translations;Übersetzungen anzeigen
@@ -2014,6 +2012,8 @@ studio;documents.ai_theme_download;Datei herunterladen
 studio;documents.ai_panel_modes;KI-Modus
 studio;documents.ai_builder_request;Auftrag
 studio;common.sidebar_resize;Breite ziehen (Doppelklick: Standardbreite)
+studio;common.sidebar_collapse;Seitenleiste einklappen
+studio;common.sidebar_expand;Seitenleiste ausklappen
 studio;documents.ai_history_loading;Verlauf wird geladen …
 studio;documents.email_cc;CC
 studio;documents.email_bcc;BCC

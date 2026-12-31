@@ -603,8 +603,6 @@ export function AssetTab({ assetId }: Props) {
               <span className="focus-dot" />
             </button>
           ) : null}
-          expandLabel={t("assets.download")}
-          collapseLabel={t("assets.download")}
           sections={[{
             key: "download",
             label: t("assets.download"),

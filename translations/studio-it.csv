@@ -275,8 +275,6 @@ studio;documents.seo_description;Descrizione SEO
 studio;documents.page_quality;Qualità della pagina
 studio;documents.seo_title;Titolo SEO
 studio;documents.settings_aria;Impostazioni documento
-studio;documents.settings_collapse;Comprimi impostazioni documento
-studio;documents.settings_expand;Espandi impostazioni documento
 studio;documents.settings_saved_email_body;Impostazioni salvate. Il corpo e-mail modificato viene applicato solo alla pubblicazione.
 studio;documents.show_editables;Mostra elementi modificabili
 studio;documents.show_translations;Mostra traduzioni
@@ -1929,6 +1927,8 @@ studio;documents.ai_theme_apply;Applica
 studio;documents.ai_theme_undo;Annulla
 studio;documents.ai_builder_request;Richiesta
 studio;common.sidebar_resize;Trascina per ridimensionare (doppio clic: larghezza predefinita)
+studio;common.sidebar_collapse;Comprimi la barra laterale
+studio;common.sidebar_expand;Espandi la barra laterale
 studio;documents.ai_history_loading;Caricamento cronologia …
 studio;documents.email_cc;CC
 studio;documents.email_bcc;CCN

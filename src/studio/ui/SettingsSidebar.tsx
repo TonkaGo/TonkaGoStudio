@@ -2,13 +2,15 @@
 // document editor (Inhalt/Sprache/SEO/Navigation) and the asset
 // download panel. One icon rail on the left edge of the sidebar;
 // clicking a section icon opens that section (clicking the active
-// one or the tune button at the bottom collapses the panel).
+// one collapses the panel). The arrow at the bottom only opens and
+// closes the sidebar and is the same everywhere.
 // The width is changed with the handle on the left edge and is the same
 // for every sidebar (SidebarResizer).
 // Content differs per host — the shell (styles, toggle behaviour,
 // aria wiring) is identical everywhere.
 import { useState, type ReactNode } from "react";
 
+import { useT } from "../i18n";
 import { Icon } from "./Icon";
 import { SidebarResizer } from "./SidebarResizer";
 
@@ -23,13 +25,10 @@ export interface SettingsSidebarProps {
   /** Rail aria-label (also the aside label). */
   label: string;
   sections: SettingsSidebarSection[];
-  /** Extra rail button pinned above the toggle (e.g. the editables eye). */
+  /** Extra rail button above the arrow (e.g. the editables eye). */
   footerButton?: ReactNode;
   defaultSection?: string;
   defaultOpen?: boolean;
-  /** Expand/collapse labels for the tune toggle (translated by the caller). */
-  expandLabel: string;
-  collapseLabel: string;
   /** Controlled open state; when set, the parent owns it (uncontrolled otherwise). */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -84,13 +83,12 @@ export function SettingsSidebar({
   footerButton,
   defaultSection,
   defaultOpen = true,
-  expandLabel,
-  collapseLabel,
   open: controlledOpen,
   onOpenChange,
   activeSection,
   onSectionChange,
 }: SettingsSidebarProps) {
+  const t = useT();
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const open = controlledOpen ?? internalOpen;
   const [internalKey, setInternalKey] = useState<string>(defaultSection ?? sections[0]?.key ?? "");
@@ -104,17 +102,13 @@ export function SettingsSidebar({
     setInternalKey(key);
     onSectionChange?.(key);
   };
-  // A section with the toggle's own icon ("tune") gets no second rail
-  // button: the toggle opens that section and closes the sidebar, so
-  // the rail never shows the same icon twice.
-  const toggleSection = sections.find((section) => section.icon === "tune");
-  const railSections = sections.filter((section) => section !== toggleSection);
+  const toggleLabel = t(open ? "common.sidebar_collapse" : "common.sidebar_expand");
 
   return (
     <div className={`settings-sidebar-container${open ? "" : " is-collapsed"}`}>
       {open && <SidebarResizer />}
       <div className="settings-sidebar-rail" aria-label={label}>
-        {railSections.map((section) => (
+        {sections.map((section) => (
           <button
             key={section.key}
             type="button"
@@ -134,16 +128,12 @@ export function SettingsSidebar({
         {footerButton}
         <button
           type="button"
-          aria-label={open ? collapseLabel : toggleSection?.label ?? expandLabel}
+          aria-label={toggleLabel}
           aria-expanded={open}
-          aria-pressed={toggleSection ? open && activeKey === toggleSection.key : undefined}
-          title={open ? collapseLabel : toggleSection?.label ?? expandLabel}
-          onClick={() => {
-            if (!open && toggleSection) selectSection(toggleSection.key);
-            setOpenBoth(!open);
-          }}
+          title={toggleLabel}
+          onClick={() => setOpenBoth(!open)}
         >
-          <Icon name="tune" />
+          <Icon name={open ? "keyboard_tab" : "keyboard_tab_rtl"} aria-hidden />
         </button>
       </div>
       <aside hidden={!open} className="settings-sidebar-panel" aria-label={label}>
