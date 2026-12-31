@@ -1,3 +1,4 @@
+import { formatBytes } from "../../shared/formatBytes";
 import { StudioButton } from "../../ui/StudioButton";
 import { StudioSelect } from "../../ui/StudioSelect";
 // AssetMetadataPanel: the "Metadaten" section of an asset — editable
@@ -37,18 +38,6 @@ function formatEmbeddedValue(value: unknown): string {
   if (Array.isArray(value)) return value.map(formatEmbeddedValue).join(", ");
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB", "TB"];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })} ${units[unit]}`;
 }
 
 function gcd(a: number, b: number): number {

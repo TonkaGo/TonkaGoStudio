@@ -96,7 +96,12 @@ export interface LanguagePickerProps {
   id?: string;
   disabled?: boolean;
   ariaLabel?: string;
+  /** A small button for footers; the search moves into the opened list. */
+  compact?: boolean;
 }
+
+/** From this many languages on the opened list of the button has a search. */
+const COMPACT_SEARCH_FROM = 10;
 
 function buildChoices(
   languages: Language[],
@@ -152,11 +157,13 @@ export function LanguagePicker({
   id,
   disabled = false,
   ariaLabel,
+  compact = false,
 }: LanguagePickerProps) {
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const locale = useI18nStore((state) => state.language) || "en";
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
 
   const selectedCodes = useMemo(() => {
     if (!multiple) return value ? [value] : [];
@@ -207,16 +214,17 @@ export function LanguagePicker({
     setQuery("");
     setShowAll(false);
     // Focus opens the list, so close it afterwards.
-    inputRef.current?.focus();
+    (compact ? buttonRef : inputRef).current?.focus();
     popover.close();
   };
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.key === "Enter" && popover.activeIndex >= 0 && options[popover.activeIndex]) {
       event.preventDefault();
       pick(options[popover.activeIndex].code);
       return;
     }
+    if (event.key === "Escape" && compact) buttonRef.current?.focus();
     popover.inputProps.onKeyDown(event);
   };
 
@@ -244,42 +252,77 @@ export function LanguagePicker({
     );
   }
 
+  const label = ariaLabel ?? t("languages.pick_language");
+  const searchInput = (
+    <input
+      ref={inputRef}
+      id={id}
+      type="search"
+      className="language-picker-search-input"
+      autoFocus={compact}
+      value={query}
+      disabled={disabled}
+      placeholder={searchPlaceholder ?? t("languages.search_placeholder")}
+      aria-label={label}
+      {...popover.inputProps}
+      onChange={(event) => {
+        setQuery(event.target.value);
+        popover.inputProps.onChange(event);
+      }}
+      onKeyDown={onKeyDown}
+    />
+  );
+  const compactField = (
+    <button
+      ref={buttonRef}
+      id={id}
+      type="button"
+      className="language-picker-button"
+      disabled={disabled}
+      role="combobox"
+      aria-label={selectedName ? `${label}: ${selectedName}` : label}
+      aria-haspopup="listbox"
+      aria-expanded={popover.open}
+      aria-controls={popover.listboxId}
+      aria-activedescendant={popover.inputProps["aria-activedescendant"]}
+      title={selectedName || label}
+      onClick={() => popover.setOpen(!popover.open)}
+      onKeyDown={onKeyDown}
+    >
+      {selectedCodes[0]
+        ? <FlagIcon code={languageFlagCode(selectedCodes[0])} />
+        : <Icon name="translate" aria-hidden />}
+      <span className="language-picker-button-name">{selectedName || label}</span>
+      <span className="language-picker-button-code">{selectedCodes[0]?.toUpperCase()}</span>
+      <Icon name={popover.open ? "expand_less" : "expand_more"} aria-hidden />
+    </button>
+  );
+  const hasListSearch = compact && (query !== "" || options.length >= COMPACT_SEARCH_FROM);
+
   return (
-    <div className="language-picker-root" ref={popover.rootRef}>
-      <div className="language-picker" data-open={popover.open || undefined}>
-        {display}
-        <input
-          ref={inputRef}
-          id={id}
-          type="search"
-          className="language-picker-search-input"
-          value={query}
-          disabled={disabled}
-          placeholder={searchPlaceholder ?? t("languages.search_placeholder")}
-          aria-label={ariaLabel ?? t("languages.pick_language")}
-          {...popover.inputProps}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            popover.inputProps.onChange(event);
-          }}
-          onKeyDown={onKeyDown}
-        />
-        <button
-          type="button"
-          className="language-picker-toggle"
-          disabled={disabled}
-          tabIndex={-1}
-          aria-hidden
-          onClick={() => {
-            popover.setOpen(!popover.open);
-            inputRef.current?.focus();
-          }}
-        >
-          <Icon name={popover.open ? "expand_less" : "expand_more"} aria-hidden />
-        </button>
-      </div>
+    <div className={`language-picker-root${compact ? " is-compact" : ""}`} ref={popover.rootRef}>
+      {compact ? compactField : (
+        <div className="language-picker" data-open={popover.open || undefined}>
+          {display}
+          {searchInput}
+          <button
+            type="button"
+            className="language-picker-toggle"
+            disabled={disabled}
+            tabIndex={-1}
+            aria-hidden
+            onClick={() => {
+              popover.setOpen(!popover.open);
+              inputRef.current?.focus();
+            }}
+          >
+            <Icon name={popover.open ? "expand_less" : "expand_more"} aria-hidden />
+          </button>
+        </div>
+      )}
       {popover.open && (
         <div className={`language-picker-popover${popover.opensUp ? " language-picker-popover-up" : ""}`} data-opens-up={popover.opensUp || undefined}>
+          {hasListSearch && searchInput}
           {filterable && (
             <div className="language-picker-filter">
               <label className="settings-check">

@@ -14,22 +14,6 @@
   }
 }
 
-// Keep editor actions reachable when the available footer width is narrow.
-.studio-action-footer:has(.footer-status) {
-  flex-wrap: wrap;
-
-  .studio-action-info {
-    flex: 1 1 42rem;
-    flex-wrap: wrap;
-
-    > strong { max-width: 12rem; }
-    .language-picker-footer { min-width: 0; max-width: calc(100% - 3rem); }
-    .language-picker-root { min-width: 0; }
-  }
-
-  .studio-toolbar-actions { margin-left: auto; }
-}
-
 .sidebar-action {
   width: 100%;
   margin-bottom: var(--tonkago-space-2);

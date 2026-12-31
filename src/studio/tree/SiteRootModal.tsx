@@ -19,6 +19,8 @@ import { MailProfileSelect } from "../ui/MailProfileSelect";
 import { Modal } from "../ui/Modal";
 import { isElementDrag, showDrop } from "../ui/dragDrop";
 import { notifyTreeChanged } from "./SidebarSection";
+import { StudioCheckbox, StudioInput, StudioTextarea } from "../ui/StudioFormElements";
+import { StudioButton } from "../ui/StudioButton";
 
 export function siteDomainList(mainDomain: string, additionalDomains: string): string[] {
   const main = mainDomain.trim();
@@ -198,19 +200,19 @@ export function SiteRootModal({ document, onClose }: { document: Document; onClo
     <Modal title={site ? t("tree.home_edit_title", { key: document.key }) : t("tree.convert_home_title", { key: document.key })}
       onClose={onClose} className="modal-form site-modal" backdropClassName="site-modal-backdrop" dismissOnBackdrop={false} blockDragEvents footer={
         <>
-          <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-          <button type="button" className="primary" disabled={busy || !loaded || pendingInputs.size > 0} onClick={() => void save()}>
+          <StudioButton onClick={onClose}>{t("common.cancel")}</StudioButton>
+          <StudioButton variant="primary" disabled={busy || !loaded || pendingInputs.size > 0} onClick={() => void save()}>
             {site ? t("common.save") : t("tree.set_home")}
-          </button>
+          </StudioButton>
         </>
       }>
         <label className="field">
           <span>{t("tree.main_domain")}</span>
-          <input value={mainDomain} onChange={(event) => setMainDomain(event.target.value)} placeholder="example.com" />
+          <StudioInput value={mainDomain} onChange={(event) => setMainDomain(event.target.value)} placeholder="example.com" />
         </label>
         <label className="field">
           <span>{t("tree.additional_domains")}</span>
-          <textarea
+          <StudioTextarea
             rows={3}
             value={additionalDomains}
             onChange={(event) => setAdditionalDomains(event.target.value)}
@@ -219,20 +221,19 @@ export function SiteRootModal({ document, onClose }: { document: Document; onClo
         </label>
         <label className="field checkbox-line">
           <span>{t("tree.use_default_home")}</span>
-          <input type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
+          <StudioCheckbox checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
         </label>
         <p>{t("tree.default_home_hint")}</p>
         <label className="field checkbox-line">
           <span>{t("tree.redirect_domains")}</span>
-          <input
-            type="checkbox"
+          <StudioCheckbox
             checked={redirectToMainDomain}
             onChange={(event) => setRedirectToMainDomain(event.target.checked)}
           />
         </label>
         <label className="field">
           <span>{t("settings.mail_from")}</span>
-          <input value={mailFrom} placeholder={site?.effective_mail_from || "info@example.test"} onChange={(event) => setMailFrom(event.target.value)} />
+          <StudioInput value={mailFrom} placeholder={site?.effective_mail_from || "info@example.test"} onChange={(event) => setMailFrom(event.target.value)} />
         </label>
         <p>{t("settings.mail_from_hint")}</p>
         <MailProfileSelect names={site?.mail_profiles} value={mailProfile} onChange={setMailProfile} label={t("settings.smtp_profile")} inherit={t("settings.smtp_inherit")} />

@@ -10,7 +10,10 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
+  // The room depends on the sidebars and not only on the window.
+  container: versions / inline-size;
   // Insets (top/sides) come from .document-panel-content (uniform
   // settings panels); keep only the bottom breathing room here.
   padding-bottom: var(--tonkago-space-3);
@@ -38,53 +41,70 @@
   align-items: stretch;
 }
 
+// The line with its dots runs beside the cards.
 .document-versions-timeline {
-  position: relative;
+  --timeline-gap: var(--tonkago-space-2);
+  --timeline-axis: -0.8rem;
+  --timeline-dot: 1.35rem; // middle of the first text line
+
   display: flex;
   flex-direction: column;
-  gap: var(--tonkago-space-1);
+  gap: var(--timeline-gap);
   min-height: 0;
   overflow-y: auto;
-  padding-right: var(--tonkago-space-1);
-
-  &::before {
-    content: "";
-    position: absolute;
-    left: 0.45rem;
-    top: 0.5rem;
-    bottom: 0.5rem;
-    width: 2px;
-    background: var(--tonkago-color-border);
-  }
+  padding: 0 var(--tonkago-space-1) 0 1.4rem;
 }
 
 .document-version-item {
   position: relative;
-  padding: var(--tonkago-space-2);
-  padding-left: var(--tonkago-space-4);
-  border: 1px solid transparent;
+  flex: none;
+  padding: var(--tonkago-space-2) var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+  transition: border-color var(--tonkago-duration-fast) var(--tonkago-ease), background var(--tonkago-duration-fast) var(--tonkago-ease);
+
+  // The part of the line up to the next dot.
+  &:not(:last-child)::before {
+    position: absolute;
+    top: var(--timeline-dot);
+    left: var(--timeline-axis);
+    width: 2px;
+    height: calc(100% + var(--timeline-gap) + 2px);
+    background: var(--tonkago-color-border);
+    transform: translateX(-50%);
+    content: "";
+  }
+
+  &:hover {
+    border-color: var(--tonkago-color-border-strong);
+    background: var(--tonkago-color-row-hover);
+  }
 
   &.is-selected {
-    border-color: var(--tonkago-color-border);
-    background: var(--tonkago-color-surface-muted);
+    border-color: var(--tonkago-color-primary);
   }
 
   &.is-live {
     border-color: var(--tonkago-color-success);
-    background: color-mix(in srgb, var(--tonkago-color-success) 8%, transparent);
+    background: color-mix(in srgb, var(--tonkago-color-success) 8%, var(--tonkago-color-surface));
+
+    &:hover { background: color-mix(in srgb, var(--tonkago-color-success) 13%, var(--tonkago-color-surface)); }
+    .document-version-dot { border-color: var(--tonkago-color-success); }
   }
 }
 
 .document-version-dot {
   position: absolute;
-  left: 0.25rem;
-  top: 1rem;
-  width: 0.6rem;
-  height: 0.6rem;
+  top: var(--timeline-dot);
+  left: var(--timeline-axis);
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
   border: 2px solid var(--tonkago-color-text-muted);
   border-radius: 50%;
   background: var(--tonkago-color-surface);
+  transform: translate(-50%, -50%);
 }
 
 .document-version-head {
@@ -98,6 +118,23 @@
   color: var(--tonkago-color-text);
   text-align: left;
   cursor: pointer;
+
+  &:hover:not(:disabled) { background: transparent; }
+
+  // The whole card opens the version.
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    content: "";
+  }
+}
+
+// Above the click area of the card.
+.document-version-actions,
+.document-version-original {
+  position: relative;
+  z-index: 1;
 }
 
 .document-version-title {
@@ -121,6 +158,13 @@
   border: 1px solid var(--tonkago-color-success);
   border-radius: 999px;
   color: var(--tonkago-color-success);
+  font-weight: 600;
+}
+
+.document-version-original {
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
   font-weight: 600;
 }
 
@@ -171,6 +215,7 @@
 .document-version-stage-head {
   display: flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--tonkago-space-2);
   padding: var(--tonkago-space-2) var(--tonkago-space-3);
@@ -217,7 +262,7 @@
 
   td.is-changed {
     background: var(--tonkago-color-warning-surface);
-    color: var(--tonkago-color-warning-border);
+    color: var(--tonkago-color-warning);
     font-weight: 600;
   }
 }
@@ -315,7 +360,7 @@
   background: var(--tonkago-color-surface);
 }
 
-@media (max-width: 900px) {
+@container versions (max-width: 40rem) {
   .document-versions-split {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) minmax(20rem, 1fr);

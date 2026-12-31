@@ -133,9 +133,9 @@ export function LinkEditor({ document, settings, onPatch, onSaved }: {
           ) : (
             <span className="hint">{t("documents.link_drop_hint")}</span>
           )}
-          <button type="button" onClick={() => setSelectorOpen(true)}>
+          <StudioButton onClick={() => setSelectorOpen(true)}>
             {mode === "document" ? t("documents.pick_page") : t("documents.pick_asset")}
-          </button>
+          </StudioButton>
         </div>
       )}
       <ElementSelector

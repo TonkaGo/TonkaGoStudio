@@ -9,10 +9,57 @@
 .tabstrip {
   display: flex;
   align-items: flex-end;
-  gap: 2px;
   border-bottom: 1px solid var(--tonkago-color-border);
+}
+
+// The active tab covers the line below the strip, also in a scrolling part.
+.tabstrip-pinned,
+.tabstrip-scroll {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  margin-bottom: -1px;
+  padding-bottom: 1px;
+}
+
+.tabstrip-pinned {
+  flex: none;
+  max-width: 60%;
+  border-right: 1px solid var(--tonkago-color-border);
+
+  .tab {
+    min-width: 0;
+    max-width: 12rem;
+  }
+}
+
+.tabstrip-scroll {
+  flex: 1;
+  min-width: 0;
   overflow-x: auto;
   @include hide-scrollbar;
+}
+
+// Opens the list of the tabs that are out of view.
+.tabstrip-more {
+  display: inline-grid;
+  flex: none;
+  align-self: stretch;
+  place-items: center;
+  width: 2rem;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--tonkago-color-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--tonkago-color-text-muted);
+  cursor: pointer;
+
+  &:hover:not(:disabled),
+  &[aria-expanded="true"] {
+    background: var(--tonkago-color-surface-muted);
+    color: var(--tonkago-color-primary);
+  }
 }
 
 .tab {
@@ -106,6 +153,11 @@
       opacity: 1;
     }
   }
+}
+
+// The pin is always visible: it marks the tab and releases it.
+.tab .tab-unpin {
+  opacity: 1;
 }
 
 @media (hover: none) {

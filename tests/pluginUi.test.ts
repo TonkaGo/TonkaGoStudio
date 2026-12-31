@@ -18,7 +18,7 @@ describe("plugin-ui.css", () => {
       "dialog.studio-dialog",
       ".studio-action-footer",
       ".studio-switch",
-      ".language-picker-footer",
+      ".language-picker-button",
       ".reference-input",
       ".token-row",
       "data-studio-drop",

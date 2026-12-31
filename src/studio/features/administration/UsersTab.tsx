@@ -272,9 +272,9 @@ export function UsersTab({
     <div className="users-tab">
       {!embedded && <h2>{t("users.title")}</h2>}
       {!embedded && (
-        <button type="button" onClick={() => setShowCreate(!showCreate)}>
+        <StudioButton onClick={() => setShowCreate(!showCreate)}>
           {showCreate ? t("common.cancel") : <><Icon name="add" aria-hidden /> {t("users.new")}</>}
-        </button>
+        </StudioButton>
       )}
       {showCreate && (
         <div className="user-form">
@@ -307,9 +307,9 @@ export function UsersTab({
             />
             {t("users.administrator")}
           </label>
-          <button type="button" onClick={() => void create()}>
+          <StudioButton variant="primary" onClick={() => void create()}>
             {t("common.save")}
-          </button>
+          </StudioButton>
         </div>
       )}
       {!embedded && (
@@ -333,9 +333,9 @@ export function UsersTab({
               <td>{user.is_admin ? "✓" : ""}</td>
               <td>{user.active ? "✓" : ""}</td>
               <td>
-                <button type="button" onClick={() => setEditing({ ...user })}>
+                <StudioButton onClick={() => setEditing({ ...user })}>
                   {t("common.edit")}
-                </button>
+                </StudioButton>
               </td>
             </tr>
           ))}
@@ -376,12 +376,12 @@ export function UsersTab({
           </label>
           {!embedded && (
           <div className="actions">
-            <button type="button" onClick={() => void saveEditing()}>
-              {t("common.save")}
-            </button>
-            <button type="button" onClick={() => setEditing(null)}>
+            <StudioButton onClick={() => setEditing(null)}>
               {t("common.cancel")}
-            </button>
+            </StudioButton>
+            <StudioButton variant="primary" onClick={() => void saveEditing()}>
+              {t("common.save")}
+            </StudioButton>
           </div>
           )}
           <h4>{t("users.roles")}</h4>
@@ -402,9 +402,9 @@ export function UsersTab({
             <PasswordInput value={newPassword} onChange={setNewPassword} />
           </label>
           <PasswordStrengthMeter password={newPassword} policy={passwordPolicy} username={editing.username} email={editing.email} />
-          <button type="button" onClick={() => void resetPassword(editing)}>
+          <StudioButton onClick={() => void resetPassword(editing)}>
             {t("users.set_password")}
-          </button>
+          </StudioButton>
           {isAdmin && editing.id !== currentUser?.id && (
             <>
               <h4>{t("users.twofa")}</h4>

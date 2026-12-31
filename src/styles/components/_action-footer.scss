@@ -1,6 +1,32 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
+// Little room, for example next to a wide element tree. The tab names the
+// element, so its path is the first thing to go.
+@mixin compact-footer {
+  gap: var(--tonkago-space-2);
+  padding-inline: var(--tonkago-space-3);
+
+  .studio-action-info { gap: var(--tonkago-space-1); }
+  .studio-action-path,
+  .language-picker-button-name { display: none; }
+  .language-picker-button-code { display: inline; }
+}
+
+@mixin two-line-footer {
+  flex-wrap: wrap;
+
+  .studio-action-info {
+    flex: 1 1 100%;
+  }
+
+  .studio-toolbar-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 100%;
+  }
+}
+
 .studio-action-footer {
   position: sticky;
   bottom: 0;
@@ -26,15 +52,19 @@
 
     strong {
       overflow: hidden;
-      min-width: 0;
+      min-width: 3rem;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    span {
-      flex: 0 0 auto;
+    // Not the language button of a bundle, its list opens out of the footer.
+    > :where(span:not(:has(.language-picker-root))) {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
       color: var(--tonkago-color-text-muted);
       font-size: 0.8rem;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
 
@@ -201,18 +231,27 @@
   letter-spacing: 0.04em;
 }
 
-@media (max-width: 900px) {
+// One line as long as it fits; long texts are cut before anything wraps.
+@media (max-width: 600px) {
   .studio-action-footer {
-    flex-wrap: wrap;
+    @include two-line-footer;
   }
+}
 
-  .studio-action-footer .studio-action-info {
-    flex: 1 1 100%;
+.studio-action-footer.is-compact {
+  @include compact-footer;
+}
+
+// The page of a bundle fills its frame, so its window is as wide as the footer.
+@media (max-width: 760px) {
+  .plugin-page .studio-action-footer {
+    @include compact-footer;
   }
+}
 
-  .studio-action-footer .studio-toolbar-actions {
-    width: 100%;
-    justify-content: flex-end;
+@media (max-width: 800px) {
+  .editor-shell > .studio-action-footer {
+    @include two-line-footer;
   }
 }
 

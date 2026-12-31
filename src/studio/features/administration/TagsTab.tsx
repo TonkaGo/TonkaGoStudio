@@ -107,12 +107,7 @@ export function TagsTab() {
     <AdminWorkspace
         title={t("tags.title")}
         search={<TagSearchField value={query} onChange={setQuery} />}
-        footerLabel={t("tags.title")}
-        footerInfo={
-          <StudioButton icon="add" disabled={busy} onClick={() => startCreate(null)}>
-            {t("common.new")}
-          </StudioButton>
-        }
+        create={{ label: t("tags.new"), disabled: busy, onClick: () => startCreate(null) }}
       >
       <TagTree
         tags={tags}
@@ -126,9 +121,9 @@ export function TagsTab() {
           dismissOnBackdrop={false}
           footer={
             <>
-              <button type="button" onClick={closeDialog}>
+              <StudioButton onClick={closeDialog}>
                 {t("common.cancel")}
-              </button>
+              </StudioButton>
               <StudioButton icon="save" variant="primary" busy={busy} busyLabel={t("common.save_busy")} disabled={!draftName.trim()} onClick={() => void save()}>
                 {t("common.save")}
               </StudioButton>

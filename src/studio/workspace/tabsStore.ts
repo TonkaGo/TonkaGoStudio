@@ -52,13 +52,21 @@ export interface StudioTab {
   // Open section of a document, object or asset; unset or empty shows
   // the first one. It is part of the URL (panelRoutes.ts).
   panel?: string;
+  // Pinned tabs stay in front and do not scroll away.
+  pinned?: boolean;
 }
+
+// More pinned tabs would leave too little room for the others.
+export const MAX_PINNED_TABS = 4;
+
+const pinnedFirst = (tabs: StudioTab[]) => [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)];
 
 // PersistedTab is the stored form of one open tab (profile sync).
 export interface PersistedTab {
   kind: TabKind;
   ref: number | string;
   title: string;
+  pinned?: boolean;
 }
 
 const VALID_TAB_KINDS = new Set<string>([
@@ -116,6 +124,8 @@ interface TabsState {
   markHydrated: () => void;
   setPersistEnabled: (enabled: boolean) => void;
   reorderTab: (key: string, targetKey: string, after: boolean) => void;
+  // Pinning beyond MAX_PINNED_TABS changes nothing.
+  setPinned: (key: string, pinned: boolean) => void;
 }
 
 export const useTabsStore = create<TabsState>((set, get) => ({
@@ -230,13 +240,14 @@ export const useTabsStore = create<TabsState>((set, get) => ({
         ref,
         title: typeof entry.title === "string" && entry.title ? entry.title : entry.kind,
         dirty: false,
+        pinned: entry.pinned === true && tabs.filter((tab) => tab.pinned).length < MAX_PINNED_TABS,
       });
     }
     if (!tabs.some((tab) => tab.kind === "dashboard")) {
       tabs.unshift({ key: "dashboard:0", kind: "dashboard", title: "Dashboard", ref: 0, dirty: false });
     }
     set({
-      tabs,
+      tabs: pinnedFirst(tabs),
       activeKey: active && tabs.some((tab) => tab.key === active) ? active : tabs[tabs.length - 1].key,
       hydrated: true,
     });
@@ -247,7 +258,13 @@ export const useTabsStore = create<TabsState>((set, get) => ({
   setPersistEnabled: (enabled) => set({ persistEnabled: enabled }),
 
   reorderTab: (key, targetKey, after) =>
-    set((state) => ({ tabs: moveTab(state.tabs, key, targetKey, after) })),
+    set((state) => ({ tabs: pinnedFirst(moveTab(state.tabs, key, targetKey, after)) })),
+
+  setPinned: (key, pinned) =>
+    set((state) => {
+      if (pinned && state.tabs.filter((tab) => tab.pinned).length >= MAX_PINNED_TABS) return state;
+      return { tabs: pinnedFirst(state.tabs.map((tab) => (tab.key === key ? { ...tab, pinned } : tab))) };
+    }),
 }));
 
 // Persist open tabs to the user profile (debounced). Restoring is
@@ -260,8 +277,8 @@ useTabsStore.subscribe((state) => {
   if (!user || !csrfToken) return;
   if (saveTimer) clearTimeout(saveTimer);
   const snapshot = state.tabs
-    .filter((tab) => tab.kind !== "dashboard")
-    .map((tab) => ({ kind: tab.kind, ref: tab.ref, title: tab.title }));
+    .filter((tab) => tab.kind !== "dashboard" || tab.pinned)
+    .map((tab) => ({ kind: tab.kind, ref: tab.ref, title: tab.title, pinned: tab.pinned || undefined }));
   const active = state.activeKey;
   saveTimer = setTimeout(() => {
     void apiFetch("/auth/me/tabs", {

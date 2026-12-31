@@ -191,9 +191,8 @@
 .asset-tab-head {
   display: flex;
   flex: 0 0 auto;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: space-between;
-  gap: var(--tonkago-space-2);
 
   .document-subnav {
     flex: 1 1 auto;
@@ -467,6 +466,10 @@
     max-width: 32rem;
   }
 
+  .hint {
+    margin: 0;
+  }
+
   fieldset {
     min-width: 0;
     margin: 0;
@@ -512,7 +515,22 @@
 .thumbnail-transformations {
   display: flex;
   flex-direction: column;
-  gap: var(--tonkago-space-2);
+  gap: var(--tonkago-space-3);
+}
+
+// One line per row: a wrapped label must not push its field down, and
+// inputs and selects have the same height.
+.thumbnail-config-grid,
+.thumbnail-transform {
+  align-items: end;
+
+  input:not([type="checkbox"]),
+  .studio-select-trigger {
+    box-sizing: border-box;
+    height: var(--tonkago-control-height);
+    min-height: 0;
+    padding-block: 0;
+  }
 }
 
 .thumbnail-checkbox-grid {
@@ -522,43 +540,81 @@
 
   label {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--tonkago-space-2);
     font-weight: 400;
+  }
+
+  input[type="checkbox"] {
+    flex: none;
+    margin: 0;
   }
 }
 
 .thumbnail-transform {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-  gap: var(--tonkago-space-2);
-  padding: var(--tonkago-space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: var(--tonkago-space-3);
+  padding: var(--tonkago-space-3);
   border: 1px solid var(--tonkago-color-border);
-  border-radius: var(--tonkago-radius-sm);
+  border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-surface-muted);
 
   label {
     display: flex;
     flex-direction: column;
     gap: var(--tonkago-space-1);
+    font-weight: 500;
+  }
+
+  small {
+    color: var(--tonkago-color-text-muted);
+    font-weight: 400;
+  }
+
+  .thumbnail-media-query {
+    grid-column: 1 / -1;
+    max-width: 32rem;
+  }
+
+  .thumbnail-checkbox-grid {
+    grid-column: 1 / -1;
+
+    label {
+      flex-direction: row;
+      gap: var(--tonkago-space-2);
+    }
   }
 }
 
+// Title and buttons have their own line above the fields.
 .thumbnail-transform-header {
   display: flex;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: var(--tonkago-space-1);
+  gap: var(--tonkago-space-2);
 
   strong {
     flex: 1;
   }
 }
 
-.thumbnail-add-transform {
-  display: flex;
-  max-width: 24rem;
-  flex-direction: column;
-  gap: var(--tonkago-space-1);
+.thumbnail-palette {
+  @include brick-palette;
+
+  .brick-palette {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+
+  .brick-palette-item {
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
 }
 
 .thumbnail-general-settings,
@@ -592,27 +648,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--tonkago-space-3);
-}
-
-.thumbnail-breakpoint-grid {
-  grid-template-columns: minmax(14rem, 2fr) auto;
-  align-items: end;
-}
-
-.thumbnail-variant-order {
-  display: flex;
-  align-items: center;
-  gap: var(--tonkago-space-1);
-
-  > span {
-    margin-right: var(--tonkago-space-1);
-    color: var(--tonkago-color-text-muted);
-    font-size: 0.8rem;
-  }
-
-  .thumbnail-remove-button {
-    color: var(--tonkago-color-danger);
-  }
 }
 
 .tab-content .thumbnail-variant-toggle {
@@ -665,12 +700,17 @@
   align-items: center;
   gap: var(--tonkago-space-2);
 
-  select {
-    min-width: 17rem;
-  }
+  padding-bottom: var(--tonkago-space-2);
+}
 
-  > .material-symbols-rounded {
-    color: var(--tonkago-color-primary);
+.thumbnail-variant-menu {
+  position: relative;
+
+  .document-more-popover {
+    top: calc(100% + var(--tonkago-space-1));
+    right: 0;
+    bottom: auto;
+    left: auto;
   }
 }
 
@@ -678,12 +718,6 @@
   white-space: nowrap;
   color: var(--tonkago-color-text-muted);
   font-size: 0.875rem;
-}
-
-@media (max-width: 900px) {
-  .thumbnail-breakpoint-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  }
 }
 
 @media (max-width: 600px) {
@@ -694,13 +728,7 @@
   }
 
   .thumbnail-responsive-add {
-    align-items: stretch;
-    flex-wrap: wrap;
-
-    select {
-      min-width: 0;
-      flex: 1;
-    }
+    justify-content: space-between;
   }
 }
 

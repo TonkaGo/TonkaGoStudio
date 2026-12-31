@@ -76,7 +76,7 @@ function StorageUsage() {
   };
   return (
     <>
-      <button type="button" disabled={busy} onClick={() => void measure()}>{t("storage.measure")}</button>
+      <StudioButton disabled={busy} onClick={() => void measure()}>{t("storage.measure")}</StudioButton>
       {report && storageKeys.map((key) => (
         <div className="studio-setting" key={key}>
           <span>{t(`storage.${key}`)}</span>
@@ -242,7 +242,7 @@ export function SettingsTab() {
       footerInfo={dirty ? <span className="studio-pill is-primary">{t("common.unsaved")}</span> : <span />}
       footerActions={
         <>
-          <button type="button" disabled={busy || !dirty} onClick={discard}>{t("common.discard")}</button>
+          <StudioButton disabled={busy || !dirty} onClick={discard}>{t("common.discard")}</StudioButton>
           <StudioButton busy={busy} busyLabel={t("common.save_busy")} icon="save" variant="primary" disabled={!dirty} onClick={() => void saveSettings()}>
             {t("common.save")}
           </StudioButton>

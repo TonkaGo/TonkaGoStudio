@@ -8,6 +8,7 @@ import { DateTimePicker } from "../../ui/DateTimePicker";
 import { Modal } from "../../ui/Modal";
 import { StudioButton } from "../../ui/StudioButton";
 import { uiConfirm } from "../../ui/dialogs";
+import { StudioCheckbox } from "../../ui/StudioFormElements";
 
 export function StageChildren({ parent }: { parent: Document }) {
   const [children, setChildren] = useState<Document[]>([]);
@@ -78,7 +79,7 @@ export function StagePages({ pages }: { pages: Document[] }) {
       <div className="schedule-page-list">
       {candidates.map(p => <div key={p.id}>
         <label className="settings-check">
-          <input type="checkbox" disabled={busy || !!done[p.id]} checked={!!versions[p.id]} onChange={() => void toggle(p.id)} />
+          <StudioCheckbox disabled={busy || !!done[p.id]} checked={!!versions[p.id]} onChange={() => void toggle(p.id)} />
           <span>{p.path}</span> {versions[p.id] ? <span className="studio-pill">#{versions[p.id]}</span> : null}
         </label>
         {errors[p.id] && <p role="alert">{errors[p.id]}</p>}

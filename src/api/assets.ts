@@ -44,6 +44,8 @@ interface AssetUsage {
 
 export interface AssetVersionRow {
   version: number;
+  /** An uploaded file, the first one or a replacement, not an edit. */
+  original?: boolean;
   kind: string;
   checksum: string;
   size_bytes: number;
@@ -476,8 +478,9 @@ export async function restoreAssetVersion(csrfToken: string, id: number, version
   await apiFetch(`/assets/${id}/versions/${version}/restore`, { method: "POST" }, csrfToken);
 }
 
-export async function deleteAssetVersion(csrfToken: string, id: number, version: number): Promise<void> {
-  await apiFetch(`/assets/${id}/versions/${version}`, { method: "DELETE" }, csrfToken);
+/** An uploaded original is deleted only with the confirmation of the user. */
+export async function deleteAssetVersion(csrfToken: string, id: number, version: number, original = false): Promise<void> {
+  await apiFetch(`/assets/${id}/versions/${version}${original ? "?original=true" : ""}`, { method: "DELETE" }, csrfToken);
 }
 
 export interface AssetMetadata {

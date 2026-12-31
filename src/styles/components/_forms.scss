@@ -301,6 +301,8 @@
   padding: 0;
   border: 0;
 
+  .field { min-width: 0; }
+
   // Label on the first line, control below: one gap for every field type.
   // The control is the last child. Checkboxes stay beside their label.
   .field:not(:has(> input[type="checkbox"])) > :last-child {
@@ -547,7 +549,8 @@
 
 // Select option list editor: full-width cards (general, source,
 // entries with inline inputs, usages).
-.select-options-tab {
+.select-options-tab,
+.settings-editor-flush > .select-options-tab {
   padding: var(--tonkago-space-4);
 
   .select-options-cards {

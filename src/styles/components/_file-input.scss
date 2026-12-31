@@ -1,0 +1,84 @@
+// FileInput: drop a file or select it (ui/FileInput.tsx).
+.file-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tonkago-space-1);
+  min-width: 0;
+}
+
+.file-input-zone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--tonkago-space-3);
+  padding: var(--tonkago-space-3) var(--tonkago-space-4);
+  border: 1px dashed var(--tonkago-color-border-strong);
+  border-radius: var(--tonkago-radius-md);
+  background: var(--tonkago-color-surface);
+
+  &:hover:not(.is-disabled) { border-color: var(--tonkago-color-primary); }
+
+  &:focus-within {
+    border-color: var(--tonkago-color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tonkago-color-focus) 28%, transparent);
+  }
+
+  &.has-file { border-style: solid; }
+  &.is-disabled { opacity: 0.55; }
+
+  > .material-symbol {
+    flex: none;
+    color: var(--tonkago-color-primary);
+    font-size: 1.6rem;
+  }
+
+  label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+  }
+
+  // The whole zone selects a file. The input stays reachable by keyboard.
+  label::after {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    content: "";
+  }
+
+  &.is-disabled label::after { cursor: not-allowed; }
+
+  input[type="file"] {
+    position: absolute;
+    // Limits, because the width of fields is set in many places.
+    max-width: 1px;
+    max-height: 1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    opacity: 0;
+  }
+
+  strong {
+    overflow: hidden;
+    color: var(--tonkago-color-text);
+    font-size: var(--tonkago-font-size-md, 1rem);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  label > span {
+    color: var(--tonkago-color-text-muted);
+    font-size: var(--tonkago-font-size-sm);
+    font-weight: 400;
+  }
+
+  .icon-button {
+    position: relative;
+    z-index: 1;
+    flex: none;
+  }
+}

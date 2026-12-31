@@ -1,9 +1,8 @@
 // Quantity values (Mengenwerte): one editable grid of unit
 // definitions (id, abbreviation, name, base unit, factor, offset,
 // converter). Every cell saves on commit; a new unit starts as a
-// draft row on top and is created once its id is set. CSV export
+// draft row on top and is created once its id and abbreviation are set. CSV export
 // and import live in the head's "more" menu.
-import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useT } from "../../i18n";
@@ -12,10 +11,11 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirmDelete } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
+import { GridFooterActions, GridRowAction } from "../../ui/EditableGridActions";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
-import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { ReloadButton } from "../../ui/ReloadButton";
@@ -33,6 +33,9 @@ interface QuantityUnit {
 }
 
 type Row = QuantityUnit & { draft?: boolean };
+
+// The same rule as on the server, which stores the id in lower case.
+const VALID_ID = /^[a-z_][a-z0-9_]*$/;
 
 const DRAFT_KEY = "\u0000draft";
 
@@ -90,17 +93,20 @@ export function QuantityValuesPage() {
     } else {
       (patch as Record<string, unknown>)[key] = String(value ?? "").trim();
     }
+    if (patch.id !== undefined) patch.id = patch.id.toLowerCase();
     const next: Row = { ...row, ...patch };
     if (row.draft) {
-      if (!next.id) {
-        setDraft(next);
-        return;
-      }
-      if (units.some((unit) => unit.id === next.id)) throw new Error(t("quantityvalues.duplicate_id", { id: next.id }));
-      await apiJson("/quantity-values", { method: "POST", body: JSON.stringify(payloadOf(next)) }, csrfToken ?? "");
+      if (patch.id && !VALID_ID.test(patch.id)) throw new Error(t("quantityvalues.id_invalid"));
+      if (patch.id && units.some((unit) => unit.id === patch.id)) throw new Error(t("quantityvalues.duplicate_id", { id: patch.id }));
+      // Kept in any case: a refused save must not lose what was typed.
+      setDraft(next);
+      if (!next.id || !next.abbreviation) return;
+      const created = await apiJson<QuantityUnit>("/quantity-values", { method: "POST", body: JSON.stringify(payloadOf(next)) }, csrfToken ?? "");
       setDraft(null);
+      // On top like the draft, so that the next cell belongs to the same unit.
+      setUnits((current) => [created, ...current]);
+      setFocusRequest({ rowKey: created.id, columnKey: key === "id" ? "abbreviation" : "name", nonce: Date.now() });
       useToastStore.getState().push(t("quantityvalues.saved"), "success");
-      load();
       return;
     }
     setUnits((current) => current.map((unit) => (unit.id === row.id ? next : unit)));
@@ -167,7 +173,7 @@ export function QuantityValuesPage() {
 
   const allColumns: GridColumn<Row>[] = [
     { key: "id", required: true, header: t("quantityvalues.id"), width: 140, mono: true, editable: (row) => !!row.draft, placeholder: "kg" },
-    { key: "abbreviation", header: t("quantityvalues.abbreviation"), width: 120, editable: true },
+    { key: "abbreviation", header: t("quantityvalues.abbreviation"), width: 120, editable: true, placeholder: t("fields.required") },
     { key: "name", header: t("quantityvalues.name"), width: 200, editable: true },
     {
       key: "base_unit",
@@ -187,8 +193,11 @@ export function QuantityValuesPage() {
 
   const profile = useColumnProfile("quantity-values", allColumns);
 
+  const create = { label: t("quantityvalues.new"), onClick: addDraft };
+
   return (
     <AdminWorkspace
+      create={create}
       extraActions={profile.control}
       meta={t("common.entries_count", { count: units.length })}
       actions={
@@ -212,24 +221,8 @@ export function QuantityValuesPage() {
         />
       }
       footerLabel={t("quantityvalues.title")}
-      footerInfo={
-        <>
-          <StudioButton icon="add" onClick={addDraft}>
-            {t("common.new")}
-          </StudioButton>
-          <ReloadButton onReload={load} />
-        </>
-      }
-      footerActions={
-        <>
-          {selectedUnits.length > 0 && (
-            <StudioButton icon="delete" variant="danger" onClick={() => void removeRows(selectedUnits)}>
-              {t("common.delete_selected", { count: selectedUnits.length })}
-            </StudioButton>
-          )}
-          <span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>
-        </>
-      }
+      footerInfo={<ReloadButton onReload={load} />}
+      footerActions={<GridFooterActions selected={selectedUnits.length} total={filtered.length} onDelete={() => void removeRows(selectedUnits)} />}
     >
       <DataGrid
         ariaLabel={t("quantityvalues.title")}
@@ -242,22 +235,10 @@ export function QuantityValuesPage() {
         focusRequest={focusRequest}
         rowClassName={(row) => (row.draft ? "is-draft" : undefined)}
         selection={{ selected, onChange: setSelected }}
-        empty={
-          <div className="studio-empty">
-            <Icon name="straighten" aria-hidden />
-            <strong>{t("quantityvalues.select_hint")}</strong>
-            <StudioButton icon="add" variant="primary" onClick={addDraft}>
-              {t("common.new")}
-            </StudioButton>
-          </div>
-        }
-        rowActions={(row) =>
-          row.draft ? (
-            <StudioButton icon="close" variant="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)} />
-          ) : (
-            <StudioButton icon="delete" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])} />
-          )
-        }
+        empty={<EmptyState icon="straighten" text={t(query ? "common.no_entries" : "quantityvalues.none")} create={create} />}
+        rowActions={(row) => (
+          <GridRowAction draft={row.draft} onDiscard={() => setDraft(null)} onDelete={() => void removeRows([row])} />
+        )}
       />
     </AdminWorkspace>
   );

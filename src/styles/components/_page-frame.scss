@@ -45,10 +45,10 @@
 
 .page-head-titles {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   align-items: baseline;
   gap: var(--tonkago-space-2);
-  min-width: 0;
+  min-width: 5rem;
 }
 
 .page-head-title {
@@ -69,7 +69,7 @@
 
 .page-head-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: var(--tonkago-space-2);
 
@@ -190,12 +190,51 @@
   display: flex;
   align-items: center;
   gap: var(--tonkago-space-2);
-  min-width: 0;
+  // The search gives way before the title does.
+  flex: 0 100 auto;
+  min-width: 7rem;
   margin-left: auto;
 
   .studio-search-input,
   input[type="search"] {
-    width: clamp(12rem, 24vw, 20rem);
+    width: clamp(7rem, 24vw, 20rem);
+    min-width: 0;
+  }
+}
+
+// Selects of a toolbar row below the head, all on one line.
+.page-toolbar-selects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tonkago-space-2);
+  width: 100%;
+
+  > .studio-select {
+    flex: 0 1 16rem;
+  }
+}
+
+// On a phone the title keeps the first line, search and create the second.
+@media (max-width: 760px) {
+  .page-head {
+    flex-wrap: wrap;
+  }
+
+  .page-head-search {
+    flex: 1 1 10rem;
+
+    .studio-search-input { width: 100%; }
+  }
+}
+
+// Always at the right end: after the search, or alone.
+.page-head-create {
+  flex: none;
+  margin-left: auto;
+
+  .page-head-search + & {
+    margin-left: 0;
   }
 }
 
@@ -246,10 +285,6 @@
 
 .admin-workspace-body > .user-form {
   margin-block: 0;
-}
-
-.admin-workspace-body-flush {
-  padding: 0;
 }
 
 // --- master / detail ---
@@ -519,8 +554,15 @@
   }
 
   .page-head {
+    gap: var(--tonkago-space-2);
     padding-inline: var(--tonkago-space-3);
   }
+
+  .page-head-meta {
+    display: none;
+  }
+
+
 }
 
 // --- cards (shared by profile, system settings, asset metadata) ---
@@ -553,6 +595,11 @@
     column-span: all;
   }
 
+  // The margin of the last card in a column is cut off before a wide card.
+  > :not(.is-wide) + .is-wide {
+    margin-top: var(--tonkago-space-4);
+  }
+
   &:has(> :nth-child(2):last-child) {
     column-count: 2;
   }
@@ -572,6 +619,7 @@
   > header {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--tonkago-space-2);
     min-height: 2rem;
     padding-bottom: var(--tonkago-space-2);
@@ -588,7 +636,8 @@
     }
   }
 
-  form {
+  // A row of a bundle page (.plugin-inline and so on) keeps its direction.
+  form:where(:not(.plugin-inline, .plugin-toolbar, .plugin-actions)) {
     display: flex;
     flex-direction: column;
     gap: var(--tonkago-space-3);

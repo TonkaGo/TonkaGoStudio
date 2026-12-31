@@ -124,14 +124,20 @@
 
 // ---- Tag assignment: tree card + assigned chips card side by side ----
 .tags-assignment {
-  display: grid;
-  grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
-  align-items: start;
+  // The cards stand below each other as soon as one gets too narrow.
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--tonkago-space-4);
   width: 100%;
 
-  @media (max-width: 900px) {
-    grid-template-columns: minmax(0, 1fr);
+  > .studio-card {
+    flex: 2 1 18rem;
+    min-width: 0;
+  }
+
+  > .tags-assignment-picker {
+    flex-grow: 1;
   }
 
   .studio-card > header .studio-pill {

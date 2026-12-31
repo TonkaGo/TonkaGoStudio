@@ -49,6 +49,8 @@ export interface VersionListItem {
   restoredFrom?: number | null;
   note?: string | null;
   isLive: boolean;
+  /** An uploaded file: kept by the cleanup, deleted only after a warning. */
+  isOriginal?: boolean;
 }
 
 interface ShellProps {
@@ -58,7 +60,7 @@ interface ShellProps {
   compare?: "current" | "none";
   renderActions?: (item: VersionListItem) => ReactNode;
   // onDelete removes one version on the server (save right needed).
-  onDelete: (csrfToken: string, number: number) => Promise<void>;
+  onDelete: (csrfToken: string, item: VersionListItem) => Promise<void>;
   busy?: boolean;
   emptyText: string;
   reloadKey?: unknown;
@@ -107,12 +109,15 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, compa
   const deletable = (item: VersionListItem) => !item.isLive && item.number !== versions[0]?.number;
 
   const remove = async (item: VersionListItem) => {
-    if (!(await uiConfirmDelete(t("versions.delete_confirm", { number: item.number }), t("versions.delete")))) {
+    const question = item.isOriginal
+      ? uiConfirmDelete(t("assets.original_delete_confirm", { number: item.number }), t("assets.original_delete"))
+      : uiConfirmDelete(t("versions.delete_confirm", { number: item.number }), t("versions.delete"));
+    if (!(await question)) {
       return;
     }
     setDeleting(true);
     try {
-      await onDelete(csrfToken ?? "", item.number);
+      await onDelete(csrfToken ?? "", item);
       const index = versions.findIndex((version) => version.number === item.number);
       const rest = versions.filter((version) => version.number !== item.number);
       const next = rest[Math.min(index, rest.length - 1)]?.number ?? null;
@@ -167,6 +172,11 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, compa
                   </button>
                   <div className="document-version-meta">
                     <span>{version.kindLabel}</span>
+                    {version.isOriginal && (
+                      <span className="document-version-original" title={t("assets.original_hint")}>
+                        <Icon name="lock" aria-hidden /> {t("assets.original")}
+                      </span>
+                    )}
                     {version.isLive && <span className="document-version-live-badge">{t("documents.version_live")}</span>}
                     {version.metaLabel && <span>{version.metaLabel}</span>}
                     {version.restoredFrom != null && (
@@ -180,9 +190,9 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, compa
                       <span className="document-version-id">ID: {version.number}</span>
                       {renderActions?.(version)}
                       {deletable(version) && (
-                        <button type="button" className="is-danger" disabled={busy || deleting} onClick={() => void remove(version)}>
-                          <Icon name="delete" aria-hidden /> {t("common.delete")}
-                        </button>
+                        <StudioButton variant="danger" icon="delete" disabled={busy || deleting} onClick={() => void remove(version)}>
+                          {t("common.delete")}
+                        </StudioButton>
                       )}
                       {version.note && <p className="document-version-note">{version.note}</p>}
                     </div>
@@ -384,7 +394,7 @@ export function DocumentVersionsPanel({
       loadVersions={loadVersions}
       reloadKey={reloadKey}
       emptyText={t("documents.no_versions")}
-      onDelete={(token, number) => deleteDocumentVersion(token, documentId, number)}
+      onDelete={(token, { number }) => deleteDocumentVersion(token, documentId, number)}
       busy={busy || documentBusy}
       compare="none"
       renderPreview={(item, against) =>
@@ -555,11 +565,13 @@ export function AssetVersionsPanel({
       createdAt: v.created_at,
       metaLabel: formatSize(v.size_bytes),
       isLive: v.version === liveNumber,
+      isOriginal: v.original,
     }));
   };
 
   const restore = async (item: VersionListItem) => {
-    if (!(await uiConfirm(t("assets.restore_version_confirm", { number: item.number }), { title: t("assets.restore_version"), confirmLabel: t("common.restore") }))) {
+    const title = item.isOriginal ? t("assets.original_restore") : t("assets.restore_version");
+    if (!(await uiConfirm(t("assets.restore_version_confirm", { number: item.number }), { title, confirmLabel: t("common.restore") }))) {
       return;
     }
     setBusy(true);
@@ -582,7 +594,7 @@ export function AssetVersionsPanel({
       loadVersions={loadVersions}
       reloadKey={reloadKey}
       emptyText={t("assets.no_versions")}
-      onDelete={(token, number) => deleteAssetVersion(token, assetId, number)}
+      onDelete={(token, item) => deleteAssetVersion(token, assetId, item.number, item.isOriginal)}
       busy={busy}
       renderPreview={(item) => {
         const row = rows.find((r) => r.version === item.number);
@@ -698,7 +710,7 @@ export function ObjectVersionsPanel({
       loadVersions={loadVersions}
       reloadKey={`${versions.length}:${versions[0]?.number ?? 0}`}
       emptyText={t("objects.no_versions")}
-      onDelete={async (token, number) => {
+      onDelete={async (token, { number }) => {
         await deleteObjectVersion(token, objectId, number);
         onDeleted(number);
       }}

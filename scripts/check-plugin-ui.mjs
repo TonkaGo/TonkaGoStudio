@@ -14,6 +14,7 @@ try {
       <link rel="stylesheet" href="/plugin-ui.css">
       <body class="plugin-page">
         <form><input required><button type="submit" data-studio-submit>Save</button></form>
+        <form><label>Kind <select id="kind" required data-studio-select><option value="">Choose</option><option value="a">Kind A</option></select></label></form>
         <input type="search" data-studio-search="Clear" aria-label="Search">
         <select name="site" data-studio-filter="Site"><option value="">All</option></select>
         <select id="language" data-studio-language="Language" data-search="Find" data-empty="None"></select>
@@ -31,30 +32,48 @@ try {
     document.querySelector("[data-studio-search]").oninput = event => { window.query = event.target.value; };
   });
   await page.evaluate(() => {
-    const select = document.querySelector("select");
+    const select = document.querySelector("[name=site]");
     select.onchange = () => { window.selected = select.value; };
     select.add(new Option("Site B", "b"));
   });
-  await page.locator(".studio-select-trigger").click();
+  await page.getByRole("button", { name: "Site" }).click();
   await page.locator(".studio-select-option").getByText("Site B").click();
   assert.equal(await page.evaluate(() => window.selected), "b");
-  await page.evaluate(() => { document.querySelector("select").disabled = true; });
+  await page.evaluate(() => { document.querySelector("[name=site]").disabled = true; });
   await page.locator(".studio-select-trigger:disabled").waitFor();
   await page.evaluate(() => {
     const select = document.querySelector("#language");
     select.onchange = () => { window.language = select.value; };
     select.append(new Option("Deutsch", "de"), new Option("English", "en"));
   });
-  const picker = page.locator(".language-picker-footer");
-  await picker.locator(".language-picker-value-name").getByText("Deutsch").waitFor();
-  await picker.getByPlaceholder("Find").click();
+  const picker = page.locator(".language-picker-root");
+  await picker.locator(".language-picker-button-name").getByText("Deutsch").waitFor();
+  await picker.getByRole("combobox").click();
   await picker.locator(".language-picker-option").getByText("English").click();
   assert.equal(await page.evaluate(() => window.language), "en");
-  await picker.locator(".language-picker-value-name").getByText("English").waitFor();
+  await picker.locator(".language-picker-button-name").getByText("English").waitFor();
   assert.equal(await picker.locator(".language-picker-popover").count(), 0);
-  await picker.getByPlaceholder("Find").click();
+  await picker.getByRole("combobox").click();
   await picker.locator(".language-picker-popover").waitFor();
   await page.keyboard.press("Escape");
+  const kind = page.locator("label .studio-select-trigger");
+  assert.equal(await kind.getAttribute("aria-label"), "Kind");
+  assert.equal(await page.evaluate(() => document.querySelector("#kind").form.checkValidity()), false);
+  await page.locator("label [role=alert]").waitFor();
+  assert(await kind.evaluate(element => element === document.activeElement));
+  await page.evaluate(() => { document.querySelector("#kind").value = "a"; });
+  await kind.getByText("Kind A").waitFor();
+  assert.equal(await page.locator("label [role=alert]").count(), 0);
+  await page.evaluate(() => { document.querySelector("#kind").form.reset(); });
+  await kind.getByText("Choose").waitFor();
+  await page.evaluate(() => {
+    const row = document.createElement("div");
+    row.id = "added";
+    row.innerHTML = '<label>Later <select data-studio-select><option>One</option></select></label>';
+    document.body.append(row);
+  });
+  await page.locator("#added .studio-select-trigger").getByText("One").waitFor();
+  assert.equal(await page.locator("#added .studio-select-trigger").count(), 1);
   const save = page.locator(".studio-button");
   await save.click();
   assert.equal(await page.evaluate(() => window.submits), 0);

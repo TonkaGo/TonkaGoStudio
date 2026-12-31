@@ -17,11 +17,16 @@ import { SettingsWorkspace, useEditorRegistry, useSettingsTabs } from "../../ui/
 import { SelectOptionsTab, type SelectOptionActions } from "./SelectOptionsTab";
 import { downloadFrom } from "../../shared/download";
 
-export function SelectOptionsPage() {
+interface Props {
+  /** List opened with the page: a key, "new" or empty for the overview. */
+  initialKey: string;
+}
+
+export function SelectOptionsPage({ initialKey }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [lists, setLists] = useState<SelectOptionList[]>([]);
-  const { openIds, activeId, select, close, reorder } = useSettingsTabs(null);
+  const { openIds, activeId, select, close, reorder } = useSettingsTabs(initialKey || null);
   const editors = useEditorRegistry<SelectOptionActions>(activeId);
 
   const load = useCallback(async () => {

@@ -15,8 +15,8 @@
   flex-wrap: wrap;
   gap: var(--tonkago-space-1);
   width: 100%;
-  min-height: 2.2rem;
-  padding: 0.35rem 0.6rem;
+  min-height: var(--tonkago-control-height);
+  padding: 0.25rem 0.55rem;
   background: var(--tonkago-color-surface);
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-sm);
@@ -170,14 +170,32 @@
   margin-top: var(--tonkago-space-2);
 }
 
-// Compact switcher in an action footer.
-.language-picker-footer {
-  display: inline-flex;
+// Small button in the action footers: flag and name, with little room the
+// code (_action-footer.scss). The list opens over the page and has the search when it is long.
+.language-picker-root.is-compact {
+  flex: none;
 
-  .language-picker {
-    width: auto;
-    min-height: 0;
-    padding: 0.25rem 0.7rem;
-    border-radius: var(--tonkago-radius-pill);
+  .language-picker-popover {
+    right: auto;
+    width: max-content;
+    min-width: max(100%, 12rem);
+    max-width: 20rem;
   }
+
+  .language-picker-search-input {
+    flex: none;
+    width: 100%;
+    margin-bottom: var(--tonkago-space-2);
+    padding: var(--tonkago-control-padding) 0.55rem;
+    border: 1px solid var(--tonkago-color-border);
+  }
+}
+
+.language-picker-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tonkago-space-1);
+  white-space: nowrap;
+
+  .language-picker-button-code { display: none; }
 }

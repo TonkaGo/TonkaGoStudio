@@ -126,9 +126,8 @@
 .document-tab-head {
   display: flex;
   flex: 0 0 auto;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: space-between;
-  gap: var(--tonkago-space-2);
 
   .document-subnav {
     flex: 1 1 auto;
@@ -145,8 +144,9 @@
   flex: 0 0 auto;
   align-items: center;
   gap: var(--tonkago-space-1);
-  margin-bottom: 0.35rem;
-  padding-right: var(--tonkago-space-2);
+  padding-inline: var(--tonkago-space-2);
+  // Continues the line below the tabs.
+  border-bottom: 1px solid var(--tonkago-color-border);
 
   .element-id-label {
     color: var(--tonkago-color-text-muted);
@@ -639,97 +639,7 @@ body.is-resizing-sidebar {
     margin-top: 12px;
   }
 
-  .brick-palette-group-title {
-    margin: 0 0 6px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    color: var(--tonkago-color-text-muted);
-  }
-
-  .brick-palette {
-    display: flex;
-    flex-direction: column;
-    gap: var(--tonkago-space-2);
-  }
-
-  .brick-palette-item {
-    display: flex;
-    align-items: center;
-    gap: var(--tonkago-space-3);
-    width: 100%;
-    min-width: 0;
-    padding: var(--tonkago-space-2);
-    border: 1px solid var(--tonkago-color-border);
-    border-radius: var(--tonkago-radius-md);
-    background: var(--tonkago-color-surface);
-    color: inherit;
-    text-align: left;
-    cursor: grab;
-    transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
-
-    &:hover,
-    &:focus-visible {
-      border-color: var(--tonkago-color-primary);
-      box-shadow: var(--tonkago-shadow-sm);
-
-      .brick-palette-grip {
-        opacity: 1;
-      }
-    }
-
-    &:active {
-      cursor: grabbing;
-      transform: scale(0.99);
-    }
-  }
-
-  .brick-palette-icon {
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--tonkago-radius-md);
-    background: var(--tonkago-color-primary-soft);
-    color: var(--tonkago-color-primary);
-
-    .material-symbol {
-      font-size: 1.25rem;
-    }
-  }
-
-  .brick-palette-text {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-
-    strong {
-      overflow: hidden;
-      font-size: var(--tonkago-font-size-sm);
-      font-weight: 600;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    small {
-      display: -webkit-box;
-      overflow: hidden;
-      color: var(--tonkago-color-text-muted);
-      font-size: var(--tonkago-font-size-xs);
-      line-height: 1.3;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-    }
-  }
-
-  .brick-palette-grip {
-    flex: none;
-    color: var(--tonkago-color-text-muted);
-    opacity: 0.4;
-  }
+  @include brick-palette;
 }
 
 .document-settings-container {

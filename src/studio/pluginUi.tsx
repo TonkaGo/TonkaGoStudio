@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DataGrid, type GridColumn } from "./ui/DataGrid";
 import { loadStudioTranslations, useT } from "./i18n";
+import { enhanceFileInput, keepPageOnFileDrop } from "./pluginFile";
+import { enhanceSelect, controlLabel } from "./pluginSelect";
 import { callPluginApi, type PickedElement } from "./pluginBridge";
 import { bindDragFeedback } from "./ui/dragDrop";
 import { LanguagePicker } from "./ui/LanguagePicker";
 import type { ElementSelectorKind } from "./ui/ElementSelector";
 import { ReferenceInput, resolveReference } from "./ui/ReferenceInput";
-import { StudioSelect } from "./ui/StudioSelect";
 import { StudioButton } from "./ui/StudioButton";
 import { StudioSearchInput } from "./ui/StudioFormElements";
 import { useToastStore } from "./ui/toastStore";
@@ -117,47 +118,41 @@ document.querySelectorAll<HTMLButtonElement>("button[type=submit][data-studio-su
   </StudioButton>);
 });
 
-// The original select owns the submitted value and bundle change listeners.
-// Refresh on option loads and permission-dependent disabled state changes.
-document.querySelectorAll<HTMLSelectElement>("select[data-studio-filter]:not([required]):not([multiple])").forEach(source => {
-  const mount = document.createElement("span");
-  source.after(mount);
-  source.hidden = true;
-  const root = createRoot(mount);
-  function refresh() {
-    root.render(<StudioSelect
-      ariaLabel={source.dataset.studioFilter}
-      value={source.value}
-      options={Array.from(source.options, option => ({
-        value: option.value, label: option.label, disabled: option.disabled,
-      }))}
-      disabled={source.disabled}
-      searchable={source.options.length > 10}
-      onChange={value => {
-        if (source.disabled || value === source.value) return;
-        source.value = value;
-        source.dispatchEvent(new Event("input", { bubbles: true }));
-        source.dispatchEvent(new Event("change", { bubbles: true }));
-      }}
-    />);
-  }
-  source.addEventListener("change", refresh);
-  new MutationObserver(refresh).observe(source, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ["selected", "disabled", "label", "value"],
+// Forms can add rows with selects of their own while the page is open.
+const enhancedSelects = new WeakSet<HTMLSelectElement>();
+function enhanceSelects(root: Document | Element) {
+  root.querySelectorAll<HTMLSelectElement>("select[data-studio-select]:not([multiple])").forEach(source => {
+    if (enhancedSelects.has(source)) return;
+    enhancedSelects.add(source);
+    enhanceSelect(source, source.dataset.studioSelect || controlLabel(source));
   });
-  refresh();
-});
+}
+enhanceSelects(document);
+new MutationObserver(changes => {
+  for (const { addedNodes } of changes) {
+    for (const node of addedNodes) {
+      if (node instanceof Element && node.parentElement) enhanceSelects(node.parentElement);
+    }
+  }
+}).observe(document.body, { childList: true, subtree: true });
+// The older name for filters, which are never required.
+document.querySelectorAll<HTMLSelectElement>("select[data-studio-filter]:not([required]):not([multiple])")
+  .forEach(source => enhanceSelect(source, source.dataset.studioFilter ?? ""));
+
+const fileInputs = document.querySelectorAll<HTMLInputElement>("input[type=file][data-studio-file]:not([multiple])");
+fileInputs.forEach(enhanceFileInput);
+if (fileInputs.length > 0) keepPageOnFileDrop();
 
 // The language switcher of the object editor for bundles with localized
 // texts. Option values are language codes, labels the language names.
 document.querySelectorAll<HTMLSelectElement>("select[data-studio-language]").forEach(source => {
   const mount = document.createElement("span");
-  mount.className = "language-picker-footer";
   source.after(mount);
   source.hidden = true;
   const root = createRoot(mount);
   function refresh() {
     root.render(<LanguagePicker
+      compact
       ariaLabel={source.dataset.studioLanguage}
       searchPlaceholder={source.dataset.search}
       emptyLabel={source.dataset.empty}
@@ -236,8 +231,8 @@ const references = Array.from(document.querySelectorAll<HTMLInputElement>("input
     const kind = REFERENCE_KINDS.find(name => name === source.dataset.studioReference);
     return kind ? [{ source, kind }] : [];
   });
+if (references.length > 0 || fileInputs.length > 0) void loadStudioTranslations(document.documentElement.lang);
 if (references.length > 0) {
-  void loadStudioTranslations(document.documentElement.lang);
   bindDragFeedback(document);
   // The frame has no toasts of its own.
   useToastStore.subscribe((state, before) => {

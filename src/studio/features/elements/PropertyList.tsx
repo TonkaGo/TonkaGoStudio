@@ -14,11 +14,13 @@ import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { PROPERTY_TYPES, PropertiesTable } from "./PropertiesTable";
 import { changedPropertyKeys } from "./propertyDraft";
 import { propertyTypeLabelKey } from "./PropertyValueEditor";
+import { StudioInput } from "../../ui/StudioFormElements";
+import { StudioSelect } from "../../ui/StudioSelect";
 
 /*__DEP_IMPORTS__*/
 
 // PropertyList shows the resolved properties in the shared
-// PropertiesTable (same grid as the predefined definitions):
+// PropertiesTable:
 // inherited ones are read-only (they carry the source path), own ones
 // carry a type-correct editor and an inheritable toggle. Defined
 // properties offered for this element kind can be pulled onto the
@@ -175,13 +177,19 @@ export function PropertyList({
           </button>
         </div>
         {availableDefinitions.length > 0 && (
-          <select
+          <StudioSelect
             className="extras-properties-defined"
             value={selectedDefinition}
             disabled={busy}
-            aria-label={t("extras.property_add_defined")}
-            onChange={(event) => {
-              const key = event.target.value;
+            ariaLabel={t("extras.property_add_defined")}
+            searchable={availableDefinitions.length > 10}
+            options={[
+              { value: "", label: t("extras.predefined_properties") },
+              ...availableDefinitions.map((definition) => ({
+                value: definition.key, label: definition.name, description: definition.key,
+              })),
+            ]}
+            onChange={(key) => {
               setSelectedDefinition(key);
               if (key) {
                 const definition = definitions.find((candidate) => candidate.key === key);
@@ -198,14 +206,7 @@ export function PropertyList({
                 }
               }
             }}
-          >
-            <option value="">{t("extras.predefined_properties")}</option>
-            {availableDefinitions.map((definition) => (
-              <option key={definition.key} value={definition.key}>
-                {definition.name} ({definition.key})
-              </option>
-            ))}
-          </select>
+          />
         )}
         {!customOpen ? (
           <button
@@ -226,7 +227,7 @@ export function PropertyList({
               setCustomOpen(false);
             }}
           >
-            <input
+            <StudioInput
               autoFocus
               placeholder={t("extras.property_key")}
               value={draftKey}
@@ -234,13 +235,13 @@ export function PropertyList({
               disabled={busy}
               aria-label={t("extras.property_key")}
             />
-            <select value={draftType} onChange={(event) => setDraftType(event.target.value)} disabled={busy} aria-label={t("common.type")}>
-              {PROPERTY_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {t(propertyTypeLabelKey(type))}
-                </option>
-              ))}
-            </select>
+            <StudioSelect
+              value={draftType}
+              onChange={setDraftType}
+              disabled={busy}
+              ariaLabel={t("common.type")}
+              options={PROPERTY_TYPES.map((type) => ({ value: type, label: t(propertyTypeLabelKey(type)) }))}
+            />
             <button type="submit" className="extras-add" disabled={busy || !draftKey.trim()} aria-label={t("extras.property_add")}>
               <Icon name="check" aria-hidden />
             </button>
@@ -257,7 +258,6 @@ export function PropertyList({
         )}
       </div>
       <PropertiesTable
-        mode="element"
         properties={visibleProperties}
         definitions={definitions}
         busy={busy || saving}

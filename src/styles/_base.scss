@@ -62,7 +62,7 @@ textarea {
   background: var(--tonkago-color-surface);
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-md);
-  padding: 0.4rem 0.55rem;
+  padding: var(--tonkago-control-padding) 0.55rem;
   transition:
     border-color var(--tonkago-duration-fast) var(--tonkago-ease),
     box-shadow var(--tonkago-duration-fast) var(--tonkago-ease);
@@ -89,7 +89,7 @@ button {
   border: 1px solid var(--tonkago-color-border);
   background: var(--tonkago-color-surface);
   border-radius: var(--tonkago-radius-md);
-  padding: 0.45rem 0.9rem;
+  padding: var(--tonkago-control-padding) 0.9rem;
   transition:
     background-color var(--tonkago-duration-fast) var(--tonkago-ease),
     border-color var(--tonkago-duration-fast) var(--tonkago-ease),

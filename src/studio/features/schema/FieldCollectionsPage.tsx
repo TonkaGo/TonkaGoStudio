@@ -19,11 +19,16 @@ import { downloadFrom } from "../../shared/download";
 
 type CollectionRow = Awaited<ReturnType<typeof listFieldCollections>>[number];
 
-export function FieldCollectionsPage() {
+interface Props {
+  /** List opened with the page: a key, "new" or empty for the overview. */
+  initialKey: string;
+}
+
+export function FieldCollectionsPage({ initialKey }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
   const [collections, setCollections] = useState<CollectionRow[]>([]);
-  const { openIds, activeId, select, close, reorder } = useSettingsTabs(null);
+  const { openIds, activeId, select, close, reorder } = useSettingsTabs(initialKey || null);
   const editors = useEditorRegistry<FieldCollectionActions>(activeId);
 
   const load = useCallback(async () => {

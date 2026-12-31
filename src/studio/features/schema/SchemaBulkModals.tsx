@@ -8,7 +8,7 @@ import { listFieldCollections } from "../../../api/fieldcollections";
 import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
-import { Icon } from "../../ui/Icon";
+import { FileInput } from "../../ui/FileInput";
 import { Modal } from "../../ui/Modal";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { useSchemaBulkStore } from "./schemaBulkStore";
@@ -183,9 +183,9 @@ export function SchemaBulkModals() {
 
   const footer = mode === "export" ? (
     <>
-      <button type="button" onClick={close}>
+      <StudioButton onClick={close}>
         {t("common.cancel")}
-      </button>
+      </StudioButton>
       <StudioButton variant="primary" disabled={!hasSelection || busy} onClick={() => void doExport()}>
         {t("schema.export")}
       </StudioButton>
@@ -193,19 +193,18 @@ export function SchemaBulkModals() {
   ) : (
     <>
       {importBundle ? (
-        <button
-          type="button"
+        <StudioButton
           onClick={() => {
             setImportBundle(null);
             setConfirmDataLoss(false);
           }}
         >
           {t("common.back")}
-        </button>
+        </StudioButton>
       ) : (
-        <button type="button" onClick={close}>
+        <StudioButton onClick={close}>
           {t("common.cancel")}
-        </button>
+        </StudioButton>
       )}
       <StudioButton variant="primary" disabled={!importBundle || busy} onClick={() => void doImport()}>
         {t("schema.import")}
@@ -245,19 +244,12 @@ export function SchemaBulkModals() {
       ) : (
         <>
           {!importBundle && (
-            <label className="schema-bulk-drop">
-              <Icon name="upload_file" aria-hidden />
-              <span>{t("schema.drop_file")}</span>
-              <input
-                type="file"
-                accept=".json,application/json"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void readImportFile(file);
-                  event.target.value = "";
-                }}
-              />
-            </label>
+            <FileInput
+              file={null}
+              accept=".json"
+              ariaLabel={t("schema.bulk_import")}
+              onChange={(file) => { if (file) void readImportFile(file); }}
+            />
           )}
           {importBundle && (
             <>

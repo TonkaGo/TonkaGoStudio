@@ -14,6 +14,8 @@ import { Modal } from "../../ui/Modal";
 import { tagPath } from "../../ui/TagTreePicker";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { suggestionPatch, tagSuggestions, textSuggestions, type SuggestedField, type TextSuggestion } from "./assetSuggestions";
+import { StudioCheckbox } from "../../ui/StudioFormElements";
+import { StudioButton } from "../../ui/StudioButton";
 
 const FIELD_LABELS = {
   alt: "assets.meta_alt",
@@ -87,8 +89,8 @@ export function AssetSuggestDialog({ tool, asset, metadata, languages, onPatch, 
   return (
     <Modal title={tool.label} subtitle={asset.filename} icon={tool.icon || "auto_awesome"} size="lg" onClose={onClose} closeDisabled={busy} dismissOnBackdrop={false}
       footer={<>
-        <button type="button" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
-        <button type="button" className="primary" disabled={busy || chosen.size === 0} onClick={() => void apply()}>{t("common.apply")}</button>
+        <StudioButton disabled={busy} onClick={onClose}>{t("common.cancel")}</StudioButton>
+        <StudioButton variant="primary" disabled={busy || chosen.size === 0} onClick={() => void apply()}>{t("common.apply")}</StudioButton>
       </>}
     >
       <div className="modal-form asset-suggest">
@@ -104,7 +106,7 @@ export function AssetSuggestDialog({ tool, asset, metadata, languages, onPatch, 
               <legend><FlagIcon code={languageRegionCode(language.code)} size={14} /> {language.name}</legend>
               {rows.map((entry) => (
                 <label key={entry.key} className="asset-suggest-row">
-                  <input type="checkbox" checked={chosen.has(entry.key)} disabled={busy} onChange={() => toggle(entry.key)} />
+                  <StudioCheckbox checked={chosen.has(entry.key)} disabled={busy} onChange={() => toggle(entry.key)} />
                   <span>
                     <strong>{t(FIELD_LABELS[entry.field])}</strong>
                     <span lang={language.code}>{entry.text}</span>
@@ -120,7 +122,7 @@ export function AssetSuggestDialog({ tool, asset, metadata, languages, onPatch, 
             <legend>{t("tags.title")}</legend>
             {result.tags.map((tag) => (
               <label key={tag.id} className="asset-suggest-row">
-                <input type="checkbox" checked={chosen.has(`tag:${tag.id}`)} disabled={busy} onChange={() => toggle(`tag:${tag.id}`)} />
+                <StudioCheckbox checked={chosen.has(`tag:${tag.id}`)} disabled={busy} onChange={() => toggle(`tag:${tag.id}`)} />
                 <span>{tagPath(result.all, tag).slice(1)}</span>
               </label>
             ))}

@@ -39,7 +39,9 @@ import { AssetVersionsPanel } from "./AssetVersionsPanel";
 import { AssetMoreMenu } from "./AssetMoreMenu";
 import { uiAlert, uiPrompt } from "../../ui/dialogs";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
+import { PublishActions } from "../../ui/PublishActions";
 import { SettingsSidebar, SidebarFact, SidebarGroup } from "../../ui/SettingsSidebar";
+import { sidebarStartsOpen } from "../../ui/sidebarWidth";
 import { StudioField, StudioInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { ElementIdJump } from "../../ui/ElementIdJump";
@@ -92,7 +94,7 @@ export function AssetTab({ assetId }: Props) {
   }, [asset, section, setSection]);
   // Download sidebar: controlled like the document settings
   // sidebar so collapsing hands its width to the content.
-  const [downloadOpen, setDownloadOpen] = useState(true);
+  const [downloadOpen, setDownloadOpen] = useState(sidebarStartsOpen);
   // First video thumbnail config for video poster previews in the
   // children list; null when none exists.
   const [videoPosterConfig, setVideoPosterConfig] = useState<string | null>(null);
@@ -415,24 +417,26 @@ export function AssetTab({ assetId }: Props) {
               onDelete={() => void remove()}
               onChanged={() => load()}
             />
-            <strong title={asset.path}>{asset.path}</strong>
+            <strong className="studio-action-path" title={asset.path}>{asset.path}</strong>
             {asset.locked && <span className="studio-pill" title={t("assets.locked_hint")}><Icon name="lock" aria-hidden /> {t("tree.locked")}</span>}
             {isDirty && <span>{t("common.unsaved")}</span>}
           </>}>
-            <StudioButton icon="save" disabled={busy || asset.locked} title={asset.locked ? t("assets.locked_hint") : undefined} onClick={() => void save()}>
-              {t("common.save")}
-            </StudioButton>
             {section === "bearbeiten" && isImage ? (
               <StudioButton icon="save" variant="primary" disabled={busy || !editOp || asset.locked} onClick={() => void saveEdit()}>
                 {t("assets.edit_save_version")}
               </StudioButton>
             ) : (
-              <StudioButton icon="publish" variant="primary" disabled={busy} onClick={() => void publishAsset()}>
-                {t("documents.publish")}
-              </StudioButton>
-            )}
-            {section === "metadaten" && (
-              <button type="button" disabled={busy} onClick={() => void remove()}>{t("common.delete")}</button>
+              <PublishActions
+                disabled={busy}
+                save={{
+                  label: t("common.save"),
+                  disabled: asset.locked,
+                  title: asset.locked ? t("assets.locked_hint") : undefined,
+                  onClick: () => void save(),
+                }}
+                publish={{ label: t("documents.publish"), onClick: () => void publishAsset() }}
+                menuLabel={t("documents.more_publish_actions")}
+              />
             )}
         </ActionFooter>
     </>}>
@@ -603,8 +607,6 @@ export function AssetTab({ assetId }: Props) {
               <span className="focus-dot" />
             </button>
           ) : null}
-          expandLabel={t("assets.download")}
-          collapseLabel={t("assets.download")}
           sections={[{
             key: "download",
             label: t("assets.download"),

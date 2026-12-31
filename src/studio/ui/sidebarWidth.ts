@@ -46,3 +46,6 @@ export class PanelWidth {
 
 export const settingsSidebarWidth = new PanelWidth("tonkago.sidebar-width", "--studio-sidebar-width", 272, 336, 1100, 0.65);
 export const treeWidth = new PanelWidth("tonkago.tree-width", "--studio-tree-width", 200, 288, 800, 0.4);
+
+/** On a narrow window the settings sidebar starts closed, the content comes first. */
+export const sidebarStartsOpen = () => window.innerWidth > 900;

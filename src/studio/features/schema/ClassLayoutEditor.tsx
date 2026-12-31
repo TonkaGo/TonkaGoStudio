@@ -503,7 +503,7 @@ export function ClassLayoutEditor({
               )}
               {onAllowInheritanceChange && (
                 <>
-                  <label>
+                  <label className="class-layout-check">
                     <StudioCheckbox
                       checked={allowInheritance ?? false}
                       disabled={inheritanceLocked}

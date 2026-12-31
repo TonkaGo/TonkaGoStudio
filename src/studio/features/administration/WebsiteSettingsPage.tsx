@@ -1,4 +1,3 @@
-import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { listSites, type DocumentSite } from "../../../api/documents";
@@ -8,9 +7,10 @@ import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { uiConfirmDelete } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
+import { GridFooterActions, GridRowAction } from "../../ui/EditableGridActions";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { useColumnProfile } from "../../ui/useColumnProfile";
-import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { listLanguages, type Language } from "../../../api/languages";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
@@ -234,8 +234,11 @@ export function WebsiteSettingsPage() {
 
   const profile = useColumnProfile("website-settings", allColumns);
 
+  const create = { label: t("website.new"), onClick: addDraft };
+
   return (
     <AdminWorkspace
+      create={create}
       extraActions={profile.control}
       meta={t("common.entries_count", { count: rows.length })}
       search={
@@ -250,23 +253,11 @@ export function WebsiteSettingsPage() {
       footerLabel={t("website.title")}
       footerInfo={
         <>
-          <StudioButton icon="add" onClick={addDraft}>
-            {t("website.new")}
-          </StudioButton>
           <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("website.drop_hint_footer")}</span>
         </>
       }
-      footerActions={
-        <>
-          {selectedRows.length > 0 && (
-            <StudioButton icon="delete" variant="danger" onClick={() => void removeRows(selectedRows)}>
-              {t("common.delete_selected", { count: selectedRows.length })}
-            </StudioButton>
-          )}
-          <span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>
-        </>
-      }
+      footerActions={<GridFooterActions selected={selectedRows.length} total={filtered.length} onDelete={() => void removeRows(selectedRows)} />}
     >
       <DataGrid
         ariaLabel={t("website.title")}
@@ -279,22 +270,10 @@ export function WebsiteSettingsPage() {
         focusRequest={focusRequest}
         rowClassName={(row) => (row.draft ? "is-draft" : undefined)}
         selection={{ selected, onChange: setSelected }}
-        empty={
-          <div className="studio-empty">
-            <Icon name="tune" aria-hidden />
-            <strong>{t("website.none")}</strong>
-            <StudioButton icon="add" variant="primary" onClick={addDraft}>
-              {t("website.new")}
-            </StudioButton>
-          </div>
-        }
-        rowActions={(row) =>
-          row.draft ? (
-            <StudioButton icon="close" variant="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)} />
-          ) : (
-            <StudioButton icon="delete" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])} />
-          )
-        }
+        empty={<EmptyState icon="tune" text={t("website.none")} create={create} />}
+        rowActions={(row) => (
+          <GridRowAction draft={row.draft} onDiscard={() => setDraft(null)} onDelete={() => void removeRows([row])} />
+        )}
       />
     </AdminWorkspace>
   );

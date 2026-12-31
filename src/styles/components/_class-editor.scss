@@ -292,7 +292,10 @@
   border-top: 1px solid var(--tonkago-color-border);
 }
 
+// Help text below the field name, never on the same line.
 .field-tooltip {
+  display: block;
+  margin-top: 0.15rem;
   color: var(--tonkago-color-text-muted);
   font-size: 0.8rem;
 }

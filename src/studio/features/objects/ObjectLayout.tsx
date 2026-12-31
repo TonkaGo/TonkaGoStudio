@@ -12,6 +12,7 @@ import { FieldInput } from "./FieldInput";
 import type { LocalizedData } from "./objectData";
 import { translateLayoutText } from "./objectFieldValues";
 import { InheritanceContext } from "./objectInheritance";
+import { StudioButton } from "../../ui/StudioButton";
 
 // --- field rendering helpers ---
 
@@ -170,7 +171,7 @@ function ObjectLayoutNode({
         </fieldset>
         {inheritance && own && wholeNull && (
           <div className="hint">
-            <button type="button" onClick={() => inheritance.reset(field, selectedLanguage)}>{t("objects.reset_inheritance")}</button>
+            <StudioButton onClick={() => inheritance.reset(field, selectedLanguage)}>{t("objects.reset_inheritance")}</StudioButton>
           </div>
         )}
         </>

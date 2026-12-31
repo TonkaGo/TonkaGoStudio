@@ -189,7 +189,7 @@ studio;documents.autosave_draft_offer;Existe un borrador guardado automáticamen
 studio;documents.autosave_draft_title;Borrador guardado automáticamente
 studio;documents.autosave_failed;Error en el guardado automático: {error}
 studio;documents.autosave_setting_invalid;El ajuste de AutoSave no es válido o no está disponible.
-studio;documents.body_publish_hint;"«El cuerpo se aplica al publicar; los documentos de correo no son públicos.»"
+studio;documents.body_publish_hint;"El cuerpo se aplica al publicar; los documentos de correo no son públicos."
 studio;documents.confirm_row_col_delete;¿Eliminar de verdad la fila o la columna y su contenido?
 studio;documents.content_settings;Ajustes de contenido
 studio;documents.device_desktop;Escritorio
@@ -209,7 +209,7 @@ studio;documents.email_settings;Ajustes de correo
 studio;documents.email_subject;Asunto
 studio;documents.email_template;Plantilla de correo
 studio;documents.email_to;Para
-studio;documents.folder_hint;"«Carpetas: agrupan documentos y enlaces; la navegación la muestra como grupo con sus hijos.»"
+studio;documents.folder_hint;"Carpetas: agrupan documentos y enlaces; la navegación la muestra como grupo con sus hijos."
 studio;documents.hide_navigation;Ocultar en la navegación
 studio;documents.hide_translation;Ocultar
 studio;documents.internal_link_hint;Los destinos de enlaces internos siguen los traslados y los renombrados mediante el ID guardado.
@@ -275,8 +275,6 @@ studio;documents.seo_description;Descripción SEO
 studio;documents.page_quality;Calidad de la página
 studio;documents.seo_title;Título SEO
 studio;documents.settings_aria;Ajustes de documento
-studio;documents.settings_collapse;Plegar ajustes de documento
-studio;documents.settings_expand;Desplegar ajustes de documento
 studio;documents.settings_saved_email_body;Ajustes guardados. El cuerpo de correo modificado solo se aplica al publicar.
 studio;documents.show_editables;Mostrar elementos editables
 studio;documents.show_translations;Mostrar traducciones
@@ -590,7 +588,7 @@ studio;objects.parent_folder;Carpeta padre
 studio;objects.provider_missing;La lista «{key}» no está definida.
 studio;objects.publish;Publicar
 studio;objects.published_column;Publicado
-studio;objects.published_suffix;· Publicado
+studio;objects.published_suffix;Publicado
 studio;objects.published_version;Publicado (versión {version}).
 studio;objects.quantity_unit;Unidad
 studio;objects.quantity_value;Valor
@@ -606,7 +604,7 @@ studio;objects.type_folder;Carpeta
 studio;objects.type_key_required;Elige tipo y nombre.
 studio;objects.type_label;Tipo de objeto
 studio;objects.type_object;Objeto
-studio;objects.unsaved_suffix;· Cambios sin guardar
+studio;objects.unsaved_suffix;Cambios sin guardar
 studio;objects.version_saved;Versión {version} guardada.
 studio;objects.withdrawn_version;Retirado (versión {version}).
 studio;plugins.landing_hint;Selecciona una entrada en la columna de la izquierda o crea una nueva allí.
@@ -660,25 +658,17 @@ studio;profile.username;Nombre de usuario
 studio;properties.created;Definición creada.
 studio;properties.default_value;Valor predeterminado
 studio;properties.delete_confirm;¿Eliminar la propiedad predefinida «{name}»?
-studio;properties.delete_row;Eliminar definición {name}
 studio;properties.deleted;Definición «{name}» eliminada.
+studio;properties.duplicate_key;La clave «{key}» ya existe. Introduzca otra.
 studio;properties.description;Descripción
-studio;properties.edit_definition;Editar definición
-studio;properties.for_all_elements;Todos los elementos
 studio;properties.for_assets;Assets
 studio;properties.for_documents;Documentos
-studio;properties.for_elements;Elementos
 studio;properties.for_objects;Objetos
 studio;properties.inheritable;Heredable
-studio;properties.inheritable_hint;Heredable (los hijos heredan la propiedad)
-studio;properties.inline_hint;Haz clic en una celda para editarla directamente: los cambios se guardan automáticamente.
-studio;properties.key_hint;Clave limpia para código: minúsculas, dígitos y guiones bajos
-studio;properties.key_label;Clave (identificador en el elemento)
 studio;properties.nav;Propiedades predefinidas
-studio;properties.new_definition;Nueva definición
 studio;properties.none_yet;Todavía no hay propiedades predefinidas.
-studio;properties.offered_for;Ofrecido para
-studio;properties.saved;Definición guardada.
+studio;properties.kinds_hint;Sin selección en Documentos, Assets y Objetos, una definición se aplica a todos.
+studio;properties.required_fields;El nombre y la clave no pueden estar vacíos.
 studio;properties.type_asset;Referencia de asset
 studio;properties.type_document;Referencia de documento
 studio;properties.type_number;Número
@@ -741,7 +731,7 @@ studio;roles.workspace_remove;Quitar área de trabajo
 studio;schedule.add;Programar
 studio;schedule.delete;Eliminar programación
 studio;schedule.executed_at; · ejecutado {time}
-studio;schedule.hint;"«El servidor ejecuta las acciones programadas cada 30 segundos; la hora se entiende del lado del servidor (UTC).»"
+studio;schedule.hint;"El servidor ejecuta las acciones programadas cada 30 segundos; la hora se entiende del lado del servidor (UTC)."
 studio;schedule.none;No hay acciones programadas.
 studio;schedule.pending; · pendiente
 studio;schedule.publish;Publicar
@@ -792,7 +782,7 @@ studio;schema.kinds_hint;Selecciona el tipo de elemento y despliégalo para sus 
 studio;schema.label_fallback;Etiqueta (fallback)
 studio;schema.label_key;Clave de traducción de la etiqueta
 studio;schema.layout_element;Elemento de diseño
-studio;schema.localized_hint;"«Multilingüe; el idioma se elige en el formulario de objeto.»"
+studio;schema.localized_hint;"Multilingüe; el idioma se elige en el formulario de objeto."
 studio;schema.localizedfields;Campos localizados
 studio;schema.navigation_aria;Navegación de clases
 studio;schema.new_kind;Nueva {kindLabel}
@@ -898,7 +888,7 @@ studio;settings.autosave;Guardar documentos automáticamente
 studio;settings.autosave_hint;El guardado automático se aplica a los editables de documentos y snippets y crea actualmente versiones de guardado.
 studio;settings.days;Días
 studio;settings.debug_mail;Direcciones de correo de depuración
-studio;settings.debug_mail_hint;"«Separadas por comas; todos los correos salientes, incluidos BCC y newsletter, solo llegan a estas direcciones. Una variable de entorno definida siempre tiene prioridad.»"
+studio;settings.debug_mail_hint;"Separadas por comas; todos los correos salientes, incluidos BCC y newsletter, solo llegan a estas direcciones. Una variable de entorno definida siempre tiene prioridad."
 studio;settings.debug_translations;Marcar traducciones
 studio;settings.debug_translations_hint;Los textos de traducción del sitio muestran su clave (salida de depuración).
 studio;settings.default_badge;Estándar
@@ -916,7 +906,7 @@ studio;settings.language_name_hint;Nombre (p. ej. Français)
 studio;settings.main_domain;Dominio principal
 studio;settings.mandatory_language;Idioma obligatorio
 studio;settings.no_default_site;No se encontró ningún sitio predeterminado.
-studio;settings.redirect_hint;"«Hasta ahora los dominios desconocidos muestran el documento predeterminada. El interruptor redirige las solicitudes GET (302) al dominio principal; el comportamiento anterior es el valor predeterminado.»"
+studio;settings.redirect_hint;"Hasta ahora los dominios desconocidos muestran el documento predeterminada. El interruptor redirige las solicitudes GET (302) al dominio principal; el comportamiento anterior es el valor predeterminado."
 studio;settings.redirect_unknown_domains;Redirigir los dominios desconocidos al dominio principal
 studio;settings.save_website;Guardar sitio web
 studio;settings.saved;Ajustes guardados.
@@ -933,7 +923,7 @@ studio;settings.source_env;Entorno (ENV)
 studio;settings.title;Ajustes del sistema
 studio;settings.tree_page_size;Entradas por página del árbol
 studio;settings.tree_page_size_hint;Carga de los árboles por páginas (10–100 entradas).
-studio;settings.versions_retention_hint;"«Las versiones más antiguas se depuran cada hora; las versiones más recientes, las versiones jóvenes y la última publicada quedan protegidas. Una variable de entorno definida (TONKAGO_VERSIONS_*) tiene prioridad.»"
+studio;settings.versions_retention_hint;"Las versiones más antiguas se depuran cada hora; las versiones más recientes, las versiones jóvenes y la última publicada quedan protegidas. Una variable de entorno definida (TONKAGO_VERSIONS_*) tiene prioridad."
 studio;tabs.close;Cerrar pestaña
 studio;tabs.close_all;Cerrar todas
 studio;tabs.close_bulk_alert;No cerradas (cambios sin guardar): {names}
@@ -944,6 +934,11 @@ studio;tabs.close_unchanged;Cerrar las sin cambios
 studio;tabs.dashboard;Panel de control
 studio;tabs.discard_close;Descartar cambios y cerrar
 studio;tabs.discard_close_confirm;«{key}» tiene cambios sin guardar. ¿Descartar y cerrar?
+studio;tabs.hidden;Mostrar pestañas ocultas
+studio;tabs.pin;Fijar pestaña
+studio;tabs.pin_full;Fijar pestaña (máximo {count})
+studio;tabs.unpin;Soltar pestaña
+studio;tabs.unpin_tab;Soltar {title}
 studio;tabs.locked_unsaved_hint;«{title}» tiene cambios sin guardar — guarda primero. La edición se puede descartar mediante el menú contextual.
 studio;tabs.unsaved_hint;Cambios sin guardar — guarda primero.
 studio;tags.create_child;Crear subtag para {name}
@@ -978,15 +973,13 @@ studio;thumbnails.keep_gif_animation;Conservar la animación GIF
 studio;thumbnails.keep_metadata;Conservar los metadatos
 studio;thumbnails.load_failed;No se pudieron cargar las miniaturas:
 studio;thumbnails.loading;Cargando las miniaturas …
-studio;thumbnails.media_hint;"«Elige una media query. “Estándar” es el fallback; las variantes pueden tener ajustes de procesamiento propios.»"
-studio;thumbnails.media_new;Nueva
+studio;thumbnails.media_hint;"Elige una media query. “Estándar” es el fallback; las variantes pueden tener ajustes de procesamiento propios."
 studio;thumbnails.media_syntax_hint;Admite max-width o min-width en px, em y rem.
 studio;thumbnails.nav;Configuraciones de miniaturas
-studio;thumbnails.new;Nueva configuración de miniaturas
+studio;thumbnails.new;Nueva miniatura
 studio;thumbnails.order;Orden
 studio;thumbnails.output_format;Formato de salida
 studio;thumbnails.own_processing;Procesamiento propio para esta variante
-studio;thumbnails.pick_transform;Seleccionar …
 studio;thumbnails.preset_mobile;Smartphone · hasta 600 px
 studio;thumbnails.preset_tablet;Tableta · hasta 900 px
 studio;thumbnails.quality;Calidad
@@ -1153,7 +1146,7 @@ studio;users.language;Idioma
 studio;users.nav;Administración de usuarios
 studio;users.new;Nuevo usuario
 studio;users.new_password_hint;Nueva contraseña (mín. 8 caracteres)
-studio;users.no_roles;"«No hay roles disponibles (Administración → Roles &amp; derechos).»"
+studio;users.no_roles;No hay roles disponibles (Administración → Roles & derechos).
 studio;users.password_min;La contraseña debe tener al menos 8 caracteres.
 studio;users.password_set;Contraseña establecida para {username}.
 studio;users.reset_password;Restablecer contraseña
@@ -1173,12 +1166,11 @@ studio;wysiwyg.styles_load_failed;No se pudieron cargar las hojas de estilo del 
 studio;wysiwyg.toolbar_invalid;La barra de herramientas WYSIWYG debe contener una lista de funciones válidas.
 studio;video_thumbnails.title;Miniaturas de vídeo
 studio;video_thumbnails.nav;Configuraciones de miniaturas de vídeo
-studio;video_thumbnails.new;Nueva configuración de miniatura de vídeo
+studio;video_thumbnails.new;Nueva miniatura de vídeo
 studio;video_thumbnails.created;"Configuración ""{name}"" creada."
 studio;video_thumbnails.saved;"Configuración ""{name}"" guardada."
 studio;video_thumbnails.select_hint;Selecciona una configuración a la izquierda o crea una nueva.
 studio;video_thumbnails.general_settings;Ajustes generales
-studio;video_thumbnails.renditions;Versiones (base + responsive)
 studio;video_thumbnails.hint;"El vídeo se transcodifica en segundo plano a los tamaños siguientes; el navegador elige la versión por media query."
 studio;video_thumbnails.output_format;Formato de salida
 studio;video_thumbnails.format_auto;Automático (MP4)
@@ -1190,14 +1182,11 @@ studio;video_thumbnails.mode_focus;Enfoque (recortar)
 studio;video_thumbnails.mode_stretch;Estirar
 studio;video_thumbnails.quality;Calidad
 studio;video_thumbnails.high_resolution;Alta resolución (densidad)
-studio;video_thumbnails.poster_format;Formato del póster
-studio;video_thumbnails.frame_time;Fotograma del póster (segundos)
 studio;video_thumbnails.responsive;Variantes responsive
 studio;video_thumbnails.preserve_color;Conservar perfil de color
 studio;video_thumbnails.preserve_metadata;Conservar metadatos
 studio;video_thumbnails.media;Media query
 studio;video_thumbnails.inherit_format;Heredar ({format})
-studio;video_thumbnails.preset_desktop;Escritorio
 studio;objects.path_column;Ruta
 studio;objects.folder_no_versions;Las carpetas no tienen versiones. Los objetos contenidos se listan arriba.
 studio;documents.folder_children;subdocumentos
@@ -1315,6 +1304,11 @@ studio;assets.version_kind_restore;Restauración
 studio;assets.version_kind_replace;Reemplazo
 studio;assets.version_kind_copy;Copia
 studio;assets.restore_version_confirm;¿Restaurar la versión {number} como nueva versión actual?
+studio;assets.original;Original
+studio;assets.original_hint;Los originales subidos tienen la calidad completa y nunca se eliminan automáticamente.
+studio;assets.original_restore;Restaurar el original
+studio;assets.original_delete;Eliminar el original
+studio;assets.original_delete_confirm;La versión {number} es un original subido. No se puede recuperar a partir de las versiones editadas. ¿Eliminar definitivamente?
 studio;error_boundary.title;Algo salió mal
 studio;error_boundary.message;Lo sentimos, algo salió mal. Inténtalo de nuevo.
 studio;error_boundary.retry;Reintentar
@@ -1446,14 +1440,13 @@ studio;selectoptions.import_done;Lista {name} importada.
 studio;selectoptions.select_hint;Elige una lista de la lista.
 studio;users.select_hint;Elige un usuario de la lista.
 studio;users.username_required;El nombre de usuario es obligatorio.
-studio;quantityvalues.select_hint;Elige una unidad de la lista.
 studio;selectoptions.source;Fuente de valores
 studio;selectoptions.source_fixed;Valores fijos
 studio;selectoptions.source_field;Campo visible
 studio;selectoptions.source_field_default;Clave del objeto
 studio;selectoptions.source_filter_field;Campo de filtro (opcional)
 studio;selectoptions.source_filter_contains;El filtro contiene (opcional)
-studio;selectoptions.source_hint;Los valores vienen de la clase seleccionada; se guarda el ID del objeto.
+studio;selectoptions.source_hint;"Los valores vienen de la clase seleccionada; se guarda el ID del objeto."
 studio;objects.export_title;Exportar objetos (CSV)
 studio;objects.export_run;Exportar
 studio;objects.export_done;Exportación creada.
@@ -1466,7 +1459,9 @@ studio;settings.recyclebin_keep_days;Papelera: días de conservación
 studio;settings.recyclebin_hint;Los elementos eliminados permanecen restaurables en la papelera durante este período y luego la limpieza horaria los elimina definitivamente. 0 = eliminar en la próxima pasada.
 studio;documents.controller;Controlador
 studio;documents.controller_default;Automático (según la plantilla)
-studio;documents.controller_hint;Opcional: qué controlador registrado gestiona este documento. Vacío usa el controlador de la plantilla.
+studio;documents.controller_hint;Opcional: el controlador aporta los datos de la página y decide qué plantilla la muestra.
+studio;documents.template_by_controller;El controlador muestra su propia plantilla: {template}. Esta selección vuelve a aplicarse sin controlador.
+studio;documents.controller_none;Este proyecto aún no tiene controladores propios. Se escriben en el código del proyecto.
 studio;documents.configuration;Configuración del documento
 studio;documents.template;Plantilla
 studio;documents.static_generator;Generador de páginas estáticas
@@ -1521,6 +1516,7 @@ studio;common.kind_object;Objeto
 studio;layout.admin_search;Buscar en administración
 studio;layout.nav_assets;Recursos
 studio;quantityvalues.duplicate_id;El ID «{id}» ya existe.
+studio;quantityvalues.id_invalid;El ID empieza con una letra y solo contiene letras sin acentos, cifras y guiones bajos, por ejemplo kg o m2.
 studio;recyclebin.purge_confirm;¿Eliminar definitivamente «{path}»? No se puede deshacer.
 studio;recyclebin.restored;«{path}» restaurado.
 studio;redirects.all_sites;Todos los sitios
@@ -1724,6 +1720,13 @@ studio;languages.name_hint;Nombre visible en el estudio y en los selectores de i
 studio;languages.active_hint;Los idiomas inactivos se ocultan en el editor y en el sitio web.
 studio;languages.default_hint;Se usa cuando ningún otro idioma coincide.
 studio;languages.mandatory_hint;Los campos obligatorios de los objetos deben rellenarse en este idioma.
+studio;files.at_most;máximo {size}
+studio;files.drop;Arrastra un archivo aquí o selecciónalo
+studio;files.only_one;Suelta solo un archivo.
+studio;files.remove;Quitar archivo
+studio;files.replace;Seleccionar otro archivo
+studio;files.too_large;«{name}» es demasiado grande ({size}). El límite es {max}.
+studio;files.wrong_type;«{name}» tiene otro tipo de archivo. Permitidos: {types}.
 studio;folder.filter_placeholder;Filtrar esta carpeta …
 studio;folder.overview;Vista general
 studio;folder.view_tiles;Mosaico
@@ -1779,7 +1782,7 @@ studio;website.missing_element;no encontrado
 studio;assets.versions;Versiones
 studio;assets.storage_total;Almacenamiento total
 studio;assets.storage_columns;Columnas de almacenamiento
-studio;assets.storage_hint;Total = todas las versiones, renditions de vídeo y miniaturas; en carpetas, la suma de todos los archivos
+studio;assets.storage_hint;"Total = todas las versiones, renditions de vídeo y miniaturas; en carpetas, la suma de todos los archivos"
 studio;grid.columns;Columnas
 studio;grid.columns_title;Personalizar columnas
 studio;grid.columns_hint;Elige las columnas de esta tabla y su orden. La selección se guarda en tu perfil.
@@ -1960,6 +1963,8 @@ studio;documents.ai_theme_download;Descargar archivo
 studio;documents.ai_panel_modes;Modo de IA
 studio;documents.ai_builder_request;Solicitud
 studio;common.sidebar_resize;Arrastrar para cambiar el ancho (doble clic: ancho predeterminado)
+studio;common.sidebar_collapse;Contraer la barra lateral
+studio;common.sidebar_expand;Expandir la barra lateral
 studio;documents.ai_history_loading;Cargando historial …
 studio;documents.email_cc;CC
 studio;documents.email_bcc;CCO
@@ -2089,7 +2094,6 @@ studio;eventlog.message.security.twofa_email;Inicio con código por correo cambi
 studio;eventlog.message.security.passkey_add;Clave de acceso añadida
 studio;eventlog.message.security.passkey_delete;Clave de acceso eliminada
 studio;roles.global_rights_hint;Las clases y los idiomas pertenecen a toda la instalación. La selección de sitios no limita los permisos para gestionarlos.
-studio;redirects.new_simple;Redirección
 studio;redirects.mode_expert;Modo experto
 studio;redirects.mode_simple;Modo simple
 studio;redirects.search_placeholder;Buscar
@@ -2114,7 +2118,6 @@ studio;redirects.imported;{imported} importadas, {skipped} omitidas.
 studio;schema.nothing_available;Todavía no hay nada disponible.
 studio;schema.include_selectoptions;Incluir las listas de opciones de selección de las clases elegidas
 studio;schema.include_quantityvalues;Incluir valores de cantidad
-studio;schema.drop_file;Suelte aquí el archivo del paquete o haga clic para examinar
 studio;schema.bundle_content;Contenido del paquete
 studio;schema.confirm_data_loss;Las clases existentes pueden perder datos (campos eliminados en el paquete): confirme la sobrescritura
 studio;schema.import_done;Paquete importado.
@@ -2244,6 +2247,14 @@ studio;translation_status.confirmed;{path} está marcada como actualizada.
 studio;translation_status.this_page;Esta página
 studio;translation_status.truncated;Solo se muestran las primeras {count} entradas.
 studio;translation_status.none;No hay traducciones pendientes
+studio;translation_status.hint;Muestra qué páginas están vinculadas como traducciones y dónde falta una traducción o está obsoleta.
+studio;translation_status.drop_hint;Arrastra una página aquí o selecciónala
+studio;translation_status.pick;Seleccionar la traducción {language} de {source}
+studio;translation_status.linked;La traducción está vinculada a {path}.
+studio;translation_status.unlinked;{path} ya no está vinculada.
+studio;translation_status.unlink_confirm;¿Eliminar el vínculo entre {source} y {path}? Ambas páginas se conservan.
+studio;translation_status.wrong_language;{path} tiene el idioma {language}. Aquí falta una página en {wanted}.
+studio;translation_status.already_linked;{path} ya pertenece a otra página. Elimina primero ese vínculo.
 studio;assets.suggest_loading;Describiendo la imagen …
 studio;assets.suggest_none;No hay sugerencias nuevas para esta imagen.
 studio;assets.suggest_replaces;Reemplaza: {text}
@@ -2360,7 +2371,6 @@ studio;thumbnails.transform_sharpen;Enfocar
 studio;thumbnails.transform_contain;Contener
 studio;thumbnails.transform_crop;Recortar
 studio;thumbnails.transformations;Transformaciones
-studio;video_thumbnails.renditions_label;Resoluciones de vídeo
 studio;tree.folder_create_failed;No se pudo crear la carpeta «{name}».
 studio;objects.no_group;Sin grupo
 studio;address.postal_box_line;Apartado {number}
@@ -2456,3 +2466,12 @@ studio;updates.title;Actualización disponible
 studio;updates.security;Actualización de seguridad disponible
 studio;updates.security_mark;Seguridad
 studio;updates.hint;La actualización se instala en el proyecto con el comando «{command}».
+studio;thumbnails.variant;Variante
+studio;thumbnails.variant_remove;Eliminar variante
+studio;thumbnails.preset_desktop;Escritorio · desde 1200 px
+studio;video_thumbnails.advanced_options;Opciones avanzadas de vídeo
+studio;video_thumbnails.size;Tamaño
+studio;video_thumbnails.poster;Imagen de vista previa
+studio;video_thumbnails.poster_type;Formato
+studio;video_thumbnails.poster_time;Momento (segundos)
+studio;properties.new;Nueva propiedad

@@ -72,8 +72,8 @@ export function LinkEditModal({ values, onSelectInternal, onApply, onClose }: Pr
   return (
     <Modal title={t("link.edit_title")} onClose={onClose} className="brick-settings-modal" dismissOnBackdrop={false} footer={
       <>
-        <button type="button" onClick={() => onApply({ ...emptyLink })}>{t("link.clear")}</button>
-        <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+        <StudioButton onClick={() => onApply({ ...emptyLink })}>{t("link.clear")}</StudioButton>
+        <StudioButton onClick={onClose}>{t("common.cancel")}</StudioButton>
         <StudioButton variant="primary" disabled={draft.target.trim() !== "" && !isValidLinkTarget(draft.target)} onClick={() => {
           if (!isValidLinkTarget(draft.target)) {
             pushErrorToast(t("documents.invalid_value", { name: t("common.path") }));

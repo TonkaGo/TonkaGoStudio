@@ -401,7 +401,7 @@ export function ImageEditableModal({ assetId, thumbnail = "", mode: initialMode,
       footer={
         <>
           <span className="image-feature-footer-hint">{t("image.keys_hint")}</span>
-          <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+          <StudioButton onClick={onClose}>{t("common.cancel")}</StudioButton>
           <StudioButton variant="primary" disabled={!!error || !asset || previewFailed} onClick={handleApply}>{t("common.apply")}</StudioButton>
         </>
       }

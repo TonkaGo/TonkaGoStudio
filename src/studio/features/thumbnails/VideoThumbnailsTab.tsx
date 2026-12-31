@@ -2,15 +2,16 @@ import { StudioButton } from "../../ui/StudioButton";
 import { StudioCheckbox, StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { useT } from "../../i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { apiFetch, apiJson } from "../../../api/client";
 import { useAuthStore } from "../../auth/authStore";
 import { notifyTreeChanged } from "../../tree/SidebarSection";
 import { messageOf } from "../../shared/messages";
 import { uiConfirmDelete } from "../../ui/dialogs";
+import { MAX_VARIANTS, SettingsBox, VariantHeader, VariantTabs, variantIcon, variantLabel } from "./ThumbnailParts";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
-import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
+import type { SectionNavItem } from "../../ui/SectionSubnav";
 import { SettingsWorkspace, useSettingsTabs } from "../../ui/SettingsWorkspace";
 import { Icon } from "../../ui/Icon";
 
@@ -205,6 +206,14 @@ export function VideoThumbnailsTab({ configRef }: Props) {
   );
 }
 
+// Half of the standard size. A variant needs both sides; an automatic side
+// of the standard output is filled in as 16:9.
+export function variantSize(width: number, height: number): { width: number; height: number } {
+  const fullWidth = width || Math.round((height || 720) * 16 / 9);
+  const fullHeight = height || Math.round(fullWidth * 9 / 16);
+  return { width: Math.max(1, Math.round(fullWidth / 2)), height: Math.max(1, Math.round(fullHeight / 2)) };
+}
+
 function VideoConfigForm({
   config,
   busy,
@@ -221,14 +230,16 @@ function VideoConfigForm({
   hideActions?: boolean;
 }) {
   const t = useT();
-  const variants = config.responsive && config.responsive_variants ? config.responsive_variants : [];
+  const stored = config.responsive_variants ?? [];
+  const variants = config.responsive ? stored : [];
+  const panelId = `video-thumbnail-panel-${useId().replace(/:/g, "")}`;
   const [activeTab, setActiveTab] = useState("standard");
   const mediaTabs: SectionNavItem[] = [
     { key: "standard", label: t("thumbnails.standard"), icon: "movie" },
     ...variants.map((variant, index) => ({
       key: `variant-${index}`,
-      label: variant.media.includes("600px") ? t("thumbnails.preset_mobile") : variant.media.includes("900px") ? t("thumbnails.preset_tablet") : variant.media || `#${index + 1}`,
-      icon: "smartphone" as const,
+      label: variantLabel(t, variant.media, index),
+      icon: variantIcon(variant.media),
     })),
   ];
 
@@ -242,12 +253,24 @@ function VideoConfigForm({
     onChange({ responsive_variants: variants.map((variant, i) => (i === index ? { ...variant, ...patch } : variant)) });
   };
 
+  const moveVariant = (index: number, direction: number) => {
+    const target = index + direction;
+    if (target < 0 || target >= variants.length) return;
+    const next = [...variants];
+    [next[index], next[target]] = [next[target], next[index]];
+    onChange({ responsive_variants: next });
+    setActiveTab(`variant-${target}`);
+  };
+
+  // Adding a variant turns responsive variants on and keeps the stored ones.
   const addVariant = (media: string) => {
-    if (variants.length >= 10 || variants.some((variant) => variant.media === media)) return;
+    const existing = stored.findIndex((variant) => variant.media === media);
+    if (existing < 0 && stored.length >= MAX_VARIANTS) return;
     onChange({
-      responsive_variants: [...variants, { media, width: Math.round(config.width / 2), height: Math.round(config.height / 2) }],
+      responsive: true,
+      responsive_variants: existing < 0 ? [...stored, { media, ...variantSize(config.width, config.height) }] : stored,
     });
-    setActiveTab(`variant-${variants.length}`);
+    setActiveTab(`variant-${existing < 0 ? stored.length : existing}`);
   };
 
   const removeVariant = (index: number) => {
@@ -279,50 +302,53 @@ function VideoConfigForm({
         <label>{t("thumbnails.description")}
           <StudioTextarea value={config.description ?? ""} onChange={(event) => onChange({ description: event.target.value })} />
         </label>
+        <fieldset className="thumbnail-advanced-options">
+          <legend>{t("video_thumbnails.advanced_options")}</legend>
+          <div className="thumbnail-config-grid">
+            <label>{t("video_thumbnails.quality")}
+              <StudioInput type="number" min={1} max={100} value={config.quality} onChange={(event) => onChange({ quality: Number(event.target.value) })} />
+            </label>
+            <label>{t("video_thumbnails.high_resolution")}
+              <StudioSelect value={String(config.high_resolution)} onChange={(selectedValue) => onChange({ high_resolution: Number(selectedValue) })}
+                options={[
+                  { value: "1", label: "1x" },
+                  { value: "1.5", label: "1.5x" },
+                  { value: "2", label: "2x" },
+                ]}
+              />
+            </label>
+          </div>
+          <div className="thumbnail-checkbox-grid">
+            <label><StudioCheckbox checked={config.responsive} onChange={(event) => onChange({ responsive: event.target.checked })} />
+              {t("video_thumbnails.responsive")}</label>
+            <label><StudioCheckbox checked={config.preserve_color} onChange={(event) => onChange({ preserve_color: event.target.checked })} />
+              {t("video_thumbnails.preserve_color")}</label>
+            <label><StudioCheckbox checked={config.preserve_metadata} onChange={(event) => onChange({ preserve_metadata: event.target.checked })} />
+              {t("video_thumbnails.preserve_metadata")}</label>
+          </div>
+        </fieldset>
       </fieldset>
 
       <fieldset className="thumbnail-responsive">
-        <legend>{t("video_thumbnails.renditions")}</legend>
+        <legend>{t("thumbnails.responsive_variants")}</legend>
         <p className="hint">{t("video_thumbnails.hint")}</p>
-        <div className="thumbnail-media-tabbar">
-          <SectionSubnav items={mediaTabs} activeKey={activeTab} onSelect={setActiveTab} ariaLabel={t("video_thumbnails.renditions_label")} />
-          <div className="thumbnail-responsive-add">
-            <select
-              aria-label={t("thumbnails.add_variant")}
-              value=""
-              disabled={variants.length >= 10}
-              onChange={(event) => {
-                const preset = event.target.value;
-                if (preset === "mobile") addVariant("(max-width: 600px)");
-                if (preset === "tablet") addVariant("(max-width: 900px)");
-                if (preset === "desktop") addVariant("(min-width: 1200px)");
-                if (preset === "custom") {
-                  let breakpoint = 480;
-                  while (variants.some((variant) => variant.media === `(max-width: ${breakpoint}px)`)) breakpoint += 100;
-                  addVariant(`(max-width: ${breakpoint}px)`);
-                }
-              }}
-            >
-              <option value="">{t("thumbnails.media_new")}</option>
-              <option value="mobile" disabled={variants.some((variant) => variant.media === "(max-width: 600px)")}>{t("thumbnails.preset_mobile")}</option>
-              <option value="tablet" disabled={variants.some((variant) => variant.media === "(max-width: 900px)")}>{t("thumbnails.preset_tablet")}</option>
-              <option value="desktop">{t("video_thumbnails.preset_desktop")}</option>
-              <option value="custom">{t("thumbnails.custom")}</option>
-            </select>
-            <span className="thumbnail-responsive-count">{variants.length}/10</span>
-          </div>
-        </div>
-
+        <VariantTabs items={mediaTabs} active={activeTab} onSelect={setActiveTab} panelId={panelId}
+          used={variants.map((variant) => variant.media)} onAdd={addVariant} />
+        <div id={panelId} className="thumbnail-media-tabpanel" role="tabpanel" aria-labelledby={`${panelId}-tab-${activeIndex + 1}`} tabIndex={0}>
         {activeIndex >= 0 && variants[activeIndex] ? (
           <VariantPanel
             variant={variants[activeIndex]}
+            index={activeIndex}
+            count={variants.length}
             base={config}
+            onMove={(direction) => moveVariant(activeIndex, direction)}
             onChange={(patch) => updateVariant(activeIndex, patch)}
             onRemove={() => removeVariant(activeIndex)}
           />
         ) : (
           <BasePanel config={config} onChange={onChange} />
         )}
+        </div>
       </fieldset>
 
       {!hideActions && (
@@ -336,16 +362,18 @@ function VideoConfigForm({
   );
 }
 
-function BasePanel({ config, onChange }: { config: VideoConfigRow; onChange: (patch: Partial<VideoConfigRow>) => void }) {
+type Patch<T> = (patch: Partial<T>) => void;
+
+function BasePanel({ config, onChange }: { config: VideoConfigRow; onChange: Patch<VideoConfigRow> }) {
   const t = useT();
   return (
     <div className="thumbnail-media-settings">
-      <div className="thumbnail-config-grid">
+      <SettingsBox title={t("video_thumbnails.size")} icon="aspect_ratio">
         <label>{t("video_thumbnails.width")}
-          <StudioInput type="number" min={0} value={config.width} onChange={(event) => onChange({ width: Number(event.target.value) })} />
+          <StudioInput type="number" min={0} max={3840} value={config.width} onChange={(event) => onChange({ width: Number(event.target.value) })} />
         </label>
         <label>{t("video_thumbnails.height")}
-          <StudioInput type="number" min={0} value={config.height} onChange={(event) => onChange({ height: Number(event.target.value) })} />
+          <StudioInput type="number" min={0} max={2160} value={config.height} onChange={(event) => onChange({ height: Number(event.target.value) })} />
         </label>
         <label>{t("video_thumbnails.mode")}
           <StudioSelect value={config.mode} onChange={(selectedValue) => onChange({ mode: selectedValue })}
@@ -356,19 +384,9 @@ function BasePanel({ config, onChange }: { config: VideoConfigRow; onChange: (pa
             ]}
           />
         </label>
-        <label>{t("video_thumbnails.quality")}
-          <StudioInput type="number" min={1} max={100} value={config.quality} onChange={(event) => onChange({ quality: Number(event.target.value) })} />
-        </label>
-        <label>{t("video_thumbnails.high_resolution")}
-          <StudioSelect value={String(config.high_resolution)} onChange={(selectedValue) => onChange({ high_resolution: Number(selectedValue) })}
-            options={[
-              { value: "1", label: "1x" },
-              { value: "1.5", label: "1.5x" },
-              { value: "2", label: "2x" },
-            ]}
-          />
-        </label>
-        <label>{t("video_thumbnails.poster_format")}
+      </SettingsBox>
+      <SettingsBox title={t("video_thumbnails.poster")} icon="image">
+        <label>{t("video_thumbnails.poster_type")}
           <StudioSelect value={config.poster_format} onChange={(selectedValue) => onChange({ poster_format: selectedValue })}
             options={[
               { value: "jpeg", label: "JPEG" },
@@ -378,46 +396,34 @@ function BasePanel({ config, onChange }: { config: VideoConfigRow; onChange: (pa
             ]}
           />
         </label>
-        <label>{t("video_thumbnails.frame_time")}
+        <label>{t("video_thumbnails.poster_time")}
           <StudioInput type="number" min={0} step="0.1" value={config.frame_time} onChange={(event) => onChange({ frame_time: Number(event.target.value) })} />
         </label>
-        <label>
-          <StudioCheckbox checked={config.responsive} onChange={(event) => onChange({ responsive: event.target.checked })} /> {t("video_thumbnails.responsive")}
-        </label>
-        <label>
-          <StudioCheckbox checked={config.preserve_color} onChange={(event) => onChange({ preserve_color: event.target.checked })} /> {t("video_thumbnails.preserve_color")}
-        </label>
-        <label>
-          <StudioCheckbox checked={config.preserve_metadata} onChange={(event) => onChange({ preserve_metadata: event.target.checked })} /> {t("video_thumbnails.preserve_metadata")}
-        </label>
-      </div>
+      </SettingsBox>
     </div>
   );
 }
 
-function VariantPanel({
-  variant,
-  base,
-  onChange,
-  onRemove,
-}: {
+function VariantPanel({ variant, index, count, base, onChange, onMove, onRemove }: {
   variant: VideoVariantRow;
+  index: number;
+  count: number;
   base: VideoConfigRow;
-  onChange: (patch: Partial<VideoVariantRow>) => void;
+  onChange: Patch<VideoVariantRow>;
+  onMove: (direction: number) => void;
   onRemove: () => void;
 }) {
   const t = useT();
   return (
     <div className="thumbnail-media-settings">
-      <div className="thumbnail-config-grid">
-        <label>{t("video_thumbnails.media")}
-          <StudioInput value={variant.media} onChange={(event) => onChange({ media: event.target.value })} />
-        </label>
+      <VariantHeader media={variant.media} index={index} count={count}
+        onMedia={(media) => onChange({ media })} onMove={onMove} onRemove={onRemove} />
+      <SettingsBox title={t("video_thumbnails.size")} icon="aspect_ratio">
         <label>{t("video_thumbnails.width")}
-          <StudioInput type="number" min={1} value={variant.width} onChange={(event) => onChange({ width: Number(event.target.value) })} />
+          <StudioInput type="number" min={1} max={3840} value={variant.width} onChange={(event) => onChange({ width: Number(event.target.value) })} />
         </label>
         <label>{t("video_thumbnails.height")}
-          <StudioInput type="number" min={1} value={variant.height} onChange={(event) => onChange({ height: Number(event.target.value) })} />
+          <StudioInput type="number" min={1} max={2160} value={variant.height} onChange={(event) => onChange({ height: Number(event.target.value) })} />
         </label>
         <label>{t("video_thumbnails.output_format")}
           <StudioSelect value={variant.format ?? ""} onChange={(selectedValue) => onChange({ format: selectedValue || undefined })}
@@ -429,15 +435,16 @@ function VariantPanel({
           />
         </label>
         <label>{t("video_thumbnails.quality")}
-          <StudioInput type="number" min={0} max={100} value={variant.quality ?? 0} onChange={(event) => onChange({ quality: Number(event.target.value) || undefined })} />
+          <StudioInput type="number" min={1} max={100} value={variant.quality || ""} placeholder={String(base.quality)}
+            onChange={(event) => onChange({ quality: Number(event.target.value) || undefined })} />
         </label>
-        <label>{t("video_thumbnails.frame_time")}
-          <StudioInput type="number" min={0} step="0.1" value={variant.frame_time ?? ""} onChange={(event) => onChange({ frame_time: event.target.value === "" ? undefined : Number(event.target.value) })} />
+      </SettingsBox>
+      <SettingsBox title={t("video_thumbnails.poster")} icon="image">
+        <label>{t("video_thumbnails.poster_time")}
+          <StudioInput type="number" min={0} step="0.1" value={variant.frame_time ?? ""} placeholder={String(base.frame_time)}
+            onChange={(event) => onChange({ frame_time: event.target.value === "" ? undefined : Number(event.target.value) })} />
         </label>
-      </div>
-      <div className="actions">
-        <button type="button" onClick={onRemove}>{t("common.delete")}</button>
-      </div>
+      </SettingsBox>
     </div>
   );
 }

@@ -16,8 +16,8 @@
     justify-content: space-between;
     gap: var(--tonkago-space-2);
     width: 100%;
-    min-height: 1.9rem;
-    padding: 0.25rem 0.5rem;
+    min-height: var(--tonkago-control-height);
+    padding: 0.25rem 0.55rem;
     border: 1px solid var(--tonkago-color-border);
     border-radius: var(--tonkago-radius-md);
     background: var(--tonkago-color-surface);
