@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 2026.12.2
 
 - The tabs of documents, assets and objects always show the key of the element. Before, some showed only the ID, for example after a click on a link or a search result. The ID and the path appear when you point at the tab.
 
