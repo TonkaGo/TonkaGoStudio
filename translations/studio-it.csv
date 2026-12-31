@@ -1302,6 +1302,11 @@ studio;assets.version_kind_restore;Ripristino
 studio;assets.version_kind_replace;Sostituzione
 studio;assets.version_kind_copy;Copia
 studio;assets.restore_version_confirm;Ripristinare la versione {number} come nuova versione corrente?
+studio;assets.original;Originale
+studio;assets.original_hint;Gli originali caricati hanno la qualità completa e non vengono mai eliminati automaticamente.
+studio;assets.original_restore;Ripristina l'originale
+studio;assets.original_delete;Elimina l'originale
+studio;assets.original_delete_confirm;La versione {number} è un originale caricato. Non può essere recuperato dalle versioni modificate. Eliminare definitivamente?
 studio;error_boundary.title;Si è verificato un errore
 studio;error_boundary.message;Spiacenti, qualcosa è andato storto. Riprova.
 studio;error_boundary.retry;Riprova

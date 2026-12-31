@@ -1315,6 +1315,11 @@ studio;assets.version_kind_restore;Wiederherstellung
 studio;assets.version_kind_replace;Ersetzung
 studio;assets.version_kind_copy;Kopie
 studio;assets.restore_version_confirm;Version {number} als neue aktuelle Version wiederherstellen?
+studio;assets.original;Original
+studio;assets.original_hint;Hochgeladene Originale haben die volle Qualität und werden nie automatisch gelöscht.
+studio;assets.original_restore;Original wiederherstellen
+studio;assets.original_delete;Original löschen
+studio;assets.original_delete_confirm;Version {number} ist ein hochgeladenes Original. Aus bearbeiteten Fassungen lässt es sich nicht wiederherstellen. Endgültig löschen?
 studio;error_boundary.title;Ein Fehler ist aufgetreten
 studio;error_boundary.message;Entschuldigung, etwas ist schiefgelaufen. Bitte versuche es erneut.
 studio;error_boundary.retry;Erneut versuchen

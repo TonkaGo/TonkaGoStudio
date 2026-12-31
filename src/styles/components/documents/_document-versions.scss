@@ -124,6 +124,13 @@
   font-weight: 600;
 }
 
+.document-version-original {
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
+  font-weight: 600;
+}
+
 .document-version-actions {
   display: flex;
   flex-wrap: wrap;

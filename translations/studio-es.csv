@@ -1315,6 +1315,11 @@ studio;assets.version_kind_restore;Restauración
 studio;assets.version_kind_replace;Reemplazo
 studio;assets.version_kind_copy;Copia
 studio;assets.restore_version_confirm;¿Restaurar la versión {number} como nueva versión actual?
+studio;assets.original;Original
+studio;assets.original_hint;Los originales subidos tienen la calidad completa y nunca se eliminan automáticamente.
+studio;assets.original_restore;Restaurar el original
+studio;assets.original_delete;Eliminar el original
+studio;assets.original_delete_confirm;La versión {number} es un original subido. No se puede recuperar a partir de las versiones editadas. ¿Eliminar definitivamente?
 studio;error_boundary.title;Algo salió mal
 studio;error_boundary.message;Lo sentimos, algo salió mal. Inténtalo de nuevo.
 studio;error_boundary.retry;Reintentar

@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- The version history of a file marks uploaded **originals** with a lock: the first upload and every new version uploaded later. Restore one like any other version; deleting it needs an extra confirmation. Needs Core 2026.12.6.
+- The explanations in the cards of a role have the same margin as the checkboxes.
+
 ## 2026.12.3
 
 - **System health** moved from the settings to the dashboard. For administrators it shows the installed versions of the core, the Studio and all bundles and whether each one is current. The versions of core and Studio need Core 2026.12.5.

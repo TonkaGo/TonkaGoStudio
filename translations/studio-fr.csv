@@ -1315,6 +1315,11 @@ studio;assets.version_kind_restore;Restauration
 studio;assets.version_kind_replace;Remplacement
 studio;assets.version_kind_copy;Copie
 studio;assets.restore_version_confirm;Restaurer la version {number} comme nouvelle version actuelle ?
+studio;assets.original;Original
+studio;assets.original_hint;Les originaux téléversés ont la qualité maximale et ne sont jamais supprimés automatiquement.
+studio;assets.original_restore;Restaurer l'original
+studio;assets.original_delete;Supprimer l'original
+studio;assets.original_delete_confirm;La version {number} est un original téléversé. Il ne peut pas être récupéré à partir des versions modifiées. Supprimer définitivement ?
 studio;error_boundary.title;Une erreur est survenue
 studio;error_boundary.message;Désolé, quelque chose s'est mal passé. Veuillez réessayer.
 studio;error_boundary.retry;Réessayer
