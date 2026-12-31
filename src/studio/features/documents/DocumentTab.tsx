@@ -50,6 +50,7 @@ import { registerDiscard } from "../../workspace/discardTabChanges";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useTabPanel } from "../../workspace/useTabPanel";
+import { useTabTitle } from "../../workspace/useTabTitle";
 import { BrickPalette } from "./BrickPalette";
 import { ContentChecks } from "./ContentChecks";
 import { DocumentFolderView } from "./DocumentFolderView";
@@ -149,6 +150,7 @@ export function DocumentTab({ documentId }: Props) {
   const notifySuccess = useCallback((message: string) => pushToast(message, "success"), [pushToast]);
 
   const [document, setDocument] = useState<Document | null>(null);
+  useTabTitle("document", documentId, document?.id === documentId ? document.path : undefined);
   const [activePanel, setActivePanel] = useTabPanel<DocumentPanel>("document", documentId, "edit");
   // Toast anchor: while this document editor is visible, the global
   // ToastStack portals into the edit area (lower corner above the

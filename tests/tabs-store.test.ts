@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { moveTab, useTabsStore, type StudioTab } from "../src/studio/workspace/tabsStore";
+import { moveTab, tabName, useTabsStore, type StudioTab } from "../src/studio/workspace/tabsStore";
 
 const tab = (key: string): StudioTab => ({ key, kind: "settings", title: key, ref: 0, dirty: false });
 
@@ -56,4 +56,26 @@ test("reopening the dashboard preserves unsaved tabs and focuses a single dashbo
   } finally {
     useTabsStore.setState(original);
   }
+});
+
+describe("tab names", () => {
+  test("a loaded element shows its key, never only its ID", () => {
+    const store = useTabsStore.getState();
+    const title = () => useTabsStore.getState().tabs.find((tab) => tab.key === "asset:3")!;
+    store.openTab({ kind: "asset", ref: 3, title: "Asset 3" });
+    expect(tabName(title())).toBe("Asset 3");
+    store.setTitle("asset:3", "/photos/sea.jpg");
+    expect(tabName(title())).toBe("sea.jpg");
+    // A link that knows only the ID must not take the name away.
+    store.openTab({ kind: "asset", ref: 3, title: "ID 3" });
+    expect(title().title).toBe("/photos/sea.jpg");
+    // A new path replaces the old one.
+    store.openTab({ kind: "asset", ref: 3, title: "/archive/sea.jpg" });
+    expect(title().title).toBe("/archive/sea.jpg");
+    store.forceClose("asset:3");
+  });
+  test("the start page and other tabs keep their title", () => {
+    expect(tabName({ kind: "document", title: "/" })).toBe("/");
+    expect(tabName({ kind: "class", title: "A/B" })).toBe("A/B");
+  });
 });

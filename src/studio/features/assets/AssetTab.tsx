@@ -22,6 +22,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabPanel } from "../../workspace/useTabPanel";
+import { useTabTitle } from "../../workspace/useTabTitle";
 import { messageOf } from "../../shared/messages";
 import { deleteAssetWithForcePrompt } from "../../shared/deleteWithForce";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
@@ -81,6 +82,7 @@ export function AssetTab({ assetId }: Props) {
   const locateInTree = () => locateElement("asset", assetId);
 
   const [asset, setAsset] = useState<Asset | null>(null);
+  useTabTitle("asset", assetId, asset?.id === assetId ? asset.path : undefined);
   const [versions, setVersions] = useState<AssetVersionRow[]>([]);
   const [section, setSection] = useTabPanel<Section>("asset", assetId, "vorschau");
   useEffect(() => {

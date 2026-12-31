@@ -31,6 +31,7 @@ import { useEditLock } from "../../useEditLock";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useTabPanel } from "../../workspace/useTabPanel";
+import { useTabTitle } from "../../workspace/useTabTitle";
 import { ObjectVersionsPanel } from "../versions/VersionHistoryPanel";
 import { ObjectCompleteness } from "./ObjectCompleteness";
 import { ObjectGridTab } from "./ObjectGridTab";
@@ -106,6 +107,7 @@ export function ObjectTab({ objectId }: Props) {
   // Folder view: host element of the action footer below the panel.
   const [folderFooterHost, setFolderFooterHost] = useState<HTMLElement | null>(null);
   const [detail, setDetail] = useState<ObjectDetail | null>(null);
+  useTabTitle("object", objectId, detail?.object.id === objectId ? detail.object.path : undefined);
   const [folders, setFolders] = useState<{ id: number; path: string }[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
   const [collections, setCollections] = useState<FieldCollection[]>([]);
