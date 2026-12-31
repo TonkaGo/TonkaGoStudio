@@ -1,5 +1,11 @@
 # Changes
 
+## 2026.12.6
+
+- The menu of a tab has icons and starts with **Close tab**, followed by **Pin tab**.
+- A menu opened with the mouse selects no entry and shows no frame. Opened by keyboard, the first entry is selected as before.
+- Menus without icons have no empty space in front.
+
 ## 2026.12.5
 
 - **Unpublish** is in the context menu of an object, in the navigation and in the object list, like for pages. Changes saved since the last publication stay as a draft, and an open editor follows.

@@ -176,22 +176,25 @@ export function WorkspaceTabs() {
     const titles = new Map(tabs.map((tab) => [tab.key, tab.title]));
     const dirty = tabs.find((tab) => tab.key === key)?.dirty ?? false;
     const items: MenuItem[] = [
+      { label: t("tabs.close"), icon: "close", action: () => void closeGuard(titles.get(key) ?? "", dirty, key) },
       {
+        icon: pinned ? "keep_off" : "push_pin",
         label: pinned ? t("tabs.unpin") : full ? t("tabs.pin_full", { count: MAX_PINNED_TABS }) : t("tabs.pin"),
         disabled: full,
         action: () => setPinned(key, !pinned),
       },
       { label: "", separator: true },
-      { label: t("tabs.close"), action: () => void closeGuard(titles.get(key) ?? "", dirty, key) },
-      { label: t("tabs.close_others"), action: () => void closeBulk(titles, others) },
+      { label: t("tabs.close_others"), icon: "tab_close", action: () => void closeBulk(titles, others) },
       {
+        icon: "playlist_remove",
         label: t("tabs.close_unchanged"),
         action: () => void closeBulk(titles, closable.filter((tab) => !tab.dirty).map((tab) => tab.key)),
       },
-      { label: t("tabs.close_all"), action: () => void closeBulk(titles, closable.map((tab) => tab.key)) },
+      { label: t("tabs.close_all"), icon: "clear_all", action: () => void closeBulk(titles, closable.map((tab) => tab.key)) },
     ];
     if (dirty) {
       items.push({
+        icon: "delete",
         label: t("tabs.discard_close"),
         danger: true,
         action: () => void closeGuard(titles.get(key) ?? "", true, key),

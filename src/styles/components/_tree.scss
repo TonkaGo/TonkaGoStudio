@@ -233,6 +233,12 @@
     }
   }
 
+  // A list without any icon needs no empty column in front.
+  &:not(:has(.menu-item-icon:not(:empty))) .menu-item-icon,
+  .menu-submenu:not(:has(.menu-item-icon:not(:empty))) .menu-item-icon {
+    display: none;
+  }
+
   .menu-item-label {
     flex: 1;
     white-space: nowrap;
