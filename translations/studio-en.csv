@@ -934,6 +934,11 @@ studio;tabs.close_unchanged;Close unchanged
 studio;tabs.dashboard;Dashboard
 studio;tabs.discard_close;Discard changes and close
 studio;tabs.discard_close_confirm;“{key}” has unsaved changes. Discard and close?
+studio;tabs.hidden;Show hidden tabs
+studio;tabs.pin;Pin tab
+studio;tabs.pin_full;Pin tab (at most {count})
+studio;tabs.unpin;Unpin tab
+studio;tabs.unpin_tab;Unpin {title}
 studio;tabs.locked_unsaved_hint;“{title}” has unsaved changes — save first. The edit can be discarded via the context menu.
 studio;tabs.unsaved_hint;Unsaved changes — save first.
 studio;tags.create_child;Create child tag for {name}

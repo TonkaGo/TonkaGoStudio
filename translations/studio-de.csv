@@ -934,6 +934,11 @@ studio;tabs.close_unchanged;Unveränderte schließen
 studio;tabs.dashboard;Dashboard
 studio;tabs.discard_close;Änderungen verwerfen und schließen
 studio;tabs.discard_close_confirm;„{key}“ hat ungespeicherte Änderungen. Verwerfen und schließen?
+studio;tabs.hidden;Verdeckte Tabs anzeigen
+studio;tabs.pin;Tab anheften
+studio;tabs.pin_full;Tab anheften (höchstens {count})
+studio;tabs.unpin;Tab lösen
+studio;tabs.unpin_tab;{title} lösen
 studio;tabs.locked_unsaved_hint;„{title}“ hat ungespeicherte Änderungen – erst speichern. Über das Rechtsklick-Menü kann die Bearbeitung verworfen werden.
 studio;tabs.unsaved_hint;Ungespeicherte Änderungen – erst speichern.
 studio;tags.create_child;Unter-Tag für {name} anlegen

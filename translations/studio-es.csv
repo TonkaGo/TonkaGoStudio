@@ -934,6 +934,11 @@ studio;tabs.close_unchanged;Cerrar las sin cambios
 studio;tabs.dashboard;Panel de control
 studio;tabs.discard_close;Descartar cambios y cerrar
 studio;tabs.discard_close_confirm;«{key}» tiene cambios sin guardar. ¿Descartar y cerrar?
+studio;tabs.hidden;Mostrar pestañas ocultas
+studio;tabs.pin;Fijar pestaña
+studio;tabs.pin_full;Fijar pestaña (máximo {count})
+studio;tabs.unpin;Soltar pestaña
+studio;tabs.unpin_tab;Soltar {title}
 studio;tabs.locked_unsaved_hint;«{title}» tiene cambios sin guardar — guarda primero. La edición se puede descartar mediante el menú contextual.
 studio;tabs.unsaved_hint;Cambios sin guardar — guarda primero.
 studio;tags.create_child;Crear subtag para {name}

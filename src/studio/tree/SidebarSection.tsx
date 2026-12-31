@@ -1,5 +1,5 @@
 // Sidebar section and shared tree context menu.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useTabsStore, type TabKind } from "../workspace/tabsStore";
 import { useMenuNavigation } from "../ui/useMenuNavigation";
@@ -44,8 +44,8 @@ export interface MenuItem {
   label: string;
   action?: () => void;
   danger?: boolean;
- // icon renders a leading Material Symbol (editor-style rows).
-  icon?: string;
+  // icon renders a leading Material Symbol by name, or the given element.
+  icon?: ReactNode;
   // disabled greys the row out; the click is ignored like a real
   // disabled button, but the row stays in the menu so the user sees
   // why (e.g. Paste without a clipboard entry).
@@ -161,7 +161,7 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
           aria-expanded={submenuOpen}
           disabled={item.disabled}
         >
-          <span className="menu-item-icon">{item.icon ? <Icon name={item.icon} aria-hidden /> : null}</span>
+          <span className="menu-item-icon">{typeof item.icon === "string" ? <Icon name={item.icon} aria-hidden /> : item.icon}</span>
           <span className="menu-item-label">{item.label}</span>
           <Icon name="chevron_right" aria-hidden />
         </button>
@@ -190,7 +190,7 @@ function MenuRow({ item, onClose }: { item: MenuItem; onClose: () => void }) {
         onClose();
       }}
     >
-      <span className="menu-item-icon">{item.icon ? <Icon name={item.icon} aria-hidden /> : null}</span>
+      <span className="menu-item-icon">{typeof item.icon === "string" ? <Icon name={item.icon} aria-hidden /> : item.icon}</span>
       <span className="menu-item-label">{item.label}</span>
     </button>
   );

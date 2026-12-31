@@ -3,7 +3,7 @@ import { t, useT } from "../i18n";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 import { DashboardTab } from "./DashboardTab";
-import { tabName, useTabsStore, type StudioTab } from "./tabsStore";
+import { MAX_PINNED_TABS, tabName, useTabsStore, type StudioTab } from "./tabsStore";
 import { TabStrip } from "../ui/TabStrip";
 import { Icon } from "../ui/Icon";
 import { ADMIN_RAIL_SPECS } from "../PluginRail";
@@ -120,6 +120,7 @@ export function WorkspaceTabs() {
   const activeKey = useTabsStore((state) => state.activeKey);
   const openTab = useOpenTab();
   const reorderTab = useTabsStore((state) => state.reorderTab);
+  const setPinned = useTabsStore((state) => state.setPinned);
   // Restore the persisted tabs once after login (profile switch);
   // with the switch off the workspace starts fresh on every reload.
   const sessionUser = useAuthStore((state) => state.user);
@@ -162,17 +163,27 @@ export function WorkspaceTabs() {
   }, [tabs]);
 
   const menuItems = (key: string): MenuItem[] => {
-    const others = tabs.filter((tab) => tab.key !== key).map((tab) => tab.key);
+    // Pinned tabs stay when several are closed at once.
+    const closable = tabs.filter((tab) => !tab.pinned);
+    const others = closable.filter((tab) => tab.key !== key).map((tab) => tab.key);
+    const pinned = tabs.find((tab) => tab.key === key)?.pinned ?? false;
+    const full = !pinned && tabs.length - closable.length >= MAX_PINNED_TABS;
     const titles = new Map(tabs.map((tab) => [tab.key, tab.title]));
     const dirty = tabs.find((tab) => tab.key === key)?.dirty ?? false;
     const items: MenuItem[] = [
+      {
+        label: pinned ? t("tabs.unpin") : full ? t("tabs.pin_full", { count: MAX_PINNED_TABS }) : t("tabs.pin"),
+        disabled: full,
+        action: () => setPinned(key, !pinned),
+      },
+      { label: "", separator: true },
       { label: t("tabs.close"), action: () => void closeGuard(titles.get(key) ?? "", dirty, key) },
       { label: t("tabs.close_others"), action: () => void closeBulk(titles, others) },
       {
         label: t("tabs.close_unchanged"),
-        action: () => void closeBulk(titles, tabs.filter((tab) => !tab.dirty).map((tab) => tab.key)),
+        action: () => void closeBulk(titles, closable.filter((tab) => !tab.dirty).map((tab) => tab.key)),
       },
-      { label: t("tabs.close_all"), action: () => void closeBulk(titles, tabs.map((tab) => tab.key)) },
+      { label: t("tabs.close_all"), action: () => void closeBulk(titles, closable.map((tab) => tab.key)) },
     ];
     if (dirty) {
       items.push({
@@ -202,6 +213,7 @@ export function WorkspaceTabs() {
           active: tab.key === activeKey,
           icon: tabIcon(tab.kind),
           dirty: tab.dirty,
+          pinned: tab.pinned,
         }))}
         onActivate={(key) => {
           const tab = tabs.find((candidate) => candidate.key === key);
@@ -212,6 +224,7 @@ export function WorkspaceTabs() {
           if (tab) void closeGuard(tab.title, tab.dirty, tab.key);
         }}
         onReorder={reorderTab}
+        onUnpin={(key) => setPinned(key, false)}
         onContextMenu={(key, event) => {
           event.preventDefault();
           setMenu({ x: event.clientX, y: event.clientY, key });

@@ -934,6 +934,11 @@ studio;tabs.close_unchanged;Fermer les non modifiés
 studio;tabs.dashboard;Tableau de bord
 studio;tabs.discard_close;Abandonner les modifications et fermer
 studio;tabs.discard_close_confirm;« {key} » a des modifications non enregistrées. Abandonner et fermer ?
+studio;tabs.hidden;Afficher les onglets masqués
+studio;tabs.pin;Épingler l’onglet
+studio;tabs.pin_full;Épingler l’onglet ({count} au maximum)
+studio;tabs.unpin;Détacher l’onglet
+studio;tabs.unpin_tab;Détacher {title}
 studio;tabs.locked_unsaved_hint;« {title} » a des modifications non enregistrées — enregistrez d'abord. L'édition peut être abandonnée via le menu contextuel.
 studio;tabs.unsaved_hint;Modifications non enregistrées — enregistrez d'abord.
 studio;tags.create_child;Créer un sous-tag pour {name}

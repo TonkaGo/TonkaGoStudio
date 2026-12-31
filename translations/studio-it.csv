@@ -921,6 +921,11 @@ studio;tabs.close_unchanged;Chiudi le non modificate
 studio;tabs.dashboard;Cruscotto
 studio;tabs.discard_close;Scarta le modifiche e chiudi
 studio;tabs.discard_close_confirm;“{key}” ha modifiche non salvate. Scartare e chiudere?
+studio;tabs.hidden;Mostra schede nascoste
+studio;tabs.pin;Fissa scheda
+studio;tabs.pin_full;Fissa scheda (massimo {count})
+studio;tabs.unpin;Sblocca scheda
+studio;tabs.unpin_tab;Sblocca {title}
 studio;tabs.locked_unsaved_hint;“{title}” ha modifiche non salvate — prima salva. La modifica si può scartare tramite il menu contestuale.
 studio;tabs.unsaved_hint;Modifiche non salvate — prima salva.
 studio;tags.create_child;Crea sotto-tag per {name}
