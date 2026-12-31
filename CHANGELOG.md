@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 2026.12.3
 
 - **System health** moved from the settings to the dashboard. For administrators it shows the installed versions of the core, the Studio and all bundles and whether each one is current. The versions of core and Studio need Core 2026.12.5.
 - An image text without a language, for example from an import, is shown for all languages. Before, the metadata listed its letters as languages 0, 1, 2 and so on, and saving stored them that way.
