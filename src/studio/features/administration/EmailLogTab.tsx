@@ -15,6 +15,7 @@ import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { LogFooterTools } from "./LogFooterTools";
 import { EmailLogDetail, type EmailLogRow } from "./EmailLogDetail";
@@ -151,10 +152,7 @@ export function EmailLogTab() {
           <StudioButton icon="visibility" variant="icon-button" title={t("emaillog.show")} aria-label={t("emaillog.show")} onClick={() => setOpenId(row.id)} />
         )}
         empty={
-          <div className="studio-empty">
-            <Icon name="mail" aria-hidden />
-            <strong>{t("emaillog.none_yet")}</strong>
-          </div>
+          <EmptyState icon="mail" text={t("emaillog.none_yet")} />
         }
       />
       <LoadMore more={rows.length > 0 && rows.length < total && query === applied} loading={loading} cursor={rows.at(-1)?.id}

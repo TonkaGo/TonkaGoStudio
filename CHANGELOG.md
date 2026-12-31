@@ -9,6 +9,7 @@
 - **Predefined properties** use the same table as the website settings, with search, a **New** button and the new row on top. The name suggests the key.
 - **Translation status**: a missing translation can be linked right in the list. Drag the page from the tree or select it; existing links can be removed. A page in the wrong language is refused with an explanation.
 - Thumbnails: title and buttons of a transformation no longer cover its fields.
+- The button for a new entry sits at the same place on every list page: at the right end of the page head. This applies to properties, website settings, redirects, routes, quantity values and tags.
 - Image and video thumbnails share one layout: the same boxes, tabs and variant menu. Transformations are added with tiles like bricks.
 - Video thumbnails: a variant added to an output with automatic height gets a height and can be saved; variants can be sorted.
 - Image and video thumbnails: fields of a row share one line and height, checkboxes stand below them with the text beside the box.

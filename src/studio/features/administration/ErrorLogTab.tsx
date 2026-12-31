@@ -6,10 +6,10 @@ import { apiJson } from "../../../api/client";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { LoadMore } from "../../ui/LoadMore";
 import { DateTimePicker } from "../../ui/DateTimePicker";
-import { Icon } from "../../ui/Icon";
 import { LogFooterTools } from "./LogFooterTools";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
@@ -170,10 +170,7 @@ export function ErrorLogTab() {
         loading={loading}
         rowClassName={row => (row.level === "error" ? "is-error-row" : undefined)}
         empty={
-          <div className="studio-empty">
-            <Icon name="error" aria-hidden />
-            <strong>{t(applied ? "errorlog.no_results" : "errorlog.none_yet")}</strong>
-          </div>
+          <EmptyState icon="error" text={t(applied ? "errorlog.no_results" : "errorlog.none_yet")} />
         }
       />
       <LoadMore more={more} loading={loading} cursor={rows.at(-1)?.id} onLoad={() => load(rows.at(-1))} />

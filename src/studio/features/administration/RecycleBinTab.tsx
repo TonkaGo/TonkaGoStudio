@@ -15,6 +15,7 @@ import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
 import { useToastStore } from "../../ui/toastStore";
 import { ReloadButton } from "../../ui/ReloadButton";
 
@@ -170,10 +171,7 @@ export function RecycleBinTab() {
         loading={loading}
         selection={{ selected, onChange: setSelected }}
         empty={
-          <div className="studio-empty">
-            <Icon name="delete_sweep" aria-hidden />
-            <strong>{t("recyclebin.empty")}</strong>
-          </div>
+          <EmptyState icon="delete_sweep" text={t("recyclebin.empty")} />
         }
         rowActions={(row) => (
           <>

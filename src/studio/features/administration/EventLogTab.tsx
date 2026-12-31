@@ -10,7 +10,6 @@ import { messageOf } from "../../shared/messages";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { LoadMore } from "../../ui/LoadMore";
 import { useColumnProfile } from "../../ui/useColumnProfile";
-import { Icon } from "../../ui/Icon";
 import { DateTimePicker } from "../../ui/DateTimePicker";
 import { LogDetails } from "./LogDetails";
 import { emptyFilters, eventTone, logQuery } from "./eventLog";
@@ -18,6 +17,7 @@ import { StudioSelect } from "../../ui/StudioSelect";
 import { StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast } from "../../ui/toastStore";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { LogFooterTools } from "./LogFooterTools";
 import { useAuthStore } from "../../auth/authStore";
@@ -238,10 +238,7 @@ export function EventLogTab() {
         rowClassName={(row) => (eventTone(row.name) === "is-danger" ? "is-error-row" : undefined)}
         onRowOpen={openElement}
         empty={
-          <div className="studio-empty">
-            <Icon name="bolt" aria-hidden />
-            <strong>{t(applied ? "eventlog.no_results" : "eventlog.none_yet")}</strong>
-          </div>
+          <EmptyState icon="bolt" text={t(applied ? "eventlog.no_results" : "eventlog.none_yet")} />
         }
       />
       <LoadMore more={more} loading={loading} cursor={rows.at(-1)?.id} onLoad={() => load(rows.at(-1))} />

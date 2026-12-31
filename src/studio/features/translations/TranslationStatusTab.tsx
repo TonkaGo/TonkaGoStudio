@@ -9,10 +9,10 @@ import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { uiConfirm } from "../../ui/dialogs";
 import { DRAG_TYPES, ElementSelector } from "../../ui/ElementSelector";
-import { Icon } from "../../ui/Icon";
 import { ReloadButton } from "../../ui/ReloadButton";
 import { StudioButton } from "../../ui/StudioButton";
 import { StudioSelect } from "../../ui/StudioSelect";
@@ -185,10 +185,7 @@ export function TranslationStatusTab() {
           </>
         )}
         empty={
-          <div className="studio-empty">
-            <Icon name="translate" aria-hidden />
-            <strong>{t("translation_status.none")}</strong>
-          </div>
+          <EmptyState icon="translate" text={t("translation_status.none")} />
         }
       />
       {picking && (

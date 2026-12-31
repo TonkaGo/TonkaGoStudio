@@ -505,9 +505,6 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
             if (file) void importListFile(file);
           }}
         />
-        <StudioButton icon="add" disabled={busy} onClick={newList}>
-          {t("common.new")}
-        </StudioButton>
         {!isNew && (
           <button type="button" disabled={busy} onClick={() => void remove()}>
             {t("common.delete")}

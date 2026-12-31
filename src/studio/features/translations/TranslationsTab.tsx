@@ -12,6 +12,7 @@ import { listTranslationDomains, listTranslations, type TranslationRow } from ".
 import { useAuthStore } from "../../auth/authStore";
 import { Icon } from "../../ui/Icon";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
@@ -551,10 +552,7 @@ export function TranslationsTab() {
           await saveCell(row, key.slice(5), String(value ?? ""));
         }}
         empty={
-          <div className="studio-empty">
-            <Icon name="translate" aria-hidden />
-            <strong>{t("translations.none_found")}</strong>
-          </div>
+          <EmptyState icon="translate" text={t("translations.none_found")} />
         }
         rowActions={(row) => (
           <StudioButton icon="delete"

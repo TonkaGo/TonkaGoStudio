@@ -17,6 +17,8 @@ import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { uiConfirmDelete } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
+import { GridFooterActions, GridRowAction } from "../../ui/EditableGridActions";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
@@ -286,8 +288,11 @@ export function RedirectsPage() {
 
   const profile = useColumnProfile("redirects", allColumns);
 
+  const create = { label: t("redirects.new_title"), onClick: addDraft };
+
   return (
     <AdminWorkspace
+      create={create}
       extraActions={profile.control}
       meta={t("common.entries_count", { count: rows.length })}
       actions={
@@ -315,24 +320,8 @@ export function RedirectsPage() {
         />
       }
       footerLabel={t("redirects.title")}
-      footerInfo={
-        <>
-          <StudioButton icon="add" onClick={addDraft}>
-            {t("redirects.new_simple")}
-          </StudioButton>
-          <ReloadButton onReload={load} />
-        </>
-      }
-      footerActions={
-        <>
-          {selectedRows.length > 0 && (
-            <StudioButton icon="delete" variant="danger" onClick={() => void removeRows(selectedRows)}>
-              {t("common.delete_selected", { count: selectedRows.length })}
-            </StudioButton>
-          )}
-          <span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>
-        </>
-      }
+      footerInfo={<ReloadButton onReload={load} />}
+      footerActions={<GridFooterActions selected={selectedRows.length} total={filtered.length} onDelete={() => void removeRows(selectedRows)} />}
     >
       <DataGrid
         ariaLabel={t("redirects.title")}
@@ -345,22 +334,10 @@ export function RedirectsPage() {
         focusRequest={focusRequest}
         rowClassName={(row) => (row.draft ? "is-draft" : undefined)}
         selection={{ selected, onChange: setSelected }}
-        empty={
-          <div className="studio-empty">
-            <Icon name="alt_route" aria-hidden />
-            <strong>{t("redirects.none")}</strong>
-            <StudioButton icon="add" variant="primary" onClick={addDraft}>
-              {t("redirects.new_simple")}
-            </StudioButton>
-          </div>
-        }
-        rowActions={(row) =>
-          row.draft ? (
-            <StudioButton icon="close" variant="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)} />
-          ) : (
-            <StudioButton icon="delete" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])} />
-          )
-        }
+        empty={<EmptyState icon="alt_route" text={t("redirects.none")} create={create} />}
+        rowActions={(row) => (
+          <GridRowAction draft={row.draft} onDiscard={() => setDraft(null)} onDelete={() => void removeRows([row])} />
+        )}
       />
     </AdminWorkspace>
   );

@@ -199,6 +199,16 @@
   }
 }
 
+// Always at the right end: after the search, or alone.
+.page-head-create {
+  flex: none;
+  margin-left: auto;
+
+  .page-head-search + & {
+    margin-left: 0;
+  }
+}
+
 // Secondary row under the head (filters, view switches, language picks).
 .page-toolbar {
   position: relative;

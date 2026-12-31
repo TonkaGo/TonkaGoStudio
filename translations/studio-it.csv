@@ -2057,7 +2057,6 @@ studio;eventlog.message.security.twofa_email;Accesso con codice e-mail modificat
 studio;eventlog.message.security.passkey_add;Passkey aggiunta
 studio;eventlog.message.security.passkey_delete;Passkey eliminata
 studio;roles.global_rights_hint;Classi e lingue valgono per l’intera installazione. Una selezione di siti non limita i diritti di gestirle.
-studio;redirects.new_simple;Reindirizzamento
 studio;redirects.mode_expert;Modalità esperto
 studio;redirects.mode_simple;Modalità semplice
 studio;redirects.search_placeholder;Cerca
@@ -2462,3 +2461,4 @@ studio;video_thumbnails.size;Dimensione
 studio;video_thumbnails.poster;Immagine di anteprima
 studio;video_thumbnails.poster_type;Formato
 studio;video_thumbnails.poster_time;Momento (secondi)
+studio;properties.new;Nuova proprietà

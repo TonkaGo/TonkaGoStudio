@@ -14,10 +14,10 @@ import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
+import { GridFooterActions, GridRowAction } from "../../ui/EditableGridActions";
 import { DataGrid, type GridColumn, type GridEditorProps } from "../../ui/DataGrid";
-import { Icon } from "../../ui/Icon";
 import { ReloadButton } from "../../ui/ReloadButton";
-import { StudioButton } from "../../ui/StudioButton";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { uiConfirmDelete } from "../../ui/dialogs";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
@@ -211,8 +211,11 @@ export function PredefinedPropertiesTab() {
   const selectedRows = definitions.filter((row) => selected.has(String(row.id)));
   const profile = useColumnProfile("predefined-properties", allColumns);
 
+  const create = { label: t("properties.new"), onClick: addDraft };
+
   return (
     <AdminWorkspace
+      create={create}
       extraActions={profile.control}
       meta={t("common.entries_count", { count: definitions.length })}
       search={
@@ -227,23 +230,11 @@ export function PredefinedPropertiesTab() {
       footerLabel={t("properties.nav")}
       footerInfo={
         <>
-          <StudioButton icon="add" onClick={addDraft}>
-            {t("common.new")}
-          </StudioButton>
           <ReloadButton onReload={load} />
           <span className="data-grid-status">{t("properties.kinds_hint")}</span>
         </>
       }
-      footerActions={
-        <>
-          {selectedRows.length > 0 && (
-            <StudioButton icon="delete" variant="danger" onClick={() => void removeRows(selectedRows)}>
-              {t("common.delete_selected", { count: selectedRows.length })}
-            </StudioButton>
-          )}
-          <span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>
-        </>
-      }
+      footerActions={<GridFooterActions selected={selectedRows.length} total={filtered.length} onDelete={() => void removeRows(selectedRows)} />}
     >
       <DataGrid
         ariaLabel={t("properties.nav")}
@@ -256,22 +247,10 @@ export function PredefinedPropertiesTab() {
         focusRequest={focusRequest}
         rowClassName={(row) => (row.id === DRAFT_ID ? "is-draft" : undefined)}
         selection={{ selected, onChange: setSelected }}
-        empty={
-          <div className="studio-empty">
-            <Icon name="tune" aria-hidden />
-            <strong>{t(query ? "common.no_entries" : "properties.none_yet")}</strong>
-            <StudioButton icon="add" variant="primary" onClick={addDraft}>
-              {t("common.new")}
-            </StudioButton>
-          </div>
-        }
-        rowActions={(row) =>
-          row.id === DRAFT_ID ? (
-            <StudioButton icon="close" variant="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)} />
-          ) : (
-            <StudioButton icon="delete" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])} />
-          )
-        }
+        empty={<EmptyState icon="tune" text={t(query ? "common.no_entries" : "properties.none_yet")} create={create} />}
+        rowActions={(row) => (
+          <GridRowAction draft={row.id === DRAFT_ID} onDiscard={() => setDraft(null)} onDelete={() => void removeRows([row])} />
+        )}
       />
     </AdminWorkspace>
   );

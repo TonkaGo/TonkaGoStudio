@@ -3,7 +3,6 @@
 // converter). Every cell saves on commit; a new unit starts as a
 // draft row on top and is created once its id and abbreviation are set. CSV export
 // and import live in the head's "more" menu.
-import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useT } from "../../i18n";
@@ -12,10 +11,11 @@ import { useAuthStore } from "../../auth/authStore";
 import { messageOf } from "../../shared/messages";
 import { uiConfirmDelete } from "../../ui/dialogs";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
+import { GridFooterActions, GridRowAction } from "../../ui/EditableGridActions";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { FooterMoreMenu } from "../../ui/FooterMoreMenu";
-import { Icon } from "../../ui/Icon";
 import { StudioSearchInput } from "../../ui/StudioFormElements";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { ReloadButton } from "../../ui/ReloadButton";
@@ -193,8 +193,11 @@ export function QuantityValuesPage() {
 
   const profile = useColumnProfile("quantity-values", allColumns);
 
+  const create = { label: t("quantityvalues.new"), onClick: addDraft };
+
   return (
     <AdminWorkspace
+      create={create}
       extraActions={profile.control}
       meta={t("common.entries_count", { count: units.length })}
       actions={
@@ -218,24 +221,8 @@ export function QuantityValuesPage() {
         />
       }
       footerLabel={t("quantityvalues.title")}
-      footerInfo={
-        <>
-          <StudioButton icon="add" onClick={addDraft}>
-            {t("common.new")}
-          </StudioButton>
-          <ReloadButton onReload={load} />
-        </>
-      }
-      footerActions={
-        <>
-          {selectedUnits.length > 0 && (
-            <StudioButton icon="delete" variant="danger" onClick={() => void removeRows(selectedUnits)}>
-              {t("common.delete_selected", { count: selectedUnits.length })}
-            </StudioButton>
-          )}
-          <span className="data-grid-status">{t("common.entries_count", { count: filtered.length })}</span>
-        </>
-      }
+      footerInfo={<ReloadButton onReload={load} />}
+      footerActions={<GridFooterActions selected={selectedUnits.length} total={filtered.length} onDelete={() => void removeRows(selectedUnits)} />}
     >
       <DataGrid
         ariaLabel={t("quantityvalues.title")}
@@ -248,22 +235,10 @@ export function QuantityValuesPage() {
         focusRequest={focusRequest}
         rowClassName={(row) => (row.draft ? "is-draft" : undefined)}
         selection={{ selected, onChange: setSelected }}
-        empty={
-          <div className="studio-empty">
-            <Icon name="straighten" aria-hidden />
-            <strong>{t(query ? "common.no_entries" : "quantityvalues.none")}</strong>
-            <StudioButton icon="add" variant="primary" onClick={addDraft}>
-              {t("common.new")}
-            </StudioButton>
-          </div>
-        }
-        rowActions={(row) =>
-          row.draft ? (
-            <StudioButton icon="close" variant="icon-button" aria-label={t("common.cancel")} title={t("common.cancel")} onClick={() => setDraft(null)} />
-          ) : (
-            <StudioButton icon="delete" className="icon-button danger" aria-label={t("common.delete")} title={t("common.delete")} onClick={() => void removeRows([row])} />
-          )
-        }
+        empty={<EmptyState icon="straighten" text={t(query ? "common.no_entries" : "quantityvalues.none")} create={create} />}
+        rowActions={(row) => (
+          <GridRowAction draft={row.draft} onDiscard={() => setDraft(null)} onDelete={() => void removeRows([row])} />
+        )}
       />
     </AdminWorkspace>
   );

@@ -1467,7 +1467,6 @@ export const EN_FALLBACK: Record<string, string> = {
 	"documents.static_never": "never",
 	"documents.template_missing": "missing",
 	"redirects.title": "Redirects",
-	"redirects.new_simple": "Redirect",
 	"redirects.mode_expert": "Expert mode",
 	"redirects.mode_simple": "Simple mode",
 	"redirects.search_placeholder": "Search",
@@ -2465,4 +2464,5 @@ export const EN_FALLBACK: Record<string, string> = {
 	"video_thumbnails.poster": "Poster",
 	"video_thumbnails.poster_type": "Format",
 	"video_thumbnails.poster_time": "Time (seconds)",
+	"properties.new": "New property",
 };

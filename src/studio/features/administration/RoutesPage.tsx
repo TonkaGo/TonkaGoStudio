@@ -12,6 +12,7 @@ import { useAuthStore } from "../../auth/authStore";
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { ElementSelector } from "../../ui/ElementSelector";
 import { Icon } from "../../ui/Icon";
@@ -146,21 +147,22 @@ export function RoutesPage() {
   const regexMode = draft !== null && draft.variables.trim() !== "";
   const example = draft && draft.name ? `{{ .Doc.Route "${draft.name}" (dict ${(regexMode ? draft.variables.split(",") : (draft.pattern.match(/\{(\w+)/g) ?? []).map((m) => m.slice(1))).map((n) => n.trim()).filter(Boolean).map((n) => `"${n}" …`).join(" ")}) }}` : "";
 
+  const create = { label: t("routes.new"), onClick: () => openDraft({ ...EMPTY }) };
+
   return (
     <AdminWorkspace
       title={t("routes.title")}
-      icon="alt_route"
-      meta={t("routes.hint")}
-      actions={<ReloadButton onReload={() => void load()} disabled={loading} />}
-      extraActions={(
-        <>
-          {profile.control}
-          <StudioButton icon="add" variant="primary" onClick={() => openDraft({ ...EMPTY })}>
-            {t("routes.new")}
-          </StudioButton>
-        </>
-      )}
+      meta={t("common.entries_count", { count: routes.length })}
+      extraActions={profile.control}
+      create={create}
       footerLabel={t("routes.title")}
+      footerInfo={
+        <>
+          <ReloadButton onReload={() => void load()} disabled={loading} />
+          <span className="data-grid-status">{t("routes.hint")}</span>
+        </>
+      }
+      footerActions={<span className="data-grid-status">{t("common.entries_count", { count: routes.length })}</span>}
     >
       <DataGrid<StaticRoute>
         rows={routes}
@@ -170,12 +172,12 @@ export function RoutesPage() {
         loading={loading}
         storageKey="routes"
         onRowOpen={(row) => openDraft(draftOf(row))}
-        empty={t("routes.none")}
+        empty={<EmptyState icon="signpost" text={t("routes.none")} create={create} />}
       />
       {draft && (
         <Modal
           title={draft.id === null ? t("routes.new") : t("routes.edit")}
-          icon="alt_route"
+          icon="signpost"
           size="lg"
           onClose={() => setDraft(null)}
           dismissOnBackdrop={false}

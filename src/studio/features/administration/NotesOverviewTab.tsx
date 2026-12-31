@@ -9,6 +9,7 @@ import { listNotesOverview, type ElementNoteEntry } from "../../../api/elements"
 import { useT } from "../../i18n";
 import { messageOf } from "../../shared/messages";
 import { AdminWorkspace } from "../../ui/AdminWorkspace";
+import { EmptyState } from "../../ui/EmptyState";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { Icon } from "../../ui/Icon";
@@ -160,10 +161,7 @@ export function NotesOverviewTab() {
         loading={loading}
         onRowOpen={open}
         empty={
-          <div className="studio-empty">
-            <Icon name="sticky_note_2" aria-hidden />
-            <strong>{t("notes.overview_none")}</strong>
-          </div>
+          <EmptyState icon="sticky_note_2" text={t("notes.overview_none")} />
         }
       />
     </AdminWorkspace>

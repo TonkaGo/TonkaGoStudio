@@ -1464,7 +1464,6 @@ studio;documents.static_last_generated;Zuletzt generiert
 studio;documents.static_never;nie
 studio;documents.template_missing;fehlt
 studio;redirects.title;Weiterleitungen
-studio;redirects.new_simple;Einstieger
 studio;redirects.mode_expert;Expertenmodus
 studio;redirects.mode_simple;Einstieger
 studio;redirects.search_placeholder;Suche
@@ -2462,3 +2461,4 @@ studio;video_thumbnails.size;Grösse
 studio;video_thumbnails.poster;Vorschaubild
 studio;video_thumbnails.poster_type;Format
 studio;video_thumbnails.poster_time;Zeitpunkt (Sekunden)
+studio;properties.new;Neue Property

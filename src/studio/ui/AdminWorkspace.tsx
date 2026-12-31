@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ActionFooter } from "./ActionFooter";
+import type { CreateAction } from "./CreateButton";
 import { PageHead } from "./PageHead";
 
 // AdminWorkspace: the shared frame of the flat administration pages
@@ -20,6 +21,8 @@ export interface AdminWorkspaceProps {
   /** Appended after the actions (e.g. the column chooser). */
   extraActions?: ReactNode;
   search?: ReactNode;
+  /** Main action of the page, always at the right end of the head. */
+  create?: CreateAction;
   /** Toolbar row below the head (filters, view switches). */
   head?: ReactNode;
   /** Left cluster of the action footer (links/tools). */
@@ -39,6 +42,7 @@ export function AdminWorkspace({
   meta,
   actions,
   search,
+  create,
   head,
   footerInfo,
   footerActions,
@@ -50,7 +54,7 @@ export function AdminWorkspace({
   const hasFooter = footerInfo !== undefined || footerActions !== undefined;
   return (
     <div className="admin-workspace">
-      <PageHead title={title} icon={icon} meta={meta} actions={extraActions ? <>{actions}{extraActions}</> : actions} search={search} />
+      <PageHead title={title} icon={icon} meta={meta} actions={extraActions ? <>{actions}{extraActions}</> : actions} search={search} create={create} />
       {head !== undefined && <div className="page-toolbar">{head}</div>}
       <div className={`admin-workspace-body${flushBody ? " admin-workspace-body-flush" : ""}`}>{children}</div>
       {hasFooter && (

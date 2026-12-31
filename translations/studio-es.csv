@@ -2080,7 +2080,6 @@ studio;eventlog.message.security.twofa_email;Inicio con código por correo cambi
 studio;eventlog.message.security.passkey_add;Clave de acceso añadida
 studio;eventlog.message.security.passkey_delete;Clave de acceso eliminada
 studio;roles.global_rights_hint;Las clases y los idiomas pertenecen a toda la instalación. La selección de sitios no limita los permisos para gestionarlos.
-studio;redirects.new_simple;Redirección
 studio;redirects.mode_expert;Modo experto
 studio;redirects.mode_simple;Modo simple
 studio;redirects.search_placeholder;Buscar
@@ -2462,3 +2461,4 @@ studio;video_thumbnails.size;Tamaño
 studio;video_thumbnails.poster;Imagen de vista previa
 studio;video_thumbnails.poster_type;Formato
 studio;video_thumbnails.poster_time;Momento (segundos)
+studio;properties.new;Nueva propiedad
