@@ -9,13 +9,13 @@ const keys = () => useTabsStore.getState().tabs.map((entry) => entry.key);
 const pinnedKeys = () => useTabsStore.getState().tabs.filter((entry) => entry.pinned).map((entry) => entry.key);
 
 beforeEach(() => {
-  useTabsStore.setState({ tabs: ["a", "b", "c", "d"].map(tab), activeKey: "plugin:a", persistEnabled: false });
+  useTabsStore.setState({ tabs: ["a", "b", "c", "d", "e", "f"].map(tab), activeKey: "plugin:a", persistEnabled: false });
 });
 
 test("pinned tabs move to the front and return behind the others' pins", () => {
   const { setPinned } = useTabsStore.getState();
   setPinned("plugin:c", true);
-  expect(keys()).toEqual(["plugin:c", "plugin:a", "plugin:b", "plugin:d"]);
+  expect(keys()).toEqual(["plugin:c", "plugin:a", "plugin:b", "plugin:d", "plugin:e", "plugin:f"]);
   setPinned("plugin:d", true);
   expect(pinnedKeys()).toEqual(["plugin:c", "plugin:d"]);
   setPinned("plugin:c", false);
@@ -24,7 +24,7 @@ test("pinned tabs move to the front and return behind the others' pins", () => {
 
 test("only a few tabs can be pinned", () => {
   const { setPinned } = useTabsStore.getState();
-  ["plugin:a", "plugin:b", "plugin:c"].forEach((key) => setPinned(key, true));
+  keys().forEach((key) => setPinned(key, true));
   expect(pinnedKeys()).toHaveLength(MAX_PINNED_TABS);
 });
 
@@ -32,7 +32,7 @@ test("dragging cannot move a tab in front of the pinned ones", () => {
   const { setPinned, reorderTab } = useTabsStore.getState();
   setPinned("plugin:a", true);
   reorderTab("plugin:d", "plugin:a", false);
-  expect(keys()).toEqual(["plugin:a", "plugin:d", "plugin:b", "plugin:c"]);
+  expect(keys()).toEqual(["plugin:a", "plugin:d", "plugin:b", "plugin:c", "plugin:e", "plugin:f"]);
 });
 
 test("a closed tab opens again without its pin", () => {
@@ -44,10 +44,10 @@ test("a closed tab opens again without its pin", () => {
 });
 
 test("restoring keeps the pins in front and within the limit", () => {
-  const stored = ["a", "b", "c", "d"].map((ref) => ({ kind: "plugin" as const, ref, title: ref, pinned: ref !== "a" }));
+  const stored = ["a", "b", "c", "d", "e", "f"].map((ref) => ({ kind: "plugin" as const, ref, title: ref, pinned: ref !== "a" }));
   useTabsStore.getState().restoreTabs(stored, null);
-  expect(pinnedKeys()).toEqual(["plugin:b", "plugin:c"]);
-  expect(keys().slice(0, 2)).toEqual(["plugin:b", "plugin:c"]);
+  expect(pinnedKeys()).toEqual(["plugin:b", "plugin:c", "plugin:d", "plugin:e"]);
+  expect(keys().slice(0, MAX_PINNED_TABS)).toEqual(pinnedKeys());
 });
 
 test("a pinned tab shows its pin instead of the close button", () => {

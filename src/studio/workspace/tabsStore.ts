@@ -57,7 +57,7 @@ export interface StudioTab {
 }
 
 // More pinned tabs would leave too little room for the others.
-export const MAX_PINNED_TABS = 2;
+export const MAX_PINNED_TABS = 4;
 
 const pinnedFirst = (tabs: StudioTab[]) => [...tabs.filter((tab) => tab.pinned), ...tabs.filter((tab) => !tab.pinned)];
 
