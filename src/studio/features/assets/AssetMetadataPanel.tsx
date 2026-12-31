@@ -93,9 +93,9 @@ export function AssetMetadataPanel({
     // Re-read after a new binary version (checksum changes).
   }, [asset.id, asset.checksum]);
 
-  const alt = metadata.alt ?? {};
-  // Title and description are localized; "" holds a value for every
-  // language (legacy plain string), shown as placeholder.
+  // The texts are localized; "" holds a value for every language (legacy
+  // plain string), shown as placeholder.
+  const alt = localizedAssetMap(metadata.alt);
   const titles = localizedAssetMap(metadata.title);
   const descriptions = localizedAssetMap(metadata.seo_description);
   const custom = metadata.custom ?? [];
@@ -220,6 +220,7 @@ export function AssetMetadataPanel({
               <span className="studio-field-label">{t("assets.meta_alt")}</span>
               <StudioInput
                 value={alt[activeLanguage] ?? ""}
+                placeholder={alt[""] ? t("assets.meta_all_languages_value", { value: alt[""] }) : undefined}
                 onChange={(event) => onPatch({ alt: { ...alt, [activeLanguage]: event.target.value } })}
               />
             </label>
@@ -424,7 +425,7 @@ export function cleanAssetMetadata(metadata: AssetMetadata): AssetMetadata {
     return entries.length > 0 ? Object.fromEntries(entries) : undefined;
   };
   const next: AssetMetadata = { ...metadata };
-  next.alt = compact(metadata.alt);
+  if (metadata.alt !== undefined) next.alt = compact(localizedAssetMap(metadata.alt));
   next.license = metadata.license?.trim() || undefined;
   next.license_until = metadata.license_until || undefined;
   if (metadata.title !== undefined) next.title = compact(localizedAssetMap(metadata.title));

@@ -1,4 +1,3 @@
-import { SystemHealth } from "./SystemHealth";
 import { MaintenanceCard } from "./MaintenanceCard";
 import { changedRows, saveMaintenance, useMaintenanceStore, type MaintenanceRow } from "./maintenanceStore";
 // System settings tab of the Verwaltungsbereich (editor-style
@@ -252,7 +251,6 @@ export function SettingsTab() {
     >
       <div className="studio-page">
         <div className="studio-cards">
-          {isAdmin && <SystemHealth />}
           <section className="studio-card is-wide">
             <header>
               <Icon name="translate" aria-hidden />

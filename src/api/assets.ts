@@ -481,8 +481,8 @@ export async function deleteAssetVersion(csrfToken: string, id: number, version:
 }
 
 export interface AssetMetadata {
-  alt?: Record<string, string>;
-  /** Localized; a plain string (legacy) applies to every language. */
+  /** Texts are localized; a plain string (legacy) applies to every language. */
+  alt?: LocalizedAssetText;
   title?: LocalizedAssetText;
   copyright?: string;
   license?: string;

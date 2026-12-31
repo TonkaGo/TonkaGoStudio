@@ -93,3 +93,24 @@ export interface AvailableUpdate {
 export function getUpdates(): Promise<AvailableUpdate[]> {
   return apiJson<AvailableUpdate[]>("/dashboard/updates");
 }
+
+/** An installed part of this server and whether it is current. */
+export interface PartVersion {
+  part: string;
+  name: string;
+  installed: string;
+  /** "unknown" is a part that the public list does not name. */
+  status: "current" | "update" | "security" | "unknown";
+  /** The newer version, if there is one. */
+  version?: string;
+}
+
+export interface InstalledVersions {
+  /** False when the server does not look for newer versions. */
+  checked: boolean;
+  parts: PartVersion[];
+}
+
+export function getVersions(): Promise<InstalledVersions> {
+  return apiJson<InstalledVersions>("/dashboard/versions");
+}

@@ -2373,7 +2373,8 @@ studio;common.quoted;« {text} »
 studio;health.title;État du système
 studio;health.database;Base de données
 studio;health.ready;Prête
-studio;health.bundles;Bundles enregistrés
+studio;health.current;À jour
+studio;health.check_off;La recherche de nouvelles versions est désactivée sur ce serveur.
 studio;quality.inspect;Vérifier les liens et le contenu
 studio;quality.checked;Liens vérifiés
 studio;quality.invalid;Cibles à vérifier

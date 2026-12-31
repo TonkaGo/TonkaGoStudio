@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- **System health** moved from the settings to the dashboard. For administrators it shows the installed versions of the core, the Studio and all bundles and whether each one is current. The versions of core and Studio need Core 2026.12.5.
+- An image text without a language, for example from an import, is shown for all languages. Before, the metadata listed its letters as languages 0, 1, 2 and so on, and saving stored them that way.
+
 ## 2026.12.2
 
 - The tabs of documents, assets and objects always show the key of the element. Before, some showed only the ID, for example after a click on a link or a search result. The ID and the path appear when you point at the tab.

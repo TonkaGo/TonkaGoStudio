@@ -10,6 +10,7 @@ import { formatSize } from "../features/assets/assetDisplay";
 import { useT } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { BackupSize, DatabaseSize, ServerPanel, useServerStats } from "./ServerStatus";
+import { SystemHealth } from "./SystemHealth";
 import { useOpenTab } from "./tabRoutes";
 import { UpdatesPanel } from "./updates";
 
@@ -260,6 +261,8 @@ export function DashboardTab() {
           )}
         </section>
       ))}
+
+      {user?.is_admin && <SystemHealth />}
 
       {(assetBytes > 0 || server) && (
         <section className="dashboard-panel">

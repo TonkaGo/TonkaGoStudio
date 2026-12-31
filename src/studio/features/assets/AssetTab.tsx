@@ -19,6 +19,7 @@ import {
   type AssetVersionRow,
 } from "../../../api/assets";
 import { useAuthStore } from "../../auth/authStore";
+import { assetAltText } from "../documents/iframeEditableHelpers";
 import { useTabsStore } from "../../workspace/tabsStore";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useTabPanel } from "../../workspace/useTabPanel";
@@ -61,6 +62,7 @@ interface Props {
 export function AssetTab({ assetId }: Props) {
   const t = useT();
   const csrfToken = useAuthStore((state) => state.csrfToken);
+  const userLanguage = useAuthStore((state) => state.user?.language);
   const activeKey = useTabsStore((state) => state.activeKey) ?? "";
   const isDirty = useTabsStore((state) => state.tabs.some((tab) => tab.key === state.activeKey && tab.dirty));
   const setDirty = useTabsStore((state) => state.setDirty);
@@ -380,7 +382,6 @@ export function AssetTab({ assetId }: Props) {
     }
   };
 
-  const alt = metadata.alt ?? {};
   const isImage = asset.type === "image";
   const isVideo = asset.type === "video";
   const isPDF = asset.mime_type === "application/pdf";
@@ -487,7 +488,7 @@ export function AssetTab({ assetId }: Props) {
                       key={reloadNonce}
                       ref={previewMediaRef}
                       src={`${assetContentURL(assetId)}?v=${encodeURIComponent(asset.checksum)}`}
-                      alt={alt.de ?? asset.filename}
+                      alt={assetAltText(metadata, userLanguage ? [userLanguage] : []) || asset.filename}
                       draggable={false}
                       style={previewStyle(previewLoaded)}
                       onLoad={(event) => measurePreviewMedia(event.currentTarget)}

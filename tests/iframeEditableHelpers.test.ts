@@ -19,6 +19,12 @@ describe("assetAltText", () => {
     expect(assetAltText(undefined, ["de"])).toBe("");
     expect(assetAltText({ title: "Nur Titel" }, [])).toBe("");
   });
+
+  test("a plain text is valid for every language", () => {
+    expect(assetAltText({ alt: "Iceland" }, ["de"])).toBe("Iceland");
+    expect(assetAltText({ alt: { "": "Iceland", de: "Island" } }, ["de"])).toBe("Island");
+    expect(assetAltText({ alt: { "": "Iceland", de: "Island" } }, ["en"])).toBe("Iceland");
+  });
 });
 
 describe("assetTitleText", () => {
