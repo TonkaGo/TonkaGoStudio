@@ -83,10 +83,22 @@ export function moveTab(tabs: StudioTab[], fromKey: string, targetKey: string, a
   return without;
 }
 
+// Documents, assets and objects carry their path as title. Links that know
+// only the ID open them with a placeholder such as "Asset 3".
+const isPath = (title: string) => title.startsWith("/");
+
+// tabName is the visible name: the key of an element, otherwise the title.
+export function tabName(tab: Pick<StudioTab, "kind" | "title">): string {
+  if (tab.kind !== "document" && tab.kind !== "asset" && tab.kind !== "object") return tab.title;
+  return tab.title.split("/").filter(Boolean).pop() ?? tab.title;
+}
+
 interface TabsState {
   tabs: StudioTab[];
   activeKey: string | null;
   openTab: (tab: Omit<StudioTab, "dirty" | "key">) => void;
+  // The editor knows the path once the element is loaded.
+  setTitle: (key: string, title: string) => void;
   setPanel: (key: string, panel: string | undefined) => void;
   // A bundle page moved to another of its routes: the tab follows. If that
   // route is open already, the two tabs become one.
@@ -119,7 +131,7 @@ export const useTabsStore = create<TabsState>((set, get) => ({
       set((state) => ({
         activeKey: key,
         tabs: state.tabs.map((candidate) =>
-          candidate.key === key ? { ...candidate, title: tab.title, panel: tab.panel ?? candidate.panel } : candidate,
+          candidate.key === key ? { ...candidate, title: isPath(candidate.title) && !isPath(tab.title) ? candidate.title : tab.title, panel: tab.panel ?? candidate.panel } : candidate,
         ),
       }));
       return;
@@ -131,6 +143,13 @@ export const useTabsStore = create<TabsState>((set, get) => ({
   },
 
   setActive: (key) => set({ activeKey: key }),
+
+  setTitle: (key, title) =>
+    set((state) =>
+      state.tabs.some((tab) => tab.key === key && tab.title !== title)
+        ? { tabs: state.tabs.map((tab) => (tab.key === key ? { ...tab, title } : tab)) }
+        : state,
+    ),
 
   moveTo: (key, ref, title) =>
     set((state) => {

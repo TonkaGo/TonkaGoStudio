@@ -14,6 +14,7 @@ import { Icon } from "./Icon";
 export interface TabStripTab {
   key: string;
   label: string;
+  tooltip?: string;
   icon?: ReactNode;
   active?: boolean;
   dirty?: boolean;
@@ -88,6 +89,7 @@ export function TabStrip({
           data-tab-key={tab.key}
           role="tab"
           aria-selected={!!tab.active}
+          title={tab.tooltip}
           className={`tab${tab.active ? " tab-active" : ""}${dropTarget?.key === tab.key ? (dropTarget.after ? " tab-drop-after" : " tab-drop-before") : ""}`}
           onClick={() => onActivate(tab.key)}
           onContextMenu={onContextMenu ? (event) => onContextMenu(tab.key, event) : undefined}

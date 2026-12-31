@@ -3,11 +3,12 @@ import { t, useT } from "../i18n";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 import { DashboardTab } from "./DashboardTab";
-import { useTabsStore } from "./tabsStore";
+import { tabName, useTabsStore, type StudioTab } from "./tabsStore";
 import { TabStrip } from "../ui/TabStrip";
 import { Icon } from "../ui/Icon";
 import { ADMIN_RAIL_SPECS } from "../PluginRail";
 import { useOpenTab } from "./tabRoutes";
+import { useMissingTabTitles } from "./useTabTitle";
 import { useAuthStore } from "../auth/authStore";
 import { TreeContextMenu, type MenuItem } from "../tree/SidebarSection";
 import { discardTabChanges } from "./discardTabChanges";
@@ -17,6 +18,13 @@ import { uiAlert, uiConfirm } from "../ui/dialogs";
 
 import { PluginTab } from "./PluginTab";
 import { ErrorBoundary } from "../ErrorBoundary";
+
+// tabTooltip shows the ID and the path of an element, "Asset 3 · /photos/sea.jpg".
+function tabTooltip(tab: StudioTab): string | undefined {
+  if (!tab.ref || (tab.kind !== "document" && tab.kind !== "asset" && tab.kind !== "object")) return undefined;
+  const id = `${t(`common.kind_${tab.kind}`)} ${tab.ref}`;
+  return tab.title.startsWith("/") ? `${id} · ${tab.title}` : id;
+}
 
 // Keep lazy component identities stable across tab changes.
 const ModuleTab = lazy(() => import("./ModuleTab").then(m => ({ default: m.ModuleTab })));
@@ -140,6 +148,7 @@ export function WorkspaceTabs() {
   };
 
   const active = tabs.find((tab) => tab.key === activeKey);
+  useMissingTabTitles(tabs, activeKey);
 
 
   useEffect(() => {
@@ -188,7 +197,8 @@ export function WorkspaceTabs() {
       <TabStrip
         tabs={tabs.map((tab) => ({
           key: tab.key,
-          label: tab.kind === "dashboard" ? t("tabs.dashboard") : tab.title,
+          label: tab.kind === "dashboard" ? t("tabs.dashboard") : tabName(tab),
+          tooltip: tabTooltip(tab),
           active: tab.key === activeKey,
           icon: tabIcon(tab.kind),
           dirty: tab.dirty,

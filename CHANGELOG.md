@@ -1,5 +1,9 @@
 # Changes
 
+## 2026.12.2
+
+- The tabs of documents, assets and objects always show the key of the element. Before, some showed only the ID, for example after a click on a link or a search result. The ID and the path appear when you point at the tab.
+
 ## 2026.12.1
 
 - When a newer version of the core, the Studio or a bundle is available, administrators see it on the dashboard and as a symbol in the left bar. Security updates are marked. Without an update nothing is shown. Needs Core 2026.12.3, an older one shows no hint.
