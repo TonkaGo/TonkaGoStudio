@@ -1,7 +1,7 @@
 {
   "name": "tonkago-studio",
   "private": true,
-  "version": "2026.12.0",
+  "version": "2026.12.1",
   "minCore": "2026.12.0",
   "license": "MIT",
   "type": "module",
