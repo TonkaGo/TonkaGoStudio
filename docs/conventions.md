@@ -50,7 +50,7 @@ Mandatory model for the TonkaGo-Studio. Completes the work rules `AGENTS.md` (§
 
 - `bun run typecheck` (tsc --noEmit) must be green — **None** `any`- Escapes without comment; API forms from `src/api/types.ts` or the wrapper modules.
 - OpenAPI types via `bun run codegen` (`src/api/schema.d.ts`); newer endpoints are still hand-typed — follow in the YAML update.
-- DoD: `bun run typecheck && bun run build` green, then committen (submodules first — see `docs/git.md` §5).
+- DoD: `bun run typecheck && bun run build` green, then committen.
 
 ## 6. Dependencies
 

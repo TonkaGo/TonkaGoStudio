@@ -314,12 +314,9 @@ values, and you overwrite single fields.
 React 18, TypeScript, Vite, Zustand and SASS. The build uses
 [Bun](https://bun.sh).
 
-The studio is a submodule of the core. Code generation and translations use
-files of the core, so clone the core and not this repository alone:
-
 ```bash
-git clone --recurse-submodules https://github.com/TonkaGo/TonkaGoCore.git
-cd TonkaGoCore/studio
+git clone https://github.com/TonkaGo/TonkaGoStudio.git
+cd TonkaGoStudio
 bun install
 bun run dev          # http://localhost:5173/admin/
 ```
@@ -336,7 +333,7 @@ only available through the core, not through the dev server.
 | `bun run typecheck` | check types |
 | `bun run test` | run the unit tests |
 | `bun run build` | translations, type check and production build to `dist/` |
-| `bun run codegen` | generate API types from `../openapi/admin-v1.yaml` |
+| `bun run codegen` | generate API types from the Core; set `TONKAGO_CORE_DIR` to its folder |
 | `bun scripts/extract-i18n.mjs` | all translation keys in use as CSV |
 
 ### Project structure
@@ -360,12 +357,10 @@ src/
 ### Contributing
 
 - Never hard-code texts. Use `t("area.key")` and add the key to
-  `translations/studio-*.csv` of the core.
+  `translations/studio-*.csv`.
 - Use the existing building blocks in `ui/`, see
   [Conventions](docs/conventions.md).
 - Run `bun run typecheck` before you commit.
-- After a commit here, update the submodule state in the core with
-  `git add studio`, otherwise the core builds the old version.
 
 ### Delivery
 
