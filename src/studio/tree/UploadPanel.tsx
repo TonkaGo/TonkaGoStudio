@@ -6,6 +6,7 @@
 import { useT } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { useUploadStore } from "./uploadStore";
+import { StudioButton } from "../ui/StudioButton";
 
 export function UploadPanel() {
   const t = useT();
@@ -32,7 +33,7 @@ export function UploadPanel() {
         <Icon name="upload" aria-hidden />
         <span className="upload-panel-title">{t("assets.upload_progress", { done: doneCount, total: entries.length })}</span>
         {active && (
-          <button type="button" onClick={cancel}>{t("common.cancel")}</button>
+          <StudioButton onClick={cancel}>{t("common.cancel")}</StudioButton>
         )}
         {!dialogOpen && (
           <button type="button" onClick={() => setDialogOpen(true)} aria-label={t("assets.upload_progress", { done: doneCount, total: entries.length })}>

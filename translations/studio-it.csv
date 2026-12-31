@@ -1680,6 +1680,13 @@ studio;languages.name_hint;Nome visualizzato nello studio e nei selettori di lin
 studio;languages.active_hint;Le lingue inattive sono nascoste nell’editor e sul sito.
 studio;languages.default_hint;Usata quando nessun’altra lingua corrisponde.
 studio;languages.mandatory_hint;I campi obbligatori degli oggetti devono essere compilati in questa lingua.
+studio;files.at_most;massimo {size}
+studio;files.drop;Trascina qui un file o selezionalo
+studio;files.only_one;Rilascia un solo file.
+studio;files.remove;Rimuovi file
+studio;files.replace;Seleziona un altro file
+studio;files.too_large;«{name}» è troppo grande ({size}). Il limite è {max}.
+studio;files.wrong_type;«{name}» è di un altro tipo. Consentiti: {types}.
 studio;folder.filter_placeholder;Filtra questa cartella …
 studio;folder.overview;Panoramica
 studio;folder.view_tiles;Riquadri
@@ -2081,7 +2088,6 @@ studio;redirects.imported;{imported} importati, {skipped} ignorati.
 studio;schema.nothing_available;Ancora nulla di disponibile.
 studio;schema.include_selectoptions;Includi le liste di opzioni di selezione delle classi scelte
 studio;schema.include_quantityvalues;Includi i valori di quantità
-studio;schema.drop_file;Trascinare qui il file bundle o fare clic per sfogliare
 studio;schema.bundle_content;Contenuto del bundle
 studio;schema.confirm_data_loss;Le classi esistenti possono perdere dati (campi rimossi nel bundle): confermare la sovrascrittura
 studio;schema.import_done;Bundle importato.

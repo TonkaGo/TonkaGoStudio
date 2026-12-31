@@ -1713,6 +1713,13 @@ studio;languages.name_hint;Nombre visible en el estudio y en los selectores de i
 studio;languages.active_hint;Los idiomas inactivos se ocultan en el editor y en el sitio web.
 studio;languages.default_hint;Se usa cuando ningún otro idioma coincide.
 studio;languages.mandatory_hint;Los campos obligatorios de los objetos deben rellenarse en este idioma.
+studio;files.at_most;máximo {size}
+studio;files.drop;Arrastra un archivo aquí o selecciónalo
+studio;files.only_one;Suelta solo un archivo.
+studio;files.remove;Quitar archivo
+studio;files.replace;Seleccionar otro archivo
+studio;files.too_large;«{name}» es demasiado grande ({size}). El límite es {max}.
+studio;files.wrong_type;«{name}» tiene otro tipo de archivo. Permitidos: {types}.
 studio;folder.filter_placeholder;Filtrar esta carpeta …
 studio;folder.overview;Vista general
 studio;folder.view_tiles;Mosaico
@@ -2104,7 +2111,6 @@ studio;redirects.imported;{imported} importadas, {skipped} omitidas.
 studio;schema.nothing_available;Todavía no hay nada disponible.
 studio;schema.include_selectoptions;Incluir las listas de opciones de selección de las clases elegidas
 studio;schema.include_quantityvalues;Incluir valores de cantidad
-studio;schema.drop_file;Suelte aquí el archivo del paquete o haga clic para examinar
 studio;schema.bundle_content;Contenido del paquete
 studio;schema.confirm_data_loss;Las clases existentes pueden perder datos (campos eliminados en el paquete): confirme la sobrescritura
 studio;schema.import_done;Paquete importado.

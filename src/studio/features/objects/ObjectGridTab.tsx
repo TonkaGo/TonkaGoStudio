@@ -712,7 +712,7 @@ export function ObjectGridTab({ folderId: folderIdProp, embedded = false, footer
           closeDisabled={exportBusy}
           footer={(
             <>
-              <button type="button" disabled={exportBusy} onClick={() => setExportOpen(false)}>{t("common.cancel")}</button>
+              <StudioButton disabled={exportBusy} onClick={() => setExportOpen(false)}>{t("common.cancel")}</StudioButton>
               <StudioButton icon="download" busy={exportBusy} busyLabel={t("common.loading")} variant="primary" disabled={exportColumns.length === 0} onClick={() => void runMassExport()}>
                 {t("objects.export_run")}
               </StudioButton>

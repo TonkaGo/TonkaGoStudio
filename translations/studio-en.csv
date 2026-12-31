@@ -1503,7 +1503,6 @@ studio;schema.include_selectoptions;Include select option lists of the selected 
 studio;schema.include_quantityvalues;Include quantity values
 studio;schema.export;Export
 studio;schema.import;Import
-studio;schema.drop_file;Drop the bundle file here or click to browse
 studio;schema.bundle_content;Bundle content
 studio;schema.confirm_data_loss;Existing classes may lose data (fields removed in the bundle) — confirm overwriting
 studio;schema.import_done;Bundle imported.
@@ -1761,6 +1760,13 @@ studio;languages.name_hint;Display name in the studio and language pickers.
 studio;languages.active_hint;Inactive languages are hidden in the editor and on the website.
 studio;languages.default_hint;Used when no other language matches.
 studio;languages.mandatory_hint;Required object fields must be filled in this language.
+studio;files.at_most;at most {size}
+studio;files.drop;Drag a file here or select one
+studio;files.only_one;Drop one file only.
+studio;files.remove;Remove file
+studio;files.replace;Select another file
+studio;files.too_large;“{name}” is too large ({size}). The limit is {max}.
+studio;files.wrong_type;“{name}” has a different file type. Allowed: {types}.
 studio;folder.filter_placeholder;Filter this folder …
 studio;folder.overview;Overview
 studio;folder.view_tiles;Tiles

@@ -506,9 +506,9 @@ export function SelectOptionsTab({ listKey, embedded, onActions, onCreated, onDe
           }}
         />
         {!isNew && (
-          <button type="button" disabled={busy} onClick={() => void remove()}>
+          <StudioButton variant="danger" disabled={busy} onClick={() => void remove()}>
             {t("common.delete")}
-          </button>
+          </StudioButton>
         )}
         <StudioButton variant="primary" disabled={busy || (isNew && !/^[a-z_][a-z0-9_]*$/.test(key.trim().toLowerCase())) || !entries.some((entry) => entry.value.trim() !== "" && entry.label.trim() !== "")} onClick={() => void save()}>
           {t("common.save")}

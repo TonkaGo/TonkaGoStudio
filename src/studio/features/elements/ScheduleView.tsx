@@ -18,6 +18,7 @@ import { Icon } from "../../ui/Icon";
 import { StudioSelect, type StudioSelectOption } from "../../ui/StudioSelect";
 import { pushErrorToast, useToastStore } from "../../ui/toastStore";
 import { relativeTime } from "./NoteList";
+import { StudioButton } from "../../ui/StudioButton";
 
 // ScheduleView plans publish/unpublish actions (editor-style):
 // toolbar with New + "Geplante Aufgaben speichern", a segment
@@ -239,13 +240,13 @@ export function ScheduleView({
           </button>
         </div>
         {viewMode === "pending" ? (
-          <button type="button" className="primary" disabled={saving} onClick={addRow}>
-            <Icon name="add" aria-hidden /> {t("schedule.new_task")}
-          </button>
+          <StudioButton icon="add" variant="primary" disabled={saving} onClick={addRow}>
+            {t("schedule.new_task")}
+          </StudioButton>
         ) : (
-          <button type="button" disabled={saving || archived.length === 0} onClick={() => void clearArchive()}>
-            <Icon name="delete_sweep" aria-hidden /> {t("schedule.clear_archive")}
-          </button>
+          <StudioButton icon="delete_sweep" disabled={saving || archived.length === 0} onClick={() => void clearArchive()}>
+            {t("schedule.clear_archive")}
+          </StudioButton>
         )}
       </div>
 
@@ -255,9 +256,9 @@ export function ScheduleView({
             <Icon name="event_available" aria-hidden />
             <strong>{t("schedule.none")}</strong>
             <span>{t("schedule.empty_hint")}</span>
-            <button type="button" disabled={saving} onClick={addRow}>
-              <Icon name="add" aria-hidden /> {t("schedule.new_task")}
-            </button>
+            <StudioButton icon="add" disabled={saving} onClick={addRow}>
+              {t("schedule.new_task")}
+            </StudioButton>
           </div>
         ) : (
           <ol className="schedule-list">
@@ -380,12 +381,12 @@ export function ScheduleView({
           <span className="extras-properties-staging-hint">
             {t("extras.properties_staged_hint", { count: stagedCount })}
           </span>
-          <button type="button" disabled={saving} onClick={discard}>
+          <StudioButton disabled={saving} onClick={discard}>
             {t("common.discard")}
-          </button>
-          <button type="button" className="primary" disabled={saving} onClick={() => void saveAll()}>
-            <Icon name="save" aria-hidden /> {t("schedule.save_tasks")}
-          </button>
+          </StudioButton>
+          <StudioButton icon="save" variant="primary" disabled={saving} onClick={() => void saveAll()}>
+            {t("schedule.save_tasks")}
+          </StudioButton>
         </div>
       )}
       <p className="hint schedule-hint"><Icon name="info" aria-hidden /> {t("schedule.hint")}</p>

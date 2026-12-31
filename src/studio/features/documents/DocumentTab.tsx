@@ -1231,7 +1231,7 @@ export function DocumentTab({ documentId }: Props) {
           onClose={() => setDraftOffer(null)}
           footer={(
             <>
-              <button type="button" onClick={() => void discardAutoSaveDraft()}>{t("common.discard")}</button>
+              <StudioButton onClick={() => void discardAutoSaveDraft()}>{t("common.discard")}</StudioButton>
               <StudioButton variant="primary" onClick={() => setDraftOffer(null)}>{t("documents.keep_draft")}</StudioButton>
             </>
           )}

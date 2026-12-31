@@ -11,6 +11,8 @@ import { notifyTreeChanged } from "./SidebarSection";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { messageOf } from "../shared/messages";
 import { Modal } from "../ui/Modal";
+import { StudioInput } from "../ui/StudioFormElements";
+import { StudioButton } from "../ui/StudioButton";
 
 interface Props {
   parentID: number | null;
@@ -111,10 +113,10 @@ export function CreateObjectModal({ parentID, parentPath, initialClassId, parent
   return (
     <Modal title={inheritParent ? t("tree.create_inherited") : folder ? t("objects.type_folder") : selected ? selected.name : t("tree.create_object")} onClose={onClose} dismissOnBackdrop={false} className="modal-form" footer={
       <>
-        <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-        <button type="button" className="primary" disabled={busy || (!selected && !folder && !inheritParent)} onClick={() => void create()}>
+        <StudioButton onClick={onClose}>{t("common.cancel")}</StudioButton>
+        <StudioButton variant="primary" disabled={busy || (!selected && !folder && !inheritParent)} onClick={() => void create()}>
           {t("tree.create_and_open")}
-        </button>
+        </StudioButton>
       </>
     }>
         {!decided && <label className="field">
@@ -142,7 +144,7 @@ export function CreateObjectModal({ parentID, parentPath, initialClassId, parent
         )}
         <label className="field">
           <span>{t("tree.name_key")}</span>
-          <input
+          <StudioInput
             autoFocus
             data-modal-autofocus
             value={key}

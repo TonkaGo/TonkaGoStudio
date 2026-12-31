@@ -142,9 +142,9 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
         <div key={area} className="brick-area" data-area={area}>
           <div className="brick-area-head">
             <h3>Area: {area}</h3>
-            <button type="button" disabled={!clipboard} onClick={() => pasteBrick(area)}>
+            <StudioButton disabled={!clipboard} onClick={() => pasteBrick(area)}>
               {t("common.paste")}
-            </button>
+            </StudioButton>
           </div>
           <div className="brick-area-body">
             {bricksOf(area).length === 0 && <p className="hint">{t("bricks.empty_hint")}</p>}
@@ -180,8 +180,8 @@ export function LayoutEditor({ areas, areaData, onChange }: Props) {
                   <span className="brick-actions">
                     <StudioButton icon="arrow_upward" onClick={() => moveBrick(area, index, -1)} aria-label={t("bricks.move_up")} />
                     <StudioButton icon="arrow_downward" onClick={() => moveBrick(area, index, 1)} aria-label={t("bricks.move_down")} />
-                    <button type="button" onClick={() => copyBrick(area, brick.id)}>{t("common.copy")}</button>
-                    <button type="button" onClick={() => cutBrick(area, brick.id)}>{t("common.cut")}</button>
+                    <StudioButton onClick={() => copyBrick(area, brick.id)}>{t("common.copy")}</StudioButton>
+                    <StudioButton onClick={() => cutBrick(area, brick.id)}>{t("common.cut")}</StudioButton>
                     <StudioButton onClick={() => removeBrick(area, brick.id)} variant="danger">{t("common.remove")}</StudioButton>
                   </span>
                 </div>

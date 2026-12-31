@@ -1713,6 +1713,13 @@ studio;languages.name_hint;Nom affiché dans le studio et les sélecteurs de lan
 studio;languages.active_hint;Les langues inactives sont masquées dans l’éditeur et sur le site.
 studio;languages.default_hint;Utilisée lorsqu’aucune autre langue ne correspond.
 studio;languages.mandatory_hint;Les champs obligatoires des objets doivent être remplis dans cette langue.
+studio;files.at_most;{size} au maximum
+studio;files.drop;Glissez un fichier ici ou sélectionnez-le
+studio;files.only_one;Déposez un seul fichier.
+studio;files.remove;Retirer le fichier
+studio;files.replace;Sélectionner un autre fichier
+studio;files.too_large;« {name} » est trop volumineux ({size}). La limite est de {max}.
+studio;files.wrong_type;« {name} » est d’un autre type. Autorisés : {types}.
 studio;folder.filter_placeholder;Filtrer ce dossier …
 studio;folder.overview;Vue d'ensemble
 studio;folder.view_tiles;Vignettes
@@ -2104,7 +2111,6 @@ studio;redirects.imported;{imported} importées, {skipped} ignorées.
 studio;schema.nothing_available;Rien de disponible pour le moment.
 studio;schema.include_selectoptions;Inclure les listes d'options de sélection des classes choisies
 studio;schema.include_quantityvalues;Inclure les valeurs de quantité
-studio;schema.drop_file;Déposez le fichier bundle ici ou cliquez pour parcourir
 studio;schema.bundle_content;Contenu du bundle
 studio;schema.confirm_data_loss;Des classes existantes peuvent perdre des données (champs supprimés dans le bundle) : confirmez l'écrasement
 studio;schema.import_done;Bundle importé.

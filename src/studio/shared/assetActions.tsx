@@ -17,6 +17,8 @@ import { Modal } from "../ui/Modal";
 import { uiAlert } from "../ui/dialogs";
 import { useToastStore } from "../ui/toastStore";
 import { messageOf } from "./messages";
+import { StudioTextarea } from "../ui/StudioFormElements";
+import { StudioButton } from "../ui/StudioButton";
 
 // pickAndReplaceAsset opens a single-file picker and uploads the
 // chosen file as a new version of the asset. Resolves true after a
@@ -111,19 +113,19 @@ export function ShareAssetDialog({
       className="modal-form"
       footer={
         <>
-          <button type="button" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
-          <button type="button" disabled={busy} onClick={() => void send()}>{t("assets.share_send")}</button>
+          <StudioButton disabled={busy} onClick={onClose}>{t("common.cancel")}</StudioButton>
+          <StudioButton variant="primary" disabled={busy} onClick={() => void send()}>{t("assets.share_send")}</StudioButton>
         </>
       }
     >
       <p className="hint">{asset.path}</p>
       <label className="field">
         <span>{t("assets.share_recipients_hint")}</span>
-        <textarea value={usernames} onChange={(event) => setUsernames(event.target.value)} rows={3} />
+        <StudioTextarea value={usernames} onChange={(event) => setUsernames(event.target.value)} rows={3} />
       </label>
       <label className="field">
         <span>{t("assets.share_message")}</span>
-        <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={3} />
+        <StudioTextarea value={message} onChange={(event) => setMessage(event.target.value)} rows={3} />
       </label>
       {error && <p role="alert">{error}</p>}
     </Modal>

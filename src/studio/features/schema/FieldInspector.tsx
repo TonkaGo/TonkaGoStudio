@@ -94,7 +94,7 @@ export function FieldInspector({
           <p>{field.name} · {field.type}</p>
         </div>
       </header>
-      {onPlace && <button type="button" onClick={onPlace}>{t("schema.insert_layout")}</button>}
+      {onPlace && <StudioButton onClick={onPlace}>{t("schema.insert_layout")}</StudioButton>}
       <label>
         {t("schema.field_name")}
         <StudioInput value={field.name} onChange={(event) => onPatch({ name: event.target.value })} />

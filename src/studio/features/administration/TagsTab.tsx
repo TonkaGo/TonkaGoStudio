@@ -121,9 +121,9 @@ export function TagsTab() {
           dismissOnBackdrop={false}
           footer={
             <>
-              <button type="button" onClick={closeDialog}>
+              <StudioButton onClick={closeDialog}>
                 {t("common.cancel")}
-              </button>
+              </StudioButton>
               <StudioButton icon="save" variant="primary" busy={busy} busyLabel={t("common.save_busy")} disabled={!draftName.trim()} onClick={() => void save()}>
                 {t("common.save")}
               </StudioButton>

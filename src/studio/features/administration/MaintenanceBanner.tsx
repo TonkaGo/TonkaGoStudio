@@ -5,6 +5,7 @@ import { useT } from "../../i18n";
 import { Icon } from "../../ui/Icon";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { useMaintenanceStore } from "./maintenanceStore";
+import { StudioButton } from "../../ui/StudioButton";
 
 const REFRESH_MS = 60_000;
 
@@ -31,7 +32,7 @@ export function MaintenanceBanner() {
       <Icon name="construction" aria-hidden />
       <span>{all ? t("maintenance.banner_all") : t("maintenance.banner_sites", { names: locked.map((row) => row.name).join(", ") })}</span>
       {locked.some((row) => row.editable) && (
-        <button type="button" onClick={() => openTab({ kind: "settings", ref: 0, title: t("settings.title") })}>{t("maintenance.open_settings")}</button>
+        <StudioButton onClick={() => openTab({ kind: "settings", ref: 0, title: t("settings.title") })}>{t("maintenance.open_settings")}</StudioButton>
       )}
     </div>
   );

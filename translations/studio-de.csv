@@ -1503,7 +1503,6 @@ studio;schema.include_selectoptions;Select-Optionen der gewählten Klassen einsc
 studio;schema.include_quantityvalues;Mengenwerte einschließen
 studio;schema.export;Export
 studio;schema.import;Import
-studio;schema.drop_file;Datei hierher ziehen und ablegen oder klicken zum Durchsuchen
 studio;schema.bundle_content;Bündel-Inhalt
 studio;schema.confirm_data_loss;Bestehende Klassen können Daten verlieren (im Bündel entfernte Felder) — Überschreiben bestätigen
 studio;schema.import_done;Bündel importiert.
@@ -1761,6 +1760,13 @@ studio;languages.name_hint;Anzeigename im Studio und in Sprachauswahlen.
 studio;languages.active_hint;Inaktive Sprachen sind im Editor und auf der Website ausgeblendet.
 studio;languages.default_hint;Wird verwendet, wenn keine andere Sprache passt.
 studio;languages.mandatory_hint;Pflichtfelder von Objekten müssen in dieser Sprache ausgefüllt sein.
+studio;files.at_most;höchstens {size}
+studio;files.drop;Datei hierher ziehen oder auswählen
+studio;files.only_one;Bitte nur eine Datei ablegen.
+studio;files.remove;Datei entfernen
+studio;files.replace;Andere Datei auswählen
+studio;files.too_large;«{name}» ist zu gross ({size}). Erlaubt sind höchstens {max}.
+studio;files.wrong_type;«{name}» hat einen anderen Dateityp. Erlaubt: {types}.
 studio;folder.filter_placeholder;In diesem Ordner filtern …
 studio;folder.overview;Übersicht
 studio;folder.view_tiles;Kacheln

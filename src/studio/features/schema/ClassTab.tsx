@@ -320,12 +320,12 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
               ))}
             </ul>
             <div className="actions">
-              <button type="button" disabled={busy} onClick={() => void save(true)}>
+              <StudioButton disabled={busy} onClick={() => void save(true)}>
                 {t("classes.save_anyway")}
-              </button>
-              <button type="button" disabled={busy} onClick={() => setDataLoss(null)}>
+              </StudioButton>
+              <StudioButton disabled={busy} onClick={() => setDataLoss(null)}>
                 {t("common.cancel")}
-              </button>
+              </StudioButton>
             </div>
           </div>
         )}
@@ -376,11 +376,11 @@ export function ClassTab({ classId, embedded, onActions, onCreated }: Props) {
               if (file) void importClassFile(file);
             }}
           />
-          <button type="button" disabled={busy} onClick={() => void save()}>
-            {t("common.save")}
-          </button>
           <StudioButton variant="danger" disabled={busy} onClick={() => void discard()}>
             {t("common.discard")}
+          </StudioButton>
+          <StudioButton variant="primary" disabled={busy} onClick={() => void save()}>
+            {t("common.save")}
           </StudioButton>
       </ActionFooter>
       )}

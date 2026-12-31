@@ -17,6 +17,7 @@ import { pushErrorToast } from "../../ui/toastStore";
 import { useColumnProfile } from "../../ui/useColumnProfile";
 import { LogDetails } from "./LogDetails";
 import { logQuery } from "./eventLog";
+import { StudioButton } from "../../ui/StudioButton";
 
 interface ErrorRow {
   id: number;
@@ -141,7 +142,7 @@ export function ErrorLogTab() {
               ariaLabel={t("eventlog." + key)} placeholder={t("eventlog." + key)}
               onChange={value => setFilter(current => ({ ...current, [key]: value }))} />
           ))}
-          <button type="submit">{t("common.apply")}</button>
+          <StudioButton type="submit">{t("common.apply")}</StudioButton>
           <button type="button" className="secondary" onClick={() => {
             setFilter(emptyFilters);
             setApplied("");

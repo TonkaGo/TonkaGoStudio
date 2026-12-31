@@ -190,9 +190,9 @@ function VersionHistoryShell({ loadVersions, renderPreview, renderActions, compa
                       <span className="document-version-id">ID: {version.number}</span>
                       {renderActions?.(version)}
                       {deletable(version) && (
-                        <button type="button" className="is-danger" disabled={busy || deleting} onClick={() => void remove(version)}>
-                          <Icon name="delete" aria-hidden /> {t("common.delete")}
-                        </button>
+                        <StudioButton variant="danger" icon="delete" disabled={busy || deleting} onClick={() => void remove(version)}>
+                          {t("common.delete")}
+                        </StudioButton>
                       )}
                       {version.note && <p className="document-version-note">{version.note}</p>}
                     </div>

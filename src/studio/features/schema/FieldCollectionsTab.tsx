@@ -334,9 +334,6 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
               if (file) void importCollectionFile(file);
             }}
           />
-          <button type="button" disabled={busy} onClick={() => void save()}>
-            {t("common.save")}
-          </button>
           {!isNew && (
             <StudioButton variant="danger" disabled={busy} onClick={() => void remove()}>
               {t("common.delete")}
@@ -344,6 +341,9 @@ export function FieldCollectionsTab({ collectionKey, embedded, onActions, onCrea
           )}
           <StudioButton variant="danger" disabled={busy} onClick={() => void discard()}>
             {t("common.discard")}
+          </StudioButton>
+          <StudioButton variant="primary" disabled={busy} onClick={() => void save()}>
+            {t("common.save")}
           </StudioButton>
       </ActionFooter>
       )}

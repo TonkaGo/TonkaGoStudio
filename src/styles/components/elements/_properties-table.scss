@@ -5,7 +5,8 @@
 // (PropertiesTable.tsx).
 
 .properties-table-wrap {
-  overflow-x: auto;
+  // Origin of the hidden labels, which would widen the page otherwise.
+  position: relative;
   overflow-x: auto;
 }
 

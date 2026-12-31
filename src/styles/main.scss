@@ -63,6 +63,7 @@
 @use "components/elements/element-properties";
 @use "components/elements/properties-table";
 @use "components/drag-drop";
+@use "components/file-input";
 
 :root { color-scheme: light; }
 :root[data-studio-dark] { @include dark-theme; }

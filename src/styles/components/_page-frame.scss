@@ -636,7 +636,8 @@
     }
   }
 
-  form {
+  // A row of a bundle page (.plugin-inline and so on) keeps its direction.
+  form:where(:not(.plugin-inline, .plugin-toolbar, .plugin-actions)) {
     display: flex;
     flex-direction: column;
     gap: var(--tonkago-space-3);

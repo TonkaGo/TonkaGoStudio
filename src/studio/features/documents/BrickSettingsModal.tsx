@@ -256,7 +256,7 @@ export function BrickSettingsModal({ label, settings, data, thumbnailNames, thum
     <>
       <Modal title={t("bricks.settings_title", { label })} onClose={onClose} className="brick-settings-modal" icon="tune" dismissOnBackdrop={false} keepSidebar blockDragEvents footer={
         <>
-          <button type="button" onClick={onClose}>{t("common.cancel")}</button>
+          <StudioButton onClick={onClose}>{t("common.cancel")}</StudioButton>
           <StudioButton variant="primary" disabled={checking || invalidSelect || invalidFields.length > 0 || thumbnailUnavailable}
             onClick={() => onApply({ ...values, ...elements, ...assetLists })}>{t("common.apply")}</StudioButton>
         </>

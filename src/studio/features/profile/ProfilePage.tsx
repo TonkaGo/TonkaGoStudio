@@ -236,7 +236,7 @@ export function ProfilePage() {
       footerInfo={dirty ? <span className="studio-pill is-primary">{t("common.unsaved")}</span> : <span />}
       footerActions={
         <>
-          <button type="button" disabled={busy || !dirty} onClick={discard}>{t("common.discard")}</button>
+          <StudioButton disabled={busy || !dirty} onClick={discard}>{t("common.discard")}</StudioButton>
           <StudioButton busy={busy} busyLabel={t("common.save_busy")} icon="save" variant="primary" disabled={!dirty} onClick={() => void saveProfile()}>
             {t("common.save")}
           </StudioButton>
@@ -319,9 +319,9 @@ export function ProfilePage() {
                 </label>
                 <div className="studio-card-actions">
                   <span className="hint">{t("profile.password_policy_hint")}</span>
-                  <button type="submit" disabled={busy || !currentPassword || !newPassword || !confirmation}>
+                  <StudioButton type="submit" disabled={busy || !currentPassword || !newPassword || !confirmation}>
                     {t("profile.change_password")}
-                  </button>
+                  </StudioButton>
                 </div>
               </form>
             )}

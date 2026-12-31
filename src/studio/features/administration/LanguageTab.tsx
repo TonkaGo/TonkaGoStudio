@@ -333,14 +333,14 @@ export function LanguageTab({ code, embedded, onActions, onCreated, onDeleted }:
               if (file) void importLanguageFile(file);
             }}
           />
-          <button type="button" disabled={busy} onClick={() => void save()}>
-            {t("common.save")}
-          </button>
           {!isNew && !isDefault && (
-            <button type="button" disabled={busy} onClick={() => void remove()}>
+            <StudioButton variant="danger" disabled={busy} onClick={() => void remove()}>
               {t("common.delete")}
-            </button>
+            </StudioButton>
           )}
+          <StudioButton variant="primary" disabled={busy} onClick={() => void save()}>
+            {t("common.save")}
+          </StudioButton>
         </div>
       )}
     </div>

@@ -4,8 +4,9 @@ import { useMemo, useState } from "react";
 import type { ElementNote } from "../../../api/elements";
 import { useT } from "../../i18n";
 import { Icon } from "../../ui/Icon";
-import { StudioInput } from "../../ui/StudioFormElements";
+import { StudioInput, StudioTextarea } from "../../ui/StudioFormElements";
 import { uiConfirm } from "../../ui/dialogs";
+import { StudioButton } from "../../ui/StudioButton";
 
 // NoteList ("Notizen & Ereignisse"): a timeline of note cards with a
 // coloured type icon, author and relative date; type filter chips and
@@ -117,9 +118,9 @@ export function NoteList({
           ))}
         </div>
         {!composing && (
-          <button type="button" className="primary" disabled={busy} onClick={() => setComposing(true)}>
-            <Icon name="add" aria-hidden /> {t("notes.new_note")}
-          </button>
+          <StudioButton icon="add" variant="primary" disabled={busy} onClick={() => setComposing(true)}>
+            {t("notes.new_note")}
+          </StudioButton>
         )}
       </div>
 
@@ -153,7 +154,7 @@ export function NoteList({
             disabled={saving}
             aria-label={t("notes.note_title")}
           />
-          <textarea
+          <StudioTextarea
             rows={3}
             value={draftDescription}
             placeholder={t("notes.description")}
@@ -169,10 +170,10 @@ export function NoteList({
           />
           <div className="note-composer-actions">
             <span className="hint">{t("notes.submit_hint")}</span>
-            <button type="button" disabled={saving} onClick={reset}>{t("common.cancel")}</button>
-            <button type="submit" className="primary" disabled={saving || !draftTitle.trim()}>
-              <Icon name="save" aria-hidden /> {t("common.save")}
-            </button>
+            <StudioButton disabled={saving} onClick={reset}>{t("common.cancel")}</StudioButton>
+            <StudioButton icon="save" type="submit" variant="primary" disabled={saving || !draftTitle.trim()}>
+              {t("common.save")}
+            </StudioButton>
           </div>
         </form>
       )}

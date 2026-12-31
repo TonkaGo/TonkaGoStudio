@@ -18,6 +18,13 @@
 - Page heads stay on one line down to tablet width. Translations have a **New key** button like every other list page, and their filters sit in the row below the head.
 - On narrow windows the right sidebar starts closed. Wide property tables scroll inside their panel.
 - `/admin/select-options/new` and `/admin/fieldcollections/new` open the form for a new entry.
+- **File field**: drop a file or select it. Name and size are shown, a wrong type or a file that is too large is refused at once with an explanation. Used by the import of the data model and available to bundles as `data-studio-file`.
+- Bundle pages show their selects as the select of the Studio with `data-studio-select`.
+- Dialogs of bundles keep their buttons in view while a long form scrolls, and the close button stands at the right.
+- **Version history**: every version is a card with a hover, the whole card opens it, and the dots stand exactly on the line. Next to open sidebars the preview moves below the list instead of disappearing. Changed values are readable.
+- Tag cards stand below each other when there is little room.
+- Saving is the highlighted last button everywhere, also for classes, field collections, languages and users.
+- Many open Studio windows no longer block each other over plain HTTP. Windows in the background release their connection for live updates and catch up when you return.
 - Eleven hints lose their stray quotation marks and two are no longer cut off at a semicolon.
 - The right sidebar of documents starts with the **content settings**. The arrow at the bottom only opens and closes the sidebar, the same for documents and assets.
 

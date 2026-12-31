@@ -10,6 +10,8 @@ import { Modal } from "../ui/Modal";
 import { StudioSelect } from "../ui/StudioSelect";
 import { useOpenTab } from "../workspace/tabRoutes";
 import { notifyTreeChanged } from "./SidebarSection";
+import { StudioInput } from "../ui/StudioFormElements";
+import { StudioButton } from "../ui/StudioButton";
 
 // CreateDocumentModal is the "Anlegen" flow of the document tree: the
 // type comes from the context-menu entry (editor-style). The dialog
@@ -103,10 +105,10 @@ export function CreateDocumentModal({ parentID, parentPath, parentLanguage, site
   return (
     <Modal title={t("tree.create_title", { kind: labels[kind] })} onClose={onClose} dismissOnBackdrop={false} className="modal-form" footer={
       <>
-        <button type="button" onClick={onClose}>{t("common.cancel")}</button>
-        <button type="button" className="primary" disabled={busy || !key.trim()} onClick={() => void create()}>
+        <StudioButton onClick={onClose}>{t("common.cancel")}</StudioButton>
+        <StudioButton variant="primary" disabled={busy || !key.trim()} onClick={() => void create()}>
           {t("tree.create_and_open")}
-        </button>
+        </StudioButton>
       </>
     }>
         {parentID === null && sites.length > 0 && (
@@ -131,7 +133,7 @@ export function CreateDocumentModal({ parentID, parentPath, parentLanguage, site
         </label>
         <label className="field">
           <span>{t("tree.name_key")} *</span>
-          <input
+          <StudioInput
             autoFocus
             data-modal-autofocus
             required
@@ -147,7 +149,7 @@ export function CreateDocumentModal({ parentID, parentPath, parentLanguage, site
         </label>
         <label className="field">
           <span>{t("documents.seo_title")}</span>
-          <input
+          <StudioInput
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             onKeyDown={(event) => {
@@ -159,7 +161,7 @@ export function CreateDocumentModal({ parentID, parentPath, parentLanguage, site
         </label>
         <label className="field">
           <span>{t("documents.nav_name")}</span>
-          <input
+          <StudioInput
             value={navName}
             onChange={(event) => setNavName(event.target.value)}
             onKeyDown={(event) => {

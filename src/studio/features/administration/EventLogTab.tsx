@@ -21,6 +21,7 @@ import { EmptyState } from "../../ui/EmptyState";
 import { useOpenTab } from "../../workspace/tabRoutes";
 import { LogFooterTools } from "./LogFooterTools";
 import { useAuthStore } from "../../auth/authStore";
+import { StudioButton } from "../../ui/StudioButton";
 
 interface EventRow {
   id: number;
@@ -193,7 +194,7 @@ export function EventLogTab() {
               ariaLabel={t("eventlog." + key)} placeholder={t("eventlog." + key)}
               onChange={value => setFilter(current => ({ ...current, [key]: value }))} />
           ))}
-          <button type="submit">{t("common.apply")}</button>
+          <StudioButton type="submit">{t("common.apply")}</StudioButton>
           <button type="button" className="secondary" onClick={() => {
             setFilter(emptyFilters);
             setApplied("");

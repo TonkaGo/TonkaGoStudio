@@ -8,6 +8,7 @@ import { conditionKind, conditionOps, filterableFields, MAX_CONDITIONS, needsVal
 import { DateTimePicker } from "../../ui/DateTimePicker";
 import { StudioButton } from "../../ui/StudioButton";
 import { StudioSelect } from "../../ui/StudioSelect";
+import { StudioInput } from "../../ui/StudioFormElements";
 
 interface ConditionListProps {
   fields: ClassField[];
@@ -37,7 +38,7 @@ export function ConditionList({ fields, languages, language, conditions, onChang
       return <DateTimePicker value={condition.value ?? ""} ariaLabel={t("grid.condition_value")} onChange={(value) => change(value ?? "")} />;
     }
     return (
-      <input
+      <StudioInput
         type={kind === "number" ? "number" : "text"}
         step="any"
         maxLength={200}

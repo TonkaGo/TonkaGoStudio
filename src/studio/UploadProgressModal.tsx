@@ -10,6 +10,7 @@ import { useEffect } from "react";
 import { Icon } from "./ui/Icon";
 import { Modal } from "./ui/Modal";
 import { useUploadStore, type UploadProgressDetail } from "./tree/uploadStore";
+import { StudioButton } from "./ui/StudioButton";
 
 export function UploadProgressModal() {
   const t = useT();
@@ -73,11 +74,11 @@ export function UploadProgressModal() {
       onClose={() => setDialogOpen(false)} footer={
         <>
           {!finished && (
-            <button type="button" onClick={cancel}>{t("common.cancel")}</button>
+            <StudioButton onClick={cancel}>{t("common.cancel")}</StudioButton>
           )}
-          <button type="button" onClick={() => (finished ? dismiss() : setDialogOpen(false))}>
+          <StudioButton onClick={() => (finished ? dismiss() : setDialogOpen(false))}>
             {finished ? t("common.close") : t("assets.upload_background_close")}
-          </button>
+          </StudioButton>
         </>
       }>
         <p className="hint">

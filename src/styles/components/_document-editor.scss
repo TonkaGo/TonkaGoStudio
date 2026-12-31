@@ -126,9 +126,8 @@
 .document-tab-head {
   display: flex;
   flex: 0 0 auto;
-  align-items: flex-end;
+  align-items: stretch;
   justify-content: space-between;
-  gap: var(--tonkago-space-2);
 
   .document-subnav {
     flex: 1 1 auto;
@@ -145,8 +144,9 @@
   flex: 0 0 auto;
   align-items: center;
   gap: var(--tonkago-space-1);
-  margin-bottom: 0.35rem;
-  padding-right: var(--tonkago-space-2);
+  padding-inline: var(--tonkago-space-2);
+  // Continues the line below the tabs.
+  border-bottom: 1px solid var(--tonkago-color-border);
 
   .element-id-label {
     color: var(--tonkago-color-text-muted);
