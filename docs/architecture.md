@@ -71,7 +71,7 @@ Studio uses React Router 7 in browser mode under `/admin`. When updating the rou
 | Store | File | Purpose |
 |---|---|---|
 | `authStore` | `studio/auth/authStore.ts` | `user`, `csrfToken`, `ready`; Login/Logout/Refresh; 401 → global `tonkago:unauthorized` event |
-| `tabsStore` | `workspace/tabsStore.ts` | Open tabs, active tabs, dirty flags, close guards |
+| `tabsStore` | `workspace/tabsStore.ts` | Open tabs, active tabs, pinned tabs (at most `MAX_PINNED_TABS`), dirty flags, close guards |
 | `sidebarSearch` | `tree/sidebarSearch.ts` | Search field of the sidebar |
 
 Server-State deliberately **doesn’t** get into a global cache: data is loaded per tab and invalidated/updated via SSE events (`useStudioEvents` → `tonkago:tree-changed`).
@@ -101,7 +101,7 @@ Server-State deliberately **doesn’t** get into a global cache: data is loaded 
 - **Classes and field collections:** The common layout editor provides multiple selections of existing object classes for object relation fields. Saved names and unknown classes remain visible; blank selection allows all classes. Stock values are checked during object storage, not even when changing the class definition. Multiple asset and multiple relationship fields use the reference editor; only real field collections use the field collection editor.
 - **Mixed relations (in development):** `ReferenceInput` stores typed references and accepts previous object IDs. Selection and drag-and-drop check targets and type filters; checking stock values for definition changes and full CMS integration are open. Asset fields use the same input module but still store asset IDs; their allowed asset types are configured separately. Invalid field collections are displayed and rejected when stored instead of quietly replacing their content with an empty collection. Element types in the field inspector group their foldable subtypes; when the last element type is unselected, “all allowed” applies again.
 - **Versions (`features/versions/`):** `VersionHistoryPanel` is shared by documents, assets and objects. "Compare with" shows two versions: `versionDiff.ts` turns the contents into rows and marks changed words (targets of links and images are part of the text), `VersionCompareTable` renders them. Documents also show both previews side by side.
-- **Translation status (`features/translations/TranslationStatusTab.tsx`):** open translations of all pages from `GET /translation-status`. The language section of a page shows the same states and confirms a translation.
+- **Translation status (`features/translations/TranslationStatusTab.tsx`):** open translations of all pages from `GET /translation-status`. The language section of a page shows the same states and confirms a translation. A missing one is linked by dropping a page on the row or choosing it.
 - **Assets (`features/assets/AssetTab.tsx`):** Preview, metadata (old/focus), edit image (Crop/Resize/Focus → new version), versions, workflow, ElementExtras.
 - **ElementExtras (`ElementExtras.tsx`):** common panel for all three element types: properties (with inheritance), tags, notes, dependencies (Requires/Required-by with jump to the element), schedule (document/object).
 

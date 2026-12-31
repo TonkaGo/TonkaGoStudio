@@ -136,6 +136,17 @@ connection. Restored background document tabs wait until you select them
 before requesting an edit lock. Once opened, a document stays mounted as
 you switch tabs, preserving its editing state.
 
+**Many tabs:** Scroll the tabs with the mouse wheel or a finger. When some are out
+of view, an arrow at the right lists them; choose one to jump to it.
+
+![Two pinned tabs and the list of the tabs that are out of view](docs/images/tabs.png)
+
+**Pinned tabs:** Right-click a tab and choose **Pin tab**. Up to four tabs stay in
+front while the others scroll, also after you sign in again. In the background a
+pinned tab shows only its icon, or its name as well if two pinned tabs share an
+icon. A click on the pin releases it. **Close other tabs** and **Close all** leave
+pinned tabs open.
+
 If a tab fails to load just after a deployment, save any unsaved work in
 other tabs before refreshing the browser.
 
@@ -155,7 +166,9 @@ and tags. Which ones appear depends on the element.
 
 1. Right-click in the tree under **Documents** and create a page. It always lies
    below another page.
-2. Choose the template on the right under **Content settings**.
+2. Choose the template on the right under **Content settings**. A controller of
+   your project stands above it and can bring its own template, see
+   [controllers](https://github.com/TonkaGo/TonkaGoCore/blob/main/docs/controllers.md#who-chooses-the-view).
 3. Click texts directly in the preview and write. For formatted text, the
    toolbar appears next to the field.
 4. Insert bricks with **+ Block**, for example image, gallery, video or grid.
@@ -210,6 +223,12 @@ Drag files into **Assets** to upload them. The upload continues in the
 background. The image editor crops, rotates and mirrors and saves the result as
 a new version; the original is kept.
 
+Every edit saves the picture again. The version history therefore marks each
+uploaded file with a lock and **Original**. The automatic cleanup never deletes
+these. Deleting one by hand asks first and needs the delete right.
+
+![Version history of a photograph with two uploaded originals](docs/images/version-originals.png)
+
 Thumbnails for the website are set up under **Administration → Media**: size,
 crop, format, quality and separate variants for small screens.
 
@@ -252,7 +271,7 @@ row gap keep their default label spacing.
 |---|---|
 | Configuration | System settings, Website settings, schema export and import |
 | Structure | Classes, Field collections, Select options, Quantity values, Tags, Predefined properties |
-| Localization | Languages and Translations (export as CSV or XLIFF, import of both) |
+| Localization | Languages, Translations (export as CSV or XLIFF, import of both) and Translation status |
 | Users & rights | User administration, Roles & rights |
 | Media | thumbnail configurations for images and videos |
 | Communication | E-mail log, Notes |
@@ -488,6 +507,12 @@ Keep the pointer near the preview edge to scroll.
 ## Form controls
 
 Studio uses shared text fields, checkboxes, switches and dropdowns in feature editors. Choosing the current dropdown option again preserves dependent values. In the tag dialog an empty name shows a translated error after focus leaves the field. See [form conventions](docs/styles.md#shared-form-controls).
+
+Every import uses the same file field: drop a file or select it. It names the
+allowed types and the largest size and refuses other files at once. The server
+checks each upload again.
+
+![File field that names the allowed types and the largest size](docs/images/file-field.png)
 
 ## Buttons and pagination
 
