@@ -140,7 +140,7 @@ export function useAssetMenu(onChanged: () => void): { open: (asset: Asset, x: n
     );
     for (const spec of moduleMenus) {
       if (spec.kind !== "asset") continue;
-      items.push({ label: spec.label, action: () => spec.action({ id: asset.id, key: asset.filename, path: asset.path, type: asset.type }) });
+      items.push({ label: spec.label, icon: spec.icon ?? "extension", action: () => spec.action({ id: asset.id, key: asset.filename, path: asset.path, type: asset.type }) });
     }
     return items;
   };

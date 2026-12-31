@@ -4,7 +4,7 @@
 
 - The menu of a tab has icons and starts with **Close tab**, followed by **Pin tab**.
 - A menu opened with the mouse selects no entry and shows no frame. Opened by keyboard, the first entry is selected as before.
-- Menus without icons have no empty space in front.
+- Menus without icons have no empty space in front. The icons use the colour of the text, so they are easy to see in dark mode too, and entries that had none got one. A bundle can name its own with `icon`.
 
 ## 2026.12.5
 

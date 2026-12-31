@@ -496,6 +496,7 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
     }
     items.push({
       label: spec.label,
+      icon: spec.icon ?? "extension",
       action: () => spec.action({ id: asset.id, key: asset.filename, path: asset.path, type: asset.type }),
     });
   }
@@ -808,9 +809,9 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
           x={menu.x}
           y={menu.y}
           items={[
-            { label: t("tree.new_folder"), action: () => void addRootFolder() },
-            { label: t("tree.upload_files"), action: () => void pickUploadFiles().then(onUpload) },
-            { label: t("tree.upload_folder"), action: () => void pickUploadFolder().then(onUpload) },
+            { label: t("tree.new_folder"), icon: "create_new_folder", action: () => void addRootFolder() },
+            { label: t("tree.upload_files"), icon: "upload_file", action: () => void pickUploadFiles().then(onUpload) },
+            { label: t("tree.upload_folder"), icon: "drive_folder_upload", action: () => void pickUploadFolder().then(onUpload) },
             { label: "", separator: true },
             {
               label: t("tree.paste"),
@@ -819,7 +820,7 @@ function AssetMainNode({ onReload, onUpload }: { onReload: () => void; onUpload:
               action: () => void pasteFromClipboard(csrfToken ?? "", "asset", null),
             },
             { label: "", separator: true },
-            { label: t("tree.open_asset_grid"), action: () => openTab({ kind: "asset-grid", title: "Assets", ref: 0 }) },
+            { label: t("tree.open_asset_grid"), icon: "grid_view", action: () => openTab({ kind: "asset-grid", title: "Assets", ref: 0 }) },
           ]}
           onClose={() => setMenu(null)}
         />

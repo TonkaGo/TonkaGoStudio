@@ -125,7 +125,7 @@ export function useDocumentMenu(onChanged: () => void): { open: (document: Docum
     );
     for (const spec of moduleMenus) {
       if (spec.kind !== "document") continue;
-      items.push({ label: spec.label, action: () => spec.action({ id: doc.id, key: doc.key, path: doc.path, type: doc.type }) });
+      items.push({ label: spec.label, icon: spec.icon ?? "extension", action: () => spec.action({ id: doc.id, key: doc.key, path: doc.path, type: doc.type }) });
     }
     return items;
   };

@@ -226,7 +226,8 @@
     display: inline-flex;
     flex: 0 0 1.1rem;
     justify-content: center;
-    color: var(--tonkago-color-text-muted);
+    // The colour of the entry: readable in every style, light and dark.
+    color: inherit;
 
     .material-symbol {
       font-size: 1rem;

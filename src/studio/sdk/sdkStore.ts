@@ -50,6 +50,8 @@ export interface ModuleNavSpec {
 export interface ModuleMenuSpec {
   kind: "document" | "asset" | "object";
   label: string;
+  // Material Symbols name, by default "extension".
+  icon?: string;
   // action receives the node the menu was opened on.
   action: (node: ModuleNodeView) => void;
 }

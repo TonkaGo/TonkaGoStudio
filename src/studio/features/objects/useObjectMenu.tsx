@@ -82,7 +82,7 @@ export function useObjectMenu(onChanged: () => void): { open: (object: MenuObjec
     ];
     for (const spec of moduleMenus) {
       if (spec.kind !== "object") continue;
-      items.push({ label: spec.label, action: () => spec.action({ id: object.id, key: object.key, path: object.path, type: "object" }) });
+      items.push({ label: spec.label, icon: spec.icon ?? "extension", action: () => spec.action({ id: object.id, key: object.key, path: object.path, type: "object" }) });
     }
     return items;
   };
