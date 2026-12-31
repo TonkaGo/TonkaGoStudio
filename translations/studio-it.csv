@@ -2383,6 +2383,8 @@ studio;common.quoted;“{text}”
 studio;health.title;Stato del sistema
 studio;health.database;Database
 studio;health.ready;Pronto
+studio;health.jobs_running;Tutti attivi
+studio;health.jobs_overdue;In ritardo
 studio;health.current;Aggiornato
 studio;health.check_off;La ricerca di nuove versioni è disattivata su questo server.
 studio;quality.inspect;Verifica link e contenuti

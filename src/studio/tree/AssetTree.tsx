@@ -17,7 +17,7 @@ import {
   setAssetLocked,
   type Asset,
 } from "../../api/assets";
-import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { SidebarSection, TreeContextMenu, notifyTreeChanged, useChildRefresh, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { UploadPanel } from "./UploadPanel";
 import { deleteAssetWithForcePrompt } from "../shared/deleteWithForce";
 import { pickAndReplaceAsset, clearAssetThumbnailsWithFeedback, ShareAssetDialog } from "../shared/assetActions";
@@ -342,14 +342,14 @@ function AssetNode({ asset, onReload, expandedPath, focusAssetId, onLocateHandle
     setExpanded(!expanded);
   };
 
-  const reload = useCallback(() => {
-    if (expanded) {
-      void listAssetChildren(asset.id).then(setChildren);
-    }
+  const loadChildren = useCallback(() => {
+    void listAssetChildren(asset.id).then(setChildren);
+  }, [asset.id]);
+  useChildRefresh(expanded, loadChildren);
+  const reload = () => {
+    if (expanded) loadChildren();
     onReload();
-  }, [expanded, asset.id, onReload]);
-
-  useEffect(reload, [reload]);
+  };
 
   const pathIndex = expandedPath?.indexOf(asset.id) ?? -1;
   const nextId = pathIndex >= 0 ? expandedPath?.[pathIndex + 1] : undefined;

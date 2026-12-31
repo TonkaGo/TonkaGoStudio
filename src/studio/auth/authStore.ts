@@ -1,4 +1,4 @@
-// Auth state of the TonkaGo-Studio: the current user, the CSRF token of
+// Auth state of the TonkaGoStudio: the current user, the CSRF token of
 // the session and the actions around login/logout. The CSRF token must be
 // refreshed from auth/me after backend session changes.
 import { t } from "../i18n";

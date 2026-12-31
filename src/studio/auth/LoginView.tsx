@@ -1,4 +1,4 @@
-// Login view of the TonkaGo-Studio: password login, optional second
+// Login view of the TonkaGoStudio: password login, optional second
 // factor (email code / passkey), passkey sign-in and OIDC SSO. Talks
 // to the /admin/api/v1/auth endpoints and forwards successful logins
 // to the studio workspace.

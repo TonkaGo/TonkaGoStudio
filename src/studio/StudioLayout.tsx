@@ -1,4 +1,4 @@
-// The TonkaGo-Studio workspace: navigation on the left (content tree or
+// The TonkaGoStudio workspace: navigation on the left (content tree or
 // the Verwaltungsbereich), multi-tab workspace on the right.
 import { useT } from "./i18n";
 import { useCallback, useEffect, useRef, useState } from "react";

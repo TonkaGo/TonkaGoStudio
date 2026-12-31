@@ -2386,6 +2386,8 @@ export const EN_FALLBACK: Record<string, string> = {
 	"health.title": "System health",
 	"health.database": "Database",
 	"health.ready": "Ready",
+	"health.jobs_running": "All running",
+	"health.jobs_overdue": "Overdue",
 	"health.current": "Up to date",
 	"health.check_off": "The search for new versions is switched off on this server.",
 	"quality.inspect": "Check links and content",

@@ -8,10 +8,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import * as api from "../../api/endpoints";
 import type { Class, ObjectNode } from "../../api/types";
 import { useAuthStore } from "../auth/authStore";
-import { SidebarSection, TreeContextMenu, notifyTreeChanged, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
+import { SidebarSection, TreeContextMenu, notifyTreeChanged, useChildRefresh, useTreeRefresh, useSectionDirty, type MenuItem } from "./SidebarSection";
 import { groupClasses } from "../features/schema/classGroups";
 import { cutToClipboard, copyToClipboard, pasteFromClipboard } from "./clipboardActions";
 import { useClipboardEntry } from "./clipboardStore";
+import { withdrawObject } from "../features/objects/withdrawObject";
 import { CreateObjectModal } from "./CreateObjectModal";
 import { useSidebarSearch } from "./sidebarSearch";
 import { StudioPager } from "../ui/StudioPager";
@@ -74,14 +75,10 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
   }, [locateID, locateAncestors, node.id]);
   useLocateBranch(locatePath[0]?.id, children, pageSize, childQuery, setExpanded, setChildQuery, pagedChildren.setPage);
 
-  const reload = useCallback(() => {
-    if (expanded) {
-      void api.listChildren(node.id).then(setChildren);
-    }
-    onReload();
-  }, [expanded, node.id, onReload]);
-
-  useEffect(reload, [reload]);
+  const loadChildren = useCallback(() => {
+    void api.listChildren(node.id).then(setChildren);
+  }, [node.id]);
+  useChildRefresh(expanded, loadChildren);
 
   const rename = async () => {
     const newKey = await uiPrompt(t("tree.rename_prompt"), node.key, { title: t("common.rename") });
@@ -98,6 +95,15 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
 
   const toggleLock = async () => {
     await api.setObjectLocked(csrfToken ?? "", node.id, !node.locked);
+    notifyTreeChanged();
+  };
+
+  const withdraw = async () => {
+    try {
+      await withdrawObject(csrfToken ?? "", node.id);
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.unpublish_failed") });
+    }
     notifyTreeChanged();
   };
 
@@ -230,11 +236,17 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
   items.push(
     { label: t("common.rename"), icon: "edit", action: () => void rename() },
     {
-      label: node.locked ? "Sperre aufheben" : "Sperren (Schreibschutz)",
+      label: node.locked ? t("tree.unlock") : t("tree.lock"),
       icon: node.locked ? "lock_open" : "lock",
       action: () => void toggleLock(),
     },
     { label: "", separator: true },
+    {
+      label: t("tree.unpublish"),
+      icon: "visibility_off",
+      disabled: !node.published || node.type === "folder" || node.locked,
+      action: () => void withdraw(),
+    },
     { label: t("common.delete"), icon: "delete", action: () => void remove(), danger: true },
   );
   // Native studio module menu items (bundle registrations via the SDK).

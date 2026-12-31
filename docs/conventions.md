@@ -1,6 +1,6 @@
 # Studio conventions
 
-Mandatory model for the TonkaGo-Studio. Completes the work rules `AGENTS.md` (§ Labour Rules) — Rule 11 (Documentary care for `AGENTS.md` **and** `docs/git.md`) also applies here, in addition, this file is maintained with new conventions.
+Mandatory model for the TonkaGoStudio. Completes the work rules `AGENTS.md` (§ Labour Rules) — Rule 11 (Documentary care for `AGENTS.md` **and** `docs/git.md`) also applies here, in addition, this file is maintained with new conventions.
 
 ## Table of contents
 

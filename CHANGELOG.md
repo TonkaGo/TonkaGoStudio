@@ -1,5 +1,13 @@
 # Changes
 
+## 2026.12.5
+
+- **Unpublish** is in the context menu of an object, in the navigation and in the object list, like for pages. Changes saved since the last publication stay as a draft, and an open editor follows.
+- A template can place **one fixed brick** with `AreaBrick`. Its content and settings are edited in the page as usual; there is no button to add, move, copy or remove it. Needs Core 2026.12.7.
+- The **system state** on the dashboard says whether all cron jobs run. It names jobs that failed or are overdue.
+- Open folders in the navigation of objects and files refresh after every change, for example the green dot of a published object. Before, only the top level did.
+- The Studio is called **TonkaGoStudio** everywhere, without a space or a hyphen, like the bundles.
+
 ## 2026.12.4
 
 - The version history of a file marks uploaded **originals** with a lock: the first upload and every new version uploaded later. Restore one like any other version; deleting it needs an extra confirmation. Needs Core 2026.12.6.

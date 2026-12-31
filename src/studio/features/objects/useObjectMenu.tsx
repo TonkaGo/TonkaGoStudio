@@ -1,6 +1,6 @@
 // Context menu for objects in lists (object grid): the entries of the
 // object navigation that make sense per row — open, locate, copy/cut,
-// rename, delete and bundle menu entries. Lock state and creation stay
+// rename, unpublish, delete and bundle menu entries. Lock state and creation stay
 // in the tree (the grid rows carry no lock state).
 import { useState, type ReactNode } from "react";
 
@@ -14,11 +14,13 @@ import { locateInTree } from "../../tree/locate";
 import { TreeContextMenu, notifyTreeChanged, type MenuItem } from "../../tree/SidebarSection";
 import { uiAlert, uiConfirmDelete, uiPrompt } from "../../ui/dialogs";
 import { useOpenTab } from "../../workspace/tabRoutes";
+import { withdrawObject } from "./withdrawObject";
 
 export interface MenuObject {
   id: number;
   key: string;
   path: string;
+  published: boolean;
 }
 
 export function useObjectMenu(onChanged: () => void): { open: (object: MenuObject, x: number, y: number) => void; element: ReactNode } {
@@ -44,6 +46,15 @@ export function useObjectMenu(onChanged: () => void): { open: (object: MenuObjec
     }
   };
 
+  const withdraw = async (object: MenuObject) => {
+    try {
+      await withdrawObject(csrfToken ?? "", object.id);
+    } catch (err) {
+      void uiAlert(messageOf(err), { title: t("tree.unpublish_failed") });
+    }
+    changed();
+  };
+
   const remove = async (object: MenuObject) => {
     if (!(await uiConfirmDelete(t("tree.delete_confirm", { path: object.path })))) return;
     try {
@@ -63,6 +74,9 @@ export function useObjectMenu(onChanged: () => void): { open: (object: MenuObjec
       { label: t("tree.cut"), icon: "content_cut", action: () => cutToClipboard("object", object.id, object.key || object.path) },
       { label: "", separator: true },
       { label: t("common.rename"), icon: "edit", action: () => void rename(object) },
+      ...(object.published
+        ? [{ label: t("tree.unpublish"), icon: "visibility_off", action: () => void withdraw(object) }]
+        : []),
       { label: "", separator: true },
       { label: t("common.delete"), icon: "delete", danger: true, action: () => void remove(object) },
     ];
