@@ -1441,7 +1441,9 @@ studio;settings.recyclebin_keep_days;Cestino: giorni di conservazione
 studio;settings.recyclebin_hint;Gli elementi eliminati restano ripristinabili nel cestino per questo periodo, poi la pulizia oraria li elimina definitivamente. 0 = eliminazione al prossimo passaggio.
 studio;documents.controller;Controller
 studio;documents.controller_default;Automatico (dal modello)
-studio;documents.controller_hint;Facoltativo: quale controller registrato gestisce questo documento. Vuoto usa il controller del modello.
+studio;documents.controller_hint;Facoltativo: il controller fornisce i dati della pagina e decide quale template la mostra.
+studio;documents.template_by_controller;Il controller mostra il proprio template: {template}. Questa scelta vale di nuovo senza controller.
+studio;documents.controller_none;Questo progetto non ha ancora controller propri. Si scrivono nel codice del progetto.
 studio;documents.configuration;Configurazione del documento
 studio;documents.template;Modello
 studio;documents.static_generator;Generatore di pagine statiche

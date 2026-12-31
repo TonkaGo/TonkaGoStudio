@@ -1454,7 +1454,9 @@ studio;settings.recyclebin_keep_days;Corbeille : jours de conservation
 studio;settings.recyclebin_hint;Les éléments supprimés restent restaurables dans la corbeille pendant cette durée, puis le nettoyage horaire les supprime définitivement. 0 = suppression au prochain passage.
 studio;documents.controller;Contrôleur
 studio;documents.controller_default;Automatique (selon le modèle)
-studio;documents.controller_hint;Optionnel : quel contrôleur enregistré traite ce document. Vide utilise le contrôleur du modèle.
+studio;documents.controller_hint;Facultatif : le contrôleur fournit les données de la page et décide quel modèle l’affiche.
+studio;documents.template_by_controller;Le contrôleur affiche son propre modèle : {template}. Ce choix s’applique de nouveau sans contrôleur.
+studio;documents.controller_none;Ce projet n’a pas encore de contrôleurs. Ils s’écrivent dans le code du projet.
 studio;documents.configuration;Configuration du document
 studio;documents.template;Modèle
 studio;documents.static_generator;Générateur de pages statiques

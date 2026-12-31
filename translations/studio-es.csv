@@ -1454,7 +1454,9 @@ studio;settings.recyclebin_keep_days;Papelera: días de conservación
 studio;settings.recyclebin_hint;Los elementos eliminados permanecen restaurables en la papelera durante este período y luego la limpieza horaria los elimina definitivamente. 0 = eliminar en la próxima pasada.
 studio;documents.controller;Controlador
 studio;documents.controller_default;Automático (según la plantilla)
-studio;documents.controller_hint;Opcional: qué controlador registrado gestiona este documento. Vacío usa el controlador de la plantilla.
+studio;documents.controller_hint;Opcional: el controlador aporta los datos de la página y decide qué plantilla la muestra.
+studio;documents.template_by_controller;El controlador muestra su propia plantilla: {template}. Esta selección vuelve a aplicarse sin controlador.
+studio;documents.controller_none;Este proyecto aún no tiene controladores propios. Se escriben en el código del proyecto.
 studio;documents.configuration;Configuración del documento
 studio;documents.template;Plantilla
 studio;documents.static_generator;Generador de páginas estáticas

@@ -25,6 +25,7 @@
 - Tag cards stand below each other when there is little room.
 - Saving is the highlighted last button everywhere, also for classes, field collections, languages and users.
 - Many open Studio windows no longer block each other over plain HTTP. Windows in the background release their connection for live updates and catch up when you return.
+- Document settings: the **controller** stands above the template, because it decides on the view. The list shows only controllers that can be selected, each with its template.
 - Eleven hints lose their stray quotation marks and two are no longer cut off at a semicolon.
 - The right sidebar of documents starts with the **content settings**. The arrow at the bottom only opens and closes the sidebar, the same for documents and assets.
 

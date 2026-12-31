@@ -1454,7 +1454,9 @@ studio;settings.recyclebin_keep_days;Recycle bin: days to keep
 studio;settings.recyclebin_hint;Deleted elements stay restorable in the recycle bin for this period, then the hourly cleanup deletes them for good. 0 = purge at the next run.
 studio;documents.controller;Controller
 studio;documents.controller_default;Automatic (from the template)
-studio;documents.controller_hint;Optional: which registered controller handles this document. Empty uses the template's controller.
+studio;documents.controller_hint;Optional: the controller supplies the data of the page and decides which template shows it.
+studio;documents.template_by_controller;The controller shows its own template: {template}. This choice applies again without the controller.
+studio;documents.controller_none;This project has no controllers of its own yet. They are written in the code of the project.
 studio;documents.configuration;Document configuration
 studio;documents.template;Template
 studio;documents.static_generator;Static page generator

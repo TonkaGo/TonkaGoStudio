@@ -49,10 +49,22 @@ export function DocumentSettingsSidebar({
   setWarmOnPublish: (enabled: boolean) => void;
 }) {
   const t = useT();
+  // Controllers registered for a template run with it by themselves.
+  const controllers = documentControllers.filter((c) => !c.default || c.key === settings.controller);
+  // The own template of a controller counts only when the theme has the file.
+  const ownTemplate = (key: string) => {
+    const own = documentControllers.find((c) => c.key === key && !c.default)?.template;
+    return documentTemplates.some((template) => template.name === own) ? own : undefined;
+  };
   const controllerOptions = [
     { value: "", label: t("documents.controller_default") },
-    ...documentControllers.filter((c) => c.key !== settings.template).map((c) => ({ value: c.key, label: c.key })),
+    ...controllers.map((c) => ({ value: c.key, label: c.key, description: ownTemplate(c.key) })),
   ];
+  const controllerHint = t(controllers.length > 0 ? "documents.controller_hint" : "documents.controller_none");
+  const controllerView = ownTemplate(settings.controller);
+  const templateHint = controllerView
+    ? t("documents.template_by_controller", { template: controllerView })
+    : t("documents.template_save_hint");
   if (document.type === "email") {
     return (
       <>
@@ -102,7 +114,7 @@ export function DocumentSettingsSidebar({
             />
           </StudioField>
           {settings.template.startsWith("site/emails/") && <p className="hint">{t("documents.absolute_urls_hint")}</p>}
-          <StudioField label={t("documents.controller")} hint={t("documents.controller_hint")}>
+          <StudioField label={t("documents.controller")} hint={controllerHint}>
             <StudioSelect
               searchable
               missingLabel={t("documents.template_missing")}
@@ -119,17 +131,8 @@ export function DocumentSettingsSidebar({
     return (
       <>
         <SidebarGroup title={t("documents.configuration")} icon="tune">
-          <StudioField label={t("documents.template")} hint={t("documents.template_save_hint")}>
-            <StudioSelect
-              searchable
-              missingLabel={t("documents.template_missing")}
-              value={settings.template}
-              options={documentTemplates.map((template) => ({ value: template.name, label: template.name }))}
-              onChange={(value) => onPatch({ template: value })}
-            />
-          </StudioField>
           {document.type === "document" && (
-            <StudioField label={t("documents.controller")} hint={t("documents.controller_hint")}>
+            <StudioField label={t("documents.controller")} hint={controllerHint}>
               <StudioSelect
                 searchable
                 missingLabel={t("documents.template_missing")}
@@ -139,6 +142,15 @@ export function DocumentSettingsSidebar({
               />
             </StudioField>
           )}
+          <StudioField label={t("documents.template")} hint={templateHint}>
+            <StudioSelect
+              searchable
+              missingLabel={t("documents.template_missing")}
+              value={settings.template}
+              options={documentTemplates.map((template) => ({ value: template.name, label: template.name }))}
+              onChange={(value) => onPatch({ template: value })}
+            />
+          </StudioField>
         </SidebarGroup>
         {document.type === "document" && (
           <SidebarGroup title={t("documents.static_generator")} icon="bolt">
