@@ -588,7 +588,7 @@ studio;objects.parent_folder;Parent folder
 studio;objects.provider_missing;The select option list “{key}” is not defined.
 studio;objects.publish;Publish
 studio;objects.published_column;Published
-studio;objects.published_suffix;· Published
+studio;objects.published_suffix;Published
 studio;objects.published_version;Published (version {version}).
 studio;objects.quantity_unit;Unit
 studio;objects.quantity_value;Value
@@ -604,7 +604,7 @@ studio;objects.type_folder;Folder
 studio;objects.type_key_required;Please choose a type and a name.
 studio;objects.type_label;Object type
 studio;objects.type_object;Object
-studio;objects.unsaved_suffix;· Unsaved changes
+studio;objects.unsaved_suffix;Unsaved changes
 studio;objects.version_saved;Version {version} saved.
 studio;objects.withdrawn_version;Unpublished (version {version}).
 studio;plugins.landing_hint;Select an entry in the left column or create a new one there.
@@ -971,7 +971,7 @@ studio;thumbnails.loading;Thumbnails are loading …
 studio;thumbnails.media_hint;"Choose a media query. ‘Standard’ is the fallback; variants can have their own processing settings."
 studio;thumbnails.media_syntax_hint;Supports max-width or min-width in px, em and rem.
 studio;thumbnails.nav;Thumbnail configurations
-studio;thumbnails.new;New thumbnail configuration
+studio;thumbnails.new;New thumbnail
 studio;thumbnails.order;Order
 studio;thumbnails.output_format;Output format
 studio;thumbnails.own_processing;Own processing for this variant
@@ -1161,7 +1161,7 @@ studio;wysiwyg.styles_load_failed;The project style sheets could not be loaded:
 studio;wysiwyg.toolbar_invalid;The WYSIWYG toolbar must contain a list of valid functions.
 studio;video_thumbnails.title;Video thumbnails
 studio;video_thumbnails.nav;Video thumbnail configurations
-studio;video_thumbnails.new;New video thumbnail configuration
+studio;video_thumbnails.new;New video thumbnail
 studio;video_thumbnails.created;"Configuration ""{name}"" created."
 studio;video_thumbnails.saved;"Configuration ""{name}"" saved."
 studio;video_thumbnails.select_hint;Select a configuration on the left or create a new one.

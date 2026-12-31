@@ -301,6 +301,8 @@
   padding: 0;
   border: 0;
 
+  .field { min-width: 0; }
+
   // Label on the first line, control below: one gap for every field type.
   // The control is the last child. Checkboxes stay beside their label.
   .field:not(:has(> input[type="checkbox"])) > :last-child {

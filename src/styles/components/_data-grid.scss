@@ -8,18 +8,11 @@
   position: relative;
   max-width: 100%;
   overflow: auto;
+  container-type: inline-size;
   border: 1px solid var(--tonkago-color-border);
   border-radius: var(--tonkago-radius-lg);
   background: var(--tonkago-color-surface);
   box-shadow: var(--tonkago-shadow-sm);
-}
-
-// Full-height grids (flush page bodies) drop the card frame.
-.admin-workspace-body-flush > .data-grid-wrap {
-  height: 100%;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 .data-grid {
@@ -282,6 +275,14 @@
   .data-grid-empty {
     height: auto;
     white-space: normal;
+
+    // Centred in the visible part, also when the table is wider.
+    > * {
+      position: sticky;
+      left: 0;
+      max-width: 100cqw;
+      box-sizing: border-box;
+    }
   }
 }
 

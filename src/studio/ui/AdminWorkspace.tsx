@@ -31,8 +31,6 @@ export interface AdminWorkspaceProps {
   footerActions?: ReactNode;
   /** Aria label of the action footer (translated by the caller). */
   footerLabel?: string;
-  /** Body without the standard inset (pages with their own full-bleed chrome). */
-  flushBody?: boolean;
   children: ReactNode;
 }
 
@@ -47,7 +45,6 @@ export function AdminWorkspace({
   footerInfo,
   footerActions,
   footerLabel,
-  flushBody,
   extraActions,
   children,
 }: AdminWorkspaceProps) {
@@ -56,7 +53,7 @@ export function AdminWorkspace({
     <div className="admin-workspace">
       <PageHead title={title} icon={icon} meta={meta} actions={extraActions ? <>{actions}{extraActions}</> : actions} search={search} create={create} />
       {head !== undefined && <div className="page-toolbar">{head}</div>}
-      <div className={`admin-workspace-body${flushBody ? " admin-workspace-body-flush" : ""}`}>{children}</div>
+      <div className="admin-workspace-body">{children}</div>
       {hasFooter && (
         <ActionFooter label={footerLabel ?? ""} info={footerInfo ?? ""}>
           {footerActions}

@@ -575,7 +575,7 @@ studio;objects.parent_folder;Cartella padre
 studio;objects.provider_missing;L'elenco «{key}» non è definito.
 studio;objects.publish;Pubblica
 studio;objects.published_column;Pubblicato
-studio;objects.published_suffix;· Pubblicato
+studio;objects.published_suffix;Pubblicato
 studio;objects.published_version;Pubblicato (versione {version}).
 studio;objects.quantity_unit;Unità
 studio;objects.quantity_value;Valore
@@ -591,7 +591,7 @@ studio;objects.type_folder;Cartella
 studio;objects.type_key_required;Scegli tipo e nome.
 studio;objects.type_label;Tipo di oggetto
 studio;objects.type_object;Oggetto
-studio;objects.unsaved_suffix;· Modifiche non salvate
+studio;objects.unsaved_suffix;Modifiche non salvate
 studio;objects.version_saved;Versione {version} salvata.
 studio;objects.withdrawn_version;Ritirato (versione {version}).
 studio;plugins.landing_hint;Seleziona una voce nella colonna di sinistra o creane una nuova lì.
@@ -958,7 +958,7 @@ studio;thumbnails.loading;Caricamento delle miniature …
 studio;thumbnails.media_hint;"Scegli una media query. ‘Standard’ è il fallback; le varianti possono avere impostazioni di elaborazione proprie."
 studio;thumbnails.media_syntax_hint;Supporta max-width o min-width in px, em e rem.
 studio;thumbnails.nav;Configurazioni miniature
-studio;thumbnails.new;Nuova configurazione miniature
+studio;thumbnails.new;Nuova miniatura
 studio;thumbnails.order;Ordine
 studio;thumbnails.output_format;Formato di output
 studio;thumbnails.own_processing;Elaborazione propria per questa variante
@@ -1148,7 +1148,7 @@ studio;wysiwyg.styles_load_failed;I fogli di stile del progetto non sono stati c
 studio;wysiwyg.toolbar_invalid;La barra degli strumenti WYSIWYG deve contenere un elenco di funzioni valide.
 studio;video_thumbnails.title;Miniature video
 studio;video_thumbnails.nav;Configurazioni miniature video
-studio;video_thumbnails.new;Nuova configurazione miniatura video
+studio;video_thumbnails.new;Nuova miniatura video
 studio;video_thumbnails.created;"Configurazione ""{name}"" creata."
 studio;video_thumbnails.saved;"Configurazione ""{name}"" salvata."
 studio;video_thumbnails.select_hint;Seleziona una configurazione a sinistra o creane una nuova.

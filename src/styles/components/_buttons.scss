@@ -54,8 +54,8 @@ button.ghost {
 button.icon-button {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: var(--tonkago-control-height);
+  height: var(--tonkago-control-height);
   padding: 0;
   border-color: transparent;
   border-radius: var(--tonkago-radius-md);
@@ -181,7 +181,7 @@ button.icon-button {
 }
 
 :where(.studio-button:is(.primary, .ghost, .danger, .danger-solid):not(.icon-button)) {
-  min-height: 2rem;
+  min-height: var(--tonkago-control-height);
 }
 
 :where(.studio-button) > .material-symbol {

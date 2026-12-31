@@ -120,7 +120,7 @@ export function TranslationStatusTab() {
       extraActions={profile.control}
       meta={t("common.entries_count", { count: rows.length })}
       head={
-        <div className="event-log-filter translation-status-filter">
+        <div className="page-toolbar-selects">
           <StudioSelect
             ariaLabel={t("common.status")}
             value={status}

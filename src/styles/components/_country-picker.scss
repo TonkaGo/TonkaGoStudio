@@ -16,7 +16,7 @@
   flex-wrap: wrap;
   gap: var(--tonkago-space-1);
   width: 100%;
-  min-height: 2.2rem;
+  min-height: var(--tonkago-control-height);
   padding: 0.35rem 0.6rem;
   background: var(--tonkago-color-surface);
   border: 1px solid var(--tonkago-color-border);

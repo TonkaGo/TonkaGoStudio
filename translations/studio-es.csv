@@ -588,7 +588,7 @@ studio;objects.parent_folder;Carpeta padre
 studio;objects.provider_missing;La lista «{key}» no está definida.
 studio;objects.publish;Publicar
 studio;objects.published_column;Publicado
-studio;objects.published_suffix;· Publicado
+studio;objects.published_suffix;Publicado
 studio;objects.published_version;Publicado (versión {version}).
 studio;objects.quantity_unit;Unidad
 studio;objects.quantity_value;Valor
@@ -604,7 +604,7 @@ studio;objects.type_folder;Carpeta
 studio;objects.type_key_required;Elige tipo y nombre.
 studio;objects.type_label;Tipo de objeto
 studio;objects.type_object;Objeto
-studio;objects.unsaved_suffix;· Cambios sin guardar
+studio;objects.unsaved_suffix;Cambios sin guardar
 studio;objects.version_saved;Versión {version} guardada.
 studio;objects.withdrawn_version;Retirado (versión {version}).
 studio;plugins.landing_hint;Selecciona una entrada en la columna de la izquierda o crea una nueva allí.
@@ -971,7 +971,7 @@ studio;thumbnails.loading;Cargando las miniaturas …
 studio;thumbnails.media_hint;"Elige una media query. “Estándar” es el fallback; las variantes pueden tener ajustes de procesamiento propios."
 studio;thumbnails.media_syntax_hint;Admite max-width o min-width en px, em y rem.
 studio;thumbnails.nav;Configuraciones de miniaturas
-studio;thumbnails.new;Nueva configuración de miniaturas
+studio;thumbnails.new;Nueva miniatura
 studio;thumbnails.order;Orden
 studio;thumbnails.output_format;Formato de salida
 studio;thumbnails.own_processing;Procesamiento propio para esta variante
@@ -1161,7 +1161,7 @@ studio;wysiwyg.styles_load_failed;No se pudieron cargar las hojas de estilo del 
 studio;wysiwyg.toolbar_invalid;La barra de herramientas WYSIWYG debe contener una lista de funciones válidas.
 studio;video_thumbnails.title;Miniaturas de vídeo
 studio;video_thumbnails.nav;Configuraciones de miniaturas de vídeo
-studio;video_thumbnails.new;Nueva configuración de miniatura de vídeo
+studio;video_thumbnails.new;Nueva miniatura de vídeo
 studio;video_thumbnails.created;"Configuración ""{name}"" creada."
 studio;video_thumbnails.saved;"Configuración ""{name}"" guardada."
 studio;video_thumbnails.select_hint;Selecciona una configuración a la izquierda o crea una nueva.

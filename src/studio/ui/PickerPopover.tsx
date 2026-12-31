@@ -30,7 +30,7 @@ export interface PickerPopover {
     onFocus: () => void;
     onClick: () => void;
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-    onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void;
   };
   /** Stable listbox id for aria-controls. */
   listboxId: string;

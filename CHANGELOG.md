@@ -13,6 +13,11 @@
 - Image and video thumbnails share one layout: the same boxes, tabs and variant menu. Transformations are added with tiles like bricks.
 - Video thumbnails: a variant added to an output with automatic height gets a height and can be saved; variants can be sorted.
 - Image and video thumbnails: fields of a row share one line and height, checkboxes stand below them with the text beside the box.
+- Buttons, inputs and selects have **one height** everywhere, also in bundle pages.
+- The **action footer** stays on one line. With little room, for example next to a wide element tree, the path is hidden and saving a draft moves into the menu of the publish button. The language is a small button; its list has a search from ten languages on.
+- Page heads stay on one line down to tablet width. Translations have a **New key** button like every other list page, and their filters sit in the row below the head.
+- On narrow windows the right sidebar starts closed. Wide property tables scroll inside their panel.
+- `/admin/select-options/new` and `/admin/fieldcollections/new` open the form for a new entry.
 - Eleven hints lose their stray quotation marks and two are no longer cut off at a semicolon.
 - The right sidebar of documents starts with the **content settings**. The arrow at the bottom only opens and closes the sidebar, the same for documents and assets.
 

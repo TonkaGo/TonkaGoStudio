@@ -588,7 +588,7 @@ studio;objects.parent_folder;Dossier parent
 studio;objects.provider_missing;La liste d'options « {key} » n'est pas définie.
 studio;objects.publish;Publier
 studio;objects.published_column;Publié
-studio;objects.published_suffix;· Publié
+studio;objects.published_suffix;Publié
 studio;objects.published_version;Publié (version {version}).
 studio;objects.quantity_unit;Unité
 studio;objects.quantity_value;Valeur
@@ -604,7 +604,7 @@ studio;objects.type_folder;Dossier
 studio;objects.type_key_required;Veuillez choisir un type et un nom.
 studio;objects.type_label;Type d'objet
 studio;objects.type_object;Objet
-studio;objects.unsaved_suffix;· Modifications non enregistrées
+studio;objects.unsaved_suffix;Modifications non enregistrées
 studio;objects.version_saved;Version {version} enregistrée.
 studio;objects.withdrawn_version;Dépublié (version {version}).
 studio;plugins.landing_hint;Sélectionnez une entrée dans la colonne de gauche ou créez-en une nouvelle à cet endroit.
@@ -971,7 +971,7 @@ studio;thumbnails.loading;Chargement des vignettes …
 studio;thumbnails.media_hint;"Choisissez une media query. “Standard” est le repli ; les variantes peuvent avoir leurs propres paramètres de traitement."
 studio;thumbnails.media_syntax_hint;Prend en charge max-width ou min-width en px, em et rem.
 studio;thumbnails.nav;Configurations de vignettes
-studio;thumbnails.new;Nouvelle configuration de vignettes
+studio;thumbnails.new;Nouvelle vignette
 studio;thumbnails.order;Ordre
 studio;thumbnails.output_format;Format de sortie
 studio;thumbnails.own_processing;Traitement propre à cette variante
@@ -1161,7 +1161,7 @@ studio;wysiwyg.styles_load_failed;Les feuilles de style du projet n'ont pas pu �
 studio;wysiwyg.toolbar_invalid;La barre d'outils WYSIWYG doit contenir une liste de fonctions valides.
 studio;video_thumbnails.title;Miniatures vidéo
 studio;video_thumbnails.nav;Configurations de miniatures vidéo
-studio;video_thumbnails.new;Nouvelle configuration de miniature vidéo
+studio;video_thumbnails.new;Nouvelle miniature vidéo
 studio;video_thumbnails.created;"Configuration ""{name}"" créée."
 studio;video_thumbnails.saved;"Configuration ""{name}"" enregistrée."
 studio;video_thumbnails.select_hint;Sélectionnez une configuration à gauche ou créez-en une nouvelle.

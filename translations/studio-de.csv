@@ -588,7 +588,7 @@ studio;objects.parent_folder;Übergeordneter Ordner
 studio;objects.provider_missing;Die Auswahlliste „{key}“ ist nicht definiert.
 studio;objects.publish;Veröffentlichen
 studio;objects.published_column;Veröffentlicht
-studio;objects.published_suffix;· Veröffentlicht
+studio;objects.published_suffix;Veröffentlicht
 studio;objects.published_version;Veröffentlicht (Version {version}).
 studio;objects.quantity_unit;Einheit
 studio;objects.quantity_value;Wert
@@ -604,7 +604,7 @@ studio;objects.type_folder;Ordner
 studio;objects.type_key_required;Bitte Typ und Namen wählen.
 studio;objects.type_label;Objekttyp
 studio;objects.type_object;Objekt
-studio;objects.unsaved_suffix;· Ungespeicherte Änderungen
+studio;objects.unsaved_suffix;Ungespeicherte Änderungen
 studio;objects.version_saved;Version {version} gespeichert.
 studio;objects.withdrawn_version;Zurückgezogen (Version {version}).
 studio;plugins.landing_hint;Wähle einen Eintrag in der linken Spalte oder lege dort einen neuen an.
@@ -971,7 +971,7 @@ studio;thumbnails.loading;Thumbnails werden geladen …
 studio;thumbnails.media_hint;"Wähle eine Media Query. „Standard“ ist der Fallback; Varianten können eigene Verarbeitungseinstellungen erhalten."
 studio;thumbnails.media_syntax_hint;Unterstützt max-width oder min-width in px, em und rem.
 studio;thumbnails.nav;Thumbnail-Konfigurationen
-studio;thumbnails.new;Neue Thumbnail-Konfiguration
+studio;thumbnails.new;Neues Thumbnail
 studio;thumbnails.order;Reihenfolge
 studio;thumbnails.output_format;Ausgabeformat
 studio;thumbnails.own_processing;Eigene Verarbeitung für diese Variante
@@ -1161,7 +1161,7 @@ studio;wysiwyg.styles_load_failed;Projekt-Formatvorlagen konnten nicht geladen w
 studio;wysiwyg.toolbar_invalid;Die WYSIWYG-Toolbar muss eine Liste gültiger Funktionen enthalten.
 studio;video_thumbnails.title;Video-Thumbnails
 studio;video_thumbnails.nav;Video-Thumbnail-Konfigurationen
-studio;video_thumbnails.new;Neue Video-Thumbnail-Konfiguration
+studio;video_thumbnails.new;Neues Video-Thumbnail
 studio;video_thumbnails.created;"Konfiguration ""{name}"" angelegt."
 studio;video_thumbnails.saved;"Konfiguration ""{name}"" gespeichert."
 studio;video_thumbnails.select_hint;Links eine Konfiguration wählen oder eine neue anlegen.

@@ -1,7 +1,7 @@
 import { PageSizeSelect } from "../../ui/PageSizeSelect";
 import { StudioButton } from "../../ui/StudioButton";
 import { STUDIO_LANGUAGES, loadStudioTranslations, useT } from "../../i18n";
-import { StudioCheckbox, StudioInput, StudioSearchInput } from "../../ui/StudioFormElements";
+import { StudioCheckbox, StudioSearchInput } from "../../ui/StudioFormElements";
 import { StudioPager } from "../../ui/StudioPager";
 import { StudioSelect } from "../../ui/StudioSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -99,7 +99,6 @@ export function TranslationsTab() {
   const [domain, setDomain] = useState("messages");
   const [domains, setDomains] = useState<string[]>(["messages", "studio"]);
   const [languages, setLanguages] = useState<Language[]>([]);
-  const [newKey, setNewKey] = useState("");
   const [newKeys, setNewKeys] = useState<string[]>([]);
   const [exportLanguage, setExportLanguage] = useState("");
   const [catalogs, setCatalogs] = useState<Map<string, Map<string, string>>>(new Map());
@@ -202,18 +201,19 @@ export function TranslationsTab() {
 
   // "+ Neu": the key lands as an editable row on top with the first
   // language cell in edit mode; it is stored with its first text.
-  const createRow = (event?: React.FormEvent) => {
-    event?.preventDefault();
+  const createRow = async () => {
     const prefix = domain === "studio" && scope.startsWith("bundle.") ? scope : "";
-    const raw = newKey.trim();
+    const raw = (await uiPrompt(t("translations.key"), prefix, {
+      title: t("translations.new_key_aria"),
+      confirmLabel: t("translations.add_button"),
+    }))?.trim();
     if (!raw) return;
     const key = raw.startsWith(prefix) ? raw : prefix + raw;
-    if (!key) return;
+    if (key === prefix) return;
     if (grouped.has(key) || newKeys.includes(key)) {
       pushErrorToast(t("translations.duplicate_key", { key }));
       return;
     }
-    setNewKey("");
     setSearch("");
     setPage(1);
     setNewKeys((current) => [key, ...current]);
@@ -382,39 +382,36 @@ export function TranslationsTab() {
 
   return (
     <AdminWorkspace
-      flushBody
       meta={t("translations.entries_total", { count: allRows.length })}
       footerLabel={t("translations.title")}
-      actions={
-        <>
-          <span className="page-head-field" title={t("translations.domain")}>
-            <Icon name="folder" aria-hidden />
-            <StudioSelect ariaLabel={t("translations.domain_select")} value={domain}
-              disabled={busy}
-              onChange={(selectedValue) => {
-                if (selectedValue === NEW_DOMAIN) void addDomain();
-                else setDomain(selectedValue);
-              }}
+      head={
+        <div className="page-toolbar-selects">
+          <StudioSelect ariaLabel={t("translations.domain_select")} value={domain}
+            disabled={busy}
+            onChange={(selectedValue) => {
+              if (selectedValue === NEW_DOMAIN) void addDomain();
+              else setDomain(selectedValue);
+            }}
+            options={[
+              ...domains.map((item) => ({ value: item, label: item })),
+              { value: NEW_DOMAIN, label: "＋ " + t("translations.domain_add") },
+            ]}
+          />
+          {domain === "studio" && (
+            <StudioSelect ariaLabel={t("translations.scope")} value={scope}
+              onChange={(selectedValue) => { setScope(selectedValue); setPage(1); }}
               options={[
-                ...domains.map((item) => ({ value: item, label: item })),
-                { value: NEW_DOMAIN, label: "＋ " + t("translations.domain_add") },
+                { value: "all", label: t("translations.scope_all") },
+                { value: "ui", label: t("translations.scope_ui") },
+                { value: "bricks", label: t("translations.scope_bricks") },
+                ...bundleScopes.map(name => ({ value: `bundle.${name}.`, label: `Bundle · ${name}` })),
               ]}
             />
-          </span>
-          {domain === "studio" && (
-            <span className="page-head-field" title={t("translations.scope")}>
-              <Icon name="filter_list" aria-hidden />
-              <StudioSelect ariaLabel={t("translations.scope")} value={scope}
-                onChange={(selectedValue) => { setScope(selectedValue); setPage(1); }}
-                options={[
-                  { value: "all", label: t("translations.scope_all") },
-                  { value: "ui", label: t("translations.scope_ui") },
-                  { value: "bricks", label: t("translations.scope_bricks") },
-                  ...bundleScopes.map(name => ({ value: `bundle.${name}.`, label: `Bundle · ${name}` })),
-                ]}
-              />
-            </span>
           )}
+        </div>
+      }
+      actions={
+        <>
           {profile.control}
           <details className="translations-language-filter" title={t("translations.toggle_languages")}>
             <summary>
@@ -435,20 +432,13 @@ export function TranslationsTab() {
               ))}
             </div>
           </details>
-          <span className="page-head-sep" aria-hidden="true" />
-          <form className="translations-new" onSubmit={createRow}>
-          <StudioInput
-            aria-label={t("translations.new_key_aria")}
-            placeholder={t("translations.key")}
-            value={newKey}
-            onChange={(event) => setNewKey(event.target.value)}
-          />
-          <button type="submit" className="primary" disabled={busy || loadedDomain !== domain || !newKey.trim()}>
-            <Icon name="add" aria-hidden /> {t("translations.add_button")}
-          </button>
-          </form>
         </>
       }
+      create={{
+        label: t("translations.new_key_aria"),
+        disabled: busy || loadedDomain !== domain,
+        onClick: () => void createRow(),
+      }}
       search={
         <StudioSearchInput
           aria-label={t("translations.search_aria")}
@@ -509,6 +499,7 @@ export function TranslationsTab() {
             }}
           />
           <LanguagePicker
+            compact
             ariaLabel={t("translations.language_aria")}
             value={exportLanguage}
             onChange={setExportLanguage}

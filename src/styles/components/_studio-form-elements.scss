@@ -170,8 +170,8 @@ td:has(> .studio-switch) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: var(--tonkago-control-height);
+    height: var(--tonkago-control-height);
     padding: 0;
     border: 1px solid var(--tonkago-color-border);
     border-radius: var(--tonkago-radius-md);

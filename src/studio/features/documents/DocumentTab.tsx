@@ -39,8 +39,9 @@ import { Modal } from "../../ui/Modal";
 import { ReloadButton } from "../../ui/ReloadButton";
 import { SectionSubnav } from "../../ui/SectionSubnav";
 import { SettingsSidebar } from "../../ui/SettingsSidebar";
+import { sidebarStartsOpen } from "../../ui/sidebarWidth";
 import { ShareLinksDialog } from "../../ui/ShareLinksDialog";
-import { SplitButton } from "../../ui/SplitButton";
+import { PublishActions } from "../../ui/PublishActions";
 import { StudioButton } from "../../ui/StudioButton";
 import { StudioTextarea } from "../../ui/StudioFormElements";
 import { uiConfirm, uiPrompt } from "../../ui/dialogs";
@@ -174,7 +175,7 @@ export function DocumentTab({ documentId }: Props) {
     const missing = isPage ? [] : ["preview", "versionen", ...(document.type === "folder" ? ["zeitplan"] : [])];
     if (missing.includes(activePanel)) setActivePanel("edit", { replace: true });
   }, [activePanel, document, setActivePanel]);
-  const [settingsOpen, setSettingsOpen] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(sidebarStartsOpen);
   const [warmOnPublish, setWarmOnPublish] = useState(false);
   const [settingsSection, setSettingsSection] = useState("content");
   // Bundle prompt panels (Integration.DocumentPanels), e.g. AI page builder.
@@ -1020,8 +1021,8 @@ export function DocumentTab({ documentId }: Props) {
                 site={document.site_id} path={document.path} revision={qualityRevision} />}
             </PageQuality>
           )}
-          <strong title={document.path}>{document.path}</strong>
-          <span>{document.type}</span>
+          <strong className="studio-action-path" title={document.path}>{document.path}</strong>
+          <span className="studio-action-path">{document.type}</span>
           {document.published && !isFolder && <span className="document-published">{t("documents.published_badge")}</span>}
           {isDirty && <span>{t("common.unsaved")}</span>}
         </>}>
@@ -1039,15 +1040,13 @@ export function DocumentTab({ documentId }: Props) {
               <Icon name="save" /> {t("common.save")}
             </StudioButton>
           ) : (
-            <>
-              <StudioButton icon="save" disabled={busy} onClick={() => void saveDocument()}>
-                {isEditable ? t("documents.save_draft") : t("common.save")}
-              </StudioButton>
-              <SplitButton icon="publish" variant="primary" disabled={busy} onClick={() => void publish()} menuLabel={t("documents.more_publish_actions")}
-                items={document.published ? [{ label: t("tree.unpublish"), icon: "unpublished", onClick: () => void unpublish() }] : []}>
-                {t("documents.save_and_publish")}
-              </SplitButton>
-            </>
+            <PublishActions
+              disabled={busy}
+              save={{ label: isEditable ? t("documents.save_draft") : t("common.save"), onClick: () => void saveDocument() }}
+              publish={{ label: t("documents.save_and_publish"), onClick: () => void publish() }}
+              menuLabel={t("documents.more_publish_actions")}
+              items={document.published ? [{ label: t("tree.unpublish"), icon: "unpublished", onClick: () => void unpublish() }] : []}
+            />
           )}
       </ActionFooter>
     </>}>

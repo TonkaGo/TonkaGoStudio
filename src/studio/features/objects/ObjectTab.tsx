@@ -21,7 +21,7 @@ import { Icon } from "../../ui/Icon";
 import { LanguagePicker } from "../../ui/LanguagePicker";
 import { ReloadButton } from "../../ui/ReloadButton";
 import { SectionSubnav, type SectionNavItem } from "../../ui/SectionSubnav";
-import { SplitButton } from "../../ui/SplitButton";
+import { PublishActions } from "../../ui/PublishActions";
 import { StudioButton } from "../../ui/StudioButton";
 import { StudioField, StudioInput } from "../../ui/StudioFormElements";
 import { StudioSelect } from "../../ui/StudioSelect";
@@ -578,42 +578,42 @@ export function ObjectTab({ objectId }: Props) {
               }}
             />
           )}
-          <strong title={detail?.object.path ?? state.key}>
+          <strong className="studio-action-path" title={detail?.object.path ?? state.key}>
             {detail?.object.path ?? (state.key || (isCreate ? t("objects.new_node") : t("objects.fallback_title")))}
           </strong>
           {localizedFields.length > 0 && (
-            <span className="language-picker-footer">
-              <LanguagePicker
-                value={selectedLanguage}
-                onChange={setSelectedLanguage}
-                languages={languages.map((language) => ({
-                  code: language.code,
-                  name: language.name,
-                  is_default: language.is_default,
-                  active: true,
-                  fallbacks: [],
-                  is_mandatory: false,
-                }))}
-                presets={[]}
-                filterable={false}
-                ariaLabel={t("objects.language_selector")}
-              />
-            </span>
+            <LanguagePicker
+              compact
+              value={selectedLanguage}
+              onChange={setSelectedLanguage}
+              languages={languages.map((language) => ({
+                code: language.code,
+                name: language.name,
+                is_default: language.is_default,
+                active: true,
+                fallbacks: [],
+                is_mandatory: false,
+              }))}
+              presets={[]}
+              filterable={false}
+              ariaLabel={t("objects.language_selector")}
+            />
           )}
           {published && <span className="document-published">{t("objects.published_suffix")}</span>}
           {isDirty && <span>{t("objects.unsaved_suffix")}</span>}
         </>}
       >
-          <StudioButton icon="save" variant={isCreate ? "primary" : undefined} disabled={busy} onClick={() => void save()}>
-            {isCreate ? t("common.create") : t("documents.save_draft")}
-          </StudioButton>
-          {!isCreate && (
-            <SplitButton icon="publish" variant="primary" disabled={busy} onClick={() => void publish("publish")}
-              menuLabel={t("documents.more_publish_actions")}
-              items={published ? [{ label: t("tree.unpublish"), icon: "unpublished", onClick: () => void publish("unpublish") }] : []}>
-              {t("documents.save_and_publish")}
-            </SplitButton>
-          )}
+        {isCreate ? (
+          <StudioButton icon="save" variant="primary" disabled={busy} onClick={() => void save()}>{t("common.create")}</StudioButton>
+        ) : (
+          <PublishActions
+            disabled={busy}
+            save={{ label: t("documents.save_draft"), onClick: () => void save() }}
+            publish={{ label: t("documents.save_and_publish"), onClick: () => void publish("publish") }}
+            menuLabel={t("documents.more_publish_actions")}
+            items={published ? [{ label: t("tree.unpublish"), icon: "unpublished", onClick: () => void publish("unpublish") }] : []}
+          />
+        )}
       </ActionFooter>
     </>}>
       <div className="object-panel-content">

@@ -152,12 +152,12 @@ document.querySelectorAll<HTMLSelectElement>("select[data-studio-filter]:not([re
 // texts. Option values are language codes, labels the language names.
 document.querySelectorAll<HTMLSelectElement>("select[data-studio-language]").forEach(source => {
   const mount = document.createElement("span");
-  mount.className = "language-picker-footer";
   source.after(mount);
   source.hidden = true;
   const root = createRoot(mount);
   function refresh() {
     root.render(<LanguagePicker
+      compact
       ariaLabel={source.dataset.studioLanguage}
       searchPlaceholder={source.dataset.search}
       emptyLabel={source.dataset.empty}

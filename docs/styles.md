@@ -154,7 +154,7 @@ Use `StudioInput`, `StudioTextarea` and `StudioCheckbox` for native form values 
 
 `StudioField` lays out the label, control, error and hint with one gap. Use `required` on both the field label and the native control where browser validation applies. For inline validation, translate the error, supply a stable `errorId` and link the invalid control with `aria-invalid` and `aria-describedby`. See the tag dialog. Domain validation stays in the host and on the server.
 
-Use `StudioSelect` for string values. Keep the stored key separate from its translated label. Selecting the same key closes the list without firing a change. The host validates required selections. Native selects remain useful for the thumbnail variant overlay and the inline grid editor with its blur and keyboard handling.
+Use `StudioSelect` for string values. Keep the stored key separate from its translated label. Selecting the same key closes the list without firing a change. The host validates required selections. Native selects remain useful for the inline grid editor with its blur and keyboard handling.
 
 Run `tests/form-controls-browser.html` and `tests/field-spacing-browser.html` through Vite to check submission, keyboard selection, errors, disabled actions and spacing.
 
@@ -197,7 +197,11 @@ keeps all sections of a bundle in one tab.
 
 ## Object language selector
 
-The compact language picker sits on the action row beside the object path. Only the multi-select popover footer adds space above its Done button.
+Controls share one height, `--tonkago-control-height`. Their padding follows from it (`--tonkago-control-padding`), so do not set a height of your own.
+
+`ActionFooter` keeps everything on one line and measures its width. Below 760px it gets `is-compact`: elements with the class `studio-action-path` disappear and the language button shows the code. Components inside read the state with `useCompactFooter`. Use `PublishActions` for saving and publishing; it moves saving into the menu of the publish button when the footer is compact.
+
+In a footer use `LanguagePicker` with `compact`. Only the multi-select popover footer adds space above its Done button.
 
 The completeness button sits just before the object path, after More when present. Page quality uses the same position in the document editor. Its panel opens above the button in the browser top layer. It shows the saved field counts and progress for each language. Objects without a score omit the button.
 

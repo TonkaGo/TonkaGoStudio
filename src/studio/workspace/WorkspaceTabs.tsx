@@ -238,8 +238,8 @@ export function WorkspaceTabs() {
             {active?.kind === "roles" && <RolesPage />}
             {active?.kind === "tags" && <TagsTab />}
             {active?.kind === "predefined-properties" && <PredefinedPropertiesTab />}
-            {active?.kind === "fieldcollections" && <FieldCollectionsPage />}
-            {active?.kind === "selectoptions" && <SelectOptionsPage />}
+            {active?.kind === "fieldcollections" && <FieldCollectionsPage key={active.key} initialKey={String(active.ref)} />}
+            {active?.kind === "selectoptions" && <SelectOptionsPage key={active.key} initialKey={String(active.ref)} />}
             {active?.kind === "quantityvalues" && <QuantityValuesPage />}
             {active?.kind === "emails" && <EmailLogTab />}
             {active?.kind === "eventlog" && <EventLogTab />}
