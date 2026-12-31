@@ -1,5 +1,13 @@
 # Changes
 
+## 2026.12.6-beta
+
+- The menu of a tab has icons and starts with **Close tab**, followed by **Pin tab**.
+- A menu opened with the mouse selects no entry and shows no frame. Opened by keyboard, the first entry is selected as before.
+- Menus without icons have no empty space in front. The icons use the colour of the text, so they are easy to see in dark mode too, and entries that had none got one. A bundle can name its own with `icon`.
+- **Messages of the bundles** such as "The form is published" appear as the popup at the bottom right, like those of the Studio. They disappear by themselves and can be closed. Warnings and errors stay twice as long.
+- Hints that stay visible, for example of an edit lock or the maintenance mode, no longer stick to the edge. Loading errors of the page editor are popups too.
+
 ## 2026.12.5
 
 - **Unpublish** is in the context menu of an object, in the navigation and in the object list, like for pages. Changes saved since the last publication stay as a draft, and an open editor follows.

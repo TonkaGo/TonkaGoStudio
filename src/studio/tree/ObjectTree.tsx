@@ -256,6 +256,7 @@ function TreeNode({ node, parentNode, classes, onReload, locateID, locateAncesto
     }
     items.push({
       label: spec.label,
+      icon: spec.icon ?? "extension",
       action: () => spec.action({ id: node.id, key: node.key, path: node.path, type: node.type }),
     });
   }

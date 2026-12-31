@@ -135,3 +135,9 @@ button {
     }
   }
 }
+
+// An open menu holds the focus itself until an entry is selected.
+[data-studio-menu]:focus-visible {
+  outline: none;
+  box-shadow: var(--tonkago-shadow-md);
+}

@@ -127,8 +127,39 @@ try {
     );
     assert.equal(surface, colorScheme === "dark" ? "#182231" : "#fffdf9");
   }
+  // Messages: a bar without the Studio around the page, else its toasts.
+  await page.route("http://localhost/notice", route => route.fulfill({ contentType: "text/html", body: `
+    <link rel="stylesheet" href="/plugin-ui.css"><body class="plugin-page">
+      <p id="notice" class="plugin-notice" role="status" hidden></p>
+      <script type="module" src="/plugin-ui/controls-v1.js"></script>` }));
+  await page.route("http://localhost/host", route => route.fulfill({ contentType: "text/html", body: `
+    <script>window.toasts = [];
+      addEventListener("message", event => {
+        window.toasts.push(event.data.payload);
+        event.source.postMessage({ "tonkago-bridge": true, version: 1, reply: event.data.nonce, ok: true }, location.origin);
+      });</script><iframe src="/notice"></iframe>` }));
+  const say = (frame, text, kind) => frame.evaluate(([text, kind]) => {
+    const box = document.getElementById("notice");
+    box.textContent = text;
+    box.className = `plugin-notice is-${kind}`;
+    box.hidden = !text;
+  }, [text, kind]);
+  await page.goto("http://localhost/notice", { waitUntil: "networkidle" });
+  await say(page, "Saved", "success");
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator("#notice").isVisible(), true);
+  await page.goto("http://localhost/host", { waitUntil: "networkidle" });
+  const inner = page.frames()[1];
+  for (const [text, kind] of [["Saved", "success"], ["Saved", "success"], ["", "info"], ["<b>No</b>", "error"]]) {
+    await say(inner, text, kind);
+    await page.waitForTimeout(50);
+  }
+  assert.deepEqual(await page.evaluate(() => window.toasts), [
+    { message: "Saved", kind: "success" }, { message: "Saved", kind: "success" }, { message: "<b>No</b>", kind: "error" },
+  ]);
+  assert.equal(await inner.locator("#notice").isVisible(), false);
   assert.deepEqual(errors, []);
-  console.log("Passed dynamic filters, form validation, search, sorting, keyboard actions and list refresh");
+  console.log("Passed dynamic filters, form validation, search, sorting, keyboard actions, list refresh and messages");
 } finally {
   await browser.close();
 }

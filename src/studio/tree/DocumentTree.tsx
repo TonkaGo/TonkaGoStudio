@@ -391,6 +391,7 @@ function DocNode({ document, homeIDs, homeSites, onReload, locateID, locateAnces
     }
     items.push({
       label: spec.label,
+      icon: spec.icon ?? "extension",
       action: () => spec.action({ id: document.id, key: document.key, path: document.path, type: document.type }),
     });
   }
@@ -661,6 +662,7 @@ function MainNode({
           items={[
             {
               label: t("common.create"),
+              icon: "add",
               children: (["document", "snippet", "link", "folder", "email"] as const).map((kind) => ({
                 label: t(kind === "document" ? "tree.kind_page" : `tree.kind_${kind}`),
                 icon: kind === "document" ? "description" : kind === "snippet" ? "content_copy" : kind === "link" ? "link" : kind === "email" ? "mail" : "create_new_folder",

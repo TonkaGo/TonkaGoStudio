@@ -226,11 +226,18 @@
     display: inline-flex;
     flex: 0 0 1.1rem;
     justify-content: center;
-    color: var(--tonkago-color-text-muted);
+    // The colour of the entry: readable in every style, light and dark.
+    color: inherit;
 
     .material-symbol {
       font-size: 1rem;
     }
+  }
+
+  // A list without any icon needs no empty column in front.
+  &:not(:has(.menu-item-icon:not(:empty))) .menu-item-icon,
+  .menu-submenu:not(:has(.menu-item-icon:not(:empty))) .menu-item-icon {
+    display: none;
   }
 
   .menu-item-label {

@@ -2,6 +2,13 @@ import { useEffect, useRef, type RefObject } from "react";
 
 const menuSelector = '[role="menu"]';
 
+// The last way the user operated the page, also inside other components.
+let lastInput: "keyboard" | "pointer" = "pointer";
+if (typeof document !== "undefined") {
+  document.addEventListener("keydown", () => { lastInput = "keyboard"; }, true);
+  document.addEventListener("pointerdown", () => { lastInput = "pointer"; }, true);
+}
+
 function entries(menu: HTMLElement) {
   return Array.from(menu.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:enabled'))
     .filter(button => button.closest(menuSelector) === menu && button.getClientRects().length);
@@ -77,7 +84,9 @@ export function useMenuNavigation(root: RefObject<HTMLElement>, open: boolean, c
     };
     menu.dataset.studioMenu = "";
     menu.tabIndex = -1;
-    (entries(menu)[0] ?? menu).focus({ preventScroll: true });
+    // Opened by keyboard, the first entry is selected. Opened with the mouse
+    // nothing is: the arrow keys start at the first entry.
+    ((lastInput === "keyboard" && entries(menu)[0]) || menu).focus({ preventScroll: true });
     document.addEventListener("pointerdown", outside);
     host.addEventListener("keydown", keydown);
     return () => {

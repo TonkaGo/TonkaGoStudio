@@ -1,32 +1,28 @@
 @use "../variables" as *;
 @use "../mixins" as *;
 
-// --- Edit lock banner ---
-.editlock-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--tonkago-space-2);
-  padding: var(--tonkago-space-2) var(--tonkago-space-3);
-  margin-bottom: var(--tonkago-space-2);
-  background: var(--tonkago-color-warning-surface);
-  border: 1px solid var(--tonkago-color-warning-border);
-  border-radius: var(--tonkago-radius-md);
-}
-
-// --- Maintenance reminder above the tabs ---
+// --- Hints that stay visible: edit lock and maintenance mode ---
+.editlock-banner,
 .maintenance-banner {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--tonkago-space-2);
+  margin: var(--tonkago-space-2) var(--tonkago-space-3);
   padding: var(--tonkago-space-1) var(--tonkago-space-3);
+  border: 1px solid var(--tonkago-color-warning-border);
+  border-radius: var(--tonkago-radius-md);
   background: var(--tonkago-color-warning-surface);
-  border-bottom: 1px solid var(--tonkago-color-warning-border);
 
   > button {
     margin-left: auto;
     padding: var(--tonkago-space-1) var(--tonkago-space-2);
   }
+}
+
+// The panel of an object has its own padding.
+.object-panel-content > .editlock-banner {
+  margin: 0 0 var(--tonkago-space-3);
 }
 
 // The text is prose, not code.

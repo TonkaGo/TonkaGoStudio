@@ -99,7 +99,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
   const closeBrickMenuRef = useRef<(() => void) | null>(null);
   const [clipboard, setClipboard] = useState<BrickInstance | null>(null);
   const [wysiwygStyles, setWysiwygStyles] = useState<WysiwygStyle[]>([]);
-  const [wysiwygStylesError, setWysiwygStylesError] = useState<string | null>(null);
   const [wysiwygStylesLoaded, setWysiwygStylesLoaded] = useState(false);
   const [linkSelection, setLinkSelection] = useState<{ onPick: (url: string) => void } | null>(null);
   const [linkSelectionError, setLinkSelectionError] = useState<string | null>(null);
@@ -132,7 +131,10 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
         }
       })
       .catch((error: unknown) => {
-        if (active) setThumbnailError(error instanceof Error ? error.message : t("editor.thumbnails_failed"));
+        if (!active) return;
+        const message = error instanceof Error ? error.message : t("editor.thumbnails_failed");
+        setThumbnailError(message);
+        pushErrorToast(t("thumbnails.load_failed"), message);
       });
     return () => { active = false; };
   }, [brickTypes]);
@@ -146,7 +148,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       const path = kind === "document" ? (await getDocument(id)).path : (await getAsset(id)).path;
       openTab({ kind, title: path.split("/").filter(Boolean).pop() ?? path, ref: id });
     } catch (error) {
-      setLinkSelectionError(error instanceof Error ? error.message : t("documents.link_open_failed"));
+      pushErrorToast(error instanceof Error ? error.message : t("documents.link_open_failed"));
     }
   };
   const openAssetTab = async (id: number) => {
@@ -218,7 +220,7 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
       })
       .catch((error: unknown) => {
         if (active) {
-          setWysiwygStylesError(error instanceof Error ? error.message : t("editor.styles_failed"));
+          pushErrorToast(t("wysiwyg.styles_load_failed"), error instanceof Error ? error.message : undefined);
           setWysiwygStylesLoaded(true);
         }
       });
@@ -1317,13 +1319,6 @@ export const IframeLayoutEditor = forwardRef<IframeLayoutEditorHandle, Props>(fu
 
   return (
     <div className="iframe-editor">
-      {wysiwygStylesError && (
-        <div className="wysiwyg-style-error" role="alert">
-          {t("wysiwyg.styles_load_failed")} {wysiwygStylesError}
-        </div>
-      )}
-      {linkSelectionError && <p role="alert">{linkSelectionError}</p>}
-      {thumbnailError && <p role="alert">{t("thumbnails.load_failed")} {thumbnailError}</p>}
       {clipboard && (
         <div className="clipboard-hint">
           {t("bricks.clipboard_hint", { type: clipboard.type })}
