@@ -1,7 +1,7 @@
 // Quantity values (Mengenwerte): one editable grid of unit
 // definitions (id, abbreviation, name, base unit, factor, offset,
 // converter). Every cell saves on commit; a new unit starts as a
-// draft row on top and is created once its id is set. CSV export
+// draft row on top and is created once its id and abbreviation are set. CSV export
 // and import live in the head's "more" menu.
 import { StudioButton } from "../../ui/StudioButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -33,6 +33,9 @@ interface QuantityUnit {
 }
 
 type Row = QuantityUnit & { draft?: boolean };
+
+// The same rule as on the server, which stores the id in lower case.
+const VALID_ID = /^[a-z_][a-z0-9_]*$/;
 
 const DRAFT_KEY = "\u0000draft";
 
@@ -90,17 +93,20 @@ export function QuantityValuesPage() {
     } else {
       (patch as Record<string, unknown>)[key] = String(value ?? "").trim();
     }
+    if (patch.id !== undefined) patch.id = patch.id.toLowerCase();
     const next: Row = { ...row, ...patch };
     if (row.draft) {
-      if (!next.id) {
-        setDraft(next);
-        return;
-      }
-      if (units.some((unit) => unit.id === next.id)) throw new Error(t("quantityvalues.duplicate_id", { id: next.id }));
-      await apiJson("/quantity-values", { method: "POST", body: JSON.stringify(payloadOf(next)) }, csrfToken ?? "");
+      if (patch.id && !VALID_ID.test(patch.id)) throw new Error(t("quantityvalues.id_invalid"));
+      if (patch.id && units.some((unit) => unit.id === patch.id)) throw new Error(t("quantityvalues.duplicate_id", { id: patch.id }));
+      // Kept in any case: a refused save must not lose what was typed.
+      setDraft(next);
+      if (!next.id || !next.abbreviation) return;
+      const created = await apiJson<QuantityUnit>("/quantity-values", { method: "POST", body: JSON.stringify(payloadOf(next)) }, csrfToken ?? "");
       setDraft(null);
+      // On top like the draft, so that the next cell belongs to the same unit.
+      setUnits((current) => [created, ...current]);
+      setFocusRequest({ rowKey: created.id, columnKey: key === "id" ? "abbreviation" : "name", nonce: Date.now() });
       useToastStore.getState().push(t("quantityvalues.saved"), "success");
-      load();
       return;
     }
     setUnits((current) => current.map((unit) => (unit.id === row.id ? next : unit)));
@@ -167,7 +173,7 @@ export function QuantityValuesPage() {
 
   const allColumns: GridColumn<Row>[] = [
     { key: "id", required: true, header: t("quantityvalues.id"), width: 140, mono: true, editable: (row) => !!row.draft, placeholder: "kg" },
-    { key: "abbreviation", header: t("quantityvalues.abbreviation"), width: 120, editable: true },
+    { key: "abbreviation", header: t("quantityvalues.abbreviation"), width: 120, editable: true, placeholder: t("fields.required") },
     { key: "name", header: t("quantityvalues.name"), width: 200, editable: true },
     {
       key: "base_unit",
@@ -245,7 +251,7 @@ export function QuantityValuesPage() {
         empty={
           <div className="studio-empty">
             <Icon name="straighten" aria-hidden />
-            <strong>{t("quantityvalues.select_hint")}</strong>
+            <strong>{t(query ? "common.no_entries" : "quantityvalues.none")}</strong>
             <StudioButton icon="add" variant="primary" onClick={addDraft}>
               {t("common.new")}
             </StudioButton>

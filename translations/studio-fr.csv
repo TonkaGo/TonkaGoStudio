@@ -1449,7 +1449,6 @@ studio;selectoptions.import_done;Liste {name} importée.
 studio;selectoptions.select_hint;Choisir une liste dans la liste.
 studio;users.select_hint;Choisir un utilisateur dans la liste.
 studio;users.username_required;Le nom d'utilisateur est requis.
-studio;quantityvalues.select_hint;Choisir une unité dans la liste.
 studio;selectoptions.source;Source des valeurs
 studio;selectoptions.source_fixed;Valeurs fixes
 studio;selectoptions.source_field;Champ d’affichage
@@ -1524,6 +1523,7 @@ studio;common.kind_object;Objet
 studio;layout.admin_search;Rechercher dans l'administration
 studio;layout.nav_assets;Ressources
 studio;quantityvalues.duplicate_id;L'ID « {id} » existe déjà.
+studio;quantityvalues.id_invalid;L'ID commence par une lettre et ne contient que des lettres sans accent, des chiffres et des tirets bas, par exemple kg ou m2.
 studio;recyclebin.purge_confirm;Supprimer définitivement « {path} » ? Action irréversible.
 studio;recyclebin.restored;« {path} » restauré.
 studio;redirects.all_sites;Tous les sites

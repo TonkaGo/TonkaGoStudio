@@ -1436,7 +1436,6 @@ studio;selectoptions.import_done;Elenco {name} importato.
 studio;selectoptions.select_hint;Seleziona un elenco dall’elenco.
 studio;users.select_hint;Seleziona un utente dall’elenco.
 studio;users.username_required;Il nome utente è obbligatorio.
-studio;quantityvalues.select_hint;Seleziona un’unità dall’elenco.
 studio;selectoptions.source;Fonte dei valori
 studio;selectoptions.source_fixed;Valori fissi
 studio;selectoptions.source_field;Campo visualizzato
@@ -1511,6 +1510,7 @@ studio;common.kind_object;Oggetto
 studio;layout.admin_search;Cerca nell'amministrazione
 studio;layout.nav_assets;Risorse
 studio;quantityvalues.duplicate_id;L'ID «{id}» esiste già.
+studio;quantityvalues.id_invalid;L'ID inizia con una lettera e contiene solo lettere senza accenti, cifre e trattini bassi, per esempio kg o m2.
 studio;recyclebin.purge_confirm;Eliminare definitivamente «{path}»? Non è reversibile.
 studio;recyclebin.restored;«{path}» ripristinato.
 studio;redirects.all_sites;Tutti i siti

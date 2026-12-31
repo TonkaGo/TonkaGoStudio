@@ -1449,7 +1449,6 @@ studio;selectoptions.import_done;List {name} imported.
 studio;selectoptions.select_hint;Select a list from the list.
 studio;users.select_hint;Select a user from the list.
 studio;users.username_required;The username is required.
-studio;quantityvalues.select_hint;Select a unit from the list.
 studio;selectoptions.source;Value source
 studio;selectoptions.source_fixed;Fixed values
 studio;selectoptions.source_field;Display field
@@ -1573,6 +1572,7 @@ studio;common.kind_object;Object
 studio;layout.admin_search;Search administration
 studio;layout.nav_assets;Assets
 studio;quantityvalues.duplicate_id;"The ID ""{id}"" already exists."
+studio;quantityvalues.id_invalid;The ID starts with a letter and contains only letters without accents, digits and underscores, for example kg or m2.
 studio;recyclebin.purge_confirm;"Permanently delete ""{path}""? This cannot be undone."
 studio;recyclebin.restored;"""{path}"" restored."
 studio;redirects.all_sites;All sites

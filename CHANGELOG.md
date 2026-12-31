@@ -5,6 +5,7 @@
 - The version history of a file marks uploaded **originals** with a lock: the first upload and every new version uploaded later. Restore one like any other version; deleting it needs an extra confirmation. Needs Core 2026.12.6.
 - The explanations in the cards of a role have the same margin as the checkboxes.
 - The cards of a select option list have a margin again, and a wide card keeps its distance to the cards above it.
+- **Quantity values** can be created again: a new unit is saved once its ID and its abbreviation are filled in. Before, the ID alone was sent, refused and lost.
 - The right sidebar of documents starts with the **content settings**. The arrow at the bottom only opens and closes the sidebar, the same for documents and assets.
 
 ## 2026.12.3
