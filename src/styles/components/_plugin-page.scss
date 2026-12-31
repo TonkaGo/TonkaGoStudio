@@ -277,6 +277,11 @@ button:has(> .material-symbol) {
   background: var(--tonkago-color-surface);
   font-size: var(--tonkago-font-size-sm);
 
+  // Free on all sides, also as a paragraph.
+  .plugin-page & {
+    margin: var(--tonkago-space-3) var(--tonkago-space-4) 0;
+  }
+
   &:empty,
   &[hidden] {
     display: none;

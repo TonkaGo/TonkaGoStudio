@@ -1,8 +1,8 @@
 // Shared toast store: the plugin bridge and the studio SDK both raise
 // toasts in the same stack (ARCHITECTURE.md §Erweiterbarkeit).
-// Error toasts stay longer, may carry a detail line, and are always
-// mirrored into the persistent error log (errorLogStore) so they can
-// be re-read in the log panel after they vanished.
+// Error and warning toasts stay longer. Errors may carry a detail line
+// and are always mirrored into the persistent error log (errorLogStore)
+// so they can be re-read in the log panel after they vanished.
 import { create } from "zustand";
 
 import { useErrorLogStore } from "./errorLogStore";
@@ -34,7 +34,7 @@ export const useToastStore = create<ToastState>((set) => ({
     }
     window.setTimeout(() => {
       set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }));
-    }, kind === "error" ? 8000 : 4000);
+    }, kind === "error" || kind === "warning" ? 8000 : 4000);
   },
   dismiss: (id) => set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) })),
 }));

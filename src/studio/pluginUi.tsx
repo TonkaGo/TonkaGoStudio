@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { DataGrid, type GridColumn } from "./ui/DataGrid";
 import { loadStudioTranslations, useT } from "./i18n";
 import { enhanceFileInput, keepPageOnFileDrop } from "./pluginFile";
+import { forwardNotice } from "./pluginNotice";
 import { enhanceSelect, controlLabel } from "./pluginSelect";
 import { callPluginApi, type PickedElement } from "./pluginBridge";
 import { bindDragFeedback } from "./ui/dragDrop";
@@ -226,6 +227,10 @@ function Reference({ source, kind }: { source: HTMLInputElement; kind: ElementSe
   />;
 }
 
+const showToast = (message: string, kind: string) => callPluginApi("toast", { message, kind });
+const notice = document.getElementById("notice");
+if (notice?.classList.contains("plugin-notice")) forwardNotice(notice, showToast);
+
 const references = Array.from(document.querySelectorAll<HTMLInputElement>("input[data-studio-reference]"))
   .flatMap(source => {
     const kind = REFERENCE_KINDS.find(name => name === source.dataset.studioReference);
@@ -238,7 +243,7 @@ if (references.length > 0) {
   useToastStore.subscribe((state, before) => {
     const toast = state.toasts[state.toasts.length - 1];
     if (toast && state.toasts.length > before.toasts.length) {
-      callPluginApi("toast", { message: toast.message, kind: toast.kind }).catch(() => {});
+      showToast(toast.message, toast.kind).catch(() => {});
     }
   });
 }
