@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 2026.12.4
 
 - The version history of a file marks uploaded **originals** with a lock: the first upload and every new version uploaded later. Restore one like any other version; deleting it needs an extra confirmation. Needs Core 2026.12.6.
 - The explanations in the cards of a role have the same margin as the checkboxes.
