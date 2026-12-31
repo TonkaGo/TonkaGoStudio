@@ -748,9 +748,10 @@ function WatermarkFields({ step, change }: {
       <StudioInput type="number" min="1" max="100" value={step.opacity ?? 0}
         onChange={(event) => change({ opacity: Number(event.target.value) })} />
     </label>
-    {!image && <label>{t("thumbnails.mark_shadow")}
-      <StudioCheckbox checked={step.shadow ?? false} onChange={event => change({ shadow: event.target.checked })} />
-    </label>}
+    {!image && <div className="thumbnail-checkbox-grid">
+      <label><StudioCheckbox checked={step.shadow ?? false} onChange={event => change({ shadow: event.target.checked })} />
+        {t("thumbnails.mark_shadow")}</label>
+    </div>}
   </>;
 }
 
@@ -788,9 +789,9 @@ function TransformationsEditor({
         <div className="thumbnail-transform" key={index}>
           <div className="thumbnail-transform-header">
             <strong>{transformLabels[step.type] ? t(transformLabels[step.type]) : step.type}</strong>
-            <StudioButton icon="arrow_upward" disabled={index === 0 || step.type === "watermark"} onClick={() => moveStep(index, -1)} aria-label={t("thumbnails.step_up")} />
-            <StudioButton icon="arrow_downward" disabled={index === transformations.length - 1 || transformations[index + 1]?.type === "watermark"} onClick={() => moveStep(index, 1)} aria-label={t("thumbnails.step_down")} />
-            <StudioButton icon="close" onClick={() => onChange(transformations.filter((_, i) => i !== index))} aria-label={t("thumbnails.step_remove")} />
+            <StudioButton icon="arrow_upward" variant="icon-button" disabled={index === 0 || step.type === "watermark"} onClick={() => moveStep(index, -1)} title={t("thumbnails.step_up")} aria-label={t("thumbnails.step_up")} />
+            <StudioButton icon="arrow_downward" variant="icon-button" disabled={index === transformations.length - 1 || transformations[index + 1]?.type === "watermark"} onClick={() => moveStep(index, 1)} title={t("thumbnails.step_down")} aria-label={t("thumbnails.step_down")} />
+            <StudioButton icon="delete" className="icon-button danger" onClick={() => onChange(transformations.filter((_, i) => i !== index))} title={t("thumbnails.step_remove")} aria-label={t("thumbnails.step_remove")} />
           </div>
           {step.type === "watermark" && <WatermarkFields step={step} change={patch => changeStep(index, patch)} />}
           {["cover", "resize", "contain", "crop", "scale_width"].includes(step.type) && <label>{t("thumbnails.width")}

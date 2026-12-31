@@ -8,6 +8,9 @@
 - **Quantity values** can be created again: a new unit is saved once its ID and its abbreviation are filled in. Before, the ID alone was sent, refused and lost.
 - **Predefined properties** use the same table as the website settings, with search, a **New** button and the new row on top. The name suggests the key.
 - **Translation status**: a missing translation can be linked right in the list. Drag the page from the tree or select it; existing links can be removed. A page in the wrong language is refused with an explanation.
+- Thumbnails: title and buttons of a transformation no longer cover its fields.
+- Image and video thumbnails: fields of a row share one line and height, checkboxes stand below them with the text beside the box.
+- Eleven hints lose their stray quotation marks and two are no longer cut off at a semicolon.
 - The right sidebar of documents starts with the **content settings**. The arrow at the bottom only opens and closes the sidebar, the same for documents and assets.
 
 ## 2026.12.3

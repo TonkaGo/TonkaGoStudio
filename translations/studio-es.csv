@@ -189,7 +189,7 @@ studio;documents.autosave_draft_offer;Existe un borrador guardado automáticamen
 studio;documents.autosave_draft_title;Borrador guardado automáticamente
 studio;documents.autosave_failed;Error en el guardado automático: {error}
 studio;documents.autosave_setting_invalid;El ajuste de AutoSave no es válido o no está disponible.
-studio;documents.body_publish_hint;"«El cuerpo se aplica al publicar; los documentos de correo no son públicos.»"
+studio;documents.body_publish_hint;"El cuerpo se aplica al publicar; los documentos de correo no son públicos."
 studio;documents.confirm_row_col_delete;¿Eliminar de verdad la fila o la columna y su contenido?
 studio;documents.content_settings;Ajustes de contenido
 studio;documents.device_desktop;Escritorio
@@ -209,7 +209,7 @@ studio;documents.email_settings;Ajustes de correo
 studio;documents.email_subject;Asunto
 studio;documents.email_template;Plantilla de correo
 studio;documents.email_to;Para
-studio;documents.folder_hint;"«Carpetas: agrupan documentos y enlaces; la navegación la muestra como grupo con sus hijos.»"
+studio;documents.folder_hint;"Carpetas: agrupan documentos y enlaces; la navegación la muestra como grupo con sus hijos."
 studio;documents.hide_navigation;Ocultar en la navegación
 studio;documents.hide_translation;Ocultar
 studio;documents.internal_link_hint;Los destinos de enlaces internos siguen los traslados y los renombrados mediante el ID guardado.
@@ -731,7 +731,7 @@ studio;roles.workspace_remove;Quitar área de trabajo
 studio;schedule.add;Programar
 studio;schedule.delete;Eliminar programación
 studio;schedule.executed_at; · ejecutado {time}
-studio;schedule.hint;"«El servidor ejecuta las acciones programadas cada 30 segundos; la hora se entiende del lado del servidor (UTC).»"
+studio;schedule.hint;"El servidor ejecuta las acciones programadas cada 30 segundos; la hora se entiende del lado del servidor (UTC)."
 studio;schedule.none;No hay acciones programadas.
 studio;schedule.pending; · pendiente
 studio;schedule.publish;Publicar
@@ -782,7 +782,7 @@ studio;schema.kinds_hint;Selecciona el tipo de elemento y despliégalo para sus 
 studio;schema.label_fallback;Etiqueta (fallback)
 studio;schema.label_key;Clave de traducción de la etiqueta
 studio;schema.layout_element;Elemento de diseño
-studio;schema.localized_hint;"«Multilingüe; el idioma se elige en el formulario de objeto.»"
+studio;schema.localized_hint;"Multilingüe; el idioma se elige en el formulario de objeto."
 studio;schema.localizedfields;Campos localizados
 studio;schema.navigation_aria;Navegación de clases
 studio;schema.new_kind;Nueva {kindLabel}
@@ -888,7 +888,7 @@ studio;settings.autosave;Guardar documentos automáticamente
 studio;settings.autosave_hint;El guardado automático se aplica a los editables de documentos y snippets y crea actualmente versiones de guardado.
 studio;settings.days;Días
 studio;settings.debug_mail;Direcciones de correo de depuración
-studio;settings.debug_mail_hint;"«Separadas por comas; todos los correos salientes, incluidos BCC y newsletter, solo llegan a estas direcciones. Una variable de entorno definida siempre tiene prioridad.»"
+studio;settings.debug_mail_hint;"Separadas por comas; todos los correos salientes, incluidos BCC y newsletter, solo llegan a estas direcciones. Una variable de entorno definida siempre tiene prioridad."
 studio;settings.debug_translations;Marcar traducciones
 studio;settings.debug_translations_hint;Los textos de traducción del sitio muestran su clave (salida de depuración).
 studio;settings.default_badge;Estándar
@@ -906,7 +906,7 @@ studio;settings.language_name_hint;Nombre (p. ej. Français)
 studio;settings.main_domain;Dominio principal
 studio;settings.mandatory_language;Idioma obligatorio
 studio;settings.no_default_site;No se encontró ningún sitio predeterminado.
-studio;settings.redirect_hint;"«Hasta ahora los dominios desconocidos muestran el documento predeterminada. El interruptor redirige las solicitudes GET (302) al dominio principal; el comportamiento anterior es el valor predeterminado.»"
+studio;settings.redirect_hint;"Hasta ahora los dominios desconocidos muestran el documento predeterminada. El interruptor redirige las solicitudes GET (302) al dominio principal; el comportamiento anterior es el valor predeterminado."
 studio;settings.redirect_unknown_domains;Redirigir los dominios desconocidos al dominio principal
 studio;settings.save_website;Guardar sitio web
 studio;settings.saved;Ajustes guardados.
@@ -923,7 +923,7 @@ studio;settings.source_env;Entorno (ENV)
 studio;settings.title;Ajustes del sistema
 studio;settings.tree_page_size;Entradas por página del árbol
 studio;settings.tree_page_size_hint;Carga de los árboles por páginas (10–100 entradas).
-studio;settings.versions_retention_hint;"«Las versiones más antiguas se depuran cada hora; las versiones más recientes, las versiones jóvenes y la última publicada quedan protegidas. Una variable de entorno definida (TONKAGO_VERSIONS_*) tiene prioridad.»"
+studio;settings.versions_retention_hint;"Las versiones más antiguas se depuran cada hora; las versiones más recientes, las versiones jóvenes y la última publicada quedan protegidas. Una variable de entorno definida (TONKAGO_VERSIONS_*) tiene prioridad."
 studio;tabs.close;Cerrar pestaña
 studio;tabs.close_all;Cerrar todas
 studio;tabs.close_bulk_alert;No cerradas (cambios sin guardar): {names}
@@ -968,7 +968,7 @@ studio;thumbnails.keep_gif_animation;Conservar la animación GIF
 studio;thumbnails.keep_metadata;Conservar los metadatos
 studio;thumbnails.load_failed;No se pudieron cargar las miniaturas:
 studio;thumbnails.loading;Cargando las miniaturas …
-studio;thumbnails.media_hint;"«Elige una media query. “Estándar” es el fallback; las variantes pueden tener ajustes de procesamiento propios.»"
+studio;thumbnails.media_hint;"Elige una media query. “Estándar” es el fallback; las variantes pueden tener ajustes de procesamiento propios."
 studio;thumbnails.media_new;Nueva
 studio;thumbnails.media_syntax_hint;Admite max-width o min-width en px, em y rem.
 studio;thumbnails.nav;Configuraciones de miniaturas
@@ -1143,7 +1143,7 @@ studio;users.language;Idioma
 studio;users.nav;Administración de usuarios
 studio;users.new;Nuevo usuario
 studio;users.new_password_hint;Nueva contraseña (mín. 8 caracteres)
-studio;users.no_roles;"«No hay roles disponibles (Administración → Roles &amp; derechos).»"
+studio;users.no_roles;No hay roles disponibles (Administración → Roles & derechos).
 studio;users.password_min;La contraseña debe tener al menos 8 caracteres.
 studio;users.password_set;Contraseña establecida para {username}.
 studio;users.reset_password;Restablecer contraseña
@@ -1447,7 +1447,7 @@ studio;selectoptions.source_field;Campo visible
 studio;selectoptions.source_field_default;Clave del objeto
 studio;selectoptions.source_filter_field;Campo de filtro (opcional)
 studio;selectoptions.source_filter_contains;El filtro contiene (opcional)
-studio;selectoptions.source_hint;Los valores vienen de la clase seleccionada; se guarda el ID del objeto.
+studio;selectoptions.source_hint;"Los valores vienen de la clase seleccionada; se guarda el ID del objeto."
 studio;objects.export_title;Exportar objetos (CSV)
 studio;objects.export_run;Exportar
 studio;objects.export_done;Exportación creada.
@@ -1774,7 +1774,7 @@ studio;website.missing_element;no encontrado
 studio;assets.versions;Versiones
 studio;assets.storage_total;Almacenamiento total
 studio;assets.storage_columns;Columnas de almacenamiento
-studio;assets.storage_hint;Total = todas las versiones, renditions de vídeo y miniaturas; en carpetas, la suma de todos los archivos
+studio;assets.storage_hint;"Total = todas las versiones, renditions de vídeo y miniaturas; en carpetas, la suma de todos los archivos"
 studio;grid.columns;Columnas
 studio;grid.columns_title;Personalizar columnas
 studio;grid.columns_hint;Elige las columnas de esta tabla y su orden. La selección se guarda en tu perfil.

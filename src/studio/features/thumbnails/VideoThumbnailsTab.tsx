@@ -381,6 +381,8 @@ function BasePanel({ config, onChange }: { config: VideoConfigRow; onChange: (pa
         <label>{t("video_thumbnails.frame_time")}
           <StudioInput type="number" min={0} step="0.1" value={config.frame_time} onChange={(event) => onChange({ frame_time: Number(event.target.value) })} />
         </label>
+      </div>
+      <div className="thumbnail-checkbox-grid">
         <label>
           <StudioCheckbox checked={config.responsive} onChange={(event) => onChange({ responsive: event.target.checked })} /> {t("video_thumbnails.responsive")}
         </label>

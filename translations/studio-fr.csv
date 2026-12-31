@@ -189,7 +189,7 @@ studio;documents.autosave_draft_offer;Un brouillon enregistré automatiquement d
 studio;documents.autosave_draft_title;Brouillon enregistré automatiquement
 studio;documents.autosave_failed;Échec de l'enregistrement automatique : {error}
 studio;documents.autosave_setting_invalid;Le paramètre AutoSave est invalide ou indisponible.
-studio;documents.body_publish_hint;"« Le corps est repris lors de la publication ; les documents e-mail ne sont pas publics. »"
+studio;documents.body_publish_hint;"Le corps est repris lors de la publication ; les documents e-mail ne sont pas publics."
 studio;documents.confirm_row_col_delete;Supprimer vraiment la ligne ou la colonne et son contenu ?
 studio;documents.content_settings;Paramètres du contenu
 studio;documents.device_desktop;Bureau
@@ -209,7 +209,7 @@ studio;documents.email_settings;Paramètres e-mail
 studio;documents.email_subject;Objet
 studio;documents.email_template;Modèle d'e-mail
 studio;documents.email_to;À
-studio;documents.folder_hint;"« Dossiers : ils regroupent des documents et des liens ; la navigation l'affiche comme un groupe avec ses enfants. »"
+studio;documents.folder_hint;"Dossiers : ils regroupent des documents et des liens ; la navigation l'affiche comme un groupe avec ses enfants."
 studio;documents.hide_navigation;Masquer dans la navigation
 studio;documents.hide_translation;Masquer
 studio;documents.internal_link_hint;Les cibles de liens internes suivent les déplacements et les renommages via l'ID enregistrée.
@@ -731,7 +731,7 @@ studio;roles.workspace_remove;Retirer l'espace de travail
 studio;schedule.add;Planifier
 studio;schedule.delete;Supprimer la planification
 studio;schedule.executed_at; · exécuté {time}
-studio;schedule.hint;"« Le serveur exécute les actions planifiées toutes les 30 secondes ; l'heure s'entend côté serveur (UTC). »"
+studio;schedule.hint;"Le serveur exécute les actions planifiées toutes les 30 secondes ; l'heure s'entend côté serveur (UTC)."
 studio;schedule.none;Aucune action planifiée.
 studio;schedule.pending; · en attente
 studio;schedule.publish;Publier
@@ -782,7 +782,7 @@ studio;schema.kinds_hint;Sélectionnez le type d'élément et dépliez-le pour s
 studio;schema.label_fallback;Libellé (fallback)
 studio;schema.label_key;Clé de traduction du libellé
 studio;schema.layout_element;Élément de mise en page
-studio;schema.localized_hint;"« Multilingue ; la langue est choisie dans le formulaire d'objet. »"
+studio;schema.localized_hint;"Multilingue ; la langue est choisie dans le formulaire d'objet."
 studio;schema.localizedfields;Champs localisés
 studio;schema.navigation_aria;Navigation des classes
 studio;schema.new_kind;Nouvelle {kindLabel}
@@ -888,7 +888,7 @@ studio;settings.autosave;Enregistrer automatiquement les documents
 studio;settings.autosave_hint;L'enregistrement automatique s'applique aux editables des documents et des snippets et crée actuellement des versions d'enregistrement.
 studio;settings.days;Jours
 studio;settings.debug_mail;Adresses e-mail de débogage
-studio;settings.debug_mail_hint;"« Séparées par des virgules ; tous les e-mails sortants, y compris BCC et newsletter, ne sont plus remis qu'à ces adresses. Une variable d'environnement définie a toujours la priorité. »"
+studio;settings.debug_mail_hint;"Séparées par des virgules ; tous les e-mails sortants, y compris BCC et newsletter, ne sont plus remis qu'à ces adresses. Une variable d'environnement définie a toujours la priorité."
 studio;settings.debug_translations;Marquer les traductions
 studio;settings.debug_translations_hint;Les textes de traduction du site affichent leur clé (sortie de débogage).
 studio;settings.default_badge;Standard
@@ -906,7 +906,7 @@ studio;settings.language_name_hint;Nom (p. ex. Français)
 studio;settings.main_domain;Domaine principal
 studio;settings.mandatory_language;Langue obligatoire
 studio;settings.no_default_site;Aucun site par défaut trouvé.
-studio;settings.redirect_hint;"« Jusqu'ici, les domaines inconnus affichent le document par défaut. Le commutateur redirige les requêtes GET (302) vers le domaine principal ; le comportement précédent reste la valeur par défaut. »"
+studio;settings.redirect_hint;"Jusqu'ici, les domaines inconnus affichent le document par défaut. Le commutateur redirige les requêtes GET (302) vers le domaine principal ; le comportement précédent reste la valeur par défaut."
 studio;settings.redirect_unknown_domains;Rediriger les domaines inconnus vers le domaine principal
 studio;settings.save_website;Enregistrer le site web
 studio;settings.saved;Paramètres enregistrés.
@@ -923,7 +923,7 @@ studio;settings.source_env;Environnement (ENV)
 studio;settings.title;Paramètres système
 studio;settings.tree_page_size;Entrées par page d'arborescence
 studio;settings.tree_page_size_hint;Chargement des arborescences par pages (10–100 entrées).
-studio;settings.versions_retention_hint;"« Les versions plus anciennes sont nettoyées chaque heure ; les versions les plus récentes, les versions jeunes et la dernière publiée restent protégées. Une variable d'environnement définie (TONKAGO_VERSIONS_*) a la priorité. »"
+studio;settings.versions_retention_hint;"Les versions plus anciennes sont nettoyées chaque heure ; les versions les plus récentes, les versions jeunes et la dernière publiée restent protégées. Une variable d'environnement définie (TONKAGO_VERSIONS_*) a la priorité."
 studio;tabs.close;Fermer l'onglet
 studio;tabs.close_all;Tout fermer
 studio;tabs.close_bulk_alert;Non fermés (modifications non enregistrées) : {names}
@@ -968,7 +968,7 @@ studio;thumbnails.keep_gif_animation;Conserver l'animation GIF
 studio;thumbnails.keep_metadata;Conserver les métadonnées
 studio;thumbnails.load_failed;Les vignettes n'ont pas pu être chargées :
 studio;thumbnails.loading;Chargement des vignettes …
-studio;thumbnails.media_hint;"« Choisissez une media query. “Standard” est le repli ; les variantes peuvent avoir leurs propres paramètres de traitement. »"
+studio;thumbnails.media_hint;"Choisissez une media query. “Standard” est le repli ; les variantes peuvent avoir leurs propres paramètres de traitement."
 studio;thumbnails.media_new;Nouveau
 studio;thumbnails.media_syntax_hint;Prend en charge max-width ou min-width en px, em et rem.
 studio;thumbnails.nav;Configurations de vignettes
@@ -1143,7 +1143,7 @@ studio;users.language;Langue
 studio;users.nav;Gestion des utilisateurs
 studio;users.new;Nouvel utilisateur
 studio;users.new_password_hint;Nouveau mot de passe (min. 8 caractères)
-studio;users.no_roles;"« Aucun rôle disponible (Administration → Rôles &amp; droits). »"
+studio;users.no_roles;Aucun rôle disponible (Administration → Rôles & droits).
 studio;users.password_min;Le mot de passe doit comporter au moins 8 caractères.
 studio;users.password_set;Mot de passe défini pour {username}.
 studio;users.reset_password;Réinitialiser le mot de passe
@@ -1447,7 +1447,7 @@ studio;selectoptions.source_field;Champ d’affichage
 studio;selectoptions.source_field_default;Clé de l’objet
 studio;selectoptions.source_filter_field;Champ de filtre (optionnel)
 studio;selectoptions.source_filter_contains;Filtre contient (optionnel)
-studio;selectoptions.source_hint;Les valeurs viennent de la classe sélectionnée ; l’ID de l’objet est stocké.
+studio;selectoptions.source_hint;"Les valeurs viennent de la classe sélectionnée ; l’ID de l’objet est stocké."
 studio;objects.export_title;Exporter les objets (CSV)
 studio;objects.export_run;Exporter
 studio;objects.export_done;Export créé.
@@ -1774,7 +1774,7 @@ studio;website.missing_element;introuvable
 studio;assets.versions;Versions
 studio;assets.storage_total;Stockage total
 studio;assets.storage_columns;Colonnes de stockage
-studio;assets.storage_hint;Total = toutes les versions, rendus vidéo et miniatures ; pour un dossier, la somme de tous ses fichiers
+studio;assets.storage_hint;"Total = toutes les versions, rendus vidéo et miniatures ; pour un dossier, la somme de tous ses fichiers"
 studio;grid.columns;Colonnes
 studio;grid.columns_title;Personnaliser les colonnes
 studio;grid.columns_hint;Choisissez les colonnes de ce tableau et leur ordre. La sélection est enregistrée dans votre profil.
