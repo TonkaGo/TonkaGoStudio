@@ -7,6 +7,7 @@
 - The cards of a select option list have a margin again, and a wide card keeps its distance to the cards above it.
 - **Quantity values** can be created again: a new unit is saved once its ID and its abbreviation are filled in. Before, the ID alone was sent, refused and lost.
 - **Predefined properties** use the same table as the website settings, with search, a **New** button and the new row on top. The name suggests the key.
+- **Translation status**: a missing translation can be linked right in the list. Drag the page from the tree or select it; existing links can be removed. A page in the wrong language is refused with an explanation.
 - The right sidebar of documents starts with the **content settings**. The arrow at the bottom only opens and closes the sidebar, the same for documents and assets.
 
 ## 2026.12.3

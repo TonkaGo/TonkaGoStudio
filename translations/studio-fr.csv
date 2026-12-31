@@ -2241,6 +2241,14 @@ studio;translation_status.confirmed;{path} est marquée comme à jour.
 studio;translation_status.this_page;Cette page
 studio;translation_status.truncated;Seules les {count} premières entrées sont affichées.
 studio;translation_status.none;Aucune traduction ouverte
+studio;translation_status.hint;Montre quelles pages sont liées comme traductions et où une traduction manque ou est obsolète.
+studio;translation_status.drop_hint;Glissez une page ici ou sélectionnez-la
+studio;translation_status.pick;Sélectionner la traduction {language} de {source}
+studio;translation_status.linked;La traduction est liée à {path}.
+studio;translation_status.unlinked;{path} n'est plus liée.
+studio;translation_status.unlink_confirm;Supprimer le lien entre {source} et {path} ? Les deux pages sont conservées.
+studio;translation_status.wrong_language;{path} est en {language}. Il manque ici une page en {wanted}.
+studio;translation_status.already_linked;{path} appartient déjà à une autre page. Supprimez d'abord ce lien.
 studio;assets.suggest_loading;Description de l'image en cours …
 studio;assets.suggest_none;Aucune nouvelle proposition pour cette image.
 studio;assets.suggest_replaces;Remplace : {text}

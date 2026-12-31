@@ -2241,6 +2241,14 @@ studio;translation_status.confirmed;{path} ist als aktuell markiert.
 studio;translation_status.this_page;Diese Seite
 studio;translation_status.truncated;Nur die ersten {count} Einträge werden angezeigt.
 studio;translation_status.none;Keine offenen Übersetzungen
+studio;translation_status.hint;Zeigt, welche Seiten in welcher Sprache miteinander verbunden sind und wo eine Übersetzung fehlt oder veraltet ist.
+studio;translation_status.drop_hint;Seite hierher ziehen oder auswählen
+studio;translation_status.pick;{language}-Übersetzung von {source} auswählen
+studio;translation_status.linked;Die Übersetzung ist mit {path} verknüpft.
+studio;translation_status.unlinked;{path} ist nicht mehr verknüpft.
+studio;translation_status.unlink_confirm;Verknüpfung zwischen {source} und {path} aufheben? Beide Seiten bleiben erhalten.
+studio;translation_status.wrong_language;{path} hat die Sprache {language}. Hier fehlt eine Seite in {wanted}.
+studio;translation_status.already_linked;{path} gehört schon zu einer anderen Seite. Hebe zuerst diese Verknüpfung auf.
 studio;assets.suggest_loading;Das Bild wird beschrieben …
 studio;assets.suggest_none;Keine neuen Vorschläge für dieses Bild.
 studio;assets.suggest_replaces;Ersetzt: {text}

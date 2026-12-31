@@ -515,6 +515,10 @@
   }
 }
 
+.translation-status-link.is-missing {
+  color: var(--tonkago-color-text-muted);
+}
+
 .translation-status-filter > * {
   flex: 0 1 16rem;
 }

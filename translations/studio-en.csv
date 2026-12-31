@@ -2241,6 +2241,14 @@ studio;translation_status.confirmed;{path} is marked as up to date.
 studio;translation_status.this_page;This page
 studio;translation_status.truncated;Only the first {count} entries are shown.
 studio;translation_status.none;No open translations
+studio;translation_status.hint;Shows which pages are connected as translations and where a translation is missing or outdated.
+studio;translation_status.drop_hint;Drag a page here or select one
+studio;translation_status.pick;Select the {language} translation of {source}
+studio;translation_status.linked;The translation is linked to {path}.
+studio;translation_status.unlinked;{path} is no longer linked.
+studio;translation_status.unlink_confirm;Remove the link between {source} and {path}? Both pages stay.
+studio;translation_status.wrong_language;{path} has the language {language}. A page in {wanted} is missing here.
+studio;translation_status.already_linked;{path} already belongs to another page. Remove that link first.
 studio;assets.suggest_loading;The image is being described …
 studio;assets.suggest_none;No new suggestions for this image.
 studio;assets.suggest_replaces;Replaces: {text}
